@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 from raygeo.geo import Arc, Bezier, Geometry, Matrix
 
+from rayforge.core.group import Group
 from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.base_importer import ImporterFeature
@@ -713,3 +714,139 @@ class TestDXFBlockTransforms:
         assert (min_x, min_y, max_x, max_y) == pytest.approx(
             (100.0, 5.0, 110.0, 15.0)
         )
+
+
+def _world_rect(wp: WorkPiece) -> tuple[float, float, float, float]:
+    """The workpiece's geometry bounds in world millimetres."""
+    assert wp.boundaries is not None
+    geometry = wp.boundaries.copy()
+    geometry.transform(wp.get_world_transform())
+    return geometry.rect()
+
+
+def _groups_of(items) -> list[Group]:
+    return [item for item in items if isinstance(item, Group)]
+
+
+def _workpieces_of(item) -> list[WorkPiece]:
+    return [
+        c for c in getattr(item, "children", []) if isinstance(c, WorkPiece)
+    ]
+
+
+class TestDXFBlockGroups:
+    """Each INSERT imports as a group instead of being merged into its
+    layers, so repeated blocks stay together as one unit."""
+
+    def test_new_workflows_keep_blocks_as_groups(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        standalone, group = items
+        assert isinstance(standalone, WorkPiece)
+        assert standalone.name == "LAYER_A"
+        assert _world_rect(standalone) == pytest.approx((0.0, 0.0, 5.0, 5.0))
+
+        assert isinstance(group, Group)
+        assert group.name == "TestBlock"
+        piece_a, piece_b = _workpieces_of(group)
+        assert _world_rect(piece_a) == pytest.approx((50.0, 50.0, 60.0, 60.0))
+        assert _world_rect(piece_b) == pytest.approx((65.0, 50.0, 75.0, 60.0))
+
+    def test_standalone_content_stays_outside_the_group(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        standalone = [
+            item
+            for item in result.payload.items
+            if isinstance(item, WorkPiece) and item.name == "LAYER_A"
+        ]
+        assert len(standalone) == 1
+        assert _world_rect(standalone[0]) == pytest.approx(
+            (0.0, 0.0, 5.0, 5.0)
+        )
+
+    def test_flatten_mode_keeps_blocks_as_groups(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        groups = _groups_of(items)
+        assert len(groups) == 1
+        assert groups[0].name == "TestBlock"
+        assert _world_rect(_workpieces_of(groups[0])[0]) == pytest.approx(
+            (50.0, 50.0, 75.0, 60.0)
+        )
+
+        standalone = [item for item in items if isinstance(item, WorkPiece)]
+        assert len(standalone) == 1
+        assert _world_rect(standalone[0]) == pytest.approx(
+            (0.0, 0.0, 5.0, 5.0)
+        )
+
+    def test_layer_zero_block_lands_in_the_insert_layer(
+        self, block_layer0_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer0_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        groups = _groups_of(items)
+        assert len(groups) == 1
+        assert groups[0].name == "TestBlock"
+
+    def test_nested_block_is_one_group(
+        self, nested_block_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = nested_block_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        groups = _groups_of(items)
+        assert [group.name for group in groups] == ["OUTER"]
+        assert _world_rect(_workpieces_of(groups[0])[0]) == pytest.approx(
+            (100.0, 5.0, 110.0, 15.0)
+        )
+
+    def test_block_with_curves_stays_analytic(
+        self, block_arc_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_arc_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+
+        groups = _groups_of(result.payload.items)
+        assert len(groups) == 1
+        wp = next(
+            wp
+            for wp in _workpieces_of(groups[0])
+            if wp.source_segment and wp.source_segment.layer_id == "Outside"
+        )
+        assert wp.boundaries is not None
+        assert _has_curves(wp.boundaries.data)
+
+    def test_layer_selection_keeps_only_selected_group_pieces(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(
+            active_layer_ids=["LAYER_B"],
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        )
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        assert len(_groups_of(items)) == 1
+        assert not [item for item in items if isinstance(item, WorkPiece)]

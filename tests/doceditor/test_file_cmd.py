@@ -358,6 +358,22 @@ class TestCalculateItemsBbox:
 
         assert result is None
 
+    def test_calculate_bbox_includes_group_children(self, file_cmd):
+        """A group has no geometry of its own; its children define the
+        bounding box."""
+        wp1 = WorkPiece(name="Item 1")
+        wp1.set_size(10.0, 10.0)
+        wp1.pos = (0.0, 0.0)
+        wp2 = WorkPiece(name="Item 2")
+        wp2.set_size(5.0, 5.0)
+        wp2.pos = (20.0, 5.0)
+        group = Group(name="Block")
+        group.set_children([wp1, wp2])
+
+        result = file_cmd._calculate_items_bbox([group])
+
+        assert result == pytest.approx((0.0, 0.0, 25.0, 10.0))
+
 
 class TestPositionNewlyImportedItems:
     """Tests for _position_newly_imported_items method."""
@@ -567,6 +583,31 @@ class TestCommitItemsToDocument:
         assert dest == workflows
         assert first.uid in _step_uids(workflows[0])
         assert second.uid in _step_uids(workflows[1])
+        assert second.uid not in _step_uids(workflows[0])
+
+    def test_commit_group_spanning_layers_is_added_once(self, file_cmd):
+        """One group may contribute parts to several workflows."""
+        first, first_info = self._imported_workpiece("first", "one")
+        second, second_info = self._imported_workpiece("second", "two")
+        group = Group(name="Block")
+        group.set_children([first, second])
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+
+        file_cmd._commit_items_to_document(
+            [group],
+            None,
+            Path("layers.svg"),
+            vectorization_spec=spec,
+            source_layers=[first_info, second_info],
+        )
+
+        doc = file_cmd._editor.doc
+        workflows = doc.workflows
+        assert len(workflows) == 2
+        assert group in doc.children
+        assert first.uid in _step_uids(workflows[0])
+        assert second.uid in _step_uids(workflows[1])
+        assert first.uid not in _step_uids(workflows[1])
         assert second.uid not in _step_uids(workflows[0])
 
     def test_commit_preserves_manually_named_workflow(self, file_cmd):
