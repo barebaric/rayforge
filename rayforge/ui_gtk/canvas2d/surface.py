@@ -1137,10 +1137,12 @@ class WorkSurface(WorldSurface):
             elem.data: elem for elem in self.find_by_type(StockElement)
         }
 
+        # Remove elements for stock items that are no longer in the doc
         for stock_item, elem in current_stock_elements_on_canvas.items():
             if stock_item not in doc_stock_items_set:
                 elem.remove()
 
+        # Add elements for new stock items that are not yet on the canvas
         for stock_item in active_layer.stock_items:
             if stock_item not in current_stock_elements_on_canvas:
                 self._create_and_add_stock_element(stock_item)

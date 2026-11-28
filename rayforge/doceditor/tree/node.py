@@ -9,18 +9,6 @@ from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
 from .specs import NodeSpec
 
-_COLOR_NAMES = {
-    "#00ccff": _("Cyan"),
-    "#ff6600": _("Orange"),
-    "#33cc33": _("Green"),
-    "#ffcc00": _("Yellow"),
-    "#cc3366": _("Pink"),
-    "#66cccc": _("Teal"),
-    "#ff9999": _("Salmon"),
-    "#9966ff": _("Violet"),
-    "#00cc99": _("Mint"),
-}
-
 _CSS = """
 .rf-tree-list > row {
     background-color: transparent;
@@ -180,13 +168,10 @@ def show_row_menu(
     items: list[tuple[str, Callable[[], object]]],
     x: float = 0,
     y: float = 0,
-    colors: list[str] | None = None,
-    on_color=None,
 ):
     """Shows a native context menu at the click point inside *row*.
 
-    ``items`` are (label, callback) pairs. ``colors`` adds a color
-    submenu whose entries call ``on_color(color)``.
+    ``items`` are (label, callback) pairs.
     """
     menu = Gio.Menu()
     actions = Gio.SimpleActionGroup()
@@ -210,24 +195,6 @@ def show_row_menu(
         name = f"item-{index}"
         add_action(name, callback)
         menu.append_item(Gio.MenuItem.new(label, f"row.{name}"))
-
-    if colors:
-        color_menu = Gio.Menu()
-        for index, color in enumerate(colors):
-            name = f"color-{index}"
-            add_action(
-                name,
-                lambda c=color: on_color(c) if on_color else None,
-            )
-            color_menu.append_item(
-                Gio.MenuItem.new(
-                    _COLOR_NAMES.get(
-                        color, _("Color {value}").format(value=color)
-                    ),
-                    f"row.{name}",
-                )
-            )
-        menu.append_submenu(_("Workflow Color"), color_menu)
 
     popover = Gtk.PopoverMenu.new_from_model(menu)
     popover.set_parent(row)
