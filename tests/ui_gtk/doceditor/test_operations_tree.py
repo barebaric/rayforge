@@ -1,10 +1,11 @@
 """UI tests for the Operations tree interactions."""
 
 import pytest
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from rayforge.core.doc import Doc
 from rayforge.core.layer import Layer
+from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.add_workflow_button import WorkflowBar
@@ -75,6 +76,23 @@ def test_disabled_workflow_is_struck_through(ui_context_initializer):
     row = tree.find_row(workflow.uid)
     assert row is not None
     assert not row.has_css_class("rf-workflow-disabled")
+
+
+@pytest.mark.ui
+def test_workflow_row_shows_an_ellipsized_step_subtitle(
+    ui_context_initializer,
+):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    workflow.add_step(Step(typelabel="Contour", name="Contour inner"))
+    workflow.add_step(Step(typelabel="Engrave", name="Engrave"))
+
+    row = tree.find_row(workflow.uid)
+
+    assert row is not None
+    assert row.spec.subtitle == "Contour inner, Engrave"
+    assert row._subtitle_label is not None
+    assert row._subtitle_label.get_ellipsize() == Pango.EllipsizeMode.END
 
 
 @pytest.mark.ui

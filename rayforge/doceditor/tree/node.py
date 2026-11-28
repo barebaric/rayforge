@@ -36,6 +36,10 @@ _CSS = """
     font-size: 93%;
     opacity: 0.6;
 }
+.rf-subtitle {
+    font-size: 90%;
+    opacity: 0.6;
+}
 .rf-tree-list > row.rf-workflow-disabled .rf-name {
     text-decoration: line-through;
 }
@@ -257,8 +261,19 @@ class NodeRow(Gtk.ListBoxRow):
         if spec.kind != "feature":
             box.append(self._build_twisty())
             box.append(self._build_lead())
-        self._name_label = self._build_name()
-        box.append(self._name_label)
+        self._subtitle_label: Gtk.Label | None = None
+        if spec.subtitle:
+            text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            text_box.set_hexpand(True)
+            text_box.set_valign(Gtk.Align.CENTER)
+            self._name_label = self._build_name()
+            text_box.append(self._name_label)
+            self._subtitle_label = self._build_subtitle()
+            text_box.append(self._subtitle_label)
+            box.append(text_box)
+        else:
+            self._name_label = self._build_name()
+            box.append(self._name_label)
         box.append(self._build_detail())
         box.append(self._build_duration())
         if spec.kind != "feature":
@@ -362,6 +377,8 @@ class NodeRow(Gtk.ListBoxRow):
             name = entry.get_text().strip()
             entry.unparent()
             self._name_label.set_visible(True)
+            if self._subtitle_label is not None:
+                self._subtitle_label.set_visible(True)
             if rename and name and name != self.spec.label:
                 self._callbacks.on_row_renamed(self.spec, name)
             return GLib.SOURCE_REMOVE
@@ -403,6 +420,15 @@ class NodeRow(Gtk.ListBoxRow):
         entry.connect("map", focus_entry)
         parent.insert_child_after(entry, self._name_label)
         self._name_label.set_visible(False)
+        if self._subtitle_label is not None:
+            self._subtitle_label.set_visible(False)
+
+    def _build_subtitle(self) -> Gtk.Label:
+        subtitle = Gtk.Label(label=self.spec.subtitle, xalign=0)
+        subtitle.add_css_class("rf-subtitle")
+        subtitle.set_ellipsize(Pango.EllipsizeMode.END)
+        subtitle.set_hexpand(True)
+        return subtitle
 
     def _build_detail(self) -> Gtk.Widget:
         detail = Gtk.Label(label=self.spec.detail, xalign=1)

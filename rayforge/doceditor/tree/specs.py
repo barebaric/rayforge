@@ -18,8 +18,8 @@ class NodeSpec:
     ``color`` renders a colored dot, ``badge`` a numbered circle and
     ``icon`` a symbolic icon; at most one of the three is shown.
     ``detail`` is a dimmed summary and ``duration`` a right-aligned
-    text column. ``eye`` shows a visibility toggle whose state is
-    ``on``.
+    text column. ``subtitle`` is a dimmed second line beneath the
+    label. ``eye`` shows a visibility toggle whose state is ``on``.
     """
 
     kind: str
@@ -30,6 +30,7 @@ class NodeSpec:
     color: str | None = None
     badge: str | None = None
     detail: str = ""
+    subtitle: str = ""
     duration: str = ""
     eye: bool = False
     on: bool = True

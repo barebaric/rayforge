@@ -1,14 +1,41 @@
 """The row for one workflow with the parts it operates on."""
 
 from collections.abc import Set as AbstractSet
-from gettext import ngettext
+from gettext import gettext as _
 
 from gi.repository import Gtk
 
 from ...core.layer import Layer
+from ...core.step import Step
 from ...core.workflow import Workflow
 from .node import NodeRow
 from .specs import NodeSpec
+
+_MAX_SUBTITLE_STEPS = 3
+
+
+def _step_label(step: Step) -> str:
+    """The step name plus its short operation mode, when it has one."""
+    mode = step.get_operation_mode_short()
+    if not mode:
+        return step.name
+    return _("{name} ({mode})").format(name=step.name, mode=mode)
+
+
+def _steps_subtitle(workflow: Workflow) -> str:
+    """A short summary of the workflow's visible steps."""
+    if not workflow.steps:
+        return _("No steps")
+    steps = [step for step in workflow.steps if step.visible]
+    if not steps:
+        return _("No visible steps")
+    labels = [_step_label(step) for step in steps]
+    if len(labels) <= _MAX_SUBTITLE_STEPS:
+        return ", ".join(labels)
+    shown = ", ".join(labels[:_MAX_SUBTITLE_STEPS])
+    return _("{steps}, … [{n} more]").format(
+        steps=shown, n=len(labels) - _MAX_SUBTITLE_STEPS
+    )
 
 
 class WorkflowNode(NodeRow):
@@ -33,7 +60,6 @@ class WorkflowNode(NodeRow):
         expanded: AbstractSet[str] = frozenset(),
         selected: AbstractSet[str] = frozenset(),
     ) -> NodeSpec:
-        step_count = len([step for step in workflow.steps if step.visible])
         workpieces: list = []
         layer = workflow.parent
         if isinstance(layer, Layer):
@@ -44,9 +70,7 @@ class WorkflowNode(NodeRow):
             depth=depth,
             label=workflow.name,
             color=workflow.color,
-            detail=ngettext("{n} step", "{n} steps", step_count).format(
-                n=step_count
-            ),
+            subtitle=_steps_subtitle(workflow),
             eye=True,
             on=workflow.visible,
             disabled=not workflow.enabled,

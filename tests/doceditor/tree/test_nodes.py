@@ -33,6 +33,11 @@ class EngraveStep(Step):
         super().__init__(typelabel=self.TYPELABEL, name=name)
 
 
+class DitherEngraveStep(EngraveStep):
+    def get_operation_mode_short(self):
+        return "Dither"
+
+
 @pytest.fixture
 def doc() -> Doc:
     doc = Doc()
@@ -173,7 +178,8 @@ def test_workflow_spec(doc):
     assert spec.kind == "workflow"
     assert spec.label == "Workflow 1"
     assert spec.color == workflow.color
-    assert spec.detail == "2 steps"
+    assert spec.detail == ""
+    assert spec.subtitle == "Contour outer, Contour inner"
     assert spec.has_children is True
     assert spec.expanded is False
 
@@ -189,6 +195,25 @@ def test_workflow_spec(doc):
     spec = WorkflowNode.build_spec(workflow, 1)
     assert spec.on is False
     assert spec.disabled is True
+
+
+def test_workflow_spec_truncates_the_step_subtitle(doc):
+    workflow = doc.layers[0].workflows[0]
+    workflow.add_step(CutStep(name="Third"))
+    workflow.add_step(CutStep(name="Fourth"))
+
+    spec = WorkflowNode.build_spec(workflow, 1)
+
+    assert spec.subtitle == ("Contour outer, Contour inner, Third, … [1 more]")
+
+
+def test_workflow_spec_includes_the_operation_mode(doc):
+    workflow = doc.layers[1].workflows[0]
+    workflow.set_steps([DitherEngraveStep(name="Engrave")])
+
+    spec = WorkflowNode.build_spec(workflow, 1)
+
+    assert spec.subtitle == "Engrave (Dither)"
 
 
 def test_part_spec(doc):
