@@ -161,6 +161,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._old_doc = None  # Track previous document for signal reconnection
         self._sidebar_item: DocItem | None = None
         self._canvas_selection_uids: set[str] = set()
+        self._3d_scene_update_source_id: int | None = None
         self.canvas3d: Canvas3D | None = None
         self._canvas3d_vis_overlay: VisibilityOverlay | None = None
         self._surface_vis_overlay: VisibilityOverlay | None = None
@@ -371,6 +372,9 @@ class MainWindow(Adw.ApplicationWindow):
         doc.descendant_added.connect(self.on_doc_changed)
         doc.descendant_removed.connect(self.on_doc_changed)
         doc.descendant_updated.connect(self.on_doc_changed)
+        doc.descendant_transform_changed.connect(
+            self._on_doc_transform_changed
+        )
         doc.active_layer_changed.connect(self._on_active_layer_changed)
         doc.history_manager.changed.connect(self.on_history_changed)
 
@@ -1487,6 +1491,27 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Update button sensitivity and other state
         self._update_actions_and_ui()
+        self._schedule_3d_scene_update()
+
+    def _schedule_3d_scene_update(self):
+        """Coalesces 3D scene refreshes triggered by document changes."""
+        if not self.canvas3d:
+            return
+        if self.view_stack.get_visible_child_name() != "3d":
+            return
+        if self._3d_scene_update_source_id is not None:
+            return
+        self._3d_scene_update_source_id = GLib.timeout_add(
+            50, self._on_3d_scene_update_idle
+        )
+
+    def _on_3d_scene_update_idle(self) -> bool:
+        self._3d_scene_update_source_id = None
+        self._update_3d_view_content()
+        return GLib.SOURCE_REMOVE
+
+    def _on_doc_transform_changed(self, sender, **kwargs):
+        self._schedule_3d_scene_update()
 
     def _sync_element_selectability(self):
         """
@@ -1616,6 +1641,9 @@ class MainWindow(Adw.ApplicationWindow):
             self._old_doc.descendant_added.disconnect(self.on_doc_changed)
             self._old_doc.descendant_removed.disconnect(self.on_doc_changed)
             self._old_doc.descendant_updated.disconnect(self.on_doc_changed)
+            self._old_doc.descendant_transform_changed.disconnect(
+                self._on_doc_transform_changed
+            )
             self._old_doc.active_layer_changed.disconnect(
                 self._on_active_layer_changed
             )
@@ -1628,6 +1656,9 @@ class MainWindow(Adw.ApplicationWindow):
         new_doc.descendant_added.connect(self.on_doc_changed)
         new_doc.descendant_removed.connect(self.on_doc_changed)
         new_doc.descendant_updated.connect(self.on_doc_changed)
+        new_doc.descendant_transform_changed.connect(
+            self._on_doc_transform_changed
+        )
         new_doc.active_layer_changed.connect(self._on_active_layer_changed)
         new_doc.history_manager.changed.connect(self.on_history_changed)
 

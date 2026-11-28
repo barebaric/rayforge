@@ -921,3 +921,18 @@ def test_workflow_eye_toggle_hides_canvas_ops(app_and_window):
     assert element.visible is False
     for wp_elem in win.surface.find_by_type(WorkPieceElement):
         assert wp_elem._ops_visibility.get(step.uid) is False
+
+
+@pytest.mark.ui
+def test_stock_transform_refreshes_the_3d_scene(app_and_window):
+    from unittest.mock import MagicMock
+
+    _app, win = app_and_window
+    win.view_stack.get_visible_child_name = lambda: "3d"
+    win.canvas3d = MagicMock()
+    win.canvas3d.has_stale_job.return_value = False
+
+    win._on_doc_transform_changed(win.doc_editor.doc)
+    process_events_for_duration(0.3)
+
+    win.canvas3d.update_scene_from_doc.assert_called()
