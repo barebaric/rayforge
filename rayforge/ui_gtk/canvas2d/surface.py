@@ -1096,17 +1096,6 @@ class WorkSurface(WorldSurface):
         for layer_elem in self.find_by_type(LayerElement):
             self._apply_layer_panel_transform(layer_elem)
 
-    def _create_and_add_stock_element(self, stock_item: StockItem):
-        """Creates a new StockElement and adds it to the canvas root."""
-        logger.debug(f"Adding new StockElement for '{stock_item.name}'")
-        stock_elem = StockElement(stock_item=stock_item, canvas=self)
-        stock_elem.set_view_visible(self._stock_visible)
-        self.root.add(stock_elem)
-        child_count = len(self.root.children)
-        logger.debug(f"StockElement added, total children: {child_count}")
-        # Trigger a redraw to show the new stock element
-        self.queue_draw()
-
     def update_from_doc(self):
         """
         Synchronizes the canvas elements with the document model.
@@ -1128,22 +1117,6 @@ class WorkSurface(WorldSurface):
                 self._create_and_add_layer_element(active_layer)
         else:
             self._create_and_add_layer_element(active_layer)
-
-        # --- Step 1.5: Add and Remove StockElements ---
-        doc_stock_items_set = set(active_layer.stock_items)
-        current_stock_elements_on_canvas = {
-            elem.data: elem for elem in self.find_by_type(StockElement)
-        }
-
-        # Remove elements for stock items that are no longer in the doc
-        for stock_item, elem in current_stock_elements_on_canvas.items():
-            if stock_item not in doc_stock_items_set:
-                elem.remove()
-
-        # Add elements for new stock items that are not yet on the canvas
-        for stock_item in active_layer.stock_items:
-            if stock_item not in current_stock_elements_on_canvas:
-                self._create_and_add_stock_element(stock_item)
 
         def sort_key(element: CanvasElement):
             """
@@ -1210,6 +1183,10 @@ class WorkSurface(WorldSurface):
     def are_workpieces_visible(self) -> bool:
         """Returns True if the workpiece base images should be visible."""
         return self._workpieces_visible
+
+    def are_stock_visible(self) -> bool:
+        """Returns True if stock should be drawn."""
+        return self._stock_visible
 
     def set_workpieces_visible(self, visible=True):
         """

@@ -261,7 +261,7 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
 
 
 @pytest.mark.ui
-def test_layer_dropdown_shows_the_part_count(app_and_window):
+def test_layer_dropdown_shows_the_setup_and_part_count(app_and_window):
     _app, win = app_and_window
     layer = win.doc_editor.doc.active_layer
     layer.add_child(WorkPiece("One"))
@@ -270,7 +270,21 @@ def test_layer_dropdown_shows_the_part_count(app_and_window):
 
     dropdown = win.sidebar._layer_dropdown
     assert dropdown is not None
-    assert dropdown.part_count_at(0) == 2
+    subtitle = dropdown.subtitle_at(0)
+    assert "Flat" in subtitle
+    assert "2 parts" in subtitle
+    assert win.doc_editor.context.machine.active_wcs in subtitle
+
+    layer.set_wcs("G55")
+    layer.set_rotary_enabled(True)
+    process_events_for_duration(0.3)
+
+    dropdown = win.sidebar._layer_dropdown
+    assert dropdown is not None
+    subtitle = dropdown.subtitle_at(0)
+    assert "Rotary" in subtitle
+    assert "G55" in subtitle
+    assert "2 parts" in subtitle
 
 
 @pytest.mark.ui
@@ -815,3 +829,24 @@ def test_tree_context_menu_actions_fire(app_and_window):
 
     popover.popdown()
     assert events == [1]
+
+
+@pytest.mark.ui
+def test_stock_is_drawn_only_once(app_and_window):
+    from raygeo.geo import Geometry
+
+    from rayforge.core.stock import StockItem
+    from rayforge.core.stock_asset import StockAsset
+    from rayforge.ui_gtk.canvas2d.elements.layer import LayerElement
+    from rayforge.ui_gtk.canvas2d.elements.stock import StockElement
+
+    _app, win = app_and_window
+    asset = StockAsset(name="Stock", geometry=Geometry())
+    win.doc_editor.doc.add_asset(asset)
+    item = StockItem(stock_asset_uid=asset.uid, name="Stock")
+    win.doc_editor.doc.active_layer.add_child(item)
+    process_events_for_duration(0.3)
+
+    elements = list(win.surface.find_by_type(StockElement))
+    assert len(elements) == 1
+    assert isinstance(elements[0].parent, LayerElement)

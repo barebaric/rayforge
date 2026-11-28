@@ -168,6 +168,7 @@ class LayerElement(CanvasElement):
                     # state.
                     selectable=True,
                 )
+                new_elem.set_view_visible(work_surface.are_stock_visible())
 
             if new_elem:
                 self.add(new_elem)

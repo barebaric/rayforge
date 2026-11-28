@@ -36,11 +36,11 @@ class LayerListItem(GObject.Object):
 
     __gtype_name__ = "LayerListItem"
 
-    def __init__(self, layer: Layer, label: str, part_count: int):
+    def __init__(self, layer: Layer, label: str, subtitle: str):
         super().__init__()
         self.layer = layer
         self.label = label
-        self.part_count = part_count
+        self.subtitle = subtitle
 
 
 class LayerDropdown(Gtk.DropDown):
@@ -93,19 +93,18 @@ class LayerDropdown(Gtk.DropDown):
             list_item.icon_box.remove(old)
         list_item.icon_box.append(icon)
         list_item.name_label.set_text(item.label)
-        list_item.subtitle_label.set_text(
-            ngettext("{n} part", "{n} parts", item.part_count).format(
-                n=item.part_count
-            )
-        )
+        list_item.subtitle_label.set_text(item.subtitle)
 
-    def set_layers(self, layers: list[Layer], labels: list[str]):
+    def set_layers(
+        self,
+        layers: list[Layer],
+        labels: list[str],
+        subtitles: list[str],
+    ):
         """Replaces the model contents."""
         self._model.remove_all()
-        for layer, label in zip(layers, labels):
-            self._model.append(
-                LayerListItem(layer, label, len(layer.all_workpieces))
-            )
+        for layer, label, subtitle in zip(layers, labels, subtitles):
+            self._model.append(LayerListItem(layer, label, subtitle))
 
     def layer_at(self, index: int) -> Layer | None:
         item = self._model.get_item(index)
@@ -115,9 +114,9 @@ class LayerDropdown(Gtk.DropDown):
         item = self._model.get_item(index)
         return item.label if item is not None else ""
 
-    def part_count_at(self, index: int) -> int:
+    def subtitle_at(self, index: int) -> str:
         item = self._model.get_item(index)
-        return item.part_count if item is not None else 0
+        return item.subtitle if item is not None else ""
 
 
 class Sidebar(Gtk.Box):
@@ -136,9 +135,10 @@ class Sidebar(Gtk.Box):
         self.item_selected = Signal()
 
         self._doc: Doc | None = None
-        self._layer_signature: (
-            tuple[tuple[str, str, bool, int], ...] | None
-        ) = None
+        self._layer_signature: tuple[tuple[str, str, str], ...] | None = None
+        self._machine = None
+        self._machine_changed_handler = None
+        self._config_changed_handler = None
         self._syncing_layers = False
         self._layer_settings_dialog: LayerSettingsDialog | None = None
         self._workflow_settings_dialog: WorkflowSettingsDialog | None = None
@@ -222,6 +222,31 @@ class Sidebar(Gtk.Box):
         )
 
         self.set_size_request(220, -1)
+        self._connect_machine()
+        config = self.editor.context.config
+        self._config_changed_handler = config.changed.connect(
+            self._on_config_changed
+        )
+
+    def _connect_machine(self):
+        machine = self.editor.context.machine
+        if machine is self._machine:
+            return
+        if self._machine is not None and self._machine_changed_handler:
+            self._machine.changed.disconnect(self._machine_changed_handler)
+        self._machine = machine
+        self._machine_changed_handler = None
+        if machine is not None:
+            self._machine_changed_handler = machine.changed.connect(
+                self._on_machine_changed
+            )
+
+    def _on_config_changed(self, config):
+        self._connect_machine()
+        self._sync_layers()
+
+    def _on_machine_changed(self, machine):
+        self._sync_layers()
 
     # ── Document ──────────────────────────────────────────────────
 
@@ -253,6 +278,14 @@ class Sidebar(Gtk.Box):
     def do_destroy(self):
         self._close_layer_settings()
         self._close_workflow_settings()
+        if self._machine is not None and self._machine_changed_handler:
+            self._machine.changed.disconnect(self._machine_changed_handler)
+            self._machine_changed_handler = None
+        if self._config_changed_handler is not None:
+            self.editor.context.config.changed.disconnect(
+                self._config_changed_handler
+            )
+            self._config_changed_handler = None
         if self._doc is not None:
             self._disconnect(self._doc)
             self._doc = None
@@ -278,9 +311,8 @@ class Sidebar(Gtk.Box):
         signature = tuple(
             (
                 layer.uid,
-                layer.name,
-                layer.visible,
-                len(layer.all_workpieces),
+                self._layer_display_name(layer),
+                self._layer_description(layer),
             )
             for layer in layers
         )
@@ -307,6 +339,22 @@ class Sidebar(Gtk.Box):
             return layer.name
         return _("{name} (hidden)").format(name=layer.name)
 
+    def _layer_description(self, layer: Layer) -> str:
+        """The setup details shown below the layer name."""
+        count = len(layer.all_workpieces)
+        parts = ngettext("{n} part", "{n} parts", count).format(n=count)
+        mode = _("Rotary") if layer.rotary_enabled else _("Flat")
+        wcs = (
+            layer.get_effective_wcs(self._machine)
+            if self._machine is not None
+            else layer.wcs
+        )
+        if wcs:
+            return _("{mode} · {wcs} · {parts}").format(
+                mode=mode, wcs=wcs, parts=parts
+            )
+        return _("{mode} · {parts}").format(mode=mode, parts=parts)
+
     def _rebuild_layer_selector(self, layers):
         child = self._layer_buttons.get_first_child()
         while child:
@@ -320,6 +368,7 @@ class Sidebar(Gtk.Box):
         dropdown.set_layers(
             layers,
             [self._layer_display_name(layer) for layer in layers],
+            [self._layer_description(layer) for layer in layers],
         )
         self._syncing_layers = False
         dropdown.set_hexpand(True)
