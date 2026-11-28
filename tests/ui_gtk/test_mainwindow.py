@@ -798,3 +798,20 @@ def test_empty_canvas_selection_keeps_the_sidebar_workflow(app_and_window):
     assert win._sidebar_item is workflow
     assert win.item_revealer.get_reveal_child()
     assert win.sidebar.operations_tree._selected == {workflow.uid}
+
+
+@pytest.mark.ui
+def test_tree_context_menu_actions_fire(app_and_window):
+    from rayforge.doceditor.tree.node import show_row_menu
+
+    _app, win = app_and_window
+    row = next(iter(win.sidebar.operations_tree.rows()))
+    events = []
+    popover = show_row_menu(row, [("First", lambda: events.append(1))])
+    process_events_for_duration(0.2)
+
+    popover.activate_action("row.item-0", None)
+    process_events_for_duration(0.3)
+
+    popover.popdown()
+    assert events == [1]

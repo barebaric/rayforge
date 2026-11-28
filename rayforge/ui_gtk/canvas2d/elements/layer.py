@@ -74,16 +74,19 @@ class LayerElement(CanvasElement):
         }
 
         def sort_key(element: CanvasElement):
-            if isinstance(
-                element, (WorkPieceElement, GroupElement, StockElement)
-            ):
+            if isinstance(element, StockElement):
                 return (
                     0,
                     model_order.get(id(element.data), len(model_visual_items)),
                 )
+            if isinstance(element, (WorkPieceElement, GroupElement)):
+                return (
+                    1,
+                    model_order.get(id(element.data), len(model_visual_items)),
+                )
             if isinstance(element, StepElement):
-                return (1, 0)
-            return (2, 0)
+                return (2, 0)
+            return (3, 0)
 
         self.children.sort(key=sort_key)
 

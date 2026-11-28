@@ -191,17 +191,6 @@ def show_row_menu(
     menu = Gio.Menu()
     actions = Gio.SimpleActionGroup()
 
-    popover = Gtk.PopoverMenu.new_from_model(menu)
-    popover.set_parent(row)
-    popover.set_has_arrow(False)
-    point = Gdk.Rectangle()
-    point.x = int(x)
-    point.y = int(y)
-    point.width = 1
-    point.height = 1
-    popover.set_pointing_to(point)
-    popover.insert_action_group("row", actions)
-
     def add_action(name: str, callback) -> None:
         action = Gio.SimpleAction.new(name, None)
 
@@ -218,14 +207,14 @@ def show_row_menu(
         actions.add_action(action)
 
     for index, (label, callback) in enumerate(items):
-        name = f"item_{index}"
+        name = f"item-{index}"
         add_action(name, callback)
         menu.append_item(Gio.MenuItem.new(label, f"row.{name}"))
 
     if colors:
         color_menu = Gio.Menu()
         for index, color in enumerate(colors):
-            name = f"color_{index}"
+            name = f"color-{index}"
             add_action(
                 name,
                 lambda c=color: on_color(c) if on_color else None,
@@ -240,6 +229,16 @@ def show_row_menu(
             )
         menu.append_submenu(_("Workflow Color"), color_menu)
 
+    popover = Gtk.PopoverMenu.new_from_model(menu)
+    popover.set_parent(row)
+    popover.set_has_arrow(False)
+    point = Gdk.Rectangle()
+    point.x = int(x)
+    point.y = int(y)
+    point.width = 1
+    point.height = 1
+    popover.set_pointing_to(point)
+    popover.insert_action_group("row", actions)
     popover.connect("closed", lambda p: p.unparent())
     popover.popup()
     return popover
