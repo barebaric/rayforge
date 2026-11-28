@@ -69,11 +69,6 @@ class Expander(Gtk.Box):
         self.header.add_css_class("expander-header")
         self.append(self.header)
 
-        # Add event controllers for click and hover
-        click_controller = Gtk.GestureClick.new()
-        click_controller.connect("released", self._on_header_clicked)
-        self.header.add_controller(click_controller)
-
         header_content_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL,
             spacing=12,
@@ -87,6 +82,12 @@ class Expander(Gtk.Box):
         label_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         label_box.set_hexpand(True)
         header_content_box.append(label_box)
+
+        # Only the title/subtitle area toggles the expander. Clicks on
+        # the suffix buttons (add/settings) must not collapse it.
+        click_controller = Gtk.GestureClick.new()
+        click_controller.connect("released", self._on_header_clicked)
+        label_box.add_controller(click_controller)
 
         self.title_label = Gtk.Label(xalign=0)
         self.title_label.add_css_class("expander-title")

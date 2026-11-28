@@ -160,6 +160,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._saved_bottom_panel_visible = False
         self._old_doc = None  # Track previous document for signal reconnection
         self._sidebar_item: DocItem | None = None
+        self._canvas_selection_uids: set[str] = set()
         self.canvas3d: Canvas3D | None = None
         self._canvas3d_vis_overlay: VisibilityOverlay | None = None
         self._surface_vis_overlay: VisibilityOverlay | None = None
@@ -1921,6 +1922,10 @@ class MainWindow(Adw.ApplicationWindow):
         selected_items = [
             elem.data for elem in elements if isinstance(elem.data, DocItem)
         ]
+        selected_uids = {item.uid for item in selected_items}
+        if selected_uids == self._canvas_selection_uids:
+            return
+        self._canvas_selection_uids = selected_uids
 
         # Get the primary active item from the signal payload
         active_item = (

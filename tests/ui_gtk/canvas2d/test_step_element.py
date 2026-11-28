@@ -20,6 +20,9 @@ def test_workflow_visibility_controls_its_steps(ui_context_initializer):
     assert element.visible is True
 
     workflow.set_enabled(False)
+    assert element.visible is False
+
+    workflow.set_enabled(True)
     assert element.visible is True
 
     workflow.set_visible(False)

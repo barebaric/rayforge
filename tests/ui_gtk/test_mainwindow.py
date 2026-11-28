@@ -732,6 +732,7 @@ def test_adding_a_step_updates_the_workflow_views(app_and_window):
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
+    assert win.item_revealer.get_reveal_child()
     expected_count = len(workflow.steps)
     assert provider._step_list is not None
     assert len(list(provider._step_list.draglist)) == expected_count
@@ -761,3 +762,39 @@ def test_adding_a_workflow_refreshes_the_quick_colors(app_and_window):
     assert len(layer.workflows) == count + 1
     assert chosen not in bar.quick_colors
     assert set(bar.quick_colors) != before
+
+
+@pytest.mark.ui
+def test_reordering_steps_keeps_the_workflow_selected(app_and_window):
+    from rayforge.core.step import Step
+
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    second = Step(typelabel="Engrave", name="Second")
+    workflow.add_step(second)
+    win.sidebar.select_item(workflow)
+    process_events_for_duration(0.3)
+
+    workflow.set_steps(list(reversed(workflow.steps)))
+    process_events_for_duration(0.3)
+
+    assert win._sidebar_item is workflow
+    assert win.item_revealer.get_reveal_child()
+    assert win.sidebar.operations_tree._selected == {workflow.uid}
+
+
+@pytest.mark.ui
+def test_empty_canvas_selection_keeps_the_sidebar_workflow(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    win.sidebar.select_item(workflow)
+    process_events_for_duration(0.3)
+
+    win.surface.selection_changed.send(
+        win.surface, elements=[], active_element=None
+    )
+    process_events_for_duration(0.2)
+
+    assert win._sidebar_item is workflow
+    assert win.item_revealer.get_reveal_child()
+    assert win.sidebar.operations_tree._selected == {workflow.uid}

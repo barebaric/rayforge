@@ -56,6 +56,7 @@ class StepElement(CanvasElement):
             workflow.visibility_changed.connect(
                 self._on_workflow_visibility_changed
             )
+            workflow.updated.connect(self._on_workflow_updated)
 
     def remove(self):
         """Disconnects signals before removing the element."""
@@ -66,13 +67,16 @@ class StepElement(CanvasElement):
             workflow.visibility_changed.disconnect(
                 self._on_workflow_visibility_changed
             )
+            workflow.updated.disconnect(self._on_workflow_updated)
         super().remove()
 
     @staticmethod
     def _effective_visible(step: Step) -> bool:
-        """A step is visible on the canvas when it and its workflow are on."""
+        """A step is drawn only when it and its workflow produce output."""
         workflow = step.workflow
-        return step.visible and (workflow is None or workflow.visible)
+        if workflow is None:
+            return step.visible
+        return step.visible and workflow.visible and workflow.enabled
 
     def _on_visibility_changed(self, step: Step):
         """
@@ -83,6 +87,10 @@ class StepElement(CanvasElement):
 
     def _on_workflow_visibility_changed(self, workflow):
         """Re-evaluates visibility when the workflow is hidden or shown."""
+        self._sync_visibility()
+
+    def _on_workflow_updated(self, workflow):
+        """Re-evaluates visibility when the workflow is enabled/disabled."""
         self._sync_visibility()
 
     def _sync_visibility(self):
