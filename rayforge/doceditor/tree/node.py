@@ -207,7 +207,12 @@ def show_row_menu(
 
         def activate(_action, _parameter):
             popover.popdown()
-            callback()
+
+            def invoke():
+                callback()
+                return GLib.SOURCE_REMOVE
+
+            GLib.idle_add(invoke)
 
         action.connect("activate", activate)
         actions.add_action(action)
@@ -237,6 +242,7 @@ def show_row_menu(
 
     popover.connect("closed", lambda p: p.unparent())
     popover.popup()
+    return popover
 
 
 class NodeRow(Gtk.ListBoxRow):

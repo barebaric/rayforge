@@ -31,6 +31,7 @@ def test_shows_workflow_name_color_and_enabled(ui_context_initializer):
         round(rgba.blue * 255),
     ) == (0x12, 0x34, 0x56)
     assert dialog.enabled_row.get_active() == workflow.enabled
+    assert dialog.delete_button.get_label() == "Delete"
     dialog.destroy()
 
 

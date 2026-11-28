@@ -6,7 +6,6 @@ from gettext import gettext as _
 from blinker import Signal
 from gi.repository import Gdk, Gtk
 
-from ...core.color import COLOR_PALETTE
 from ...core.doc import Doc
 from ...core.workflow import Workflow
 from .add_workflow_button import WorkflowBar
@@ -35,7 +34,6 @@ class OperationsTree(Gtk.Box):
         self.visibility_toggled = Signal()
         self.workflow_enabled_toggled = Signal()
         self.workflow_settings_requested = Signal()
-        self.workflow_color_requested = Signal()
         self.workflow_delete_requested = Signal()
         self.workflow_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
@@ -185,10 +183,6 @@ class OperationsTree(Gtk.Box):
             self._workflow_menu_items(workflow),
             x=x,
             y=y,
-            colors=COLOR_PALETTE,
-            on_color=lambda color: self.workflow_color_requested.send(
-                self, workflow=workflow, color=color
-            ),
         )
 
     def _show_part_menu(self, spec, row, x, y):

@@ -40,7 +40,16 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         close_button = Gtk.Button(label=_("Close"))
         close_button.add_css_class("suggested-action")
         close_button.connect("clicked", lambda w: self.close())
-        header.pack_end(close_button)
+
+        self.delete_button = Gtk.Button(label=_("Delete"))
+        self.delete_button.add_css_class("destructive-action")
+        self.delete_button.set_sensitive(editor is not None)
+        self.delete_button.connect("clicked", self._on_delete_clicked)
+
+        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        buttons.append(self.delete_button)
+        buttons.append(close_button)
+        header.pack_end(buttons)
 
         content = Adw.PreferencesPage()
         main_box.append(content)
@@ -89,6 +98,11 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             workflow, editor
         )
         content.add(self.post_processor_group)
+
+    def _on_delete_clicked(self, _button):
+        if self.editor is not None:
+            self.editor.workflow.delete_workflow(self.workflow)
+        self.close()
 
     def _on_name_changed(self, row: Adw.EntryRow):
         if self._is_initializing:

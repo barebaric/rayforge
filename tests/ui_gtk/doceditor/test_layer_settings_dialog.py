@@ -21,6 +21,7 @@ def test_shows_layer_settings(ui_context_initializer):
     assert dialog.name_row.get_text() == layer.name
     assert dialog.visible_row.get_active() == layer.visible
     assert dialog.rotary_enabled_row.get_active() == layer.rotary_enabled
+    assert dialog.delete_button.get_label() == "Delete"
     dialog.destroy()
 
 

@@ -1,6 +1,5 @@
 """Property provider for a selected workflow."""
 
-from gettext import gettext as _
 from typing import TYPE_CHECKING
 
 from gi.repository import Gtk
@@ -24,20 +23,8 @@ class WorkflowPropertyProvider(PropertyProvider):
 
     def create_widgets(self) -> list[Gtk.Widget]:
         self.step_list_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.add_step_button = Gtk.Button(
-            label=_("Add New Step…"), halign=Gtk.Align.START
-        )
-        self.add_step_button.add_css_class("flat")
-        self.add_step_button.set_margin_start(8)
-        self.add_step_button.set_margin_top(4)
-        self.add_step_button.set_margin_bottom(4)
-        self.add_step_button.connect("clicked", self._on_add_step_clicked)
-
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        content.append(self.step_list_holder)
-        content.append(self.add_step_button)
         self.steps_row = Gtk.ListBoxRow()
-        self.steps_row.set_child(content)
+        self.steps_row.set_child(self.step_list_holder)
 
         self._step_list: WorkflowStepList | None = None
         self._step_list_workflow: Workflow | None = None
@@ -59,6 +46,7 @@ class WorkflowPropertyProvider(PropertyProvider):
             self._step_list.set_workflow(workflow)
             self._step_list_workflow = workflow
 
-    def _on_add_step_clicked(self, button: Gtk.Button):
+    def add_step(self, anchor: Gtk.Widget):
+        """Opens the step-type picker for the selected workflow."""
         if self._step_list is not None:
-            self._step_list.add_step(button)
+            self._step_list.add_step(anchor)

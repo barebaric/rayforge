@@ -22,43 +22,12 @@ from ...ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
 from ...ui_gtk.icons import get_icon
-from ...ui_gtk.shared.gtk import apply_css
 from .node import show_row_menu
 from .operations_tree import OperationsTree
 from .parts_tree import PartsTree
 
 if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
-
-
-class _LayerButton(Gtk.ToggleButton):
-    """A numbered layer button that can show a diagonal hidden strike."""
-
-    def __init__(self, label: str, hidden: bool):
-        super().__init__()
-        self._hidden = hidden
-
-        overlay = Gtk.Overlay()
-        self.label = Gtk.Label(label=label)
-        overlay.set_child(self.label)
-
-        self.strike = Gtk.DrawingArea()
-        self.strike.set_can_target(False)
-        self.strike.set_hexpand(True)
-        self.strike.set_vexpand(True)
-        self.strike.set_draw_func(self._draw_strike)
-        overlay.add_overlay(self.strike)
-        self.set_child(overlay)
-
-    def _draw_strike(self, area, cr, width, height):
-        if not self._hidden:
-            return
-        color = area.get_color()
-        cr.set_source_rgba(color.red, color.green, color.blue, 0.8)
-        cr.set_line_width(2)
-        cr.move_to(3, height - 3)
-        cr.line_to(width - 3, 3)
-        cr.stroke()
 
 
 class Sidebar(Gtk.Box):
@@ -71,21 +40,8 @@ class Sidebar(Gtk.Box):
     reported via :attr:`item_selected`.
     """
 
-    _CSS = """
-    .rf-layer-button {
-        min-width: 28px;
-        min-height: 28px;
-        padding: 0;
-        border-radius: 5px;
-    }
-    .rf-layer-button-hidden {
-        opacity: 0.6;
-    }
-    """
-
     def __init__(self, editor: DocEditor):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        apply_css(self._CSS)
         self.editor = editor
         self.item_selected = Signal()
 
@@ -95,7 +51,6 @@ class Sidebar(Gtk.Box):
         self._layer_settings_dialog: LayerSettingsDialog | None = None
         self._workflow_settings_dialog: WorkflowSettingsDialog | None = None
         self._workflow_settings_workflow: Workflow | None = None
-        self._layer_buttons_by_layer: list[tuple[Gtk.ToggleButton, Layer]] = []
         self._layer_dropdown: Gtk.DropDown | None = None
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -163,9 +118,6 @@ class Sidebar(Gtk.Box):
         )
         self.operations_tree.workflow_settings_requested.connect(
             self._on_workflow_settings_requested
-        )
-        self.operations_tree.workflow_color_requested.connect(
-            self._on_workflow_color_requested
         )
         self.operations_tree.workflow_delete_requested.connect(
             self._on_workflow_delete_requested
@@ -244,9 +196,6 @@ class Sidebar(Gtk.Box):
         self._syncing_layers = True
         if self._layer_dropdown is not None:
             self._layer_dropdown.set_selected(index)
-        else:
-            for button, layer in self._layer_buttons_by_layer:
-                button.set_active(layer is active)
         self._syncing_layers = False
         self.parts_tree.set_layer(
             doc.active_layer if doc is not None and doc.layers else None
@@ -265,49 +214,22 @@ class Sidebar(Gtk.Box):
             next_child = child.get_next_sibling()
             self._layer_buttons.remove(child)
             child = next_child
-        self._layer_buttons_by_layer = []
         self._layer_dropdown = None
 
-        if len(layers) > 4:
-            dropdown = Gtk.DropDown(
-                model=Gtk.StringList.new(
-                    [self._layer_display_name(layer) for layer in layers]
-                )
+        dropdown = Gtk.DropDown(
+            model=Gtk.StringList.new(
+                [self._layer_display_name(layer) for layer in layers]
             )
-            dropdown.set_hexpand(True)
-            dropdown.set_tooltip_text(_("Active layer"))
-            dropdown.connect(
-                "notify::selected", self._on_layer_dropdown_selected
-            )
-            context = Gtk.GestureClick()
-            context.set_button(3)
-            context.connect(
-                "pressed", self._on_layer_dropdown_context, dropdown
-            )
-            dropdown.add_controller(context)
-            self._layer_buttons.append(dropdown)
-            self._layer_dropdown = dropdown
-        else:
-            for index, layer in enumerate(layers):
-                button = _LayerButton(str(index + 1), not layer.visible)
-                button.add_css_class("rf-layer-button")
-                if not layer.visible:
-                    button.add_css_class("rf-layer-button-hidden")
-                button.set_size_request(28, 28)
-                button.set_valign(Gtk.Align.CENTER)
-                button.set_tooltip_text(self._layer_display_name(layer))
-                button.connect("toggled", self._on_layer_button_toggled, layer)
-                context = Gtk.GestureClick()
-                context.set_button(3)
-                context.connect(
-                    "pressed",
-                    self._on_layer_button_context,
-                    button,
-                    layer,
-                )
-                button.add_controller(context)
-                self._layer_buttons.append(button)
-                self._layer_buttons_by_layer.append((button, layer))
+        )
+        dropdown.set_hexpand(True)
+        dropdown.set_tooltip_text(_("Active layer"))
+        dropdown.connect("notify::selected", self._on_layer_dropdown_selected)
+        context = Gtk.GestureClick()
+        context.set_button(3)
+        context.connect("pressed", self._on_layer_dropdown_context, dropdown)
+        dropdown.add_controller(context)
+        self._layer_buttons.append(dropdown)
+        self._layer_dropdown = dropdown
 
     def _on_layer_dropdown_selected(self, dropdown, _pspec):
         if self._syncing_layers or self._doc is None:
@@ -333,35 +255,6 @@ class Sidebar(Gtk.Box):
             ),
         ]
         show_row_menu(dropdown, items, x=x, y=y)
-
-    def _on_layer_button_toggled(self, button, layer):
-        if self._syncing_layers:
-            return
-        if not button.get_active():
-            # The active layer button must stay pressed.
-            self._syncing_layers = True
-            button.set_active(
-                self._doc is not None and layer is self._doc.active_layer
-            )
-            self._syncing_layers = False
-            return
-        self._close_layer_settings()
-        self.editor.layer.set_active_layer(layer)
-
-    def _on_layer_button_context(self, gesture, n_press, x, y, button, layer):
-        items: list[tuple[str, Callable[[], object]]] = [
-            (
-                _("Layer Settings\u2026"),
-                lambda: self._open_layer_settings(layer),
-            )
-        ]
-        items.append(
-            (
-                _("Delete Layer"),
-                lambda: self.editor.layer.delete_layer(layer),
-            )
-        )
-        show_row_menu(button, items, x=x, y=y)
 
     def _on_add_layer_clicked(self, button):
         if self._doc is None:
@@ -494,9 +387,18 @@ class Sidebar(Gtk.Box):
             editor=self.editor,
         )
         dialog.connect("destroy", self._on_workflow_settings_destroyed)
+        dialog.connect(
+            "close-request", self._on_workflow_settings_close_requested
+        )
         self._workflow_settings_dialog = dialog
         self._workflow_settings_workflow = workflow
         dialog.present()
+
+    @staticmethod
+    def _on_workflow_settings_close_requested(dialog):
+        """Destroy dialogs opened from the tree instead of only hiding them."""
+        dialog.destroy()
+        return True
 
     def _on_workflow_settings_destroyed(self, *_args):
         self._workflow_settings_dialog = None
@@ -507,11 +409,6 @@ class Sidebar(Gtk.Box):
             self._workflow_settings_dialog.close()
             self._workflow_settings_dialog = None
             self._workflow_settings_workflow = None
-
-    def _on_workflow_color_requested(
-        self, sender, workflow: Workflow, color: str
-    ):
-        self.editor.workflow.set_workflow_color(workflow, color)
 
     def _on_workflow_parts_changed(
         self, sender, workflow: Workflow, workpiece_uids: list[str]

@@ -1,9 +1,9 @@
 import logging
 from gettext import gettext as _
-from typing import TYPE_CHECKING, Optional
+from gettext import ngettext
+from typing import TYPE_CHECKING
 
 from gi.repository import Adw, GLib, Gtk
-from raygeo.geo import Matrix
 
 from ...context import get_context
 from ...core.group import Group
@@ -11,9 +11,11 @@ from ...core.item import DocItem
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
+from ..icons import get_icon
 from ..shared.expander import Expander
 from .property_providers import (
     PropertyProvider,
+    WorkflowPropertyProvider,
     property_provider_registry,
 )
 
@@ -54,6 +56,15 @@ class DocItemPropertiesWidget(Gtk.Box):
         self._main_expander.set_expanded(True)
         self._main_expander.set_title(_("Item Properties"))
         self.append(self._main_expander)
+
+        self._workflow_add_button = Gtk.Button(child=get_icon("add-symbolic"))
+        self._workflow_add_button.add_css_class("flat")
+        self._workflow_add_button.set_tooltip_text(_("Add New Step…"))
+        self._workflow_add_button.set_visible(False)
+        self._workflow_add_button.connect(
+            "clicked", self._on_workflow_add_step
+        )
+        self._main_expander.add_suffix(self._workflow_add_button)
 
         self._rows_container = Gtk.ListBox()
         self._rows_container.set_selection_mode(Gtk.SelectionMode.NONE)
@@ -167,6 +178,8 @@ class DocItemPropertiesWidget(Gtk.Box):
             item.updated.disconnect(self._on_item_data_changed)
             item.transform_changed.disconnect(self._on_item_data_changed)
             item.renamed.disconnect(self._on_item_data_changed)
+            item.descendant_added.disconnect(self._on_item_data_changed)
+            item.descendant_removed.disconnect(self._on_item_data_changed)
 
         self.items = items or []
 
@@ -184,12 +197,12 @@ class DocItemPropertiesWidget(Gtk.Box):
             item.updated.connect(self._on_item_data_changed)
             item.transform_changed.connect(self._on_item_data_changed)
             item.renamed.connect(self._on_item_data_changed)
+            item.descendant_added.connect(self._on_item_data_changed)
+            item.descendant_removed.connect(self._on_item_data_changed)
 
         self._update_ui()
 
-    def _on_item_data_changed(
-        self, item, *, old_matrix: Optional["Matrix"] = None
-    ):
+    def _on_item_data_changed(self, item, **kwargs):
         """
         Handles data changes from the DocItem model by scheduling a UI
         update on idle.
@@ -235,10 +248,14 @@ class DocItemPropertiesWidget(Gtk.Box):
                 for widget in widgets:
                     widget.set_visible(False)
                 expander.set_visible(False)
+            self._workflow_add_button.set_visible(False)
             return
 
         self._main_expander.set_sensitive(True)
         self._update_title(self.items[0])
+        self._workflow_add_button.set_visible(
+            len(self.items) == 1 and isinstance(self.items[0], Workflow)
+        )
 
         for provider, widgets in self._provider_widget_map:
             can_handle = provider.can_handle(self.items)
@@ -258,6 +275,12 @@ class DocItemPropertiesWidget(Gtk.Box):
                 provider.update_widgets(self.editor, self.items)
                 expander.set_subtitle(provider.group_subtitle)
 
+    def _on_workflow_add_step(self, button: Gtk.Button):
+        for provider in self.providers:
+            if isinstance(provider, WorkflowPropertyProvider):
+                provider.add_step(button)
+                return
+
     def _update_title(self, item: DocItem):
         """Sets the main title of the expander based on selection."""
         if len(self.items) > 1:
@@ -268,5 +291,11 @@ class DocItemPropertiesWidget(Gtk.Box):
             self._main_expander.set_title(_("Workpiece Properties"))
         elif isinstance(item, Group):
             self._main_expander.set_title(_("Group Properties"))
+        elif isinstance(item, Workflow):
+            self._main_expander.set_title(item.name)
+            count = len(item.steps)
+            self._main_expander.set_subtitle(
+                ngettext("{n} step", "{n} steps", count).format(n=count)
+            )
         else:
             self._main_expander.set_title(_("Item Properties"))

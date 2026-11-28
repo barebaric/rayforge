@@ -107,6 +107,18 @@ def test_file_path(assets_path: Path) -> Path:
     return path
 
 
+def _find_button(widget, label: str):
+    if isinstance(widget, Gtk.Button) and widget.get_label() == label:
+        return widget
+    child = widget.get_first_child()
+    while child is not None:
+        found = _find_button(child, label)
+        if found is not None:
+            return found
+        child = child.get_next_sibling()
+    return None
+
+
 @pytest.fixture
 def app_and_window(ui_context_initializer, request):
     """Sets up the Adw.Application and MainWindow without blocking."""
@@ -281,27 +293,19 @@ def test_sidebar_opens_layer_settings(app_and_window):
 
 
 @pytest.mark.ui
-def test_sidebar_layer_buttons_switch_and_add_layers(app_and_window):
+def test_sidebar_layer_dropdown_switches_and_adds_layers(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
     second = Layer("Second")
     doc.add_layer(second)
     process_events_for_duration(0.3)
 
-    buttons = [
-        child
-        for child in win.sidebar._layer_buttons
-        if isinstance(child, Gtk.ToggleButton)
-    ]
-    assert len(buttons) == 2
-    buttons[1].set_active(True)
-    process_events_for_duration(0.2)
-    assert doc.active_layer is second
+    dropdown = win.sidebar._layer_dropdown
+    assert dropdown is not None
+    assert dropdown.get_model().get_n_items() == 2
 
-    # The active layer button cannot be toggled off.
-    buttons[1].set_active(False)
+    dropdown.set_selected(1)
     process_events_for_duration(0.2)
-    assert buttons[1].get_active()
     assert doc.active_layer is second
 
     layer_count = len(doc.layers)
@@ -311,7 +315,7 @@ def test_sidebar_layer_buttons_switch_and_add_layers(app_and_window):
 
 
 @pytest.mark.ui
-def test_hidden_layer_button_is_crossed_out(app_and_window):
+def test_hidden_layer_is_marked_in_the_dropdown(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
     second = Layer("Second")
@@ -321,11 +325,10 @@ def test_hidden_layer_button_is_crossed_out(app_and_window):
     win.doc_editor.layer.set_layer_visibility(second, False)
     process_events_for_duration(0.3)
 
-    button = win.sidebar._layer_buttons_by_layer[1][0]
-    assert button.has_css_class("rf-layer-button-hidden")
-    assert "hidden" in button.get_tooltip_text()
-    assert button._hidden is True
-    assert button.label.get_text() == "2"
+    dropdown = win.sidebar._layer_dropdown
+    assert dropdown is not None
+    model = dropdown.get_model()
+    assert model.get_string(1) == "Second (hidden)"
 
 
 @pytest.mark.ui
@@ -348,8 +351,19 @@ def test_workflow_selection_shows_workflow_properties(app_and_window):
     )
     assert win.item_revealer.get_reveal_child()
     assert provider.steps_row.get_visible()
+    assert win.item_props_widget._workflow_add_button.get_visible()
     assert provider._step_list is not None
     assert provider._step_list.workflow is workflow
+    assert (
+        win.item_props_widget._main_expander.title_label.get_text()
+        == workflow.name
+    )
+    count = len(workflow.steps)
+    expected = f"{count} step" if count == 1 else f"{count} steps"
+    assert (
+        win.item_props_widget._main_expander.subtitle_label.get_text()
+        == expected
+    )
     assert not win.item_props_widget._name_row.get_visible()
 
 
@@ -366,9 +380,12 @@ def test_workflow_settings_open_from_the_tree(app_and_window):
     assert dialog is not None
     assert dialog.workflow is workflow
 
-    win.sidebar._close_workflow_settings()
-    process_events_for_duration(0.2)
-    assert win.sidebar._workflow_settings_dialog is None
+    close_button = _find_button(dialog.get_content(), "Close")
+    assert close_button is not None
+    close_button.emit("clicked")
+    process_events_for_duration(0.3)
+
+    assert not dialog.get_visible()
 
 
 @pytest.mark.ui
@@ -666,3 +683,52 @@ def test_workflow_eye_toggles_visibility_only(app_and_window):
     assert row.spec.on
     assert row.spec.disabled
     assert row.has_css_class("rf-workflow-disabled")
+
+
+@pytest.mark.ui
+def test_workflow_context_menu_enables_the_workflow(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    tree = win.sidebar.operations_tree
+    win.doc_editor.workflow.set_workflow_enabled(workflow, False)
+    process_events_for_duration(0.3)
+    assert not workflow.enabled
+
+    items = tree._workflow_menu_items(workflow)
+    assert items[1][0] == "Enable Workflow"
+    items[1][1]()
+    process_events_for_duration(0.3)
+
+    assert workflow.enabled is True
+
+
+@pytest.mark.ui
+def test_adding_a_step_updates_the_workflow_views(app_and_window):
+    from rayforge.core.step import Step
+
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    win.sidebar.select_item(workflow)
+    process_events_for_duration(0.3)
+
+    provider = next(
+        p
+        for p in win.item_props_widget.providers
+        if isinstance(p, WorkflowPropertyProvider)
+    )
+    step = Step(typelabel="Contour", name="New Cut")
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    expected_count = len(workflow.steps)
+    assert provider._step_list is not None
+    assert len(list(provider._step_list.draglist)) == expected_count
+    expected = (
+        f"{expected_count} step"
+        if expected_count == 1
+        else f"{expected_count} steps"
+    )
+    assert (
+        win.item_props_widget._main_expander.subtitle_label.get_text()
+        == expected
+    )
