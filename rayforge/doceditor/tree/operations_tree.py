@@ -8,6 +8,7 @@ from gi.repository import Gdk, Gtk
 
 from ...core.color import COLOR_PALETTE
 from ...core.doc import Doc
+from ...core.workflow import Workflow
 from .add_workflow_button import WorkflowBar
 from .layer_separator_node import LayerSeparatorNode
 from .node import show_row_menu
@@ -32,6 +33,8 @@ class OperationsTree(Gtk.Box):
         self.rename_requested = Signal()
         self.workflow_requested = Signal()
         self.visibility_toggled = Signal()
+        self.workflow_enabled_toggled = Signal()
+        self.workflow_settings_requested = Signal()
         self.workflow_color_requested = Signal()
         self.workflow_delete_requested = Signal()
         self.workflow_parts_changed = Signal()
@@ -51,7 +54,11 @@ class OperationsTree(Gtk.Box):
         if uids == self._selected:
             return
         self._selected = uids
-        self.refresh()
+        self._apply_selection()
+
+    def _apply_selection(self):
+        for row in self._tree.rows():
+            row.set_selected(row.spec.uid in self._selected)
 
     def set_doc(self, doc: Doc | None):
         if self._doc is doc:
@@ -109,8 +116,16 @@ class OperationsTree(Gtk.Box):
 
     def on_row_activated(self, spec):
         self._selected = {spec.uid}
-        self.refresh()
+        self._apply_selection()
         self.selection_changed.send(self, spec=spec)
+
+    def on_row_double_clicked(self, spec):
+        self.on_row_activated(spec)
+        if spec.kind != "workflow":
+            return
+        workflow = self._workflow_by_uid(spec.uid)
+        if workflow is not None:
+            self.workflow_settings_requested.send(self, workflow=workflow)
 
     def on_row_renamed(self, spec, name: str):
         self.rename_requested.send(self, uid=spec.uid, name=name)
@@ -131,21 +146,43 @@ class OperationsTree(Gtk.Box):
         if isinstance(row, PartNode):
             self._show_part_menu(spec, row, x, y)
 
+    def _workflow_menu_items(
+        self, workflow: Workflow
+    ) -> list[tuple[str, Callable[[], object]]]:
+        return [
+            (
+                _("Workflow Settings\u2026"),
+                lambda: self.workflow_settings_requested.send(
+                    self, workflow=workflow
+                ),
+            ),
+            (
+                _("Disable Workflow")
+                if workflow.enabled
+                else _("Enable Workflow"),
+                lambda: self.workflow_enabled_toggled.send(
+                    self, workflow=workflow, enabled=not workflow.enabled
+                ),
+            ),
+            (
+                _("Rename"),
+                lambda: self.start_rename(workflow.uid),
+            ),
+            (
+                _("Delete"),
+                lambda: self.workflow_delete_requested.send(
+                    self, workflow=workflow
+                ),
+            ),
+        ]
+
     def _show_workflow_menu(self, spec, row, x, y):
         workflow = self._workflow_by_uid(spec.uid)
         if workflow is None:
             return
         show_row_menu(
             row,
-            [
-                (_("Rename"), lambda: self.start_rename(spec.uid)),
-                (
-                    _("Delete"),
-                    lambda: self.workflow_delete_requested.send(
-                        self, workflow=workflow
-                    ),
-                ),
-            ],
+            self._workflow_menu_items(workflow),
             x=x,
             y=y,
             colors=COLOR_PALETTE,

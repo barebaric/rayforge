@@ -96,6 +96,53 @@ def test_workflow_row_shows_an_ellipsized_step_subtitle(
 
 
 @pytest.mark.ui
+def test_workflow_menu_starts_with_settings_and_enable_toggle(
+    ui_context_initializer,
+):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    settings = []
+    enabled_calls = []
+
+    def on_settings(sender, workflow):
+        settings.append(workflow)
+
+    def on_enabled(sender, workflow, enabled):
+        enabled_calls.append((workflow, enabled))
+
+    tree.workflow_settings_requested.connect(on_settings, weak=False)
+    tree.workflow_enabled_toggled.connect(on_enabled, weak=False)
+    items = tree._workflow_menu_items(workflow)
+
+    assert items[0][0].startswith("Workflow Settings")
+    assert items[1][0] == "Disable Workflow"
+    items[0][1]()
+    items[1][1]()
+
+    assert settings == [workflow]
+    assert enabled_calls == [(workflow, False)]
+
+
+@pytest.mark.ui
+def test_double_click_opens_workflow_settings(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    events = []
+
+    def on_settings(sender, workflow):
+        events.append(workflow)
+
+    tree.workflow_settings_requested.connect(on_settings, weak=False)
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+
+    row._on_clicked(None, 1, 0, 0)
+    row._on_clicked(None, 2, 0, 0)
+
+    assert events == [workflow]
+
+
+@pytest.mark.ui
 def test_workflow_drop_reorders_workflows(ui_context_initializer):
     tree, layer = _make_tree()
     first, second = layer.workflows
@@ -147,6 +194,15 @@ def test_shows_a_separator_before_each_layer(ui_context_initializer):
         if row.spec.kind == "layer-separator"
     ]
     assert separators == ["Layer", "Second"]
+
+    for row in tree.rows():
+        if row.spec.kind != "layer-separator":
+            continue
+        assert not row.get_selectable()
+        assert not row.get_activatable()
+        assert not row.get_can_focus()
+        assert not row.get_focusable()
+        assert not row.get_focus_on_click()
 
 
 @pytest.mark.ui

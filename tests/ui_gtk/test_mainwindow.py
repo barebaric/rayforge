@@ -347,13 +347,28 @@ def test_workflow_selection_shows_workflow_properties(app_and_window):
         if isinstance(p, WorkflowPropertyProvider)
     )
     assert win.item_revealer.get_reveal_child()
-    assert provider.name_row.get_text() == workflow.name
+    assert provider.steps_row.get_visible()
+    assert provider._step_list is not None
+    assert provider._step_list.workflow is workflow
     assert not win.item_props_widget._name_row.get_visible()
 
-    provider.name_row.set_text("Renamed workflow")
-    provider.name_row.emit("apply")
+
+@pytest.mark.ui
+def test_workflow_settings_open_from_the_tree(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    tree = win.sidebar.operations_tree
+
+    tree.workflow_settings_requested.send(tree, workflow=workflow)
+    process_events_for_duration(0.3)
+
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    assert dialog.workflow is workflow
+
+    win.sidebar._close_workflow_settings()
     process_events_for_duration(0.2)
-    assert workflow.name == "Renamed workflow"
+    assert win.sidebar._workflow_settings_dialog is None
 
 
 @pytest.mark.ui

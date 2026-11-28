@@ -36,3 +36,6 @@ class LayerSeparatorNode(NodeRow):
         self.set_child(box)
         self.set_activatable(False)
         self.set_selectable(False)
+        self.set_can_focus(False)
+        self.set_focusable(False)
+        self.set_focus_on_click(False)

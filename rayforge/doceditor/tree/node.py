@@ -3,11 +3,23 @@
 from collections.abc import Callable
 from gettext import gettext as _
 
-from gi.repository import Gdk, GLib, Gtk, Pango
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
 from .specs import NodeSpec
+
+_COLOR_NAMES = {
+    "#00ccff": _("Cyan"),
+    "#ff6600": _("Orange"),
+    "#33cc33": _("Green"),
+    "#ffcc00": _("Yellow"),
+    "#cc3366": _("Pink"),
+    "#66cccc": _("Teal"),
+    "#ff9999": _("Salmon"),
+    "#9966ff": _("Violet"),
+    "#00cc99": _("Mint"),
+}
 
 _CSS = """
 .rf-tree-list > row {
@@ -26,6 +38,9 @@ _CSS = """
 }
 .rf-tree-list > row.selected-row .rf-row {
     background-color: alpha(@accent_bg_color, 0.25);
+}
+.rf-tree-list > row.rf-workflow-row .rf-row {
+    padding: 3px 4px;
 }
 .rf-tree-list > row.off .rf-name,
 .rf-tree-list > row.off .rf-detail,
@@ -168,12 +183,15 @@ def show_row_menu(
     colors: list[str] | None = None,
     on_color=None,
 ):
-    """Shows a context menu at the click point inside *row*.
+    """Shows a native context menu at the click point inside *row*.
 
-    ``items`` are (label, callback) pairs. ``colors`` adds a palette row
-    whose swatches call ``on_color(color)``.
+    ``items`` are (label, callback) pairs. ``colors`` adds a color
+    submenu whose entries call ``on_color(color)``.
     """
-    popover = Gtk.Popover()
+    menu = Gio.Menu()
+    actions = Gio.SimpleActionGroup()
+
+    popover = Gtk.PopoverMenu.new_from_model(menu)
     popover.set_parent(row)
     popover.set_has_arrow(False)
     point = Gdk.Rectangle()
@@ -182,39 +200,41 @@ def show_row_menu(
     point.width = 1
     point.height = 1
     popover.set_pointing_to(point)
+    popover.insert_action_group("row", actions)
 
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-    box.set_margin_top(4)
-    box.set_margin_bottom(4)
-    box.set_margin_start(4)
-    box.set_margin_end(4)
+    def add_action(name: str, callback) -> None:
+        action = Gio.SimpleAction.new(name, None)
 
-    for label, callback in items:
-        button = Gtk.Button(label=label, halign=Gtk.Align.FILL)
-        button.add_css_class("flat")
-        button.connect(
-            "clicked",
-            lambda _button, cb=callback: (popover.popdown(), cb()),
-        )
-        box.append(button)
+        def activate(_action, _parameter):
+            popover.popdown()
+            callback()
+
+        action.connect("activate", activate)
+        actions.add_action(action)
+
+    for index, (label, callback) in enumerate(items):
+        name = f"item_{index}"
+        add_action(name, callback)
+        menu.append_item(Gio.MenuItem.new(label, f"row.{name}"))
 
     if colors:
-        swatches = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        swatches.set_margin_top(4)
-        swatches.set_halign(Gtk.Align.CENTER)
-        for color in colors:
-            swatch = swatch_button(color, diameter=18)
-            swatch.connect(
-                "clicked",
-                lambda _button, c=color: (
-                    popover.popdown(),
-                    on_color(c) if on_color else None,
-                ),
+        color_menu = Gio.Menu()
+        for index, color in enumerate(colors):
+            name = f"color_{index}"
+            add_action(
+                name,
+                lambda c=color: on_color(c) if on_color else None,
             )
-            swatches.append(swatch)
-        box.append(swatches)
+            color_menu.append_item(
+                Gio.MenuItem.new(
+                    _COLOR_NAMES.get(
+                        color, _("Color {value}").format(value=color)
+                    ),
+                    f"row.{name}",
+                )
+            )
+        menu.append_submenu(_("Workflow Color"), color_menu)
 
-    popover.set_child(box)
     popover.connect("closed", lambda p: p.unparent())
     popover.popup()
 
@@ -255,6 +275,8 @@ class NodeRow(Gtk.ListBoxRow):
             self.add_css_class("rf-feature")
         elif spec.kind == "layer-separator":
             self.add_css_class("rf-layer-separator")
+        elif spec.kind == "workflow":
+            self.add_css_class("rf-workflow-row")
         if spec.disabled:
             self.add_css_class("rf-workflow-disabled")
 
@@ -289,10 +311,20 @@ class NodeRow(Gtk.ListBoxRow):
         context.connect("pressed", self._on_context_pressed)
         self.add_controller(context)
 
+    def set_selected(self, selected: bool):
+        """Updates the selection highlight without rebuilding the row."""
+        if selected:
+            self.add_css_class("selected-row")
+        else:
+            self.remove_css_class("selected-row")
+
     def _on_clicked(self, gesture, n_press, x, y):
         if not self.spec.selectable:
             return
-        self._callbacks.on_row_activated(self.spec)
+        if n_press == 2:
+            self._callbacks.on_row_double_clicked(self.spec)
+        else:
+            self._callbacks.on_row_activated(self.spec)
 
     def _on_context_pressed(self, gesture, n_press, x, y):
         if not self.spec.selectable:

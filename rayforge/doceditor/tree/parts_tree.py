@@ -127,6 +127,9 @@ class PartsTree(Gtk.Box):
         self.refresh()
         self.selection_changed.send(self, spec=spec)
 
+    def on_row_double_clicked(self, spec):
+        self.on_row_activated(spec)
+
     def on_eye_toggled(self, spec):
         if self._doc is None:
             return

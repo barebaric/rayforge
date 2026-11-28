@@ -18,6 +18,9 @@ from ...core.workflow import Workflow
 from ...ui_gtk.doceditor.layer_settings_dialog import (
     LayerSettingsDialog,
 )
+from ...ui_gtk.doceditor.workflow_settings_dialog import (
+    WorkflowSettingsDialog,
+)
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
 from .node import show_row_menu
@@ -90,6 +93,8 @@ class Sidebar(Gtk.Box):
         self._layer_signature: tuple[tuple[str, str, bool], ...] | None = None
         self._syncing_layers = False
         self._layer_settings_dialog: LayerSettingsDialog | None = None
+        self._workflow_settings_dialog: WorkflowSettingsDialog | None = None
+        self._workflow_settings_workflow: Workflow | None = None
         self._layer_buttons_by_layer: list[tuple[Gtk.ToggleButton, Layer]] = []
         self._layer_dropdown: Gtk.DropDown | None = None
 
@@ -153,6 +158,12 @@ class Sidebar(Gtk.Box):
         self.operations_tree.visibility_toggled.connect(
             self._on_workflow_visibility_toggled
         )
+        self.operations_tree.workflow_enabled_toggled.connect(
+            self._on_workflow_enabled_toggled
+        )
+        self.operations_tree.workflow_settings_requested.connect(
+            self._on_workflow_settings_requested
+        )
         self.operations_tree.workflow_color_requested.connect(
             self._on_workflow_color_requested
         )
@@ -173,6 +184,7 @@ class Sidebar(Gtk.Box):
     def set_doc(self, doc: Doc | None):
         if self._doc is doc:
             return
+        self._close_workflow_settings()
         if self._doc is not None:
             self._disconnect(self._doc)
         self._doc = doc
@@ -196,6 +208,7 @@ class Sidebar(Gtk.Box):
 
     def do_destroy(self):
         self._close_layer_settings()
+        self._close_workflow_settings()
         if self._doc is not None:
             self._disconnect(self._doc)
             self._doc = None
@@ -459,6 +472,41 @@ class Sidebar(Gtk.Box):
         self, sender, workflow: Workflow, visible: bool
     ):
         self.editor.edit.set_item_visibility(workflow, visible)
+
+    def _on_workflow_enabled_toggled(
+        self, sender, workflow: Workflow, enabled: bool
+    ):
+        self.editor.workflow.set_workflow_enabled(workflow, enabled)
+
+    def _on_workflow_settings_requested(self, sender, workflow: Workflow):
+        self._open_workflow_settings(workflow)
+
+    def _open_workflow_settings(self, workflow: Workflow):
+        if self._workflow_settings_dialog is not None:
+            if self._workflow_settings_workflow is workflow:
+                self._workflow_settings_dialog.present()
+                return
+            self._close_workflow_settings()
+        root = self.get_root()
+        dialog = WorkflowSettingsDialog(
+            workflow=workflow,
+            transient_for=root if isinstance(root, Gtk.Window) else None,
+            editor=self.editor,
+        )
+        dialog.connect("destroy", self._on_workflow_settings_destroyed)
+        self._workflow_settings_dialog = dialog
+        self._workflow_settings_workflow = workflow
+        dialog.present()
+
+    def _on_workflow_settings_destroyed(self, *_args):
+        self._workflow_settings_dialog = None
+        self._workflow_settings_workflow = None
+
+    def _close_workflow_settings(self):
+        if self._workflow_settings_dialog is not None:
+            self._workflow_settings_dialog.close()
+            self._workflow_settings_dialog = None
+            self._workflow_settings_workflow = None
 
     def _on_workflow_color_requested(
         self, sender, workflow: Workflow, color: str
