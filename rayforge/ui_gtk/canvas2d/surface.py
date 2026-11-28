@@ -876,6 +876,7 @@ class WorkSurface(WorldSurface):
 
     def _on_active_layer_updated(self, layer):
         """Handle property changes on the active layer, including WCS."""
+        self._sync_stock_view_visibility()
         if self.machine:
             self._on_wcs_updated(self.machine)
 
@@ -1099,6 +1100,17 @@ class WorkSurface(WorldSurface):
         for layer_elem in self.find_by_type(LayerElement):
             self._apply_layer_panel_transform(layer_elem)
 
+    def _create_and_add_stock_element(self, stock_item: StockItem):
+        """Creates a new StockElement and adds it to the canvas root."""
+        logger.debug(f"Adding new StockElement for '{stock_item.name}'")
+        stock_elem = StockElement(stock_item=stock_item, canvas=self)
+        stock_elem.set_view_visible(
+            self._stock_visible
+            and (self.doc is None or self.doc.active_layer.visible)
+        )
+        self.root.add(stock_elem)
+        self.queue_draw()
+
     def update_from_doc(self):
         """
         Synchronizes the canvas elements with the document model.
@@ -1120,6 +1132,20 @@ class WorkSurface(WorldSurface):
                 self._create_and_add_layer_element(active_layer)
         else:
             self._create_and_add_layer_element(active_layer)
+
+        # --- Step 1.5: Add and Remove StockElements ---
+        doc_stock_items_set = set(active_layer.stock_items)
+        current_stock_elements_on_canvas = {
+            elem.data: elem for elem in self.find_by_type(StockElement)
+        }
+
+        for stock_item, elem in current_stock_elements_on_canvas.items():
+            if stock_item not in doc_stock_items_set:
+                elem.remove()
+
+        for stock_item in active_layer.stock_items:
+            if stock_item not in current_stock_elements_on_canvas:
+                self._create_and_add_stock_element(stock_item)
 
         def sort_key(element: CanvasElement):
             """
@@ -1202,6 +1228,14 @@ class WorkSurface(WorldSurface):
             cast(WorkPieceElement, wp_elem).set_base_image_visible(visible)
         self.queue_draw()
 
+    def _sync_stock_view_visibility(self):
+        """Applies the view toggle and active-layer visibility to stock."""
+        layer_visible = self.doc is None or self.doc.active_layer.visible
+        for elem in self.find_by_type(StockElement):
+            cast(StockElement, elem).set_view_visible(
+                self._stock_visible and layer_visible
+            )
+
     def set_stock_visible(self, visible: bool = True):
         """
         Sets the view visibility of all stock elements. Hidden stock is
@@ -1210,8 +1244,7 @@ class WorkSurface(WorldSurface):
         if self._stock_visible == visible:
             return
         self._stock_visible = visible
-        for elem in self.find_by_type(StockElement):
-            cast(StockElement, elem).set_view_visible(visible)
+        self._sync_stock_view_visibility()
         self.queue_draw()
 
     def set_show_nogo_zones(self, visible: bool):

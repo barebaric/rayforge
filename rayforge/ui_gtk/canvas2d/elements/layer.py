@@ -3,12 +3,10 @@ from typing import TYPE_CHECKING, cast
 
 from ....core.group import Group
 from ....core.item import DocItem, VisibleMixin
-from ....core.stock import StockItem
 from ....core.workpiece import WorkPiece
 from ...canvas.element import CanvasElement
 from .group import GroupElement
 from .step import StepElement
-from .stock import StockElement
 from .workpiece import WorkPieceElement
 
 if TYPE_CHECKING:
@@ -22,7 +20,7 @@ class LayerElement(CanvasElement):
     """
     A non-selectable container that corresponds to the active Layer
     model. It creates and manages child elements for WorkPieces,
-    Groups, StockItems, and the steps of all its workflows.
+    Groups, and the steps of all its workflows.
     """
 
     def __init__(self, layer: "Layer", **kwargs):
@@ -65,28 +63,21 @@ class LayerElement(CanvasElement):
     def sort_children_by_z_order(self):
         """Sorts child elements to maintain correct drawing order."""
         model_visual_items = [
-            c
-            for c in self.data.children
-            if isinstance(c, (WorkPiece, Group, StockItem))
+            c for c in self.data.children if isinstance(c, (WorkPiece, Group))
         ]
         model_order = {
             id(item): i for i, item in enumerate(model_visual_items)
         }
 
         def sort_key(element: CanvasElement):
-            if isinstance(element, StockElement):
+            if isinstance(element, (WorkPieceElement, GroupElement)):
                 return (
                     0,
                     model_order.get(id(element.data), len(model_visual_items)),
                 )
-            if isinstance(element, (WorkPieceElement, GroupElement)):
-                return (
-                    1,
-                    model_order.get(id(element.data), len(model_visual_items)),
-                )
             if isinstance(element, StepElement):
-                return (2, 0)
-            return (3, 0)
+                return (1, 0)
+            return (2, 0)
 
         self.children.sort(key=sort_key)
 
@@ -122,14 +113,12 @@ class LayerElement(CanvasElement):
 
         # Reconcile Visual Elements (WorkPieces, Groups, StockItems)
         model_items = {
-            c
-            for c in self.data.children
-            if isinstance(c, (WorkPiece, Group, StockItem))
+            c for c in self.data.children if isinstance(c, (WorkPiece, Group))
         }
         current_visual_elements = [
             elem
             for elem in self.children
-            if isinstance(elem, (WorkPieceElement, GroupElement, StockElement))
+            if isinstance(elem, (WorkPieceElement, GroupElement))
         ]
 
         # Remove elements for items no longer in the layer
@@ -159,17 +148,6 @@ class LayerElement(CanvasElement):
                     canvas=self.canvas,
                     selectable=self.data.visible,
                 )
-            elif isinstance(item_data, StockItem):
-                new_elem = StockElement(
-                    stock_item=item_data,
-                    canvas=self.canvas,
-                    # Stock is potentially selectable, but its get_elem_hit
-                    # method will make the final decision based on layer
-                    # state.
-                    selectable=True,
-                )
-                new_elem.set_view_visible(work_surface.are_stock_visible())
-
             if new_elem:
                 self.add(new_elem)
 

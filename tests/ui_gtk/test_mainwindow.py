@@ -849,4 +849,10 @@ def test_stock_is_drawn_only_once(app_and_window):
 
     elements = list(win.surface.find_by_type(StockElement))
     assert len(elements) == 1
-    assert isinstance(elements[0].parent, LayerElement)
+    stock_element = elements[0]
+    assert stock_element.parent is win.surface.root
+    layer_element = next(iter(win.surface.find_by_type(LayerElement)))
+    root_children = win.surface.root.children
+    assert root_children.index(stock_element) < root_children.index(
+        layer_element
+    )
