@@ -64,7 +64,6 @@ class WorkSurface(WorldSurface):
         self.machine = None  # will be assigned by set_machine() below
         self._show_travel_moves = False
         self._workpieces_visible = True
-        self._stock_visible = True
         self._tracked_axis_extents: tuple[float, float] = (0.0, 0.0)
         x_axis_right = False
         y_axis_down = False
@@ -1105,8 +1104,7 @@ class WorkSurface(WorldSurface):
         logger.debug(f"Adding new StockElement for '{stock_item.name}'")
         stock_elem = StockElement(stock_item=stock_item, canvas=self)
         stock_elem.set_view_visible(
-            self._stock_visible
-            and (self.doc is None or self.doc.active_layer.visible)
+            self.doc is None or self.doc.active_layer.visible
         )
         self.root.add(stock_elem)
         self.queue_draw()
@@ -1213,10 +1211,6 @@ class WorkSurface(WorldSurface):
         """Returns True if the workpiece base images should be visible."""
         return self._workpieces_visible
 
-    def are_stock_visible(self) -> bool:
-        """Returns True if stock should be drawn."""
-        return self._stock_visible
-
     def set_workpieces_visible(self, visible=True):
         """
         Sets the visibility of the base image for all workpieces. Ops overlays
@@ -1229,23 +1223,10 @@ class WorkSurface(WorldSurface):
         self.queue_draw()
 
     def _sync_stock_view_visibility(self):
-        """Applies the view toggle and active-layer visibility to stock."""
+        """Applies the active layer's visibility to stock elements."""
         layer_visible = self.doc is None or self.doc.active_layer.visible
         for elem in self.find_by_type(StockElement):
-            cast(StockElement, elem).set_view_visible(
-                self._stock_visible and layer_visible
-            )
-
-    def set_stock_visible(self, visible: bool = True):
-        """
-        Sets the view visibility of all stock elements. Hidden stock is
-        also removed from click and selection-frame hit testing.
-        """
-        if self._stock_visible == visible:
-            return
-        self._stock_visible = visible
-        self._sync_stock_view_visibility()
-        self.queue_draw()
+            cast(StockElement, elem).set_view_visible(layer_visible)
 
     def set_show_nogo_zones(self, visible: bool):
         self._nogo_zones_visible = visible

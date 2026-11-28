@@ -56,7 +56,6 @@ SHORTCUTS = {
     "win.clear": f"{PRIMARY_ACCEL}<Shift>Delete",
     "win.settings": f"{PRIMARY_ACCEL}comma",
     # View
-    "win.show_workpieces": "h",
     "win.show_tabs": "t",
     "win.toggle_camera_view": "<Ctrl><Alt>c",
     "win.toggle_bottom_panel": f"{PRIMARY_ACCEL}l",
@@ -296,11 +295,6 @@ class ActionManager:
             GLib.Variant.new_boolean(False),
         )
         self._add_stateful_action(
-            "show_workpieces",
-            self.win.on_show_workpieces_state_change,
-            GLib.Variant.new_boolean(cv.show_workpieces),
-        )
-        self._add_stateful_action(
             "toggle_camera_view",
             self.win.on_toggle_camera_view_state_change,
             GLib.Variant.new_boolean(cv.show_camera),
@@ -329,11 +323,6 @@ class ActionManager:
             "show_workpiece_image",
             self.win.on_show_workpiece_image_state_change,
             GLib.Variant.new_boolean(cv.show_workpiece_image),
-        )
-        self._add_stateful_action(
-            "show_stock",
-            self.win.on_show_stock_state_change,
-            GLib.Variant.new_boolean(cv.show_stock),
         )
         config = get_context().config
         self._add_stateful_action(
@@ -632,8 +621,6 @@ class ActionManager:
 
     def on_add_stock(self, action, param):
         """Handler for the 'add-stock' action."""
-        if self.win is not None:
-            self.win.ensure_stock_visible()
         self.editor.stock.add_stock()
 
     def on_activate_stock(self, action, param):

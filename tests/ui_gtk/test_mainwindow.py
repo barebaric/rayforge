@@ -859,30 +859,65 @@ def test_stock_is_drawn_only_once(app_and_window):
 
 
 @pytest.mark.ui
-def test_adding_stock_enables_the_stock_view(app_and_window):
+def test_workflow_visibility_controls_canvas_ops(app_and_window):
+    from rayforge.ui_gtk.canvas2d.elements.step import StepElement
+    from rayforge.ui_gtk.canvas2d.elements.workpiece import (
+        WorkPieceElement,
+    )
+
     _app, win = app_and_window
-    show_stock = win.action_manager.get_action("show_stock")
-    win.on_show_stock_state_change(show_stock, GLib.Variant.new_boolean(False))
-    assert not win.surface.are_stock_visible()
-
-    win.action_manager.get_action("add-stock").activate(None)
+    layer = win.doc_editor.doc.active_layer
+    workflow = layer.workflows[0]
+    step = workflow.steps[0]
+    layer.add_child(WorkPiece("Part"))
     process_events_for_duration(0.3)
+    element = next(
+        elem
+        for elem in win.surface.find_by_type(StepElement)
+        if elem.data is step
+    )
+    assert element.visible
 
-    assert win.surface.are_stock_visible()
-    assert win.doc_editor.doc.active_layer.stock_items
+    workflow.set_visible(False)
+    process_events_for_duration(0.2)
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False
+
+    workflow.set_visible(True)
+    workflow.set_enabled(False)
+    process_events_for_duration(0.2)
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False
 
 
 @pytest.mark.ui
-def test_selecting_stock_enables_the_stock_view(app_and_window):
+def test_workflow_eye_toggle_hides_canvas_ops(app_and_window):
+    from rayforge.ui_gtk.canvas2d.elements.step import StepElement
+    from rayforge.ui_gtk.canvas2d.elements.workpiece import (
+        WorkPieceElement,
+    )
+
     _app, win = app_and_window
-    win.doc_editor.stock.add_stock()
+    layer = win.doc_editor.doc.active_layer
+    workflow = layer.workflows[0]
+    step = workflow.steps[0]
+    layer.add_child(WorkPiece("Part"))
     process_events_for_duration(0.3)
-    stock = win.doc_editor.doc.active_layer.stock_items[0]
-    show_stock = win.action_manager.get_action("show_stock")
-    win.on_show_stock_state_change(show_stock, GLib.Variant.new_boolean(False))
-    assert not win.surface.are_stock_visible()
+    tree = win.sidebar.operations_tree
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    element = next(
+        elem
+        for elem in win.surface.find_by_type(StepElement)
+        if elem.data is step
+    )
 
-    win.sidebar.select_item(stock)
+    tree.on_eye_toggled(row.spec)
     process_events_for_duration(0.3)
 
-    assert win.surface.are_stock_visible()
+    assert workflow.visible is False
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False

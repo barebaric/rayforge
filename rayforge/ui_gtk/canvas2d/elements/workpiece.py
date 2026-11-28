@@ -1260,6 +1260,8 @@ class WorkPieceElement(CanvasElement):
             )
             self._ops_visibility[step_uid] = visible
             self._composited_dirty = True
+            self.mark_dirty(ancestors=True)
+            super().trigger_update()
             if self.canvas:
                 self.canvas.queue_draw()
 
@@ -1275,6 +1277,8 @@ class WorkPieceElement(CanvasElement):
         logger.debug(f"Clearing ops surface for step '{step_uid}'")
         self._remove_ops_surface(step_uid)
         self._composited_dirty = True
+        self.mark_dirty(ancestors=True)
+        super().trigger_update()
         if self.canvas:
             self.canvas.queue_draw()
 

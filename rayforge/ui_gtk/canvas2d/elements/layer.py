@@ -104,6 +104,10 @@ class LayerElement(CanvasElement):
         for element in self.get_all_children_recursive():
             if element is self or not isinstance(element.data, VisibleMixin):
                 continue
+            if isinstance(element, StepElement):
+                # Step visibility also depends on its workflow; the
+                # StepElement owns that decision.
+                continue
             visible = self.data.visible and element.data.visible
             element.set_visible(visible)
             element.selectable = visible

@@ -56,7 +56,6 @@ class RightPanelMode(Enum):
 class CanvasViewState:
     """Persistent view toggle states for the 2D/3D canvases."""
 
-    show_workpieces: bool = True
     show_workpiece_image: bool = True
     show_camera: bool = True
     show_travel_lines: bool = False
@@ -64,7 +63,6 @@ class CanvasViewState:
     show_grid: bool = True
     show_models: bool = True
     show_tabs: bool = True
-    show_stock: bool = True
     perspective_mode: bool = False
 
     def to_dict(self) -> dict[str, bool]:

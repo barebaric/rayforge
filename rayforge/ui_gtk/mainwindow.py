@@ -398,13 +398,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.surface_overlay = Gtk.Overlay()
         self.surface_overlay.set_child(self.surface)
         self._surface_vis_overlay = VisibilityOverlay(
-            show_workpiece=True,
             show_camera=bool(
                 config.machine
                 and any(c.enabled for c in config.machine.cameras)
             ),
             show_tabs=True,
-            show_stock=True,
             show_nogo_zones=bool(config.machine and config.machine.nogo_zones),
             shortcuts=SHORTCUTS,
         )
@@ -948,16 +946,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def on_add_child(self, sender):
         """Handler for adding a new stock item."""
-        self.ensure_stock_visible()
         self.doc_editor.stock.add_stock()
-
-    def ensure_stock_visible(self):
-        """Makes stock visible on the canvas if the view toggle is off."""
-        if self.surface.are_stock_visible():
-            return
-        action = self.action_manager.get_action("show_stock")
-        if action is not None:
-            action.change_state(GLib.Variant.new_boolean(True))
 
     def on_add_asset_requested(self, sender, *, type_name: str):
         """Handler for add asset requests, dispatches via action lookup."""
@@ -1181,16 +1170,6 @@ class MainWindow(Adw.ApplicationWindow):
         """Delegates the view switching logic to the command module."""
         self.view_cmd.toggle_3d_view(action, value)
 
-    def on_show_workpieces_state_change(
-        self, action: Gio.SimpleAction, value: GLib.Variant
-    ):
-        is_visible = value.get_boolean()
-        self.surface.set_workpieces_visible(is_visible)
-        action.set_state(value)
-        config = get_context().config
-        config.canvas_view.show_workpieces = is_visible
-        config.changed.send(config)
-
     def on_toggle_camera_view_state_change(
         self, action: Gio.SimpleAction, value: GLib.Variant
     ):
@@ -1245,18 +1224,6 @@ class MainWindow(Adw.ApplicationWindow):
         action.set_state(value)
         config = get_context().config
         config.canvas_view.show_grid = is_visible
-        config.changed.send(config)
-
-    def on_show_stock_state_change(
-        self, action: Gio.SimpleAction, value: GLib.Variant
-    ):
-        is_visible = value.get_boolean()
-        self.surface.set_stock_visible(is_visible)
-        if self.canvas3d is not None:
-            self.canvas3d.set_show_stock(is_visible)
-        action.set_state(value)
-        config = get_context().config
-        config.canvas_view.show_stock = is_visible
         config.changed.send(config)
 
     def on_show_workpiece_image_state_change(
@@ -1316,14 +1283,6 @@ class MainWindow(Adw.ApplicationWindow):
         am = self.action_manager
         cv = get_context().config.canvas_view
 
-        am.get_action("show_workpieces").set_state(
-            GLib.Variant.new_boolean(not cv.show_workpieces)
-        )
-        self.on_show_workpieces_state_change(
-            am.get_action("show_workpieces"),
-            GLib.Variant.new_boolean(cv.show_workpieces),
-        )
-
         am.get_action("toggle_camera_view").set_state(
             GLib.Variant.new_boolean(not cv.show_camera)
         )
@@ -1362,14 +1321,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.on_show_grid_state_change(
             am.get_action("show_grid"),
             GLib.Variant.new_boolean(cv.show_grid),
-        )
-
-        am.get_action("show_stock").set_state(
-            GLib.Variant.new_boolean(not cv.show_stock)
-        )
-        self.on_show_stock_state_change(
-            am.get_action("show_stock"),
-            GLib.Variant.new_boolean(cv.show_stock),
         )
 
         am.get_action("show_workpiece_image").set_state(
@@ -1536,19 +1487,6 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Update button sensitivity and other state
         self._update_actions_and_ui()
-
-        # The stock and ops-underlay toggles are mutually exclusive:
-        # show the stock toggle only when the document has stock —
-        # flat stock items or rotary layers with a diameter.
-        doc = self.doc_editor.doc
-        has_stock = bool(doc.stock_items) or any(
-            layer.rotary_enabled and layer.rotary_diameter > 0
-            for layer in doc.layers
-        )
-        if self._surface_vis_overlay is not None:
-            self._surface_vis_overlay.set_stock_present(has_stock)
-        if self._canvas3d_vis_overlay is not None:
-            self._canvas3d_vis_overlay.set_stock_present(has_stock)
 
     def _sync_element_selectability(self):
         """
@@ -1884,10 +1822,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._canvas3d_overlay.set_child(self.canvas3d)
         machine = get_context().config.machine
         self._canvas3d_vis_overlay = VisibilityOverlay(
-            show_workpiece=False,
             show_models=True,
             show_grid=True,
-            show_stock=True,
             show_workpiece_image=True,
             show_nogo_zones=bool(machine and machine.nogo_zones),
             shortcuts=SHORTCUTS,
@@ -1970,8 +1906,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._update_actions_and_ui()
             return
         if isinstance(item, (Group, WorkPiece, StockItem)):
-            if isinstance(item, StockItem):
-                self.ensure_stock_visible()
             self.surface.select_items([item])
             return
         self.surface.unselect_all()
