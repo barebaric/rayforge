@@ -298,6 +298,7 @@ class Sidebar(Gtk.Box):
         self.parts_tree.set_layer(
             doc.active_layer if doc is not None and doc.layers else None
         )
+        self.operations_tree.refresh_quick_colors()
 
     @staticmethod
     def _layer_display_name(layer: Layer) -> str:

@@ -744,3 +744,20 @@ def test_adding_a_step_updates_the_workflow_views(app_and_window):
         win.item_props_widget._main_expander.subtitle_label.get_text()
         == expected
     )
+
+
+@pytest.mark.ui
+def test_adding_a_workflow_refreshes_the_quick_colors(app_and_window):
+    _app, win = app_and_window
+    layer = win.doc_editor.doc.active_layer
+    bar = win.sidebar.operations_tree._bar
+    before = set(bar.quick_colors)
+    chosen = bar.quick_colors[0]
+    count = len(layer.workflows)
+
+    bar.workflow_requested.send(bar, color=chosen)
+    process_events_for_duration(0.3)
+
+    assert len(layer.workflows) == count + 1
+    assert chosen not in bar.quick_colors
+    assert set(bar.quick_colors) != before

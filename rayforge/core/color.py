@@ -417,9 +417,15 @@ def color_distance(first: str, second: str) -> int:
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
-def pick_contrasting_colors(count: int) -> tuple[str, ...]:
+def pick_contrasting_colors(
+    count: int, exclude: set[str] | None = None
+) -> tuple[str, ...]:
     """Picks the palette colors that are most distinct from each other."""
-    candidates = combinations(COLOR_PALETTE, count)
+    excluded = {color.upper() for color in (exclude or set())}
+    pool = [color for color in COLOR_PALETTE if color.upper() not in excluded]
+    if len(pool) < count:
+        pool = list(COLOR_PALETTE)
+    candidates = combinations(pool, count)
     return max(
         candidates,
         key=lambda combo: min(

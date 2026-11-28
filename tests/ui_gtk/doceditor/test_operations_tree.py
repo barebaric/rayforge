@@ -1,7 +1,7 @@
 """UI tests for the Operations tree interactions."""
 
 import pytest
-from gi.repository import Gtk, Pango
+from gi.repository import Pango
 
 from rayforge.core.doc import Doc
 from rayforge.core.layer import Layer
@@ -214,8 +214,13 @@ def test_workflow_bar_offers_three_colors_and_custom(ui_context_initializer):
         events.append(color)
 
     bar.workflow_requested.connect(on_requested, weak=False)
-    buttons = [child for child in bar if isinstance(child, Gtk.Button)]
-    assert len(buttons) == 4
+    assert len(bar.quick_colors) == 3
+    first = bar.quick_colors[0]
+    swatch = bar._colors_box.get_first_child()
+    assert swatch is not None
 
-    buttons[0].emit("clicked")
-    assert events and events[0].startswith("#")
+    swatch.emit("clicked")
+    assert events == [first]
+
+    bar.set_used_colors(set(bar.quick_colors))
+    assert set(bar.quick_colors).isdisjoint({first})

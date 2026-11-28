@@ -111,6 +111,19 @@ class OperationsTree(Gtk.Box):
                 )
         self._tree.show(rows, tail=self._bar)
         self._install_drag_and_drop(rows)
+        self.refresh_quick_colors()
+
+    def refresh_quick_colors(self):
+        """Excludes the active layer's workflow colors from the quick bar."""
+        if self._doc is not None and self._doc.layers:
+            self._bar.set_used_colors(
+                {
+                    workflow.color
+                    for workflow in self._doc.active_layer.workflows
+                }
+            )
+        else:
+            self._bar.set_used_colors(set())
 
     def on_row_activated(self, spec):
         self._selected = {spec.uid}

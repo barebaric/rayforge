@@ -33,7 +33,47 @@ class WorkflowBar(Gtk.Box):
         title.add_css_class("rf-pill-title")
         self.append(title)
 
-        for color in pick_contrasting_colors(_QUICK_COLORS):
+        self._colors_box = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL, spacing=8
+        )
+        self.append(self._colors_box)
+        self._used_colors: set[str] = set()
+        self._quick_colors: tuple[str, ...] = ()
+        self._rebuild_quick_colors()
+
+        custom = Gtk.Button(css_classes=["flat", "rf-pill-swatch"])
+        icon = get_icon("add-symbolic")
+        icon.set_pixel_size(14)
+        custom.set_child(icon)
+        custom.set_tooltip_text(_("Add workflow with a custom color"))
+        custom.set_valign(Gtk.Align.CENTER)
+        custom.connect("clicked", self._on_custom_color_clicked)
+        self.append(custom)
+
+    @property
+    def quick_colors(self) -> tuple[str, ...]:
+        """The colors currently offered as quick-add swatches."""
+        return self._quick_colors
+
+    def set_used_colors(self, colors: set[str]):
+        """Updates the quick colors to avoid those already in use."""
+        normalized = {color.upper() for color in colors}
+        if normalized == self._used_colors:
+            return
+        self._used_colors = normalized
+        self._rebuild_quick_colors()
+
+    def _rebuild_quick_colors(self):
+        child = self._colors_box.get_first_child()
+        while child is not None:
+            next_child = child.get_next_sibling()
+            self._colors_box.remove(child)
+            child = next_child
+
+        self._quick_colors = pick_contrasting_colors(
+            _QUICK_COLORS, exclude=self._used_colors
+        )
+        for color in self._quick_colors:
             swatch = swatch_button(color, diameter=16)
             swatch.add_css_class("rf-pill-swatch")
             swatch.set_valign(Gtk.Align.CENTER)
@@ -46,16 +86,7 @@ class WorkflowBar(Gtk.Box):
                     self, color=color
                 ),
             )
-            self.append(swatch)
-
-        custom = Gtk.Button(css_classes=["flat", "rf-pill-swatch"])
-        icon = get_icon("add-symbolic")
-        icon.set_pixel_size(14)
-        custom.set_child(icon)
-        custom.set_tooltip_text(_("Add workflow with a custom color"))
-        custom.set_valign(Gtk.Align.CENTER)
-        custom.connect("clicked", self._on_custom_color_clicked)
-        self.append(custom)
+            self._colors_box.append(swatch)
 
     def _on_custom_color_clicked(self, button):
         root = self.get_root()
