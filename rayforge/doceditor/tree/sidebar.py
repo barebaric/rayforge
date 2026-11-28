@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from gettext import gettext as _
+from gettext import ngettext
 from typing import TYPE_CHECKING
 
 from blinker import Signal
-from gi.repository import Gtk
+from gi.repository import Gio, GObject, Gtk, Pango
 
 from ...core.doc import Doc
 from ...core.item import DocItem
@@ -30,6 +31,95 @@ if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
 
 
+class LayerListItem(GObject.Object):
+    """One layer in the sidebar's layer dropdown."""
+
+    __gtype_name__ = "LayerListItem"
+
+    def __init__(self, layer: Layer, label: str, part_count: int):
+        super().__init__()
+        self.layer = layer
+        self.label = label
+        self.part_count = part_count
+
+
+class LayerDropdown(Gtk.DropDown):
+    """A layer selector with an icon, name, and part count."""
+
+    __gtype_name__ = "LayerDropdown"
+
+    def __init__(self):
+        self._model = Gio.ListStore.new(LayerListItem)
+        expression = Gtk.ClosureExpression.new(
+            str,
+            lambda item: item.label if item else "",
+            None,
+        )
+        super().__init__(model=self._model, expression=expression)
+
+        factory = Gtk.SignalListItemFactory()
+        factory.connect("setup", self._on_setup)
+        factory.connect("bind", self._on_bind)
+        self.set_factory(factory)
+
+    def _on_setup(self, _factory, list_item):
+        box = Gtk.Box(spacing=8)
+        icon_box = Gtk.Box(valign=Gtk.Align.CENTER)
+        box.append(icon_box)
+
+        text_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER
+        )
+        name_label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        subtitle_label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        subtitle_label.add_css_class("caption")
+        subtitle_label.add_css_class("dim-label")
+        text_box.append(name_label)
+        text_box.append(subtitle_label)
+        box.append(text_box)
+
+        list_item.set_child(box)
+        list_item.icon_box = icon_box
+        list_item.name_label = name_label
+        list_item.subtitle_label = subtitle_label
+
+    def _on_bind(self, _factory, list_item):
+        item = list_item.get_item()
+        if item is None:
+            return
+        icon = get_icon("layer-symbolic")
+        old = list_item.icon_box.get_first_child()
+        if old is not None:
+            list_item.icon_box.remove(old)
+        list_item.icon_box.append(icon)
+        list_item.name_label.set_text(item.label)
+        list_item.subtitle_label.set_text(
+            ngettext("{n} part", "{n} parts", item.part_count).format(
+                n=item.part_count
+            )
+        )
+
+    def set_layers(self, layers: list[Layer], labels: list[str]):
+        """Replaces the model contents."""
+        self._model.remove_all()
+        for layer, label in zip(layers, labels):
+            self._model.append(
+                LayerListItem(layer, label, len(layer.all_workpieces))
+            )
+
+    def layer_at(self, index: int) -> Layer | None:
+        item = self._model.get_item(index)
+        return item.layer if item is not None else None
+
+    def label_at(self, index: int) -> str:
+        item = self._model.get_item(index)
+        return item.label if item is not None else ""
+
+    def part_count_at(self, index: int) -> int:
+        item = self._model.get_item(index)
+        return item.part_count if item is not None else 0
+
+
 class Sidebar(Gtk.Box):
     """The document sidebar with Parts and Operations tabs.
 
@@ -46,7 +136,9 @@ class Sidebar(Gtk.Box):
         self.item_selected = Signal()
 
         self._doc: Doc | None = None
-        self._layer_signature: tuple[tuple[str, str, bool], ...] | None = None
+        self._layer_signature: (
+            tuple[tuple[str, str, bool, int], ...] | None
+        ) = None
         self._syncing_layers = False
         self._layer_settings_dialog: LayerSettingsDialog | None = None
         self._workflow_settings_dialog: WorkflowSettingsDialog | None = None
@@ -184,7 +276,13 @@ class Sidebar(Gtk.Box):
         doc = self._doc
         layers = doc.layers if doc is not None else []
         signature = tuple(
-            (layer.uid, layer.name, layer.visible) for layer in layers
+            (
+                layer.uid,
+                layer.name,
+                layer.visible,
+                len(layer.all_workpieces),
+            )
+            for layer in layers
         )
         if signature != self._layer_signature:
             self._layer_signature = signature
@@ -216,11 +314,13 @@ class Sidebar(Gtk.Box):
             child = next_child
         self._layer_dropdown = None
 
-        dropdown = Gtk.DropDown(
-            model=Gtk.StringList.new(
-                [self._layer_display_name(layer) for layer in layers]
-            )
+        dropdown = LayerDropdown()
+        self._syncing_layers = True
+        dropdown.set_layers(
+            layers,
+            [self._layer_display_name(layer) for layer in layers],
         )
+        self._syncing_layers = False
         dropdown.set_hexpand(True)
         dropdown.set_tooltip_text(_("Active layer"))
         dropdown.connect("notify::selected", self._on_layer_dropdown_selected)
@@ -234,11 +334,10 @@ class Sidebar(Gtk.Box):
     def _on_layer_dropdown_selected(self, dropdown, _pspec):
         if self._syncing_layers or self._doc is None:
             return
-        index = dropdown.get_selected()
-        layers = self._doc.layers
-        if 0 <= index < len(layers):
+        layer = dropdown.get_selected_item()
+        if isinstance(layer, LayerListItem):
             self._close_layer_settings()
-            self.editor.layer.set_active_layer(layers[index])
+            self.editor.layer.set_active_layer(layer.layer)
 
     def _on_layer_dropdown_context(self, gesture, n_press, x, y, dropdown):
         if self._doc is None or not self._doc.layers:

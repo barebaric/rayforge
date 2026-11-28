@@ -261,6 +261,19 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
 
 
 @pytest.mark.ui
+def test_layer_dropdown_shows_the_part_count(app_and_window):
+    _app, win = app_and_window
+    layer = win.doc_editor.doc.active_layer
+    layer.add_child(WorkPiece("One"))
+    layer.add_child(WorkPiece("Two"))
+    process_events_for_duration(0.3)
+
+    dropdown = win.sidebar._layer_dropdown
+    assert dropdown is not None
+    assert dropdown.part_count_at(0) == 2
+
+
+@pytest.mark.ui
 def test_sidebar_uses_a_dropdown_for_many_layers(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
@@ -327,8 +340,7 @@ def test_hidden_layer_is_marked_in_the_dropdown(app_and_window):
 
     dropdown = win.sidebar._layer_dropdown
     assert dropdown is not None
-    model = dropdown.get_model()
-    assert model.get_string(1) == "Second (hidden)"
+    assert dropdown.label_at(1) == "Second (hidden)"
 
 
 @pytest.mark.ui
