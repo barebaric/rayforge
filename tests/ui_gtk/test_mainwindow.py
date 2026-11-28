@@ -322,9 +322,10 @@ def test_hidden_layer_button_is_crossed_out(app_and_window):
     process_events_for_duration(0.3)
 
     button = win.sidebar._layer_buttons_by_layer[1][0]
-    label = button.get_child()
-    assert label.has_css_class("rf-layer-button-hidden")
+    assert button.has_css_class("rf-layer-button-hidden")
     assert "hidden" in button.get_tooltip_text()
+    assert button._hidden is True
+    assert button.label.get_text() == "2"
 
 
 @pytest.mark.ui
@@ -622,7 +623,7 @@ def test_machine_manage_action_opens_machines_page(app_and_window, mocker):
 
 
 @pytest.mark.ui
-def test_workflow_eye_toggles_enabled(app_and_window):
+def test_workflow_eye_toggles_visibility_only(app_and_window):
     _app, win = app_and_window
     workflow = win.doc_editor.doc.active_layer.workflows[0]
     tree = win.sidebar.operations_tree
@@ -631,12 +632,22 @@ def test_workflow_eye_toggles_enabled(app_and_window):
     assert row is not None and row.spec.on
     tree.on_eye_toggled(row.spec)
     process_events_for_duration(0.3)
-    assert workflow.enabled is False
+    assert workflow.visible is False
+    assert workflow.enabled is True
     row = tree.find_row(workflow.uid)
     assert row is not None and not row.spec.on
 
     tree.on_eye_toggled(row.spec)
     process_events_for_duration(0.3)
-    assert workflow.enabled is True
+    assert workflow.visible is True
     row = tree.find_row(workflow.uid)
     assert row is not None and row.spec.on
+
+    win.doc_editor.workflow.set_workflow_enabled(workflow, False)
+    process_events_for_duration(0.3)
+    assert workflow.visible is True
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    assert row.spec.on
+    assert row.spec.disabled
+    assert row.has_css_class("rf-workflow-disabled")

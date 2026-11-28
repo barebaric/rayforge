@@ -180,6 +180,16 @@ def test_workflow_spec(doc):
     spec = WorkflowNode.build_spec(workflow, 1, expanded={workflow.uid})
     assert spec.expanded is True
 
+    workflow.set_visible(False)
+    spec = WorkflowNode.build_spec(workflow, 1)
+    assert spec.on is False
+    assert spec.disabled is False
+
+    workflow.set_enabled(False)
+    spec = WorkflowNode.build_spec(workflow, 1)
+    assert spec.on is False
+    assert spec.disabled is True
+
 
 def test_part_spec(doc):
     parts = doc.layers[0]

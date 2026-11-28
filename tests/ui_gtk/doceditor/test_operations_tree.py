@@ -27,15 +27,15 @@ def _make_tree() -> tuple[OperationsTree, Layer]:
 
 
 @pytest.mark.ui
-def test_eye_toggle_disables_the_workflow(ui_context_initializer):
+def test_eye_toggle_hides_the_workflow(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
     events = []
 
-    def on_toggled(sender, workflow, enabled):
-        events.append((workflow, enabled))
+    def on_toggled(sender, workflow, visible):
+        events.append((workflow, visible))
 
-    tree.enabled_toggled.connect(on_toggled, weak=False)
+    tree.visibility_toggled.connect(on_toggled, weak=False)
     row = tree.find_row(workflow.uid)
     assert row is not None
     tree.on_eye_toggled(row.spec)
@@ -52,7 +52,23 @@ def test_disabled_workflow_is_struck_through(ui_context_initializer):
 
     row = tree.find_row(workflow.uid)
     assert row is not None
+    assert row.spec.disabled
     assert row.has_css_class("rf-workflow-disabled")
+
+    workflow.set_visible(False)
+
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    assert row.spec.disabled
+    assert not row.spec.on
+    assert row.has_css_class("rf-workflow-disabled")
+
+    workflow.set_visible(True)
+
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    assert row.spec.disabled
+    assert row.spec.on
 
     workflow.set_enabled(True)
 

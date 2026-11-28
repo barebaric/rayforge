@@ -251,7 +251,7 @@ class NodeRow(Gtk.ListBoxRow):
             self.add_css_class("rf-feature")
         elif spec.kind == "layer-separator":
             self.add_css_class("rf-layer-separator")
-        elif spec.kind == "workflow" and not spec.on:
+        if spec.disabled:
             self.add_css_class("rf-workflow-disabled")
 
         if spec.kind != "feature":
@@ -435,12 +435,7 @@ class NodeRow(Gtk.ListBoxRow):
         image = get_icon(icon)
         image.set_pixel_size(14)
         button.set_child(image)
-        if self.spec.kind == "workflow":
-            button.set_tooltip_text(
-                _("Disable workflow") if self.spec.on else _("Enable workflow")
-            )
-        else:
-            button.set_tooltip_text(_("Hide") if self.spec.on else _("Show"))
+        button.set_tooltip_text(_("Hide") if self.spec.on else _("Show"))
         button.connect(
             "clicked", lambda b: self._callbacks.on_eye_toggled(self.spec)
         )

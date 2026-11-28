@@ -31,7 +31,7 @@ class OperationsTree(Gtk.Box):
         self.selection_changed = Signal()
         self.rename_requested = Signal()
         self.workflow_requested = Signal()
-        self.enabled_toggled = Signal()
+        self.visibility_toggled = Signal()
         self.workflow_color_requested = Signal()
         self.workflow_delete_requested = Signal()
         self.workflow_parts_changed = Signal()
@@ -118,8 +118,8 @@ class OperationsTree(Gtk.Box):
     def on_eye_toggled(self, spec):
         workflow = self._workflow_by_uid(spec.uid)
         if workflow is not None:
-            self.enabled_toggled.send(
-                self, workflow=workflow, enabled=not spec.on
+            self.visibility_toggled.send(
+                self, workflow=workflow, visible=not spec.on
             )
 
     def on_row_context_menu(self, spec, row, x, y):

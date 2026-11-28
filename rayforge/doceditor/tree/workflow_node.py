@@ -48,7 +48,8 @@ class WorkflowNode(NodeRow):
                 n=step_count
             ),
             eye=True,
-            on=workflow.enabled,
+            on=workflow.visible,
+            disabled=not workflow.enabled,
             selected=workflow.uid in selected,
             has_children=bool(workpieces),
             expanded=workflow.uid in expanded,

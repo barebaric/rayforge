@@ -28,6 +28,36 @@ if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
 
 
+class _LayerButton(Gtk.ToggleButton):
+    """A numbered layer button that can show a diagonal hidden strike."""
+
+    def __init__(self, label: str, hidden: bool):
+        super().__init__()
+        self._hidden = hidden
+
+        overlay = Gtk.Overlay()
+        self.label = Gtk.Label(label=label)
+        overlay.set_child(self.label)
+
+        self.strike = Gtk.DrawingArea()
+        self.strike.set_can_target(False)
+        self.strike.set_hexpand(True)
+        self.strike.set_vexpand(True)
+        self.strike.set_draw_func(self._draw_strike)
+        overlay.add_overlay(self.strike)
+        self.set_child(overlay)
+
+    def _draw_strike(self, area, cr, width, height):
+        if not self._hidden:
+            return
+        color = area.get_color()
+        cr.set_source_rgba(color.red, color.green, color.blue, 0.8)
+        cr.set_line_width(2)
+        cr.move_to(3, height - 3)
+        cr.line_to(width - 3, 3)
+        cr.stroke()
+
+
 class Sidebar(Gtk.Box):
     """The document sidebar with Parts and Operations tabs.
 
@@ -46,7 +76,6 @@ class Sidebar(Gtk.Box):
         border-radius: 5px;
     }
     .rf-layer-button-hidden {
-        text-decoration: line-through;
         opacity: 0.6;
     }
     """
@@ -121,8 +150,8 @@ class Sidebar(Gtk.Box):
         self.operations_tree.workflow_requested.connect(
             self._on_workflow_requested
         )
-        self.operations_tree.enabled_toggled.connect(
-            self._on_workflow_enabled_toggled
+        self.operations_tree.visibility_toggled.connect(
+            self._on_workflow_visibility_toggled
         )
         self.operations_tree.workflow_color_requested.connect(
             self._on_workflow_color_requested
@@ -247,11 +276,10 @@ class Sidebar(Gtk.Box):
             self._layer_dropdown = dropdown
         else:
             for index, layer in enumerate(layers):
-                label = Gtk.Label(label=str(index + 1))
-                if not layer.visible:
-                    label.add_css_class("rf-layer-button-hidden")
-                button = Gtk.ToggleButton(child=label)
+                button = _LayerButton(str(index + 1), not layer.visible)
                 button.add_css_class("rf-layer-button")
+                if not layer.visible:
+                    button.add_css_class("rf-layer-button-hidden")
                 button.set_size_request(28, 28)
                 button.set_valign(Gtk.Align.CENTER)
                 button.set_tooltip_text(self._layer_display_name(layer))
@@ -427,10 +455,10 @@ class Sidebar(Gtk.Box):
         self.editor.workflow.add_workflow(layer, workflow)
         self.select_item(workflow)
 
-    def _on_workflow_enabled_toggled(
-        self, sender, workflow: Workflow, enabled: bool
+    def _on_workflow_visibility_toggled(
+        self, sender, workflow: Workflow, visible: bool
     ):
-        self.editor.workflow.set_workflow_enabled(workflow, enabled)
+        self.editor.edit.set_item_visibility(workflow, visible)
 
     def _on_workflow_color_requested(
         self, sender, workflow: Workflow, color: str

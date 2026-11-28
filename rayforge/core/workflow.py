@@ -12,7 +12,7 @@ from blinker import Signal
 from raygeo.geo import Matrix
 
 from .color import COLOR_PALETTE
-from .item import DocItem
+from .item import DocItem, VisibleMixin
 from .step import Step
 from .workpiece import WorkPiece
 
@@ -25,16 +25,17 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound="DocItem")
 
 
-class Workflow(DocItem):
+class Workflow(DocItem, VisibleMixin):
     """
     An ordered sequence of Steps that defines a manufacturing process.
 
     A Layer holds its workflows in run order. A Workflow carries the
     operation-level concerns of the layer's parts it runs for: its
     color (used to identify it across the UI), the workpieces it
-    operates on (empty means all parts of the layer), its enabled
-    flag, and post processors applied to its merged machine-space
-    toolpath. It automatically bubbles signals from its child steps.
+    operates on (empty means all parts of the layer), its visibility
+    on the canvas, its enabled flag for the generated job, and post
+    processors applied to its merged machine-space toolpath. It
+    automatically bubbles signals from its child steps.
     """
 
     DEFAULT_COLOR = COLOR_PALETTE[0]
@@ -72,6 +73,7 @@ class Workflow(DocItem):
             "matrix": self.matrix.to_list(),
             "color": self.color,
             "workpiece_uids": list(self.workpiece_uids),
+            "visible": self.visible,
             "enabled": self.enabled,
             "post_processors_dicts": self.post_processors_dicts,
             "children": [child.to_dict() for child in self.children],
@@ -89,6 +91,7 @@ class Workflow(DocItem):
             "matrix",
             "color",
             "workpiece_uids",
+            "visible",
             "enabled",
             "post_processors_dicts",
             "children",
@@ -100,6 +103,7 @@ class Workflow(DocItem):
         workflow.matrix = Matrix.from_list(data["matrix"])
         workflow.color = data.get("color", cls.DEFAULT_COLOR)
         workflow.workpiece_uids = list(data.get("workpiece_uids", []))
+        workflow.visible = data.get("visible", True)
         workflow.enabled = data.get("enabled", True)
         workflow.post_processors_dicts = list(
             data.get("post_processors_dicts", [])

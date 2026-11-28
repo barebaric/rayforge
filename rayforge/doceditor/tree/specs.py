@@ -33,6 +33,7 @@ class NodeSpec:
     duration: str = ""
     eye: bool = False
     on: bool = True
+    disabled: bool = False
     selectable: bool = True
     selected: bool = False
     has_children: bool = False

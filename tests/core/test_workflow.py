@@ -85,8 +85,21 @@ def test_workflow_to_dict_serialization():
     assert data["type"] == "workflow"
     assert data["name"] == "Test Workflow"
     assert data["matrix"] == expected_matrix.to_list()
+    assert data["visible"] is True
     assert "children" in data
     assert len(data["children"]) == 2
+
+
+def test_workflow_visibility_roundtrip():
+    """Workflow visibility is independent from its enabled flag."""
+    workflow = Workflow("Hidden Workflow")
+    workflow.set_visible(False)
+    workflow.set_enabled(False)
+
+    restored = Workflow.from_dict(workflow.to_dict())
+
+    assert restored.visible is False
+    assert restored.enabled is False
 
 
 def test_workflow_from_dict_deserialization():
