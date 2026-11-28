@@ -87,6 +87,7 @@ from ..machine.models.rotary_module import RotaryMode, RotaryType
 from .artifact.encoded import EncodedOutput
 from .encode_inputs import build_gcode_spec
 from .transformer import OpsTransformer
+from .transformer.base import TransformerUnavailableError
 from .transformer.registry import transformer_registry
 
 if TYPE_CHECKING:
@@ -1048,6 +1049,10 @@ class IntentBuilder:
                     t.to_spec(
                         workpiece, stock, self._machine, settings=settings
                     )
+                )
+            except TransformerUnavailableError as exc:
+                logger.warning(
+                    "Transformer %s skipped: %s", type(t).__name__, exc
                 )
             except Exception:
                 logger.warning(

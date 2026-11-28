@@ -13,6 +13,10 @@ if TYPE_CHECKING:
     from ...machine.models.machine import Machine
 
 
+class TransformerUnavailableError(ValueError):
+    """A transformer cannot run in the current machine state."""
+
+
 class OpsTransformer(ABC):
     """
     Transforms an Ops object in-place.

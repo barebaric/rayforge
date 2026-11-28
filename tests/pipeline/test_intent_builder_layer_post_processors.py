@@ -5,6 +5,8 @@ defaults + per-layer overrides), and the cache-token sensitivity of
 the new inputs.
 """
 
+import logging
+
 import pytest
 
 from rayforge.core.doc import Doc
@@ -127,11 +129,19 @@ def test_machine_defaults_become_default_transformers(isolated_machine):
     assert spec.layer_transformers == []
 
 
-def test_mesh_correction_skipped_without_mesh(isolated_machine):
+def test_mesh_correction_skipped_without_mesh(isolated_machine, caplog):
     """No probed mesh: the default is dropped instead of failing."""
     isolated_machine.default_post_processors_dicts = [dict(MESH_DICT)]
-    spec = _builder(isolated_machine)._build_machine_transform_stage(Doc())
+    with caplog.at_level(logging.WARNING):
+        spec = _builder(isolated_machine)._build_machine_transform_stage(Doc())
     assert spec.default_transformers == []
+    records = [
+        record
+        for record in caplog.records
+        if "MeshCorrectionTransformer" in record.getMessage()
+    ]
+    assert records
+    assert records[0].exc_info is None
 
 
 def test_layer_override_builds_layer_transformers(isolated_machine):
