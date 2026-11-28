@@ -512,6 +512,9 @@ class WorkSurface(WorldSurface):
         """Refreshes render context when items are added/removed."""
         logger.debug(f"_on_doc_structure_changed fired: sender={sender}")
         self._update_pipeline_view_context()
+        # New canvas elements are created by the layer element's signal
+        # handler. Redraw once they have been attached and allocated.
+        GLib.idle_add(self.queue_draw)
 
     def _on_document_changed(self, sender, **kwargs):
         """Reconnect all doc signals when a new doc is loaded."""
