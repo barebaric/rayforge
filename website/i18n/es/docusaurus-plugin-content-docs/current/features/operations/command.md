@@ -46,8 +46,8 @@ Usa el paso de comando para:
 
 ## Agregar un paso de comando
 
-1. Abre el flujo de trabajo de la capa en el panel derecho.
-2. Haz clic en el botón **Añadir paso** y elige **Comando**.
+1. En la pestaña **Operaciones**, selecciona el flujo de trabajo.
+2. Haz clic en el botón **+** del título de las propiedades del elemento y elige **Comando**.
 3. Ingresa el código de máquina en el cuadro de texto, un comando por línea. Las líneas vacías se
    omiten.
 

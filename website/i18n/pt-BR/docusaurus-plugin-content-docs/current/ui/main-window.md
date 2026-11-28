@@ -59,19 +59,21 @@ A área de trabalho principal onde você:
 - **Zoom**: Roda do mouse ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Resetar Visualização**: <kbd>ctrl+0</kbd> ou Visualizar → Resetar Zoom
 
-### 4. Painel Lateral
+### 4. Propriedades do Item
 
-O painel lateral é um overlay flutuante no lado direito da tela. Ele mostra o fluxo de trabalho da
-camada ativa como uma lista vertical de etapas. Cada etapa exibe seu nome, um resumo (ex: potência e
-velocidade), e botões para visibilidade, configurações e exclusão. Use o botão **+** para adicionar
-novas etapas. As etapas podem ser reordenadas arrastando e soltando.
+O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você
+seleciona um fluxo de trabalho na aba **Operações**, o painel lista suas etapas. Cada etapa exibe
+seu nome, um resumo (ex: potência e velocidade), e botões para visibilidade, configurações e
+exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas podem ser
+reordenadas arrastando e soltando e são executadas de cima para baixo.
 
 Clicar no botão de configurações de uma etapa abre um diálogo onde você configura o tipo de
 operação, potência do laser, velocidade de corte, assistência de ar, largura do feixe e opções de
 pós-processamento. Valores dos controles deslizantes são editáveis — clique em um valor ao lado de
 um controle deslizante e digite o número exato que deseja.
 
-O painel pode ser movido quando não é necessário.
+Selecionar uma peça de trabalho, material ou grupo mostra suas próprias propriedades, como nome e
+posição. O painel pode ser movido quando não for necessário.
 
 ### 5. Painel Inferior
 

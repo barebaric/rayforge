@@ -729,7 +729,7 @@ def test_workflow_context_menu_enables_the_workflow(app_and_window):
 
 
 @pytest.mark.ui
-def test_adding_a_step_updates_the_workflow_views(app_and_window):
+def test_adding_a_step_updates_workflow_properties(app_and_window):
     from rayforge.core.step import Step
 
     _app, win = app_and_window

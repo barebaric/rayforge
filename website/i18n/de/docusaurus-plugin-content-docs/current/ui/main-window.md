@@ -60,20 +60,23 @@ Der Hauptarbeitsbereich, in dem du:
 - **Zoom**: Mausrad oder <kbd>Strg+"+"</kbd> / <kbd>Strg+"-"</kbd>
 - **Ansicht zurücksetzen**: <kbd>Strg+0</kbd> oder Ansicht → Zoom zurücksetzen
 
-### 4. Seitenpanel
+### 4. Elementeigenschaften
 
-Das Seitenpanel ist ein schwebendes Overlay auf der rechten Seite der Canvas. Es zeigt den Workflow
-der aktiven Ebene als vertikale Liste von Schritten an. Jeder Schritt zeigt seinen Namen, eine
-Zusammenfassung (z.B. Leistung und Geschwindigkeit) und Schaltflächen für Sichtbarkeit,
-Einstellungen und Löschung. Verwende die **+**- Schaltfläche, um neue Schritte hinzuzufügen.
-Schritte können per Drag-and-Drop neu angeordnet werden.
+Das Panel auf der rechten Seite der Canvas zeigt die Eigenschaften des in der Seitenleiste
+ausgewählten Elements. Wenn du im Tab **Operationen** einen Workflow auswählst, listet das Panel
+dessen Schritte auf. Jeder Schritt zeigt seinen Namen, eine Zusammenfassung (z.B. Leistung und
+Geschwindigkeit) und Schaltflächen für Sichtbarkeit, Einstellungen und Löschung. Verwende die
+**+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt hinzuzufügen. Schritte können per
+Drag-and-Drop neu angeordnet werden und werden von oben nach unten ausgeführt.
 
 Ein Klick auf die Einstellungen-Schaltfläche eines Schritts öffnet einen Dialog, in dem du den
 Operationstyp, Laserleistung, Schnittgeschwindigkeit, Air Assist, Strahlbreite und
 Nachbearbeitungsoptionen konfigurierst. Schieberegler-Werte sind bearbeitbar — klicke auf einen Wert
 neben einem Schieberegler und gib die genaue Zahl ein, die du möchtest.
 
-Das Panel kann beiseitegeschoben werden, wenn es nicht benötigt wird.
+Wenn du stattdessen ein Werkstück, Material oder eine Gruppe auswählst, werden deren Eigenschaften
+angezeigt, etwa Name und Position. Das Panel kann beiseitegeschoben werden, wenn es nicht benötigt
+wird.
 
 ### 5. Unteres Panel
 

@@ -61,18 +61,20 @@ The main workspace where you:
 - **Zoom**: Mouse wheel or <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Reset View**: <kbd>ctrl+0</kbd> or View → Reset Zoom
 
-### 4. Side Panel
+### 4. Item Properties Panel
 
-The side panel is a floating overlay on the right side of the canvas. It shows the workflow of the
-active layer as a vertical list of steps. Each step displays its name, a summary (e.g. power and
-speed), and buttons for visibility, settings, and deletion. Use the **+** button to add new steps.
-Steps can be reordered by drag-and-drop.
+The panel on the right side of the canvas shows the properties of the item selected in the sidebar.
+When you select a workflow in the **Operations** tab, the panel lists the workflow's steps. Each
+step displays its name, a summary (e.g. power and speed), and buttons for visibility, settings, and
+deletion. Use the **+** button in the panel title to add a step. Steps can be reordered by
+drag-and-drop and run from top to bottom.
 
 Clicking the settings button on a step opens a dialog where you configure the operation type, laser
 power, cut speed, air assist, beam width, and post-processing options. Slider values are editable —
 click on a value next to a slider and type the exact number you want.
 
-The panel can be moved out of the way when not needed.
+Selecting a part, stock item, or group shows its own properties instead, such as its name and
+position. The panel can be moved out of the way when not needed.
 
 ### 5. Bottom Panel
 

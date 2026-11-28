@@ -49,8 +49,8 @@ Utilisez l'étape de commande pour :
 
 ## Ajouter une étape de commande
 
-1. Ouvrez le flux de travail du calque dans le panneau de droite.
-2. Cliquez sur le bouton **Ajouter une étape** et choisissez **Commande**.
+1. Dans l’onglet **Opérations**, sélectionnez le flux de travail.
+2. Cliquez sur le bouton **+** dans le titre des propriétés de l’élément et choisissez **Commande**.
 3. Saisissez le code machine dans la zone de texte, une commande par ligne. Les lignes vides sont
    ignorées.
 

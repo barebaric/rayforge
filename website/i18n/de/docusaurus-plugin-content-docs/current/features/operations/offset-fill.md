@@ -42,8 +42,9 @@ Verwende die Offset-Füllung für:
 
 ### Schritt 2: Einen Offset-Füllung-Schritt hinzufügen
 
-1. Öffne den Workflow der Ebene im rechten Panel.
-2. Klicke auf die Schaltfläche **Schritt hinzufügen** und wähle **Offset-Füllung**.
+1. Wähle im Tab **Operationen** den Workflow aus.
+2. Klicke auf die Schaltfläche **+** in der Überschrift der Elementeigenschaften und wähle
+   **Offset-Füllung**.
 
 ### Schritt 3: Einstellungen konfigurieren
 

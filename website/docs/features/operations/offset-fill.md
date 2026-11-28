@@ -46,8 +46,8 @@ Use Offset Fill for:
 
 ### Step 2: Add an Offset Fill Step
 
-1. Open the layer's workflow in the right panel.
-2. Click the **Add Step** button and choose **Offset Fill**.
+1. In the **Operations** tab, select the workflow.
+2. Click the **+** button in the Item Properties title and choose **Offset Fill**.
 
 ### Step 3: Configure Settings
 

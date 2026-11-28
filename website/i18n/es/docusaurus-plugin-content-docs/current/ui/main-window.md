@@ -61,19 +61,21 @@ El espacio de trabajo principal donde:
 - **Zoom**: Rueda del ratón o <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Restablecer Vista**: <kbd>ctrl+0</kbd> o Ver → Restablecer Zoom
 
-### 4. Panel Lateral
+### 4. Propiedades del elemento
 
-El panel lateral es un overlay flotante en el lado derecho del lienzo. Muestra el flujo de trabajo
-de la capa activa como una lista vertical de pasos. Cada paso muestra su nombre, un resumen (ej.
-potencia y velocidad), y botones para visibilidad, ajustes y eliminación. Usa el botón **+** para
-añadir nuevos pasos. Los pasos se pueden reordenar arrastrando y soltando.
+El panel a la derecha del lienzo muestra las propiedades del elemento seleccionado en la barra
+lateral. Cuando seleccionas un flujo de trabajo en la pestaña **Operaciones**, el panel muestra sus
+pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y botones para
+visibilidad, ajustes y eliminación. Usa el botón **+** en el título del panel para añadir un paso.
+Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba abajo.
 
 Al hacer clic en el botón de ajustes de un paso, se abre un diálogo donde configuras el tipo de
 operación, potencia del láser, velocidad de corte, asistencia de aire, ancho del haz y opciones de
 postprocesamiento. Los valores de los controles deslizantes son editables — haz clic en un valor
 junto a un control deslizante y escribe el número exacto que deseas.
 
-El panel se puede mover cuando no se necesita.
+Al seleccionar una pieza de trabajo, material o grupo, se muestran sus propias propiedades, como el
+nombre y la posición. El panel se puede mover cuando no se necesita.
 
 ### 5. Panel Inferior
 
