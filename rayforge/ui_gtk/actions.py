@@ -632,6 +632,8 @@ class ActionManager:
 
     def on_add_stock(self, action, param):
         """Handler for the 'add-stock' action."""
+        if self.win is not None:
+            self.win.ensure_stock_visible()
         self.editor.stock.add_stock()
 
     def on_activate_stock(self, action, param):

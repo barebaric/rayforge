@@ -856,3 +856,33 @@ def test_stock_is_drawn_only_once(app_and_window):
     assert root_children.index(stock_element) < root_children.index(
         layer_element
     )
+
+
+@pytest.mark.ui
+def test_adding_stock_enables_the_stock_view(app_and_window):
+    _app, win = app_and_window
+    show_stock = win.action_manager.get_action("show_stock")
+    win.on_show_stock_state_change(show_stock, GLib.Variant.new_boolean(False))
+    assert not win.surface.are_stock_visible()
+
+    win.action_manager.get_action("add-stock").activate(None)
+    process_events_for_duration(0.3)
+
+    assert win.surface.are_stock_visible()
+    assert win.doc_editor.doc.active_layer.stock_items
+
+
+@pytest.mark.ui
+def test_selecting_stock_enables_the_stock_view(app_and_window):
+    _app, win = app_and_window
+    win.doc_editor.stock.add_stock()
+    process_events_for_duration(0.3)
+    stock = win.doc_editor.doc.active_layer.stock_items[0]
+    show_stock = win.action_manager.get_action("show_stock")
+    win.on_show_stock_state_change(show_stock, GLib.Variant.new_boolean(False))
+    assert not win.surface.are_stock_visible()
+
+    win.sidebar.select_item(stock)
+    process_events_for_duration(0.3)
+
+    assert win.surface.are_stock_visible()

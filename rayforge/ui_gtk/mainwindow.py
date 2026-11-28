@@ -948,7 +948,16 @@ class MainWindow(Adw.ApplicationWindow):
 
     def on_add_child(self, sender):
         """Handler for adding a new stock item."""
+        self.ensure_stock_visible()
         self.doc_editor.stock.add_stock()
+
+    def ensure_stock_visible(self):
+        """Makes stock visible on the canvas if the view toggle is off."""
+        if self.surface.are_stock_visible():
+            return
+        action = self.action_manager.get_action("show_stock")
+        if action is not None:
+            action.change_state(GLib.Variant.new_boolean(True))
 
     def on_add_asset_requested(self, sender, *, type_name: str):
         """Handler for add asset requests, dispatches via action lookup."""
@@ -1961,6 +1970,8 @@ class MainWindow(Adw.ApplicationWindow):
             self._update_actions_and_ui()
             return
         if isinstance(item, (Group, WorkPiece, StockItem)):
+            if isinstance(item, StockItem):
+                self.ensure_stock_visible()
             self.surface.select_items([item])
             return
         self.surface.unselect_all()
