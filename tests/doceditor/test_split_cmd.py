@@ -4,6 +4,7 @@ import pytest
 from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.source_asset_segment import SourceAssetSegment
+from rayforge.core.step import Step
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.split_cmd import SplitCmd, SplitStrategy
@@ -120,6 +121,39 @@ def test_split_no_op(split_cmd, workpiece_on_layer):
     assert len(new_items) == 0
     assert len(layer.children) == initial_count
     assert original_wp in layer.children
+
+
+def test_split_reassigns_workflow_and_step_part_filters(
+    split_cmd, workpiece_on_layer, doc_editor
+):
+    """A split part is replaced in explicit workflow and step filters."""
+    original_wp = workpiece_on_layer
+    layer = original_wp.parent
+    other_wp = WorkPiece("Other")
+    layer.add_child(other_wp)
+    workflow = layer.workflows[0]
+    workflow.set_workpiece_uids([other_wp.uid, original_wp.uid])
+    step = Step(typelabel="Contour")
+    step.set_workpiece_uids([original_wp.uid])
+    workflow.add_step(step)
+
+    new_items = split_cmd.split_items(
+        [original_wp], strategy=MockSplitStrategy()
+    )
+    new_uids = [item.uid for item in new_items]
+
+    assert len(new_uids) == 2
+    assert workflow.workpiece_uids == [other_wp.uid, *new_uids]
+    assert step.workpiece_uids == new_uids
+    assert [wp.uid for wp in workflow.workpieces] == [
+        other_wp.uid,
+        *new_uids,
+    ]
+
+    doc_editor.history_manager.undo()
+
+    assert workflow.workpiece_uids == [other_wp.uid, original_wp.uid]
+    assert step.workpiece_uids == [original_wp.uid]
 
 
 def test_split_ignores_non_workpiece(split_cmd, doc_editor):
