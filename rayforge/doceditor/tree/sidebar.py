@@ -125,16 +125,14 @@ class Sidebar(Gtk.Box):
     The layer selector at the top drives the active layer; the Parts
     tab shows that layer's stock, groups and parts, while the
     Operations tab shows every workflow in run order. Model edits go
-    through the editor's undoable commands; single-item selections are
-    reported via :attr:`item_selected`, multi-item ones (the All parts
-    row) via :attr:`items_selected`.
+    through the editor's undoable commands; the current selection is
+    reported via :attr:`item_selected`.
     """
 
     def __init__(self, editor: DocEditor):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.editor = editor
         self.item_selected = Signal()
-        self.items_selected = Signal()
 
         self._doc: Doc | None = None
         self._layer_signature: tuple[tuple[str, str, str], ...] | None = None
@@ -481,18 +479,8 @@ class Sidebar(Gtk.Box):
 
     # ── Tree callbacks ────────────────────────────────────────────
 
-    def _on_selection_changed(self, sender, spec, items=None):
+    def _on_selection_changed(self, sender, spec):
         if self._doc is None:
-            return
-        if items:
-            layer = self._layer_of(items[0])
-            if (
-                layer is not None
-                and layer is not self._doc.active_layer
-                and layer in self._doc.layers
-            ):
-                self.editor.layer.set_active_layer(layer)
-            self.items_selected.send(self, items=list(items))
             return
         item = self._doc.find_descendant_by_uid(spec.uid)
         if item is None:

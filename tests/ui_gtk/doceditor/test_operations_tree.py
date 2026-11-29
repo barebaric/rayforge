@@ -174,7 +174,7 @@ def test_workflows_start_expanded_and_steps_collapsed(ui_context_initializer):
 
     assert workflow_row.spec.expanded is True
     assert step_row.spec.expanded is False
-    assert not any(r.spec.kind == "all-parts" for r in rows)
+    assert not any(r.spec.kind == "part" for r in rows)
 
 
 @pytest.mark.ui
@@ -206,7 +206,7 @@ def test_workflow_expands_to_step_rows(ui_context_initializer):
 
 
 @pytest.mark.ui
-def test_unscoped_step_shows_a_single_all_parts_row(ui_context_initializer):
+def test_unscoped_step_lists_all_parts(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
     step = Step(typelabel="Contour")
@@ -214,36 +214,10 @@ def test_unscoped_step_shows_a_single_all_parts_row(ui_context_initializer):
     tree.expand(workflow.uid)
     tree.expand(step.uid)
 
-    rows = list(tree.rows())
-    kinds = [r.spec.kind for r in rows]
+    part_rows = [r for r in tree.rows() if r.spec.kind == "part"]
 
-    assert "all-parts" in kinds
-    assert "part" not in kinds
-    all_parts = next(r for r in rows if r.spec.kind == "all-parts")
-    assert all_parts.spec.label == "All parts"
-    assert all_parts.spec.icon == "layers-symbolic"
-
-
-@pytest.mark.ui
-def test_clicking_all_parts_selects_every_part(ui_context_initializer):
-    tree, layer = _make_tree()
-    workflow = layer.workflows[0]
-    step = Step(typelabel="Contour")
-    workflow.add_step(step)
-    tree.expand(step.uid)
-    events = []
-
-    def on_selection(sender, spec, items=None):
-        events.append((spec.kind, items))
-
-    tree.selection_changed.connect(on_selection, weak=False)
-    row = tree.find_row(f"{step.uid}/all-parts")
-    assert row is not None
-
-    row._on_clicked(None, 1, 0, 0)
-
-    assert events == [("all-parts", workflow.workpieces)]
-    assert row.has_css_class("selected-row")
+    assert [r.spec.label for r in part_rows] == ["First", "Second"]
+    assert all(r.spec.icon == "model-symbolic" for r in part_rows)
 
 
 @pytest.mark.ui

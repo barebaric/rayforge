@@ -13,26 +13,18 @@ _STEP_FALLBACK_ICON = "cut-symbolic"
 
 
 def step_parts(step: Step) -> list[WorkPiece]:
-    """The parts the step operates on individually.
+    """The parts the step operates on.
 
-    A step without a workpiece filter applies to all of its workflow's
-    parts; the caller represents that with a single "All parts" row
-    instead of listing them. Geometry-less steps operate on no parts.
+    A step without a workpiece filter applies to all parts of its
+    workflow. Geometry-less steps operate on no parts.
     """
     workflow = step.workflow
     if workflow is None or not step.needs_workpieces:
-        return []
-    if not step.workpiece_uids:
         return []
     return step.selected_workpieces(workflow.workpieces)
 
 
 def _has_parts(step: Step) -> bool:
-    workflow = step.workflow
-    if workflow is None or not step.needs_workpieces:
-        return False
-    if not step.workpiece_uids:
-        return bool(workflow.workpieces)
     return bool(step_parts(step))
 
 
@@ -74,17 +66,13 @@ class StepNode(NodeRow):
         selected: AbstractSet[str],
         callbacks,
     ) -> list[Gtk.Widget]:
-        from .part_node import AllPartsNode, PartNode
+        from .part_node import PartNode
 
         rows: list[Gtk.Widget] = [cls(step, depth, expanded, callbacks)]
         if step.uid not in expanded or not step.needs_workpieces:
             return rows
         workflow = step.workflow
         if workflow is None:
-            return rows
-        if not step.workpiece_uids:
-            if workflow.workpieces:
-                rows.append(AllPartsNode(step, depth + 1, callbacks))
             return rows
         for workpiece in step_parts(step):
             rows.append(

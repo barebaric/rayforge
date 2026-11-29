@@ -479,31 +479,6 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
 
 
 @pytest.mark.ui
-def test_all_parts_row_selects_every_part_on_the_canvas(app_and_window):
-    _app, win = app_and_window
-    layer = win.doc_editor.doc.active_layer
-    workflow = layer.workflows[0]
-    first = WorkPiece("First")
-    second = WorkPiece("Second")
-    layer.add_child(first)
-    layer.add_child(second)
-    step = Step(typelabel="Contour")
-    workflow.add_step(step)
-    process_events_for_duration(0.2)
-
-    tree = win.sidebar.operations_tree
-    tree.expand(step.uid)
-    row = tree.find_row(f"{step.uid}/all-parts")
-    assert row is not None
-
-    row._on_clicked(None, 1, 0, 0)
-    process_events_for_duration(0.3)
-
-    selected = {item.uid for item in win.surface.get_selected_items()}
-    assert selected == {first.uid, second.uid}
-
-
-@pytest.mark.ui
 def test_selecting_a_step_hides_transform_properties(app_and_window):
     _app, win = app_and_window
     workflow = win.doc_editor.doc.active_layer.workflows[0]

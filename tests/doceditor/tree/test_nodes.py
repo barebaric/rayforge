@@ -10,7 +10,7 @@ from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.group_node import GroupNode
-from rayforge.doceditor.tree.part_node import AllPartsNode, PartNode
+from rayforge.doceditor.tree.part_node import PartNode
 from rayforge.doceditor.tree.step_node import StepNode, step_parts
 from rayforge.doceditor.tree.stock_node import StockNode
 from rayforge.doceditor.tree.workflow_node import WorkflowNode
@@ -135,20 +135,17 @@ def test_workpiece_spec(doc):
 
 def test_step_parts_respects_step_scoping(doc):
     parts_layer = doc.layers[0]
-    rib_left = parts_layer.all_workpieces[0]
-    rib_right = parts_layer.all_workpieces[1]
     workflow = parts_layer.workflows[0]
     assert workflow is not None
     outer, inner = workflow.steps
 
-    # A step without a filter applies to all parts; it is represented
-    # by a single "All parts" row instead of listing them.
-    assert step_parts(outer) == []
-
-    assert [wp.name for wp in step_parts(inner)] == [
-        rib_left.name,
-        rib_right.name,
+    # A step without a filter applies to all of the workflow's parts.
+    assert [wp.name for wp in step_parts(outer)] == [
+        "Rib L",
+        "Rib R",
+        "Fuselage",
     ]
+    assert [wp.name for wp in step_parts(inner)] == ["Rib L", "Rib R"]
 
 
 def test_step_parts_is_empty_for_geometry_less_steps(doc):
@@ -263,19 +260,6 @@ def test_part_spec(doc):
 
     fuselage.visible = False
     assert PartNode.build_spec(fuselage, 2).on is False
-
-
-def test_all_parts_spec(doc):
-    step = doc.layers[0].workflows[0].steps[0]
-
-    spec = AllPartsNode.build_spec(step, 2)
-
-    assert spec.kind == "all-parts"
-    assert spec.label == "All parts"
-    assert spec.icon == "layers-symbolic"
-    assert (
-        spec.icon != PartNode.build_spec(doc.layers[0].all_workpieces[0]).icon
-    )
 
 
 def test_part_spec_selection(doc):
