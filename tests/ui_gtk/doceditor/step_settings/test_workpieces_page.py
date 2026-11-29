@@ -21,15 +21,15 @@ from rayforge.ui_gtk.doceditor.step_settings.pages.workpieces import (
 def attached_step(editor):
     """A step on the editor's active layer, with two workpieces."""
     step = Step(typelabel="Fake", name="fake")
-    layer = editor.doc.active_layer
-    layer.workflows[0].add_step(step)
+    doc = editor.doc
+    doc.workflows[0].add_step(step)
     wp_a = WorkPiece(name="wp-a")
     wp_b = WorkPiece(name="wp-b")
     wp_a.uid = "wp-a"
     wp_b.uid = "wp-b"
-    layer.add_child(wp_a)
-    layer.add_child(wp_b)
-    return step, layer
+    doc.add_child(wp_a)
+    doc.add_child(wp_b)
+    return step, doc
 
 
 def _row_titles(page):

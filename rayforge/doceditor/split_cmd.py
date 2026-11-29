@@ -11,9 +11,8 @@ from ..core.undo import ChangePropertyCommand, ListItemCommand
 from ..core.workpiece import WorkPiece
 
 if TYPE_CHECKING:
-    from ..core.layer import Layer
+    from ..core.doc import Doc
     from ..core.step import Step
-    from ..core.workflow import Workflow
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
@@ -107,7 +106,7 @@ class SplitCmd:
                 if not isinstance(item, WorkPiece) or not parent:
                     continue
 
-                layer = item.layer
+                doc = item.doc
                 old_uid = item.uid
                 fragments = strategy.calculate_fragments(item)
                 new_pieces = item.apply_split(fragments)
@@ -142,9 +141,9 @@ class SplitCmd:
                 t.execute(add_cmd)
                 newly_created_items.extend(new_pieces)
 
-                if layer is not None:
+                if doc is not None:
                     self._update_part_filters(
-                        layer,
+                        doc,
                         old_uid,
                         [piece.uid for piece in new_pieces],
                         t,
@@ -154,25 +153,18 @@ class SplitCmd:
 
     def _update_part_filters(
         self,
-        layer: "Layer",
+        doc: "Doc",
         old_uid: str,
         new_uids: list[str],
         transaction: Any,
     ) -> None:
-        """Points workflow and step part filters at the split pieces.
+        """Points step part filters at the split pieces.
 
-        Workflows imported from a file scope themselves to explicit
-        part uids. Once the original part is replaced, those filters
-        would otherwise match nothing.
+        Steps imported from a file reference explicit part uids. Once
+        the original part is replaced, those filters would otherwise
+        match nothing.
         """
-        for workflow in layer.workflows:
-            self._replace_part_uid(
-                workflow,
-                old_uid,
-                new_uids,
-                transaction,
-                _("Update workflow parts"),
-            )
+        for workflow in doc.workflows:
             for step in workflow.steps:
                 self._replace_part_uid(
                     step,
@@ -184,13 +176,13 @@ class SplitCmd:
 
     @staticmethod
     def _replace_part_uid(
-        target: "Workflow | Step",
+        target: "Step",
         old_uid: str,
         new_uids: list[str],
         transaction: Any,
         name: str,
     ) -> None:
-        """Replaces one part uid in a workflow's or step's filter."""
+        """Replaces one part uid in a step's filter."""
         if old_uid not in target.workpiece_uids:
             return
         updated: list[str] = []

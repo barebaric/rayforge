@@ -62,21 +62,24 @@ L'espace de travail principal où tu peux :
 - **Zoom** : Molette de souris ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Réinitialiser la vue** : <kbd>ctrl+0</kbd> ou Affichage → Réinitialiser le zoom
 
-### 4. Barre latérale des pièces et opérations
+### 4. Barre latérale du document
 
-La barre latérale gauche affiche les pièces du calque actif au-dessus des flux de travail du
-document.
+La barre latérale gauche affiche un seul arbre pour tout le document, avec quatre sections
+principales :
 
-- **Pièces** : le brut, les groupes et les pièces du calque actif. Cliquez sur l'en-tête **Pièces**
-  pour plier ou déplier la liste, et faites glisser le séparateur en dessous pour redimensionner les
-  deux panneaux.
-- **Opérations** : tous les flux de travail dans l'ordre d'exécution, avec leurs étapes et les
+- **Configurations** : configurations de la machine. Chaque configuration stocke son WCS, ses
+  réglages de rotation et la matière qu’elle peut usiner. Les workflows référencent une
+  configuration ; les configurations n’affectent pas l’ordre d’exécution.
+- **Matière** : tous les stocks du document.
+- **Pièces** : toutes les pièces et tous les groupes du document. Les pièces sont globales et
+  n’appartiennent à aucune configuration.
+- **Opérations** : tous les workflows dans l’ordre global d’exécution, avec leurs étapes et les
   pièces sur lesquelles chaque étape agit.
 
-Faites glisser une pièce du panneau Pièces vers un flux de travail pour l'ajouter à ce flux, ou vers
-une étape pour l'ajouter aux pièces de cette étape. Si le flux de travail ne contient pas encore la
-pièce, elle y est également ajoutée. Supprimer la dernière pièce laisse le flux ou l'étape sans
-pièces ; il ne revient pas à toutes les pièces.
+Cliquez sur l’en-tête d’une section pour la replier ou la déplier. Faites glisser une pièce sur un
+workflow pour l’ajouter à toutes ses étapes, ou sur une étape pour l’ajouter uniquement à celle-ci.
+Chaque étape stocke sa propre liste de pièces ; une étape sans pièce ne s’exécute pour aucune pièce.
+Le canevas affiche toutes les pièces et matières du document.
 
 ### 5. Propriétés de l'élément
 

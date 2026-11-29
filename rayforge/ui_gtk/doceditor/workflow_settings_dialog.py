@@ -67,6 +67,25 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         self.name_row.connect("changed", self._on_name_changed)
         general_group.add(self.name_row)
 
+        self._setup_model = Gtk.StringList()
+        self.setup_row = Adw.ComboRow(
+            title=_("Setup"),
+            subtitle=_("Machine configuration used by this workflow"),
+            model=self._setup_model,
+        )
+        self._setup_uids: list[str] = []
+        doc = workflow.doc
+        if doc is not None:
+            for setup in doc.setups:
+                self._setup_model.append(setup.name)
+                self._setup_uids.append(setup.uid)
+            if workflow.setup_uid in self._setup_uids:
+                self.setup_row.set_selected(
+                    self._setup_uids.index(workflow.setup_uid)
+                )
+        self.setup_row.connect("notify::selected", self._on_setup_changed)
+        general_group.add(self.setup_row)
+
         color_dialog = Gtk.ColorDialog()
         color_dialog.set_with_alpha(False)
         self.color_button = Gtk.ColorDialogButton(dialog=color_dialog)
@@ -115,6 +134,23 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         else:
             self.workflow.name = new_name
         self.set_title(_("{name} - Settings").format(name=new_name))
+
+    def _on_setup_changed(self, row: Adw.ComboRow, _param):
+        if self._is_initializing:
+            return
+        index = row.get_selected()
+        if not 0 <= index < len(self._setup_uids):
+            return
+        uid = self._setup_uids[index]
+        if uid == self.workflow.setup_uid:
+            return
+        doc = self.workflow.doc
+        if self.editor is not None and doc is not None:
+            setup = next(
+                (item for item in doc.setups if item.uid == uid), None
+            )
+            if setup is not None:
+                self.editor.workflow.set_workflow_setup(self.workflow, setup)
 
     def _on_color_changed(self, button: Gtk.ColorDialogButton, _param):
         if self._is_initializing:

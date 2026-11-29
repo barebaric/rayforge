@@ -355,7 +355,11 @@ class ContourStep(LaserStep):
         step.per_workpiece_transformers_dicts = per_wp
         step.per_step_transformers_dicts = per_step
         step.selected_head_uid = default_head.uid
-        step.offset_mm, step.offset_y_mm = default_head.kerf_xy_mm
+        kerf = default_head.kerf_xy_mm
+        if isinstance(kerf, tuple) and len(kerf) == 2:
+            step.offset_mm, step.offset_y_mm = kerf
+        else:
+            step.offset_mm = step.offset_y_mm = 0.0
         step.max_cut_speed = machine.max_cut_speed
         step.max_travel_speed = machine.max_travel_speed
         # Operating feed defaults are machine-derived: the machine only

@@ -359,10 +359,9 @@ class RuidaRPAEncoder:
         """Look up a document workflow by uid, or None when unknown."""
         if self.doc is None:
             return None
-        for layer in self.doc.layers:
-            for workflow in layer.workflows:
-                if workflow.uid == workflow_uid:
-                    return workflow
+        for workflow in self.doc.workflows:
+            if workflow.uid == workflow_uid:
+                return workflow
         return None
 
     def _workflow_settings(

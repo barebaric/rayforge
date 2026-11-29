@@ -1,4 +1,4 @@
-"""Dialog for configuring a layer's physical setup."""
+"""Dialog for configuring a setup's physical machine configuration."""
 
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Optional
@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Optional
 from gi.repository import Adw, Gtk
 
 from ...context import get_context
-from ...core.layer import Layer
+from ...core.setup import Setup
 from ..icons import get_icon
 from ..machine.wcs_dialog import WcsDialog
 from ..shared.patched_dialog_window import PatchedDialogWindow
@@ -17,22 +17,22 @@ if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
 
 
-class LayerSettingsDialog(PatchedDialogWindow):
-    """Configures the active layer's setup and appearance."""
+class SetupSettingsDialog(PatchedDialogWindow):
+    """Configures a setup's machine configuration."""
 
     def __init__(
         self,
-        layer: Layer,
+        setup: Setup,
         transient_for: Gtk.Window | None,
         editor: Optional["DocEditor"] = None,
         **kwargs,
     ):
         super().__init__(transient_for=transient_for, **kwargs)
-        self.layer = layer
+        self.setup = setup
         self.editor = editor
         self._is_initializing = True
 
-        self.set_title(_("{name} - Settings").format(name=layer.name))
+        self.set_title(_("{name} - Settings").format(name=setup.name))
         self.set_default_size(600, -1)
         self.set_modal(False)
 
@@ -60,28 +60,18 @@ class LayerSettingsDialog(PatchedDialogWindow):
 
         general_group = Adw.PreferencesGroup(
             title=_("General"),
-            description=_(
-                "Basic layer settings such as its name and visibility."
-            ),
+            description=_("Basic setup settings such as its name."),
         )
         content.add(general_group)
 
         self.name_row = Adw.EntryRow(title=_("Name"))
-        self.name_row.set_text(layer.name)
+        self.name_row.set_text(setup.name)
         self.name_row.connect("changed", self._on_name_changed)
         general_group.add(self.name_row)
 
-        self.visible_row = Adw.SwitchRow(
-            title=_("Visible"),
-            subtitle=_("Show this layer's content on the canvas"),
-        )
-        self.visible_row.set_active(layer.visible)
-        self.visible_row.connect("notify::active", self._on_visible_changed)
-        general_group.add(self.visible_row)
-
         setup_group = Adw.PreferencesGroup(
             title=_("Setup"),
-            description=_("The work coordinate system used for this layer."),
+            description=_("The work coordinate system used for this setup."),
         )
         content.add(setup_group)
 
@@ -89,7 +79,7 @@ class LayerSettingsDialog(PatchedDialogWindow):
         self.wcs_row = Adw.ComboRow(
             title=_("Coordinate System"),
             subtitle=_(
-                "The work coordinate system origin to use for this layer. "
+                "The work coordinate system origin to use for this setup. "
                 "By default, use the WCS selected in the main window"
             ),
             model=self._wcs_store,
@@ -120,7 +110,7 @@ class LayerSettingsDialog(PatchedDialogWindow):
         self.rotary_enabled_row.set_subtitle(
             _("Convert Y-axis to rotary axis")
         )
-        self.rotary_enabled_row.set_active(layer.rotary_enabled)
+        self.rotary_enabled_row.set_active(setup.rotary_enabled)
         self.rotary_enabled_row.connect(
             "notify::active", self._on_rotary_enabled_changed
         )
@@ -129,12 +119,12 @@ class LayerSettingsDialog(PatchedDialogWindow):
         self._populate_module_store()
         self.module_row = Adw.ComboRow(
             title=_("Rotary Module"),
-            subtitle=_("Select the rotary module for this layer"),
+            subtitle=_("Select the rotary module for this setup"),
             model=self._module_store,
         )
         self._select_current_module()
         self.module_row.connect("notify::selected", self._on_module_changed)
-        self.module_row.set_sensitive(layer.rotary_enabled)
+        self.module_row.set_sensitive(setup.rotary_enabled)
         rotary_group.add(self.module_row)
 
         self.rotary_diameter_row = LengthSpinRow(
@@ -142,12 +132,12 @@ class LayerSettingsDialog(PatchedDialogWindow):
             _("Diameter of the cylindrical object"),
             lower=1,
             upper=1000,
-            value_in_base=layer.rotary_diameter,
+            value_in_base=setup.rotary_diameter,
         )
         self.rotary_diameter_row.value_changed.connect(
             self._on_rotary_diameter_changed
         )
-        self.rotary_diameter_row.set_sensitive(layer.rotary_enabled)
+        self.rotary_diameter_row.set_sensitive(setup.rotary_enabled)
         rotary_group.add(self.rotary_diameter_row)
 
         self.stock_material_row = MaterialRow(
@@ -155,17 +145,17 @@ class LayerSettingsDialog(PatchedDialogWindow):
             _("Material rendered on the rotary object"),
             on_select=self._on_stock_material_selected,
         )
-        self.stock_material_row.set_sensitive(layer.rotary_enabled)
+        self.stock_material_row.set_sensitive(setup.rotary_enabled)
         rotary_group.add(self.stock_material_row)
-        self.stock_material_row.set_material(layer.stock_material)
+        self.stock_material_row.set_material(setup.stock_material)
 
         self._is_initializing = False
 
         has_modules = bool(self._module_uids)
         if not has_modules:
             self.module_row.set_sensitive(False)
-        if not self.layer.rotary_module_uid and has_modules:
-            self.layer.set_rotary_module_uid(self._module_uids[0])
+        if not self.setup.rotary_module_uid and has_modules:
+            self.setup.set_rotary_module_uid(self._module_uids[0])
 
     def _populate_wcs_store(self):
         self._wcs_store = Gtk.StringList()
@@ -178,7 +168,7 @@ class LayerSettingsDialog(PatchedDialogWindow):
                 self._wcs_values.append(wcs)
 
     def _select_current_wcs(self):
-        wcs = self.layer.wcs
+        wcs = self.setup.wcs
         if wcs and wcs in self._wcs_values:
             self.wcs_row.set_selected(self._wcs_values.index(wcs))
         else:
@@ -194,7 +184,7 @@ class LayerSettingsDialog(PatchedDialogWindow):
         if self._is_initializing:
             return
         wcs = self._get_selected_wcs()
-        self.layer.set_wcs(wcs)
+        self.setup.set_wcs(wcs)
         self._update_edit_button_sensitivity()
 
     def _update_edit_button_sensitivity(self):
@@ -228,12 +218,12 @@ class LayerSettingsDialog(PatchedDialogWindow):
                 self._module_uids.append(module.uid)
 
     def _select_current_module(self):
-        uid = self.layer.rotary_module_uid
+        uid = self.setup.rotary_module_uid
         if uid and uid in self._module_uids:
             self.module_row.set_selected(self._module_uids.index(uid))
         elif self._module_uids:
             self.module_row.set_selected(0)
-            self.layer.set_rotary_module_uid(self._module_uids[0])
+            self.setup.set_rotary_module_uid(self._module_uids[0])
 
     def _on_rotary_enabled_changed(self, row, _):
         if self._is_initializing:
@@ -242,14 +232,14 @@ class LayerSettingsDialog(PatchedDialogWindow):
         self.module_row.set_sensitive(enabled)
         self.rotary_diameter_row.set_sensitive(enabled)
         self.stock_material_row.set_sensitive(enabled)
-        self.layer.set_rotary_enabled(enabled)
-        if enabled and self.layer.rotary_module_uid is None:
+        self.setup.set_rotary_enabled(enabled)
+        if enabled and self.setup.rotary_module_uid is None:
             machine = get_context().machine
             if machine:
                 default_rm = machine.get_default_rotary_module()
                 if default_rm:
-                    self.layer.set_rotary_module_uid(default_rm.uid)
-                    self.layer.set_rotary_diameter(default_rm.default_diameter)
+                    self.setup.set_rotary_module_uid(default_rm.uid)
+                    self.setup.set_rotary_diameter(default_rm.default_diameter)
                     self.rotary_diameter_row.set_value_in_base_units(
                         default_rm.default_diameter
                     )
@@ -260,12 +250,12 @@ class LayerSettingsDialog(PatchedDialogWindow):
         idx = row.get_selected()
         if idx < len(self._module_uids):
             uid = self._module_uids[idx]
-            self.layer.set_rotary_module_uid(uid)
+            self.setup.set_rotary_module_uid(uid)
             machine = get_context().machine
             if machine:
                 rm = machine.get_rotary_module_by_uid(uid)
                 if rm:
-                    self.layer.set_rotary_diameter(rm.default_diameter)
+                    self.setup.set_rotary_diameter(rm.default_diameter)
                     self.rotary_diameter_row.set_value_in_base_units(
                         rm.default_diameter
                     )
@@ -274,42 +264,31 @@ class LayerSettingsDialog(PatchedDialogWindow):
         if self._is_initializing:
             return
         diameter = self.rotary_diameter_row.get_value_in_base_units()
-        self.layer.set_rotary_diameter(diameter)
+        self.setup.set_rotary_diameter(diameter)
 
     def _on_stock_material_selected(self, material_uid: str | None):
         if material_uid is None:
             return
         if self.editor is not None:
-            self.editor.layer.set_layer_stock_material(
-                self.layer, material_uid
+            self.editor.setup.set_setup_stock_material(
+                self.setup, material_uid
             )
         else:
-            self.layer.set_stock_material_uid(material_uid)
+            self.setup.set_stock_material_uid(material_uid)
 
     def _on_delete_clicked(self, _button):
         if self.editor is not None:
-            self.editor.layer.delete_layer(self.layer)
+            self.editor.setup.delete_setup(self.setup)
         self.close()
 
     def _on_name_changed(self, row):
         if self._is_initializing:
             return
         new_name = row.get_text().strip()
-        if not new_name or new_name == self.layer.name:
+        if not new_name or new_name == self.setup.name:
             return
         if self.editor is not None:
-            self.editor.layer.rename_layer(self.layer, new_name)
+            self.editor.setup.rename_setup(self.setup, new_name)
         else:
-            self.layer.name = new_name
+            self.setup.name = new_name
         self.set_title(_("{name} - Settings").format(name=new_name))
-
-    def _on_visible_changed(self, row, _param):
-        if self._is_initializing:
-            return
-        visible = row.get_active()
-        if visible == self.layer.visible:
-            return
-        if self.editor is not None:
-            self.editor.layer.set_layer_visibility(self.layer, visible)
-        else:
-            self.layer.set_visible(visible)

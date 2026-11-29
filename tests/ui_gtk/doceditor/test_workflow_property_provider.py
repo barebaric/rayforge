@@ -6,7 +6,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from rayforge.core.doc import Doc
-from rayforge.core.layer import Layer
 from rayforge.core.step import Step
 from rayforge.ui_gtk.doceditor.property_providers.transform import (
     TransformPropertyProvider,
@@ -18,13 +17,10 @@ from rayforge.ui_gtk.doceditor.property_providers.workflow import (
 
 @pytest.mark.ui
 def test_shows_the_standard_workflow_step_list(ui_context_initializer):
-    layer = Layer("Layer")
-    workflow = layer.workflows[0]
+    doc = Doc()
+    workflow = doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
     workflow.add_step(step)
-    doc = Doc()
-    doc.set_children([])
-    doc.add_layer(layer)
     provider = WorkflowPropertyProvider()
     provider.create_widgets()
 
@@ -38,7 +34,7 @@ def test_shows_the_standard_workflow_step_list(ui_context_initializer):
 
 @pytest.mark.ui
 def test_workflow_has_no_transform_properties(ui_context_initializer):
-    workflow = Layer("Layer").workflows[0]
+    workflow = Doc().workflows[0]
     provider = TransformPropertyProvider()
 
     assert provider.can_handle([workflow]) is False

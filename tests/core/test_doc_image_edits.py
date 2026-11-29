@@ -1,6 +1,5 @@
 from rayforge.core.doc import Doc
 from rayforge.core.image_edit import ImageEditStep
-from rayforge.core.layer import Layer
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 
@@ -20,8 +19,8 @@ class _LegacyStep(Step):
 def _doc_with(step: Step, *workpieces: WorkPiece) -> Doc:
     doc = Doc()
     for wp in workpieces:
-        doc.active_layer.add_child(wp)
-    workflow = doc.active_layer.workflows[0]
+        doc.add_child(wp)
+    workflow = doc.workflows[0]
     workflow.add_step(step)
     return doc
 
@@ -30,7 +29,7 @@ def test_base_step_has_no_legacy_image_edits():
     assert Step(typelabel="Plain").pop_legacy_image_edits() == []
 
 
-def test_legacy_edits_move_to_the_layers_workpieces():
+def test_legacy_edits_move_to_the_document_workpieces():
     a, b = WorkPiece("a"), WorkPiece("b")
     doc = _doc_with(_LegacyStep([INVERT]), a, b)
     doc.adopt_legacy_image_edits()
@@ -38,14 +37,12 @@ def test_legacy_edits_move_to_the_layers_workpieces():
     assert b.image_edits == (INVERT,)
 
 
-def test_other_layers_are_untouched():
+def test_all_document_workpieces_receive_edits():
     inside, outside = WorkPiece("in"), WorkPiece("out")
     doc = _doc_with(_LegacyStep([INVERT]), inside)
-    other = Layer("Other")
-    doc.add_layer(other)
-    other.add_child(outside)
+    doc.add_child(outside)
     doc.adopt_legacy_image_edits()
-    assert outside.image_edits == ()
+    assert outside.image_edits == (INVERT,)
 
 
 def test_adoption_is_idempotent():

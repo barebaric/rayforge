@@ -44,18 +44,21 @@ class _AddStockCommand(Command):
         self.item.matrix = Matrix.scale(w, h)
         self.item.pos = pos
         self.asset_uid = self.asset.uid
+        self.setup = doc.setups[0]
 
     def execute(self):
         self.do()
 
     def do(self):
         self.doc.add_asset(self.asset, silent=True)
-        self.doc.active_layer.add_child(self.item)
+        self.doc.add_child(self.item)
+        self.setup.add_stock_uid(self.item.uid)
 
     def undo(self):
         parent = self.item.parent
         if parent is not None:
             parent.remove_child(self.item)
+        self.setup.remove_stock_uid(self.item.uid)
         self.doc.remove_asset_by_uid(self.asset_uid)
 
 
@@ -107,6 +110,7 @@ class ConvertToStockCommand(Command):
         self.stock_item.pos = workpiece.pos
         self.stock_item.angle = workpiece.angle
         self.asset_uid = self.asset.uid
+        self.setup = doc.setups[0]
 
     def execute(self):
         if self.original_parent:
@@ -115,12 +119,14 @@ class ConvertToStockCommand(Command):
             self.original_parent.remove_child(self.workpiece)
 
         self.doc.add_asset(self.asset, silent=True)
-        self.doc.active_layer.add_child(self.stock_item)
+        self.doc.add_child(self.stock_item)
+        self.setup.add_stock_uid(self.stock_item.uid)
 
     def undo(self):
         parent = self.stock_item.parent
         if parent is not None:
             parent.remove_child(self.stock_item)
+        self.setup.remove_stock_uid(self.stock_item.uid)
         self.doc.remove_asset_by_uid(self.asset_uid)
 
         if self.original_parent:

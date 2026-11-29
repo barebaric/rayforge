@@ -42,7 +42,6 @@ if TYPE_CHECKING:
     from ..image.base_renderer import Renderer, RenderSpecification
     from ..image.structures import FillRenderData
     from .asset import IAsset
-    from .layer import Layer
     from .source_asset import SourceAsset
 
 
@@ -837,14 +836,6 @@ class WorkPiece(DocItem, VisibleMixin):
         if self._tabs_enabled != new_value:
             self._tabs_enabled = new_value
             self.updated.send(self)
-
-    @property
-    def layer(self) -> Layer | None:
-        """Traverses the hierarchy to find the parent Layer."""
-        from .layer import Layer  # Local import to avoid circular dependency
-
-        ancestor = self.get_ancestor_by_type(Layer)
-        return ancestor if isinstance(ancestor, Layer) else None
 
     def in_world(self) -> WorkPiece:
         """

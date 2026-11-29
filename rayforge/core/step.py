@@ -32,7 +32,7 @@ from .varset import SpeedVar, VarSet
 if TYPE_CHECKING:
     from ..context import RayforgeContext
     from ..machine.models.machine import Machine
-    from .layer import Layer
+    from .setup import Setup
     from .workflow import Workflow
     from .workpiece import WorkPiece
 
@@ -78,11 +78,11 @@ class Step(DocItem, VisibleMixin):
     ASSEMBLER_NAME: ClassVar[str] = ""
     uses_global_state: ClassVar[bool] = False
 
-    #: Whether this step kind operates on the layer's workpieces.
-    #: Geometry-less steps (e.g. the Command step) run once per layer
-    #: at their workflow position instead of once per workpiece; the
-    #: intent builder gives them a single compute node with no
-    #: workpiece markers.
+    #: Whether this step kind operates on workpieces.
+    #: Geometry-less steps (e.g. the Command step) run once at their
+    #: workflow position instead of once per workpiece; the intent
+    #: builder gives them a single compute node with no workpiece
+    #: markers.
     needs_workpieces: ClassVar[bool] = True
 
     def __init__(
@@ -412,8 +412,8 @@ class Step(DocItem, VisibleMixin):
         for the single compute node of a geometry-less step
         (``needs_workpieces == False``).
 
-        Such steps run once per layer at their workflow position and
-        have no workpiece context; the default returns an empty part
+        Such steps run once at their workflow position and have no
+        workpiece context; the default returns an empty part
         and a bare :class:`ContourSpec` payload. Geometry-less step
         kinds override this with their own assembler (see
         :class:`CommandStep`).
@@ -551,7 +551,7 @@ class Step(DocItem, VisibleMixin):
         """
         Image edits that an older file stored as a setting of this step.
         They are handed over once, after the document is loaded, to the
-        workpieces of the step's layer; later calls return nothing.
+        document's workpieces; later calls return nothing.
         """
         return []
 
@@ -765,17 +765,10 @@ class Step(DocItem, VisibleMixin):
         return self._original_step_type
 
     @property
-    def layer(self) -> Optional["Layer"]:
-        """Returns the parent layer, if it exists."""
-        # Local import to prevent circular dependency at module load time
-        from .layer import Layer
-
+    def setup(self) -> Optional["Setup"]:
+        """Returns the setup of this step's workflow, if any."""
         workflow = self.workflow
-        if not workflow:
-            return None
-
-        layer = workflow.parent
-        return layer if isinstance(layer, Layer) else None
+        return workflow.setup if workflow else None
 
     @property
     def workflow(self) -> Optional["Workflow"]:

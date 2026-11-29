@@ -1,4 +1,4 @@
-"""The Operations tab: the workflows in run order."""
+"""The document tree with setups, stock, parts, and operations."""
 
 from collections.abc import Callable
 from gettext import gettext as _
@@ -7,64 +7,57 @@ from blinker import Signal
 from gi.repository import Gdk, Gtk
 
 from ...core.doc import Doc
+from ...core.group import Group
 from ...core.step import Step
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
-from .layer_separator_node import LayerSeparatorNode
+from .group_node import GroupNode
 from .node import show_row_menu
+from .section_node import SectionNode
+from .setup_node import SetupNode
+from .stock_node import StockNode
 from .tree import TreeWidget
 from .workflow_node import WorkflowNode
 from .workpiece_node import WorkPieceNode
 
 
-class OperationsTree(Gtk.Box):
-    """Shows the document's workflows, steps and the parts they operate on.
+class DocumentTree(Gtk.Box):
+    """Shows the whole document in one tree.
 
-    Like :class:`PartsTree`, the tree owns expansion and selection and
-    re-derives the rows from the document on every change. Picking a
-    color for a new workflow is reported via :attr:`workflow_requested`;
-    picking an existing workflow's swatch via
-    :attr:`workflow_activated`. Creating the workflow is the caller's
-    job.
+    Sections appear in model order: setups, stock, parts, and operations.
+    Sections, groups, workflows, and steps are foldable. Workflows are
+    globally ordered; parts and stock are document-global.
     """
 
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.selection_changed = Signal()
         self.rename_requested = Signal()
-        self.workflow_requested = Signal()
         self.visibility_toggled = Signal()
+        self.workflow_requested = Signal()
         self.workflow_enabled_toggled = Signal()
         self.workflow_settings_requested = Signal()
         self.workflow_delete_requested = Signal()
         self.step_settings_requested = Signal()
         self.step_delete_requested = Signal()
-        self.workflow_parts_changed = Signal()
         self.step_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
         self.workpiece_assignment_requested = Signal()
+        self.setup_settings_requested = Signal()
+        self.setup_delete_requested = Signal()
 
         self._doc: Doc | None = None
-        self._expanded_steps: set[str] = set()
+        self._expanded: set[str] = set()
         self._collapsed_workflows: set[str] = set()
-        self._selected: set = set()
+        self._collapsed_sections: set[str] = set()
+        self._selected: set[str] = set()
         self._tree = TreeWidget()
         self._bar = WorkflowBar()
         self._bar.workflow_requested.connect(self._on_workflow_requested)
         self.append(self._tree)
 
-    def set_selected_items(self, items):
-        """Highlights the given model items."""
-        uids = {item.uid for item in items}
-        if uids == self._selected:
-            return
-        self._selected = uids
-        self._apply_selection()
-
-    def _apply_selection(self):
-        for row in self._tree.rows():
-            row.set_selected(row.spec.uid in self._selected)
+    # ── Document lifecycle ────────────────────────────────────────
 
     def set_doc(self, doc: Doc | None):
         if self._doc is doc:
@@ -99,22 +92,45 @@ class OperationsTree(Gtk.Box):
     def _on_doc_changed(self, sender, **kwargs):
         self.refresh()
 
+    # ── Expansion ─────────────────────────────────────────────────
+
     def expand(self, uid: str):
         """Expands the row with the given uid and refreshes."""
         self._collapsed_workflows.discard(uid)
-        self._expanded_steps.add(uid)
+        self._expanded.add(uid)
         self.refresh()
 
+    def _section_expanded(self, name: str) -> bool:
+        return name not in self._collapsed_sections
+
     def _expanded_uids(self) -> set[str]:
-        """Workflows start expanded, steps start collapsed."""
-        expanded = set(self._expanded_steps)
+        expanded = set(self._expanded)
         if self._doc is None:
             return expanded
-        for layer in self._doc.layers:
-            for workflow in layer.workflows:
-                if workflow.uid not in self._collapsed_workflows:
-                    expanded.add(workflow.uid)
+        for workflow in self._doc.workflows:
+            if workflow.uid not in self._collapsed_workflows:
+                expanded.add(workflow.uid)
         return expanded
+
+    def on_twisty_toggled(self, spec):
+        if spec.kind == "section":
+            name = spec.uid.split(":", 1)[1]
+            if name in self._collapsed_sections:
+                self._collapsed_sections.discard(name)
+            else:
+                self._collapsed_sections.add(name)
+        elif spec.kind == "workflow":
+            if spec.uid in self._collapsed_workflows:
+                self._collapsed_workflows.discard(spec.uid)
+            else:
+                self._collapsed_workflows.add(spec.uid)
+        elif spec.uid in self._expanded:
+            self._expanded.discard(spec.uid)
+        else:
+            self._expanded.add(spec.uid)
+        self.refresh()
+
+    # ── Refresh ───────────────────────────────────────────────────
 
     def refresh(self):
         if self._doc is None:
@@ -122,29 +138,132 @@ class OperationsTree(Gtk.Box):
             return
         expanded = self._expanded_uids()
         rows: list[Gtk.Widget] = []
-        for layer in self._doc.layers:
-            rows.append(LayerSeparatorNode(layer, self))
-            for workflow in layer.workflows:
-                rows.extend(
-                    WorkflowNode.build_rows(
-                        workflow, 0, expanded, self._selected, self
-                    )
-                )
+        self._append_setups(rows)
+        self._append_stock(rows)
+        self._append_parts(rows, expanded)
+        self._append_operations(rows, expanded)
         self._tree.show(rows, tail=self._bar)
         self._install_drag_and_drop(rows)
         self.refresh_quick_colors()
 
+    def _append_setups(self, rows: list[Gtk.Widget]):
+        doc = self._doc
+        assert doc is not None
+        expanded = self._section_expanded("setups")
+        rows.append(
+            SectionNode(
+                "setups",
+                _("Setups"),
+                len(doc.setups),
+                expanded,
+                self,
+            )
+        )
+        if not expanded:
+            return
+        for setup in doc.setups:
+            rows.append(
+                SetupNode(
+                    setup,
+                    selected=setup.uid in self._selected,
+                    callbacks=self,
+                )
+            )
+
+    def _append_stock(self, rows: list[Gtk.Widget]):
+        doc = self._doc
+        assert doc is not None
+        expanded = self._section_expanded("stock")
+        rows.append(
+            SectionNode(
+                "stock",
+                _("Stock"),
+                len(doc.stock_items),
+                expanded,
+                self,
+            )
+        )
+        if not expanded:
+            return
+        for stock in doc.stock_items:
+            rows.append(StockNode(stock, 0, self._selected, self))
+
+    def _append_parts(self, rows: list[Gtk.Widget], expanded: set[str]):
+        doc = self._doc
+        assert doc is not None
+        parts_expanded = self._section_expanded("parts")
+        rows.append(
+            SectionNode(
+                "parts",
+                _("Parts"),
+                len(doc.all_workpieces),
+                parts_expanded,
+                self,
+            )
+        )
+        if not parts_expanded:
+            return
+        for item in doc.content_items:
+            if isinstance(item, Group):
+                rows.extend(
+                    GroupNode.build_rows(
+                        item, 0, expanded, self._selected, self
+                    )
+                )
+            elif isinstance(item, WorkPiece):
+                rows.extend(
+                    WorkPieceNode.build_rows(
+                        item, 0, expanded, self._selected, self
+                    )
+                )
+
+    def _append_operations(self, rows: list[Gtk.Widget], expanded: set[str]):
+        doc = self._doc
+        assert doc is not None
+        operations_expanded = self._section_expanded("operations")
+        rows.append(
+            SectionNode(
+                "operations",
+                _("Operations"),
+                len(doc.workflows),
+                operations_expanded,
+                self,
+            )
+        )
+        if not operations_expanded:
+            return
+        for workflow in doc.workflows:
+            rows.extend(
+                WorkflowNode.build_rows(
+                    workflow, 0, expanded, self._selected, self
+                )
+            )
+
+    def _on_workflow_requested(self, bar, color: str):
+        self.workflow_requested.send(self, color=color)
+
     def refresh_quick_colors(self):
-        """Excludes the active layer's workflow colors from the quick bar."""
-        if self._doc is not None and self._doc.layers:
+        """Excludes the document's workflow colors from the quick bar."""
+        if self._doc is not None:
             self._bar.set_used_colors(
-                {
-                    workflow.color
-                    for workflow in self._doc.active_layer.workflows
-                }
+                {workflow.color for workflow in self._doc.workflows}
             )
         else:
             self._bar.set_used_colors(set())
+
+    # ── Selection and activation ──────────────────────────────────
+
+    def set_selected_items(self, items):
+        """Highlights the given model items, expanding their ancestors."""
+        uids = {item.uid for item in items}
+        if uids == self._selected:
+            return
+        self._selected = uids
+        self._apply_selection()
+
+    def _apply_selection(self):
+        for row in self._tree.rows():
+            row.set_selected(row.spec.uid in self._selected)
 
     def on_row_activated(self, spec):
         self._selected = {spec.uid}
@@ -153,7 +272,11 @@ class OperationsTree(Gtk.Box):
 
     def on_row_double_clicked(self, spec):
         self.on_row_activated(spec)
-        if spec.kind == "workflow":
+        if spec.kind == "setup":
+            setup = self._setup_by_uid(spec.uid)
+            if setup is not None:
+                self.setup_settings_requested.send(self, setup=setup)
+        elif spec.kind == "workflow":
             workflow = self._workflow_by_uid(spec.uid)
             if workflow is not None:
                 self.workflow_settings_requested.send(self, workflow=workflow)
@@ -166,42 +289,66 @@ class OperationsTree(Gtk.Box):
         self.rename_requested.send(self, uid=spec.uid, name=name)
 
     def on_eye_toggled(self, spec):
-        workflow = self._workflow_by_uid(spec.uid)
-        if workflow is not None:
-            self.visibility_toggled.send(
-                self, workflow=workflow, visible=not spec.on
-            )
+        if spec.kind == "workflow":
+            workflow = self._workflow_by_uid(spec.uid)
+            if workflow is not None:
+                self.visibility_toggled.send(
+                    self, item=workflow, on=not spec.on
+                )
+            return
+        if self._doc is None:
+            return
+        item = self._doc.find_descendant_by_uid(spec.uid)
+        if item is not None:
+            self.visibility_toggled.send(self, item=item, on=not spec.on)
+
+    # ── Context menus ─────────────────────────────────────────────
 
     def on_row_context_menu(self, spec, row, x, y):
         from .part_node import PartNode
         from .step_node import StepNode
 
-        if spec.kind == "workflow":
+        if spec.kind == "setup":
+            self._show_setup_menu(spec, row, x, y)
+        elif spec.kind == "workflow":
             self._show_workflow_menu(spec, row, x, y)
-            return
-        if isinstance(row, StepNode):
+        elif isinstance(row, StepNode):
             show_row_menu(row, self._step_menu_items(row.step), x=x, y=y)
-            return
-        if isinstance(row, PartNode):
+        elif isinstance(row, PartNode):
             self._show_part_menu(spec, row, x, y)
+        else:
+            show_row_menu(
+                row,
+                [(_("Rename"), lambda: self.start_rename(spec.uid))],
+                x=x,
+                y=y,
+            )
 
-    def _step_menu_items(
-        self, step: Step
-    ) -> list[tuple[str, Callable[[], object]]]:
-        return [
+    def _show_setup_menu(self, spec, row, x, y):
+        setup = self._setup_by_uid(spec.uid)
+        if setup is None:
+            return
+        items = [
             (
-                _("Step Settings…"),
-                lambda: self.step_settings_requested.send(self, step=step),
+                _("Setup Settings…"),
+                lambda: self.setup_settings_requested.send(self, setup=setup),
             ),
             (
                 _("Rename"),
-                lambda: self.start_rename(step.uid),
+                lambda: self.start_rename(setup.uid),
             ),
             (
                 _("Delete"),
-                lambda: self.step_delete_requested.send(self, step=step),
+                lambda: self.setup_delete_requested.send(self, setup=setup),
             ),
         ]
+        show_row_menu(row, items, x=x, y=y)
+
+    def _show_workflow_menu(self, spec, row, x, y):
+        workflow = self._workflow_by_uid(spec.uid)
+        if workflow is None:
+            return
+        show_row_menu(row, self._workflow_menu_items(workflow), x=x, y=y)
 
     def _workflow_menu_items(
         self, workflow: Workflow
@@ -233,71 +380,79 @@ class OperationsTree(Gtk.Box):
             ),
         ]
 
-    def _show_workflow_menu(self, spec, row, x, y):
-        workflow = self._workflow_by_uid(spec.uid)
-        if workflow is None:
-            return
-        show_row_menu(
-            row,
-            self._workflow_menu_items(workflow),
-            x=x,
-            y=y,
-        )
+    def _step_menu_items(
+        self, step: Step
+    ) -> list[tuple[str, Callable[[], object]]]:
+        return [
+            (
+                _("Step Settings…"),
+                lambda: self.step_settings_requested.send(self, step=step),
+            ),
+            (
+                _("Rename"),
+                lambda: self.start_rename(step.uid),
+            ),
+            (
+                _("Delete"),
+                lambda: self.step_delete_requested.send(self, step=step),
+            ),
+        ]
 
     def _show_part_menu(self, spec, row, x, y):
-        workflow = row.workflow
-        if workflow is None:
+        if row.step is None:
             return
-        items: list[tuple[str, Callable[[], object]]] = [
-            (_("Rename"), lambda: self.start_rename(spec.uid))
+        uids = [uid for uid in row.step.workpiece_uids if uid != spec.uid]
+        items = [
+            (_("Rename"), lambda: self.start_rename(spec.uid)),
+            (
+                _("Remove from Step"),
+                lambda: self.step_parts_changed.send(
+                    self, step=row.step, workpiece_uids=uids
+                ),
+            ),
         ]
-        if row.step is not None:
-            uids = [uid for uid in row.step.workpiece_uids if uid != spec.uid]
-            items.append(
-                (
-                    _("Remove from Step"),
-                    lambda: self.step_parts_changed.send(
-                        self, step=row.step, workpiece_uids=uids
-                    ),
-                )
-            )
-        else:
-            uids = [uid for uid in workflow.workpiece_uids if uid != spec.uid]
-            items.append(
-                (
-                    _("Remove from Workflow"),
-                    lambda: self.workflow_parts_changed.send(
-                        self, workflow=workflow, workpiece_uids=uids
-                    ),
-                )
-            )
         show_row_menu(row, items, x=x, y=y)
+
+    # ── Model lookups ─────────────────────────────────────────────
+
+    def _setup_by_uid(self, uid: str):
+        if self._doc is None:
+            return None
+        for setup in self._doc.setups:
+            if setup.uid == uid:
+                return setup
+        return None
 
     def _workflow_by_uid(self, uid: str):
         if self._doc is None:
             return None
-        for layer in self._doc.layers:
-            for workflow in layer.workflows:
-                if workflow.uid == uid:
-                    return workflow
+        for workflow in self._doc.workflows:
+            if workflow.uid == uid:
+                return workflow
         return None
 
     def _step_by_uid(self, uid: str):
         if self._doc is None:
             return None
-        for layer in self._doc.layers:
-            for workflow in layer.workflows:
-                for step in workflow.steps:
-                    if step.uid == uid:
-                        return step
+        for workflow in self._doc.workflows:
+            for step in workflow.steps:
+                if step.uid == uid:
+                    return step
+        return None
+
+    def find_part_row(self, uid: str):
+        """Returns the operation part row with the given uid, or None."""
+        from .part_node import PartNode
+
+        for row in self._tree.rows():
+            if isinstance(row, PartNode) and row.spec.uid == uid:
+                return row
         return None
 
     def part_assignment(self, uid: str):
         """The workflow/step/part represented by a visible part row."""
-        from .part_node import PartNode
-
-        row = self._tree.find_row(uid)
-        if not isinstance(row, PartNode) or self._doc is None:
+        row = self.find_part_row(uid)
+        if row is None or self._doc is None:
             return None
         workpiece = self._doc.find_descendant_by_uid(uid)
         if not isinstance(workpiece, WorkPiece):
@@ -311,7 +466,9 @@ class OperationsTree(Gtk.Box):
         from .step_node import StepNode
 
         for row in rows:
-            if isinstance(row, WorkflowNode):
+            if isinstance(row, WorkPieceNode):
+                self._make_workpiece_draggable(row)
+            elif isinstance(row, WorkflowNode):
                 self._make_workflow_draggable(row)
                 self._add_workpiece_drop_target(
                     row, self._on_workpiece_workflow_drop
@@ -322,6 +479,12 @@ class OperationsTree(Gtk.Box):
                 )
             elif isinstance(row, PartNode):
                 self._make_part_draggable(row)
+
+    def _make_workpiece_draggable(self, row):
+        source = Gtk.DragSource(actions=Gdk.DragAction.COPY)
+        source.connect("prepare", self._on_drag_prepare, row)
+        source.connect("drag-end", self._on_drag_end)
+        row.add_controller(source)
 
     def _make_workflow_draggable(self, row: WorkflowNode):
         source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
@@ -362,15 +525,15 @@ class OperationsTree(Gtk.Box):
     def _on_drag_end(self, source, drag, delete_data):
         self._clear_drop_markers()
 
+    def clear_drop_markers(self):
+        """Removes workflow and step drop highlights."""
+        self._clear_drop_markers()
+
     def _clear_drop_markers(self):
         for row in self._tree.rows():
             row.remove_css_class("drop-above")
             row.remove_css_class("drop-below")
             row.remove_css_class("drop-into")
-
-    def clear_drop_markers(self):
-        """Removes workflow and step drop highlights."""
-        self._clear_drop_markers()
 
     def _mark_drop(self, row, above: bool):
         self._clear_drop_markers()
@@ -384,7 +547,7 @@ class OperationsTree(Gtk.Box):
         self._clear_drop_markers()
 
     def _autoscroll(self, row, y):
-        """Scrolls Operations while a drag approaches its top or bottom."""
+        """Scrolls the tree while a drag approaches its top or bottom."""
         _x, tree_y = row.translate_coordinates(self._tree, 0, y)
         adjustment = self._tree.get_vadjustment()
         if adjustment is None:
@@ -417,16 +580,13 @@ class OperationsTree(Gtk.Box):
 
     def _on_workflow_drop(self, target, value, x, y, row):
         self._clear_drop_markers()
-        if not isinstance(value, WorkflowNode):
+        if self._doc is None or not isinstance(value, WorkflowNode):
             return False
         source_workflow = self._workflow_by_uid(value.spec.uid)
         target_workflow = self._workflow_by_uid(row.spec.uid)
         if source_workflow is None or target_workflow is None:
             return False
-        layer = source_workflow.layer
-        if layer is None or target_workflow.layer is not layer:
-            return False
-        order = list(layer.workflows)
+        order = list(self._doc.workflows)
         if source_workflow not in order:
             return False
         order.remove(source_workflow)
@@ -434,9 +594,7 @@ class OperationsTree(Gtk.Box):
         if y >= row.get_height() / 2:
             target_index += 1
         order.insert(target_index, source_workflow)
-        self.workflow_reorder_requested.send(
-            self, layer=layer, workflows=order
-        )
+        self.workflow_reorder_requested.send(self, workflows=order)
         return True
 
     def _on_part_drop(self, target, value, x, y, row):
@@ -445,31 +603,20 @@ class OperationsTree(Gtk.Box):
         self._clear_drop_markers()
         if not isinstance(value, PartNode) or not isinstance(row, PartNode):
             return False
-        workflow = row.workflow
-        if workflow is None or value.workflow is not workflow:
+        step = row.step
+        if step is None or value.step is not step:
             return False
-        layer = workflow.layer
-        if layer is None:
-            return False
-        parts = list(workflow.workpieces)
+        uids = list(step.workpiece_uids)
         source_uid = value.spec.uid
         target_uid = row.spec.uid
-        if source_uid == target_uid:
+        if source_uid == target_uid or source_uid not in uids:
             return False
-        source = next((wp for wp in parts if wp.uid == source_uid), None)
-        if source is None:
-            return False
-        parts.remove(source)
-        target_index = next(
-            i for i, wp in enumerate(parts) if wp.uid == target_uid
-        )
+        uids.remove(source_uid)
+        target_index = uids.index(target_uid)
         if y >= row.get_height() / 2:
             target_index += 1
-        parts.insert(target_index, source)
-        uids = [wp.uid for wp in parts]
-        self.workflow_parts_changed.send(
-            self, workflow=workflow, workpiece_uids=uids
-        )
+        uids.insert(target_index, source_uid)
+        self.step_parts_changed.send(self, step=step, workpiece_uids=uids)
         return True
 
     def _on_workpiece_workflow_drop(self, target, value, x, y, row):
@@ -497,18 +644,16 @@ class OperationsTree(Gtk.Box):
     ) -> bool:
         if workflow is None:
             return False
-        layer = workflow.layer
-        if layer is None or workpiece.layer is not layer:
-            return False
         if step is not None and (
             step.workflow is not workflow or not step.needs_workpieces
         ):
             return False
-        workflow_missing = workpiece.uid not in workflow.workpiece_uids
-        step_missing = (
-            step is not None and workpiece.uid not in step.workpiece_uids
-        )
-        if not workflow_missing and not step_missing:
+        targets = [step] if step is not None else workflow.steps
+        if not any(
+            target.needs_workpieces
+            and workpiece.uid not in target.workpiece_uids
+            for target in targets
+        ):
             return False
         self.workpiece_assignment_requested.send(
             self,
@@ -517,6 +662,8 @@ class OperationsTree(Gtk.Box):
             workpiece_uid=workpiece.uid,
         )
         return True
+
+    # ── Public helpers ────────────────────────────────────────────
 
     def rows(self):
         """Yields the visible node rows."""
@@ -529,18 +676,3 @@ class OperationsTree(Gtk.Box):
     def start_rename(self, uid: str) -> bool:
         """Starts inline renaming of the row with the given uid."""
         return self._tree.start_rename(uid)
-
-    def on_twisty_toggled(self, spec):
-        if spec.kind == "workflow":
-            if spec.uid in self._collapsed_workflows:
-                self._collapsed_workflows.discard(spec.uid)
-            else:
-                self._collapsed_workflows.add(spec.uid)
-        elif spec.uid in self._expanded_steps:
-            self._expanded_steps.discard(spec.uid)
-        else:
-            self._expanded_steps.add(spec.uid)
-        self.refresh()
-
-    def _on_workflow_requested(self, bar, color):
-        self.workflow_requested.send(self, color=color)

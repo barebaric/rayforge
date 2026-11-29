@@ -100,10 +100,8 @@ def create_test_workpiece_and_source() -> tuple[WorkPiece, SourceAsset]:
 
 def assign_all_layer_parts_to_workflow(doc: Doc) -> None:
     """Assigns every part of the active layer to its workflow and steps."""
-    layer = doc.active_layer
-    workflow = layer.workflows[0]
-    uids = [wp.uid for wp in layer.all_workpieces]
-    workflow.set_workpiece_uids(uids)
+    workflow = doc.workflows[0]
+    uids = [wp.uid for wp in doc.all_workpieces]
     for step in workflow.steps:
         step.set_workpiece_uids(uids)
 
@@ -648,13 +646,13 @@ class TestMachine:
         await wait_for_tasks_to_finish(task_mgr)
         # Add a step to the workflow, which is required for job assembly.
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         # Add a workpiece to the document, which will trigger ops generation.
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         # Wait for the background processing to finish.
@@ -697,13 +695,13 @@ class TestMachine:
 
         # Add a step to the workflow, which is required for job assembly.
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         # Add a workpiece to the document.
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         # Wait for background processing to complete.
@@ -749,12 +747,12 @@ class TestMachine:
         head.set_frame_repeat_count(3)
 
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
@@ -817,12 +815,12 @@ class TestMachine:
         assert machine.can_frame() is True
 
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
@@ -873,7 +871,7 @@ class TestMachine:
         machine.update_wcs_offset("G56", (60.0, 60.0, 0.0))
 
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         source_file = Path("test.svg")
@@ -891,7 +889,7 @@ class TestMachine:
         workpiece = WorkPiece(name=source_file.name, source_segment=gen_config)
         workpiece.matrix = workpiece.matrix @ Matrix.scale(10, 10)
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
@@ -957,12 +955,12 @@ class TestMachine:
         machine.update_wcs_offset("G56", (0.0, 0.0, 0.0))
 
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
@@ -1021,12 +1019,12 @@ class TestMachine:
         machine.set_origin(Origin.BOTTOM_LEFT)
 
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
@@ -1070,12 +1068,12 @@ class TestMachine:
         head.set_pointer_offset_enabled(True)
 
         step = contour_step_class.create(lite_context)
-        workflow = doc.active_layer.workflows[0]
+        workflow = doc.setups[0].workflows[0]
         workflow.add_step(step)
 
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
-        doc.active_layer.add_child(workpiece)
+        doc.add_child(workpiece)
         assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
@@ -1113,9 +1111,9 @@ class TestMachine:
         rm.set_axis(Axis.A)
         sync_machine.add_rotary_module(rm)
 
-        doc.active_layer.set_rotary_enabled(True)
-        doc.active_layer.set_rotary_module_uid(rm.uid)
-        doc.active_layer.set_rotary_diameter(25.0)
+        doc.setups[0].set_rotary_enabled(True)
+        doc.setups[0].set_rotary_module_uid(rm.uid)
+        doc.setups[0].set_rotary_diameter(25.0)
 
         frame_ops = Ops()
         frame_ops.set_power(1.0)
@@ -1124,7 +1122,7 @@ class TestMachine:
         frame_ops.line_to(100.0, 50.0, 0.0)
 
         module = _apply_frame_rotary_mapping(
-            frame_ops, sync_machine, doc.active_layer
+            frame_ops, sync_machine, doc.setups[0]
         )
         assert module is rm
 
@@ -1149,7 +1147,7 @@ class TestMachine:
         frame_ops.line_to(10.0, 10.0, 0.0)
 
         module = _apply_frame_rotary_mapping(
-            frame_ops, sync_machine, doc.active_layer
+            frame_ops, sync_machine, doc.setups[0]
         )
         assert module is None
         line_idx = frame_ops.indices_of(CommandType.LINE_TO)[0]

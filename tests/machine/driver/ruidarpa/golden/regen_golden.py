@@ -20,8 +20,8 @@ from raygeo.ops.state import AirAssistMode
 from raygeo.ops.types import RasterMode, SectionType
 
 from rayforge.core.doc import Doc
-from rayforge.core.layer import Layer
 from rayforge.core.step import Step
+from rayforge.core.workflow import Workflow
 from rayforge.machine.driver.ruidarpa.rpa_encoder import RuidaRPAEncoder
 from rayforge.machine.models.laser import Laser
 from rayforge.machine.models.machine import Machine
@@ -61,36 +61,34 @@ def _build_machine():
 def build_representative_job():
     """Return (doc, ops, machine) for the golden-fixture representative job.
 
-    The job exercises two workflow-driven layers plus one defaults
-    layer, covering raw power pass-through, near/far move and cut forms,
+    The job exercises two workflow-driven setups plus one defaults
+    workflow, covering raw power pass-through, near/far move and cut forms,
     a linearized arc, a scan line, and per-op settings.
     """
     doc = Doc()
-    cut_layer = doc.layers[0]
-    cut_layer.set_name("Cut")
-    doc.add_layer(Layer("Engrave"))
-    doc.add_layer(Layer("Default"))
-    engrave_layer = doc.layers[1]
-    default_layer = doc.layers[2]
-    cut_layer.workflows[0].name = "Cut"
-    engrave_layer.workflows[0].name = "Engrave"
-    default_layer.workflows[0].name = "Default"
-    cut_layer.workflows[0].set_color("#ff6600")
-    engrave_layer.workflows[0].set_color("#33cc33")
-    default_layer.workflows[0].set_color("#00ccff")
+    setup = doc.setups[0]
+    cut_workflow = doc.workflows[0]
+    cut_workflow.name = "Cut"
+    cut_workflow.set_color("#ff6600")
+    engrave_workflow = Workflow("Engrave")
+    engrave_workflow.setup_uid = setup.uid
+    engrave_workflow.set_color("#33cc33")
+    doc.add_child(engrave_workflow)
+    default_workflow = Workflow("Default")
+    default_workflow.setup_uid = setup.uid
+    default_workflow.set_color("#00ccff")
+    doc.add_child(default_workflow)
 
     cut_step = CutStep()
     cut_step.power = 0.5
     cut_step.cut_speed = 300
     cut_step.frequency = 20000
-    cut_workflow = cut_layer.workflows[0]
     cut_workflow.add_step(cut_step)
 
     engrave_step = CutStep()
     engrave_step.power = 0.5  # 50%
     engrave_step.cut_speed = 150
     engrave_step.frequency = 30000
-    engrave_workflow = engrave_layer.workflows[0]
     engrave_workflow.add_step(engrave_step)
 
     ops = Ops()
@@ -98,7 +96,7 @@ def build_representative_job():
 
     # Layer 0: Cut — vector outline, per-op settings, near move/cut,
     # arc, air assist.
-    layer0 = cut_layer.workflows[0].uid
+    layer0 = cut_workflow.uid
     ops.layer_start(layer_uid=layer0)
     ops.workpiece_start("wp-0")
     ops.ops_section_start(SectionType.VECTOR_OUTLINE, "wp-0")
@@ -118,7 +116,7 @@ def build_representative_job():
 
     # Layer 1: Engrave — image section, low-power pass-through, far
     # move/cut, scan line.
-    layer1 = engrave_layer.workflows[0].uid
+    layer1 = engrave_workflow.uid
     ops.layer_start(layer_uid=layer1)
     ops.workpiece_start("wp-1")
     ops.ops_section_start(
@@ -140,7 +138,7 @@ def build_representative_job():
 
     # Layer 2: Default — vector outline, no workflow steps, encoder
     # defaults apply.
-    layer2 = default_layer.workflows[0].uid
+    layer2 = default_workflow.uid
     ops.layer_start(layer_uid=layer2)
     ops.workpiece_start("wp-2")
     ops.ops_section_start(SectionType.VECTOR_OUTLINE, "wp-2")

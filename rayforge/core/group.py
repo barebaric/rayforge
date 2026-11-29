@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import cairo
 from raygeo.geo import Matrix
@@ -11,9 +11,6 @@ from raygeo.geo.types import Rect
 
 from .item import DocItem, VisibleMixin
 from .workpiece import WorkPiece
-
-if TYPE_CHECKING:
-    from .layer import Layer
 
 logger = logging.getLogger(__name__)
 
@@ -37,14 +34,6 @@ class Group(DocItem, VisibleMixin):
         """Initializes a Group instance."""
         super().__init__(name=name)
         self.extra: dict[str, Any] = {}
-
-    @property
-    def layer(self) -> Layer | None:
-        """Traverses the hierarchy to find the parent Layer."""
-        from .layer import Layer  # Local import to avoid circular dependency
-
-        ancestor = self.get_ancestor_by_type(Layer)
-        return ancestor if isinstance(ancestor, Layer) else None
 
     @property
     def all_workpieces(self) -> list[WorkPiece]:
@@ -213,7 +202,8 @@ class Group(DocItem, VisibleMixin):
 
         Args:
             items_to_group: The items that will be placed into the new group.
-            parent: The prospective parent of the new group (e.g., a Layer).
+            parent: The prospective parent of the new group (e.g., a
+                document).
 
         Returns:
             A GroupingResult object containing the configured (but not

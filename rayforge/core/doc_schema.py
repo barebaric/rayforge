@@ -56,18 +56,17 @@ _SETUP_KEYS = (
 
 
 def _migrate_v0_to_v1(data: dict[str, Any]) -> dict[str, Any]:
-    """Turns schema-0 layers into schema-1 workflows.
+    """Turns schema-0 layers into the flat schema-1 document.
 
     A schema-0 layer was one operation pass over the document, which is
-    exactly what a schema-1 workflow is. The layers' workpieces move
-    into the new layer that owns the shared physical setup, and each
-    old layer becomes a workflow restricted to its own workpieces. The
-    layer's color and post processors move to that workflow.
+    exactly what a schema-1 workflow is. Each old layer becomes a
+    workflow restricted to its own workpieces. Layers sharing physical
+    settings become one setup, and the document owns the parts, stock,
+    and workflows directly.
 
     Layers with different setup settings (WCS, rotary, stock material)
-    cannot share one schema-1 layer, so they are grouped by those
-    settings; each group becomes one layer. Document-level stock moves
-    into the first layer.
+    cannot share one setup, so they are grouped by those settings.
+    Document-level stock moves into the first setup.
     """
     children = copy.deepcopy(data.get("children", []))
     old_layers = [c for c in children if c.get("type") == "layer"]
@@ -78,11 +77,8 @@ def _migrate_v0_to_v1(data: dict[str, Any]) -> dict[str, Any]:
 
     groups = _group_layers(old_layers)
     new_layers: list[dict[str, Any]] = []
-    old_index_to_new: dict[int, int] = {}
     for new_index, group in enumerate(groups):
         new_layers.append(_group_to_v1(group, new_index))
-        for old_index, _layer in group:
-            old_index_to_new[old_index] = new_index
 
     if stocks:
         if new_layers:
@@ -101,15 +97,7 @@ def _migrate_v0_to_v1(data: dict[str, Any]) -> dict[str, Any]:
 
     result = dict(data)
     result["children"] = _migrate_import_modes(new_layers + others)
-
-    if old_layers:
-        old_active = data.get("active_layer_index", 0)
-        if not isinstance(old_active, int) or not 0 <= old_active < len(
-            old_layers
-        ):
-            old_active = 0
-        result["active_layer_index"] = old_index_to_new.get(old_active, 0)
-    return result
+    return _flatten_layers(result)
 
 
 def _setup_key(layer: dict[str, Any]) -> tuple[Any, ...]:
@@ -328,6 +316,141 @@ def _migrate_import_modes(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if isinstance(children, list):
             _migrate_import_modes(children)
     return items
+
+
+_LAYER_TO_SETUP_KEYS = {
+    "uid",
+    "type",
+    "name",
+    "matrix",
+    "visible",
+    "children",
+    "rotary_enabled",
+    "rotary_diameter",
+    "rotary_module_uid",
+    "stock_material_uid",
+    "wcs",
+    "stock_uids",
+}
+
+
+def _flatten_layers(data: dict[str, Any]) -> dict[str, Any]:
+    """Flattens the intermediate layer form into the document model.
+
+    Each layer becomes a setup; its parts and stock move to the
+    document, and its workflows reference the setup. The layer
+    transform is baked into every item it used to contain.
+
+    Every workflow that used the implicit part form receives the
+    layer's part UIDs, and every step that used the implicit form
+    receives its workflow's part UIDs. Workflows then drop their own
+    part list: only steps store part assignments.
+    """
+    result = copy.deepcopy(data)
+    children = result.get("children", [])
+    layers = [c for c in children if c.get("type") == "layer"]
+    others = [c for c in children if c.get("type") != "layer"]
+
+    setups: list[dict[str, Any]] = []
+    flat: list[dict[str, Any]] = []
+    for layer in layers:
+        layer.setdefault("uid", str(uuid.uuid4()))
+        setups.append(_layer_to_setup(layer))
+        flat.extend(_layer_children_to_flat(layer))
+
+    if not setups:
+        setup = _empty_setup()
+        setups.append(setup)
+    default_uid = setups[0]["uid"]
+
+    for item in flat:
+        if item.get("type") == "workflow" and not item.get("setup_uid"):
+            item["setup_uid"] = default_uid
+
+    result["children"] = setups + flat + others
+    result.pop("active_layer_index", None)
+    return result
+
+
+def _empty_setup() -> dict[str, Any]:
+    """A setup for documents that had no layer to convert."""
+    return {
+        "uid": str(uuid.uuid4()),
+        "type": "setup",
+        "name": _("Setup 1"),
+        "rotary_enabled": False,
+        "rotary_diameter": 25.0,
+        "rotary_module_uid": None,
+        "stock_material_uid": None,
+        "wcs": None,
+        "stock_uids": [],
+    }
+
+
+def _layer_to_setup(layer: dict[str, Any]) -> dict[str, Any]:
+    """Builds a setup from a schema-1 layer's machine configuration."""
+    setup: dict[str, Any] = {
+        "uid": layer["uid"],
+        "type": "setup",
+        "name": layer.get("name", _("Setup")),
+        "rotary_enabled": bool(layer.get("rotary_enabled", False)),
+        "rotary_diameter": float(layer.get("rotary_diameter", 25.0)),
+        "rotary_module_uid": layer.get("rotary_module_uid"),
+        "stock_material_uid": layer.get("stock_material_uid"),
+        "wcs": layer.get("wcs"),
+        "stock_uids": _collect_stock_uids(layer.get("children", [])),
+    }
+    for key, value in layer.items():
+        if key not in _LAYER_TO_SETUP_KEYS:
+            setup[key] = copy.deepcopy(value)
+    return setup
+
+
+def _collect_stock_uids(items: list[dict[str, Any]]) -> list[str]:
+    """Collects the uids of a layer's direct stock items."""
+    return [
+        item["uid"]
+        for item in items
+        if item.get("type") == "stockitem" and item.get("uid")
+    ]
+
+
+def _layer_children_to_flat(layer: dict[str, Any]) -> list[dict[str, Any]]:
+    """Moves a layer's content and workflows into the flat document."""
+    layer_matrix = layer.get("matrix")
+    layer_uids = _collect_workpiece_uids(layer.get("children", []))
+    items: list[dict[str, Any]] = []
+    for child in layer.get("children", []):
+        if child.get("type") == "workflow":
+            items.append(
+                _workflow_to_flat(child, layer["uid"], layer_uids, layer_matrix)
+            )
+            continue
+        item = copy.deepcopy(child)
+        item["matrix"] = _bake_matrix(layer_matrix, child.get("matrix"))
+        items.append(item)
+    return items
+
+
+def _workflow_to_flat(
+    workflow: dict[str, Any],
+    setup_uid: str,
+    layer_uids: list[str],
+    layer_matrix: list[list[float]] | None,
+) -> dict[str, Any]:
+    """Moves one workflow out of its layer and assigns its steps' parts."""
+    migrated = copy.deepcopy(workflow)
+    migrated["setup_uid"] = setup_uid
+    migrated["matrix"] = _bake_matrix(layer_matrix, workflow.get("matrix"))
+    workflow_uids = migrated.pop("workpiece_uids", None)
+    if not workflow_uids:
+        workflow_uids = list(layer_uids)
+    for step in migrated.get("children", []):
+        if step.get("type") != "step":
+            continue
+        if not step.get("workpiece_uids"):
+            step["workpiece_uids"] = list(workflow_uids)
+    return migrated
 
 
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {

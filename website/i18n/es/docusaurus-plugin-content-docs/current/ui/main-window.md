@@ -61,20 +61,24 @@ El espacio de trabajo principal donde:
 - **Zoom**: Rueda del ratón o <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Restablecer Vista**: <kbd>ctrl+0</kbd> o Ver → Restablecer Zoom
 
-### 4. Barra lateral de piezas y operaciones
+### 4. Barra lateral del documento
 
-La barra lateral izquierda muestra las piezas de la capa activa encima de los flujos de trabajo del
-documento.
+La barra lateral izquierda muestra un único árbol para todo el documento, con cuatro secciones
+principales:
 
-- **Piezas**: material, grupos y piezas de la capa activa. Haz clic en el encabezado **Piezas** para
-  plegar o desplegar la lista, y arrastra el divisor inferior para cambiar el tamaño de los paneles.
-- **Operaciones**: todos los flujos de trabajo en orden de ejecución, con sus pasos y las piezas
-  sobre las que actúa cada paso.
+- **Configuraciones**: configuraciones de máquina. Cada configuración guarda su WCS, los ajustes de
+  rotación y el material que puede procesar. Los flujos de trabajo hacen referencia a una
+  configuración; las configuraciones no afectan el orden de ejecución.
+- **Material**: todos los materiales del documento.
+- **Piezas**: todas las piezas y grupos del documento. Las piezas son globales y no pertenecen a
+  ninguna configuración.
+- **Operaciones**: todos los flujos de trabajo en orden global de ejecución, con sus pasos y las
+  piezas sobre las que opera cada paso.
 
-Arrastra una pieza desde el panel de Piezas a un flujo de trabajo para añadirla a ese flujo, o a un
-paso para añadirla a las piezas de ese paso. Si el flujo de trabajo aún no contiene la pieza,
-también se añade allí. Al eliminar la última pieza, el flujo o el paso queda sin piezas; no vuelve a
-ejecutarse para todas las piezas.
+Haz clic en el encabezado de una sección para plegarla o desplegarla. Arrastra una pieza a un flujo
+de trabajo para añadirla a todos sus pasos, o a un paso para añadirla solo allí. Cada paso guarda su
+propia lista de piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las
+piezas y materiales del documento.
 
 ### 5. Propiedades del elemento
 

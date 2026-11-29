@@ -74,7 +74,10 @@ def _assert_golden(gcode: str, name: str):
 
 
 def _steps(layer):
-    return list(layer.workflows[0].steps)
+    for workflow in layer.workflows:
+        if workflow.steps:
+            return list(workflow.steps)
+    return []
 
 
 def _cut_moves(gcode: str) -> list[tuple[float, float]]:
@@ -130,16 +133,13 @@ ALL_TESTS = ["material_test_grid", "interval_test", "focus_test"]
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("generator_id", ALL_TESTS)
-async def test_each_test_gets_its_own_active_layer(
-    doc_editor, machine, generator_id
-):
+async def test_each_test_gets_its_own_setup(doc_editor, machine, generator_id):
     cmd = CalibrationCmd(doc_editor)
-    before = list(doc_editor.doc.layers)
+    before = list(doc_editor.doc.setups)
     record = cmd.create(generator_id)
 
     layer = _layer(doc_editor, record)
     assert layer not in before
-    assert doc_editor.doc.active_layer is layer
     assert layer.name == cmd.generator(generator_id).title
     assert layer.stock_material_uid is not None
     colors = {
@@ -159,7 +159,7 @@ async def test_every_step_is_linked_to_its_own_workpiece(
     record = cmd.create(generator_id)
     layer = _layer(doc_editor, record)
 
-    workpieces = {wp.uid for wp in layer.all_workpieces}
+    workpieces = {wp.uid for wp in layer.workpieces}
     assert set(record.state.workpiece_uids) == workpieces
     linked = [s for s in _steps(layer) if s.workpiece_uids]
     assert len(linked) == len(workpieces)
@@ -173,9 +173,8 @@ async def test_create_is_centered_and_one_undo_step(
     doc_editor, machine, generator_id
 ):
     cmd = CalibrationCmd(doc_editor)
-    layers_before = list(doc_editor.doc.layers)
+    layers_before = list(doc_editor.doc.setups)
     assets_before = set(doc_editor.doc.assets)
-    active_before = doc_editor.doc.active_layer
     record = cmd.create(generator_id)
     layer = _layer(doc_editor, record)
 
@@ -184,12 +183,11 @@ async def test_create_is_centered_and_one_undo_step(
     assert center == pytest.approx((200.0, 200.0), abs=0.01)
 
     doc_editor.history_manager.undo()
-    assert list(doc_editor.doc.layers) == layers_before
+    assert list(doc_editor.doc.setups) == layers_before
     assert set(doc_editor.doc.assets) == assets_before
-    assert doc_editor.doc.active_layer is active_before
 
     doc_editor.history_manager.redo()
-    assert layer in doc_editor.doc.layers
+    assert layer in doc_editor.doc.setups
     assert record in _records(doc_editor)
 
 
@@ -221,14 +219,12 @@ async def test_update_keeps_position_and_is_one_undo_step(doc_editor, machine):
     assert record.params["count"] == 6
     assert len(new_wps) == 7
     assert set(record.state.workpiece_uids).isdisjoint(old_uids)
-    assert {wp.uid for wp in layer.all_workpieces} == {
-        wp.uid for wp in new_wps
-    }
+    assert {wp.uid for wp in layer.workpieces} == {wp.uid for wp in new_wps}
     assert _bounds(new_wps)[:2] == pytest.approx(corner, abs=0.01)
 
     doc_editor.history_manager.undo()
     assert record.params["count"] == 3
-    assert {wp.uid for wp in layer.all_workpieces} == old_uids
+    assert {wp.uid for wp in layer.workpieces} == old_uids
     assert len(_steps(layer)) == 4
 
 
@@ -251,10 +247,10 @@ async def test_create_needs_a_machine(doc_editor, machine, mocker):
     mocker.patch.object(
         type(doc_editor.context), "machine", new_callable=mocker.PropertyMock
     ).return_value = None
-    layers = list(doc_editor.doc.layers)
+    layers = list(doc_editor.doc.setups)
     with pytest.raises(ValueError):
         CalibrationCmd(doc_editor).create("interval_test")
-    assert list(doc_editor.doc.layers) == layers
+    assert list(doc_editor.doc.setups) == layers
 
 
 @pytest.mark.asyncio
@@ -270,14 +266,14 @@ async def test_update_after_the_layer_was_deleted(doc_editor, machine):
 async def test_update_after_all_cells_were_deleted(doc_editor, machine):
     cmd = CalibrationCmd(doc_editor)
     record = cmd.create("interval_test", {"count": 2})
-    layer = _layer(doc_editor, record)
+    doc = doc_editor.doc
     for wp in cmd.workpieces(record):
-        layer.remove_child(wp)
+        doc.remove_child(wp)
     workpieces = cmd.update_params(record, {**record.params, "count": 3})
     min_x, min_y, max_x, max_y = _bounds(workpieces)
     center = ((min_x + max_x) / 2, (min_y + max_y) / 2)
     assert center == pytest.approx((200.0, 200.0), abs=0.01)
-    assert len(layer.all_workpieces) == 4
+    assert len(doc.all_workpieces) == 4
 
 
 @pytest.mark.asyncio
@@ -319,21 +315,20 @@ async def test_update_keeps_a_user_step_between_the_cells(doc_editor, machine):
 async def test_update_and_undo_keep_cells_in_their_group(doc_editor, machine):
     cmd = CalibrationCmd(doc_editor)
     record = cmd.create("interval_test", {"count": 2})
-    layer = _layer(doc_editor, record)
     cells = cmd.workpieces(record)
     group = Group("Cells")
-    layer.add_child(group)
+    doc_editor.doc.add_child(group)
     for wp in cells[1:]:
         group.add_child(wp)
 
     new = cmd.update_params(record, {**record.params, "count": 3})
-    assert all(wp.parent is layer for wp in new)
+    assert all(wp.parent is doc_editor.doc for wp in new)
     assert group.children == []
 
     doc_editor.history_manager.undo()
-    assert [wp.parent for wp in cells] == [layer, group, group]
+    assert [wp.parent for wp in cells] == [doc_editor.doc, group, group]
     doc_editor.history_manager.redo()
-    assert [wp.parent for wp in new] == [layer] * 4
+    assert [wp.parent for wp in new] == [doc_editor.doc] * 4
     assert all(wp.parent is None for wp in cells)
 
 
@@ -368,10 +363,9 @@ async def test_update_removes_old_assets_unless_still_used(
 ):
     cmd = CalibrationCmd(doc_editor)
     record = cmd.create("interval_test", {"count": 2})
-    layer = _layer(doc_editor, record)
     cells = cmd.workpieces(record)
     copy = cells[-1].duplicate()
-    layer.add_child(copy)
+    doc_editor.doc.add_child(copy)
     kept = copy.source_segment.source_asset_uid
     old_assets = set(record.state.asset_uids)
 
@@ -421,18 +415,18 @@ async def test_deleting_the_layer_removes_the_record(doc_editor, machine):
     owned = {record.uid, *record.state.asset_uids}
     assert owned <= set(doc_editor.doc.assets)
 
-    doc_editor.layer.delete_layer(_layer(doc_editor, record))
+    doc_editor.setup.delete_setup(_layer(doc_editor, record))
 
-    assert owned.isdisjoint(doc_editor.doc.assets)
+    assert record.uid not in doc_editor.doc.assets
     saved = doc_editor.doc.to_dict()["assets"]
-    assert owned.isdisjoint(a["uid"] for a in saved)
+    assert record.uid not in {a["uid"] for a in saved}
 
     doc_editor.history_manager.undo()
     assert owned <= set(doc_editor.doc.assets)
     workpieces = cmd.workpieces(record)
     assert cmd.record_for_items(workpieces) is record
     doc_editor.history_manager.redo()
-    assert owned.isdisjoint(doc_editor.doc.assets)
+    assert record.uid not in doc_editor.doc.assets
     assert sync is not None
 
 
@@ -444,10 +438,9 @@ async def test_deleting_the_layer_keeps_assets_a_moved_cell_uses(
     cmd = CalibrationCmd(doc_editor)
     record = cmd.create("interval_test", {"count": 2})
     moved = cmd.workpieces(record)[-1]
-    other = doc_editor.doc.layers[0]
-    other.add_child(moved)
+    doc_editor.doc.add_child(moved)
 
-    doc_editor.layer.delete_layer(_layer(doc_editor, record))
+    doc_editor.setup.delete_setup(_layer(doc_editor, record))
 
     assert moved.source is not None
     assert record.uid not in doc_editor.doc.assets
@@ -476,7 +469,7 @@ async def test_sync_follows_a_new_document(doc_editor, machine):
     old_doc = doc_editor.doc
     doc_editor.set_doc(type(old_doc)())
     record = CalibrationCmd(doc_editor).create("interval_test")
-    doc_editor.layer.delete_layer(_layer(doc_editor, record))
+    doc_editor.setup.delete_setup(_layer(doc_editor, record))
     assert record.uid not in doc_editor.doc.assets
     assert sync is not None
 
@@ -490,10 +483,10 @@ async def test_sync_ignores_other_changes(doc_editor, machine):
     record = cmd.create("material_test_grid")
     assets = set(doc_editor.doc.assets)
     (wp,) = cmd.workpieces(record)
-    other = doc_editor.doc.layers[0]
+    other = doc_editor.doc.setups[0]
 
-    doc_editor.layer.delete_layer(other)
-    _layer(doc_editor, record).remove_child(wp)
+    doc_editor.setup.delete_setup(other)
+    doc_editor.doc.remove_child(wp)
     assert set(doc_editor.doc.assets) == assets
 
     (step,) = _steps(_layer(doc_editor, record))
@@ -560,7 +553,7 @@ async def test_material_test_grid_layer(doc_editor, machine):
     )
     layer = _layer(doc_editor, record)
     (step,) = _steps(layer)
-    (wp,) = layer.all_workpieces
+    (wp,) = layer.workpieces
 
     assert step.typelabel == "Material Test Grid"
     assert step.workpiece_uids == [wp.uid]
@@ -615,10 +608,8 @@ def _old_style_grid(editor, grid_params):
     step.workpiece_uids = [wp.uid]
     width, height = wp.size
     wp.pos = (200 - width / 2, 200 - height / 2)
-    layer = editor.doc.active_layer
-    layer.workflows[0].set_workpiece_uids([wp.uid])
-    layer.workflows[0].add_step(step)
-    layer.add_child(wp)
+    editor.doc.workflows[0].add_step(step)
+    editor.doc.add_child(wp)
 
 
 @pytest.mark.asyncio
@@ -715,7 +706,7 @@ async def test_legacy_material_test_grid_gets_a_record(doc_editor, machine):
     record = cmd.create("material_test_grid")
     layer = _layer(doc_editor, record)
     doc_editor.doc.remove_asset(record)
-    (wp,) = layer.all_workpieces
+    (wp,) = layer.workpieces
     (step,) = _steps(layer)
     step.grid_dimensions = (3, 3)
 
@@ -770,7 +761,7 @@ async def test_interval_test_layer(doc_editor, machine):
         "Engrave",
         "Engrave",
     ]
-    assert len(layer.all_workpieces) == 4
+    assert len(doc_editor.doc.all_workpieces) == 4
     intervals = [s.line_interval_mm for s in steps[1:]]
     assert intervals == pytest.approx([0.05, 0.15, 0.25])
     assert [s.power for s in steps[1:]] == pytest.approx([0.3] * 3)
@@ -784,7 +775,7 @@ async def test_interval_test_scan_line_pitch(doc_editor, machine):
     cells = sorted(
         (
             wp
-            for wp in _layer(doc_editor, record).all_workpieces
+            for wp in _layer(doc_editor, record).workpieces
             if isinstance(wp, WorkPiece)
         ),
         key=lambda wp: wp.pos[0],

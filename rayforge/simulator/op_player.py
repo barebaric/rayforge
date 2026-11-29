@@ -7,9 +7,9 @@ from raygeo.ops.axis import Axis
 from raygeo.ops.types import CommandCategory, CommandType
 
 from ..core.doc import Doc
-from ..core.layer import Layer
+from ..core.setup import Setup
 from ..core.workflow import Workflow
-from ..machine.kinematic_mapping import resolve_layer_rotary
+from ..machine.kinematic_mapping import resolve_setup_rotary
 from ..machine.kinematic_math import KinematicMath
 from ..machine.models.machine import Machine
 from ..machine.models.rotary_module import RotaryType
@@ -88,10 +88,10 @@ class OpPlayer:
         self._source_axis: Axis = Axis.Y
         self._rotary_axis: Axis | None = None
         self._rotary_dpm: float = 0.0
-        self._prev_layer_uid: str | None = None
+        self._prev_setup_uid: str | None = None
         self.state = self._create_home_state()
         self._home_axes: dict[Axis, float] = dict(self.state.axes)
-        self.layer_changed = Signal()
+        self.setup_changed = Signal()
         self._snapshots: list[
             tuple[int, MachineState, Axis, Axis | None, float]
         ] = []
@@ -195,7 +195,7 @@ class OpPlayer:
             self._source_axis = Axis.Y
             self._rotary_axis = None
             self._rotary_dpm = 0.0
-            self._prev_layer_uid = None
+            self._prev_setup_uid = None
         elif k >= n:
             self.seek(n - 1)
             self._sim_time = self.get_cumulative_time(n - 1)
@@ -489,14 +489,14 @@ class OpPlayer:
         return create_home_state(self._machine)
 
     def _update_rotary_config(self, marker_uid: str) -> None:
-        layer = self._resolve_layer_by_uid(marker_uid)
-        cfg = resolve_layer_rotary(layer, self._machine)
+        setup = self._resolve_setup_by_uid(marker_uid)
+        cfg = resolve_setup_rotary(setup, self._machine)
         self._source_axis = cfg.source_axis
         self._rotary_axis = cfg.rotary_axis
         if cfg.rotary_axis is not None and cfg.module is not None:
             diameter = (
-                layer.rotary_diameter
-                if layer and layer.rotary_diameter
+                setup.rotary_diameter
+                if setup and setup.rotary_diameter
                 else cfg.module.default_diameter
             )
             ratio = KinematicMath.gear_ratio(
@@ -540,7 +540,7 @@ class OpPlayer:
             self._rotary_dpm = 0.0
 
         self.advance_to(index)
-        self._emit_layer_change()
+        self._emit_setup_change()
 
     def _find_snapshot(self, index: int) -> int | None:
         if not self._snapshots:
@@ -587,7 +587,7 @@ class OpPlayer:
             self.advance_to(target)
         else:
             self.seek(target)
-        self._emit_layer_change()
+        self._emit_setup_change()
 
     def seek_last_movement(self) -> int | None:
         last = None
@@ -603,48 +603,48 @@ class OpPlayer:
         target = max(0, min(target, self.ops.len() - 1))
         self.seek(target)
 
-    def seek_to_first_layer(self):
+    def seek_to_first_setup(self):
         for i in range(self.ops.len()):
             if self.ops.command_type(i) == CommandType.LAYER_START:
                 self.seek(i)
                 return i
         return 0
 
-    def _resolve_layer_by_uid(self, uid: str) -> "Layer | None":
-        """Resolve a marker uid to its layer.
+    def _resolve_setup_by_uid(self, uid: str) -> "Setup | None":
+        """Resolve a marker uid to its setup.
 
-        Production spans carry the workflow uid; a bare layer uid is
+        Production spans carry the workflow uid; a bare setup uid is
         accepted as well (e.g. hand-built ops in tests).
         """
         item = self._doc.find_descendant_by_uid(uid)
-        if isinstance(item, Layer):
+        if isinstance(item, Setup):
             return item
         if isinstance(item, Workflow):
-            return item.layer
+            return item.setup
         return None
 
-    def get_current_layer(self, doc: Doc) -> "Layer | None":
-        uid = self.state.current_layer_uid
+    def get_current_setup(self, doc: Doc) -> "Setup | None":
+        uid = self.state.current_setup_uid
         if uid:
-            return self._resolve_layer_by_uid(uid)
+            return self._resolve_setup_by_uid(uid)
         return None
 
-    def get_effective_layer(self, doc: Doc) -> "Layer | None":
-        """Return the layer that should drive playback configuration.
+    def get_effective_setup(self, doc: Doc) -> "Setup | None":
+        """Return the setup that should drive playback configuration.
 
-        Falls back to the first layer of the document while the player
+        Falls back to the first setup of the document while the player
         is in the preamble (before the first LAYER_START command).
         """
-        layer = self.get_current_layer(doc)
-        if layer is None and doc.layers:
-            layer = doc.layers[0]
-        return layer
+        setup = self.get_current_setup(doc)
+        if setup is None and doc.setups:
+            setup = doc.setups[0]
+        return setup
 
-    def _emit_layer_change(self):
-        uid = self.state.current_layer_uid
-        if uid != self._prev_layer_uid:
-            self._prev_layer_uid = uid
-            self.layer_changed.send(self, layer_uid=uid)
+    def _emit_setup_change(self):
+        uid = self.state.current_setup_uid
+        if uid != self._prev_setup_uid:
+            self._prev_setup_uid = uid
+            self.setup_changed.send(self, setup_uid=uid)
 
 
 class SnapshotBuilder:
@@ -664,31 +664,31 @@ class SnapshotBuilder:
         self._rotary_dpm: float = 0.0
         self.state = initial_state
 
-    def _resolve_layer_by_uid(self, uid: str) -> "Layer | None":
-        """Resolve a marker uid to its layer.
+    def _resolve_setup_by_uid(self, uid: str) -> "Setup | None":
+        """Resolve a marker uid to its setup.
 
-        Production spans carry the workflow uid; a bare layer uid is
+        Production spans carry the workflow uid; a bare setup uid is
         accepted as well.
         """
         item = self._doc.find_descendant_by_uid(uid)
-        if isinstance(item, Layer):
+        if isinstance(item, Setup):
             return item
         if isinstance(item, Workflow):
-            return item.layer
+            return item.setup
         return None
 
     def advance_to(self, index: int):
         for i in range(self._current_index + 1, index + 1):
             ct = self.ops.command_type(i)
             if ct == CommandType.LAYER_START:
-                layer = self._resolve_layer_by_uid(self.ops.layer_uid(i))
-                cfg = resolve_layer_rotary(layer, self._machine)
+                setup = self._resolve_setup_by_uid(self.ops.layer_uid(i))
+                cfg = resolve_setup_rotary(setup, self._machine)
                 self._source_axis = cfg.source_axis
                 self._rotary_axis = cfg.rotary_axis
                 if cfg.rotary_axis is not None and cfg.module is not None:
                     diameter = (
-                        layer.rotary_diameter
-                        if layer and layer.rotary_diameter
+                        setup.rotary_diameter
+                        if setup and setup.rotary_diameter
                         else cfg.module.default_diameter
                     )
                     ratio = KinematicMath.gear_ratio(

@@ -28,7 +28,7 @@ from ..context import get_context
 from ..core.doc import Doc
 from ..core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
 from ..core.item import DocItem
-from ..core.layer import Layer
+from ..core.setup import Setup
 from ..core.source_asset import SourceAsset
 from ..core.undo import ListItemCommand
 from ..core.vectorization_spec import (
@@ -508,24 +508,26 @@ class FileCmd:
         build a workflow per imported source layer, based on the import
         mode.
 
-        All workpieces go into the active layer. NEW_WORKFLOWS creates one
-        workflow per source layer; MAP_TO_EXISTING assigns each source
-        layer's workpieces to the layer's existing workflow at the same
-        index and creates workflows for the remaining source layers;
-        FLATTEN assigns all of them to the first workflow.
+        All workpieces and workflows go into the document. NEW_WORKFLOWS
+        creates one workflow per source layer; MAP_TO_EXISTING assigns
+        each source layer's workpieces to the document's existing
+        workflow at the same index and creates workflows for the
+        remaining source layers; FLATTEN assigns all of them to the
+        first workflow.
 
         Returns (pairs, dest_workflows): the flat list of
         (destination_owner, item_to_add) tuples and the workflows that
         received imported parts.
         """
-        target_layer = self._editor.doc.active_layer
+        doc = self._editor.doc
+        target_setup = doc.setups[0]
         grouped = self._group_by_source_layer(items)
         layers_by_id = {info.layer_id: info for info in (source_layers or [])}
         if mode is LayerImportMode.MAP_TO_EXISTING:
-            return self._map_to_existing(target_layer, grouped, layers_by_id)
+            return self._map_to_existing(target_setup, grouped, layers_by_id)
         if mode is LayerImportMode.NEW_WORKFLOWS:
-            return self._new_workflows(target_layer, grouped, layers_by_id)
-        return self._flatten(target_layer, items)
+            return self._new_workflows(target_setup, grouped, layers_by_id)
+        return self._flatten(target_setup, items)
 
     @staticmethod
     def _group_by_source_layer(
@@ -544,42 +546,66 @@ class FileCmd:
 
     @staticmethod
     def _assign(workflow: Workflow, workpieces: list[WorkPiece]) -> None:
-        """Extends a workflow's part selection with imported parts."""
-        uids = list(workflow.workpiece_uids)
-        uids.extend(wp.uid for wp in workpieces)
-        workflow.set_workpiece_uids(uids)
+        """Extends every step's part selection with imported parts."""
+        uids = [wp.uid for wp in workpieces]
+        for step in workflow.steps:
+            step.set_workpiece_uids(list(step.workpiece_uids) + uids)
+
+    def _ensure_step(
+        self,
+        workflow: Workflow,
+        info: SourceLayerInfo | None,
+        workpieces: list[WorkPiece],
+    ) -> None:
+        """Creates a default step when a workflow has none to attach parts."""
+        if workflow.steps:
+            return
+        if info is not None and info.settings:
+            ItemAssembler.apply_settings_to_workflow(
+                workflow, info.name, info.settings
+            )
+            return
+        before = set(workflow.steps)
+        self._editor.step.add_default_steps_for_workflow(workflow, workpieces)
+        for step in workflow.steps:
+            if step not in before:
+                step.set_workpiece_uids([])
 
     def _map_to_existing(
         self,
-        target_layer: Layer,
+        target_setup: Setup,
         grouped: dict[str | None, list[WorkPiece]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
-        """Assigns imported parts to the layer's workflows by index.
+        """Assigns imported parts to the document's workflows by index.
 
         Source layers without a matching existing workflow get a new
         workflow, so every imported part has a destination.
         """
+        doc = self._editor.doc
         pairs: list[tuple[DocItem, DocItem]] = []
         dest_workflows: list[Workflow] = []
-        existing = target_layer.workflows
+        existing = doc.workflows
         for idx, (layer_id, workpieces) in enumerate(grouped.items()):
             if idx < len(existing):
                 workflow = existing[idx]
+                self._ensure_step(
+                    workflow, layers_by_id.get(layer_id), workpieces
+                )
                 self._assign(workflow, workpieces)
             else:
                 info = layers_by_id.get(layer_id)
                 workflow = self._create_workflow(
-                    target_layer, info, workpieces, idx
+                    target_setup, info, workpieces, idx
                 )
-                pairs.append((target_layer, workflow))
+                pairs.append((doc, workflow))
             dest_workflows.append(workflow)
-            pairs.extend((target_layer, wp) for wp in workpieces)
+            pairs.extend((doc, wp) for wp in workpieces)
         return pairs, dest_workflows
 
     def _create_workflow(
         self,
-        target_layer: Layer,
+        target_setup: Setup,
         info: SourceLayerInfo | None,
         workpieces: list[WorkPiece],
         index: int,
@@ -587,33 +613,27 @@ class FileCmd:
         """Builds a new workflow for a source layer without a match."""
         if info is not None:
             workflow = self._editor.workflow.create_for_source_layer(
-                target_layer, info, workpieces
+                target_setup, info, workpieces
             )
             if workflow is not None:
                 return workflow
         workflow = Workflow(_("Workflow {number}").format(number=index + 1))
-        workflow.set_workpiece_uids([wp.uid for wp in workpieces])
+        workflow.setup_uid = target_setup.uid
+        self._ensure_step(workflow, None, workpieces)
+        self._assign(workflow, workpieces)
         return workflow
 
     @staticmethod
     def _scope_existing_workflows(
-        target_layer: Layer,
+        doc,
     ) -> tuple[list[Workflow], Workflow | None]:
-        """Scopes all-parts workflows to existing parts or collects them.
+        """Collects empty workflows that can take imported source layers.
 
-        Returns the workflows that can be reused for imported parts and
-        the layer's default workflow.
+        Returns the reusable workflows and the document's first
+        workflow.
         """
-        existing = target_layer.workflows
-        existing_uids = [wp.uid for wp in target_layer.all_workpieces]
-        reusable: list[Workflow] = []
-        for workflow in existing:
-            if workflow.workpiece_uids:
-                continue
-            if existing_uids:
-                workflow.set_workpiece_uids(existing_uids)
-            else:
-                reusable.append(workflow)
+        existing = doc.workflows
+        reusable = [workflow for workflow in existing if not workflow.steps]
         return reusable, existing[0] if existing else None
 
     def _take_reusable_workflow(
@@ -629,70 +649,66 @@ class FileCmd:
         if info is not None:
             if info.color:
                 workflow.set_color(info.color)
-            if info.settings:
-                workflow.set_steps([])
-                ItemAssembler.apply_settings_to_workflow(
-                    workflow, info.name, info.settings
-                )
+            workflow.set_steps([])
+        self._ensure_step(workflow, info, workpieces)
         self._assign(workflow, workpieces)
         return workflow
 
     def _new_workflows(
         self,
-        target_layer: Layer,
+        target_setup: Setup,
         grouped: dict[str | None, list[WorkPiece]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """Creates one workflow per imported source layer.
 
-        On a layer without parts, existing workflows that select every
-        part are reused for the imported source layers. This keeps the
-        generated default workflow from also claiming the imported
-        parts. On a layer that already has parts, those workflows are
-        scoped to the existing parts so the imported parts are not
-        duplicated.
+        Existing workflows without steps are reused for the imported
+        source layers. Workflows that already run steps are left
+        untouched, so the imported parts are not duplicated.
         """
+        doc = self._editor.doc
         pairs: list[tuple[DocItem, DocItem]] = []
         dest_workflows: list[Workflow] = []
-        reusable, default_workflow = self._scope_existing_workflows(
-            target_layer
-        )
+        reusable, default_workflow = self._scope_existing_workflows(doc)
         for layer_id, workpieces in grouped.items():
             info = layers_by_id.get(layer_id)
             workflow = self._take_reusable_workflow(reusable, info, workpieces)
             if workflow is None and info is not None:
                 workflow = self._editor.workflow.create_for_source_layer(
-                    target_layer, info, workpieces
+                    target_setup, info, workpieces
                 )
                 if workflow is not None:
-                    pairs.append((target_layer, workflow))
+                    pairs.append((doc, workflow))
             if workflow is None and default_workflow is not None:
                 workflow = default_workflow
+                self._ensure_step(workflow, info, workpieces)
                 self._assign(workflow, workpieces)
             if workflow is not None and workflow not in dest_workflows:
                 dest_workflows.append(workflow)
-            pairs.extend((target_layer, wp) for wp in workpieces)
+            pairs.extend((doc, wp) for wp in workpieces)
         return pairs, dest_workflows
 
     def _flatten(
         self,
-        target_layer: Layer,
+        target_setup: Setup,
         items: list[DocItem],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """Assigns every imported part to the first workflow."""
-        pairs: list[tuple[DocItem, DocItem]] = [
-            (target_layer, item) for item in items
+        doc = self._editor.doc
+        pairs: list[tuple[DocItem, DocItem]] = [(doc, item) for item in items]
+        workflow = doc.workflows[0] if doc.workflows else None
+        imported_parts = [
+            item for item in items if isinstance(item, WorkPiece)
         ]
-        default_workflow = (
-            target_layer.workflows[0] if target_layer.workflows else None
-        )
-        if default_workflow is not None:
-            self._assign(
-                default_workflow,
-                [item for item in items if isinstance(item, WorkPiece)],
-            )
-            return pairs, [default_workflow]
-        return pairs, []
+        if workflow is None:
+            workflow = Workflow(_("Workflow 1"))
+            workflow.setup_uid = target_setup.uid
+            self._ensure_step(workflow, None, imported_parts)
+            pairs.append((doc, workflow))
+        else:
+            self._ensure_step(workflow, None, imported_parts)
+        self._assign(workflow, imported_parts)
+        return pairs, [workflow]
 
     @staticmethod
     def _layer_import_mode(
@@ -1473,7 +1489,6 @@ class FileCmd:
         source_asset: SourceAsset,
         vectorization_spec: VectorizationSpec,
         position_mm: Point | None = None,
-        target_layer: Layer | None = None,
     ) -> ImportResult | None:
         """
         Re-run the import pipeline for an existing SourceAsset, producing

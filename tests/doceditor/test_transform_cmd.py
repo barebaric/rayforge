@@ -3,7 +3,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rayforge.core.layer import Layer
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.transform_cmd import TransformCmd
 
@@ -17,8 +16,7 @@ def transform_cmd(doc_editor):
 @pytest.fixture
 def sample_items(doc_editor):
     """Provides sample DocItem instances."""
-    layer = Layer(name="Test Layer")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     item1 = WorkPiece(name="Item 1")
     item2 = WorkPiece(name="Item 2")
     item1.set_size(10, 10)
@@ -131,8 +129,7 @@ def test_set_position_with_x_axis_right(transform_cmd, sample_items):
 
 def test_set_position_group_preserves_relative(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (10, 10)
@@ -174,8 +171,7 @@ def test_set_position_group_all_machine_origins(doc_editor):
         ),
     }
     for name, (m2w, w2m) in transforms.items():
-        layer = Layer(name="L")
-        doc_editor.doc.add_child(layer)
+        layer = doc_editor.doc
         a = WorkPiece(name="A")
         a.set_size(20, 20)
         a.pos = (10, 10)
@@ -296,8 +292,7 @@ def test_set_size_with_fixed_ratio_height_only(transform_cmd, sample_items):
 
 def test_set_size_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (10, 10)
@@ -331,8 +326,7 @@ def test_set_size_group_fixed_ratio_width_only(doc_editor):
     """Group resize with only width provided and fixed_ratio=True:
     height is calculated to preserve the group's aspect ratio."""
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (10, 10)
@@ -366,8 +360,7 @@ def test_set_size_group_fixed_ratio_height_only(doc_editor):
     """Group resize with only height provided and fixed_ratio=True:
     width is calculated to preserve the group's aspect ratio."""
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (10, 10)
@@ -419,8 +412,7 @@ def test_set_angle_preserves_centers(doc_editor):
     """Per-item angle: each item rotates around its own center, so
     world-space centres remain unchanged."""
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -448,8 +440,7 @@ def test_set_angle_group_rotates_as_whole(doc_editor):
     """Group rotation: items rotate around the bounding-box centre;
     their world-space centres move but the group midpoint stays fixed."""
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -502,8 +493,7 @@ def test_set_shear(transform_cmd, sample_items):
 def test_set_shear_preserves_centers(doc_editor):
     """Per-item shear: centres stay put."""
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -536,8 +526,7 @@ def test_set_shear_preserves_centers(doc_editor):
 def test_set_shear_group_preserves_midpoint(doc_editor):
     """Group shear keeps the group's bounding-box centre fixed."""
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -561,8 +550,7 @@ def test_set_shear_group_reset_converges(doc_editor):
     """Shear reset must converge to 0 in a single call, even after
     multiple incremental shear steps."""
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -596,8 +584,7 @@ def test_reset_position(transform_cmd, sample_items):
 
 def test_reset_position_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (10, 10)
@@ -629,8 +616,7 @@ def test_reset_angle(transform_cmd, sample_items):
 
 def test_reset_angle_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -654,8 +640,7 @@ def test_reset_shear(transform_cmd, sample_items):
 
 def test_reset_shear_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -675,8 +660,7 @@ def test_reset_shear_group(doc_editor):
 
 def test_get_position_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (10, 10)
@@ -694,8 +678,7 @@ def test_get_position_group(doc_editor):
 
 def test_get_size_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (10, 10)
@@ -712,8 +695,7 @@ def test_get_size_group(doc_editor):
 
 def test_get_angle_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)
@@ -723,8 +705,7 @@ def test_get_angle_group(doc_editor):
 
 def test_get_shear_group(doc_editor):
     tc = TransformCmd(doc_editor)
-    layer = Layer(name="L")
-    doc_editor.doc.add_child(layer)
+    layer = doc_editor.doc
     a = WorkPiece(name="A")
     a.set_size(20, 20)
     a.pos = (0, 0)

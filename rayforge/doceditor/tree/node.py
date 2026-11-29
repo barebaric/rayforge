@@ -65,6 +65,12 @@ _CSS = """
     letter-spacing: 0.04em;
     opacity: 0.55;
 }
+.rf-tree-list > row.rf-section .rf-name {
+    font-size: 85%;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    opacity: 0.55;
+}
 .rf-tree-list > row.drop-above {
     box-shadow: inset 0 2px 0 @accent_bg_color;
 }
@@ -242,6 +248,8 @@ class NodeRow(Gtk.ListBoxRow):
             self.add_css_class("off")
         if spec.kind == "feature":
             self.add_css_class("rf-feature")
+        elif spec.kind == "section":
+            self.add_css_class("rf-section")
         elif spec.kind == "layer-separator":
             self.add_css_class("rf-layer-separator")
         elif spec.kind == "workflow":

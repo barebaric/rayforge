@@ -433,8 +433,7 @@ class ViewManager:
 
         step_exists = any(
             s.uid == step.uid
-            for layer in doc.layers
-            for workflow in layer.workflows
+            for workflow in doc.workflows
             for s in workflow.steps
         )
         if not step_exists:

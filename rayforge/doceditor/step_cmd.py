@@ -5,7 +5,6 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color_preset import get_color_preset_mgr
-from ..core.layer import Layer
 from ..core.step_registry import step_registry
 from ..core.undo import (
     ChangePropertyCommand,
@@ -196,18 +195,14 @@ class StepCmd:
 
     def initialize_default_steps(self):
         """
-        Adds a default Contour step to the first layer's first workflow
-        if it has no steps.
+        Adds a default Contour step to the first workflow if it has no
+        steps.
 
         Called on application startup or when a new empty document is
         created.
         """
         doc = self._editor.doc
-        if not doc.layers:
-            return
-
-        first_layer = doc.layers[0]
-        workflows = first_layer.workflows
+        workflows = doc.workflows
         if not workflows or workflows[0].has_steps():
             return
 
@@ -225,62 +220,66 @@ class StepCmd:
 
     def add_default_steps_for_workflows(self, workflows):
         """
-        Adds default steps to newly created workflows.
+        Adds default steps to workflows that have none.
 
-        For each workflow:
-        - If it operates on workpieces imported from a color source
-          whose color matches a color rule, a step of the rule's step
-          type is created. If that step type is not registered (e.g.
-          its addon was uninstalled), it falls back to the default
-          behavior below and logs a warning.
+        The parts are read from the workflow's existing step assignments;
+        call :meth:`add_default_steps_for_workflow` directly when the
+        parts are known before the steps exist.
+        """
+        for workflow in workflows:
+            if workflow.has_steps():
+                continue
+            self.add_default_steps_for_workflow(workflow, workflow.workpieces)
+
+    def add_default_steps_for_workflow(self, workflow, workpieces):
+        """
+        Adds default steps to one workflow for the given workpieces.
+
+        - If a workpiece was imported from a color source whose color
+          matches a color rule, a step of the rule's step type is
+          created. If that step type is not registered (e.g. its addon
+          was uninstalled), it falls back to the default behavior below
+          and logs a warning.
         - If the workpieces have fills: add Contour + Engrave steps
-        - If the workpieces have only unfilled vectors: add Contour
-          only
+        - If the workpieces have only unfilled vectors: add Contour only
         """
         contour_cls = step_registry.get("ContourStep")
         engrave_cls = step_registry.get("EngraveStep")
 
-        for workflow in workflows:
-            if workflow.has_steps():
-                continue
-            layer = workflow.parent
-            workpieces = (
-                workflow.selected_workpieces(layer.all_workpieces)
-                if isinstance(layer, Layer)
-                else []
+        if workflow.has_steps():
+            return
+
+        rule_cls = self._step_class_from_color_rule(workflow, workpieces)
+        if rule_cls is not None:
+            step = rule_cls.create(self._context)
+            self.apply_best_recipe_to_step(step)
+            workflow.add_step(step)
+            logger.info(
+                f"Added default '{step.typelabel}' step to "
+                f"workflow '{workflow.name}' (color rule)."
+            )
+            return
+
+        if contour_cls:
+            step = contour_cls.create(self._context)
+            self.apply_best_recipe_to_step(step)
+            workflow.add_step(step)
+            logger.info(
+                f"Added default '{step.typelabel}' step to "
+                f"workflow '{workflow.name}'."
             )
 
-            rule_cls = self._step_class_from_color_rule(workflow, workpieces)
-            if rule_cls is not None:
-                step = rule_cls.create(self._context)
-                self.apply_best_recipe_to_step(step)
-                workflow.add_step(step)
-                logger.info(
-                    f"Added default '{step.typelabel}' step to "
-                    f"workflow '{workflow.name}' (color rule)."
-                )
-                continue
-
-            if contour_cls:
-                step = contour_cls.create(self._context)
-                self.apply_best_recipe_to_step(step)
-                workflow.add_step(step)
-                logger.info(
-                    f"Added default '{step.typelabel}' step to "
-                    f"workflow '{workflow.name}'."
-                )
-
-            has_fills = any(
-                wp.fills is not None and len(wp.fills) > 0 for wp in workpieces
+        has_fills = any(
+            wp.fills is not None and len(wp.fills) > 0 for wp in workpieces
+        )
+        if has_fills and engrave_cls:
+            step = engrave_cls.create(self._context)
+            self.apply_best_recipe_to_step(step)
+            workflow.add_step(step)
+            logger.info(
+                f"Added default '{step.typelabel}' step to "
+                f"workflow '{workflow.name}' (has fills)."
             )
-            if has_fills and engrave_cls:
-                step = engrave_cls.create(self._context)
-                self.apply_best_recipe_to_step(step)
-                workflow.add_step(step)
-                logger.info(
-                    f"Added default '{step.typelabel}' step to "
-                    f"workflow '{workflow.name}' (has fills)."
-                )
 
     def _step_class_from_color_rule(
         self, workflow, workpieces

@@ -18,7 +18,7 @@ def test_initialize_default_steps_uses_the_current_document(doc_editor):
     """Default steps go to the document that is active after a swap."""
     new_doc = Doc()
     doc_editor.set_doc(new_doc)
-    workflow = new_doc.active_layer.workflows[0]
+    workflow = new_doc.workflows[0]
     assert not workflow.steps
 
     doc_editor.step.initialize_default_steps()
@@ -40,7 +40,7 @@ def test_set_step_param(step_cmd):
 
 def test_delete_step(step_cmd, doc_editor):
     """Deleting a step is undoable."""
-    workflow = doc_editor.doc.active_layer.workflows[0]
+    workflow = doc_editor.doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
     workflow.add_step(step)
 
@@ -56,7 +56,7 @@ def test_delete_step(step_cmd, doc_editor):
 
 
 def test_set_step_workpieces_is_undoable(step_cmd, doc_editor):
-    workflow = doc_editor.doc.active_layer.workflows[0]
+    workflow = doc_editor.doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
     workflow.add_step(step)
 
@@ -72,7 +72,7 @@ def test_set_step_workpieces_is_undoable(step_cmd, doc_editor):
 
 
 def test_set_step_workpieces_deduplicates(step_cmd, doc_editor):
-    workflow = doc_editor.doc.active_layer.workflows[0]
+    workflow = doc_editor.doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
     workflow.add_step(step)
 

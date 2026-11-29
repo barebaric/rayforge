@@ -2,7 +2,9 @@
 
 import pytest
 
-from rayforge.core.layer import Layer
+from rayforge.core.doc import Doc
+from rayforge.core.setup import Setup
+from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.workflow_cmd import WorkflowCmd
@@ -23,8 +25,7 @@ def test_set_workflow_enabled_invalidates_the_job_output(
         "invalidate_job_output",
         lambda: calls.append(True),
     )
-    layer = Layer("Layer")
-    workflow = layer.workflows[0]
+    workflow = workflow_cmd._editor.doc.workflows[0]
 
     workflow_cmd.set_workflow_enabled(workflow, False)
     assert workflow.enabled is False
@@ -33,51 +34,55 @@ def test_set_workflow_enabled_invalidates_the_job_output(
     assert len(calls) == 2
 
 
-def test_set_workflow_workpieces(workflow_cmd):
-    layer = Layer("Layer")
-    workflow = layer.workflows[0]
-    first = WorkPiece("First")
-    second = WorkPiece("Second")
-    layer.add_child(first)
-    layer.add_child(second)
+def test_add_workflow_uses_the_setup(workflow_cmd):
+    doc = workflow_cmd._editor.doc
+    setup = doc.setups[0]
+    workflow = Workflow("Second")
 
-    workflow_cmd.set_workflow_workpieces(workflow, [first.uid])
+    workflow_cmd.add_workflow(setup, workflow)
 
-    assert workflow.workpiece_uids == [first.uid]
+    assert workflow.setup_uid == setup.uid
+    assert workflow in doc.workflows
     workflow_cmd._editor.history_manager.undo()
-    assert workflow.workpiece_uids == []
+    assert workflow not in doc.workflows
 
 
-def test_set_workflow_workpieces_no_change(workflow_cmd):
-    layer = Layer("Layer")
-    workflow = layer.workflows[0]
+def test_set_workflow_setup(workflow_cmd):
+    doc = workflow_cmd._editor.doc
+    workflow = doc.workflows[0]
+    other = Setup("Other")
+    doc.add_setup(other)
 
-    workflow_cmd.set_workflow_workpieces(workflow, [])
+    workflow_cmd.set_workflow_setup(workflow, other)
 
-    assert len(workflow_cmd._editor.history_manager.undo_stack) == 0
+    assert workflow.setup_uid == other.uid
+    workflow_cmd._editor.history_manager.undo()
+    assert workflow.setup_uid == doc.setups[0].uid
 
 
 def test_reorder_workflows(workflow_cmd):
-    layer = Layer("Layer")
-    first = layer.workflows[0]
+    doc = workflow_cmd._editor.doc
+    first = doc.workflows[0]
     second = Workflow("Second")
-    layer.add_child(second)
+    second.setup_uid = doc.setups[0].uid
+    doc.add_child(second)
 
-    workflow_cmd.reorder_workflows(layer, [second, first])
+    workflow_cmd.reorder_workflows([second, first])
 
-    assert layer.workflows == [second, first]
+    assert doc.workflows == [second, first]
     workflow_cmd._editor.history_manager.undo()
-    assert layer.workflows == [first, second]
+    assert doc.workflows == [first, second]
 
 
-def test_workflow_parts_follow_explicit_order():
-    layer = Layer("Layer")
+def test_workflow_parts_follow_step_order():
+    doc = Doc()
     first = WorkPiece("First")
     second = WorkPiece("Second")
-    layer.add_child(first)
-    layer.add_child(second)
-    workflow = layer.workflows[0]
-
-    workflow.set_workpiece_uids([second.uid, first.uid])
+    doc.add_child(first)
+    doc.add_child(second)
+    workflow = doc.workflows[0]
+    step = Step(typelabel="test")
+    step.set_workpiece_uids([second.uid, first.uid])
+    workflow.add_step(step)
 
     assert workflow.workpieces == [second, first]

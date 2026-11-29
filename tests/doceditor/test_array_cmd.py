@@ -1,14 +1,14 @@
 """
 Integration tests for ArrayCmd.
 
-These build a real DocEditor with multiple layers and selections that
+These build a real DocEditor with multiple groups and selections that
 span them, then verify the array creates the right copies on the right
-layers, with correct positions, and that everything is undoable.
+groups, with correct positions, and that everything is undoable.
 """
 
 import pytest
 
-from rayforge.core.layer import Layer
+from rayforge.core.group import Group
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.array import (
     ArrayMode,
@@ -29,20 +29,20 @@ def array_cmd(doc_editor):
 
 @pytest.fixture
 def multilayer_selection(doc_editor):
-    """Creates two layers with one workpiece each and returns them.
+    """Creates two groups with one workpiece each and returns them.
 
-    Layer A holds wp_a (size 10x10 at origin); Layer B holds wp_b
-    (size 10x10 at origin). Both are top-level and span two layers,
+    Group A holds wp_a (size 10x10 at origin); Group B holds wp_b
+    (size 10x10 at origin). Both are top-level and span two parents,
     which is the core scenario for the array tool.
     """
-    layer_a = doc_editor.doc.active_layer
-    layer_a.set_name("Layer A")
+    layer_a = Group("Group A")
+    doc_editor.doc.add_child(layer_a)
     wp_a = WorkPiece(name="wp_a")
     wp_a.set_size(10, 10)
     wp_a.pos = (0, 0)
     layer_a.add_child(wp_a)
 
-    layer_b = Layer(name="Layer B")
+    layer_b = Group("Group B")
     doc_editor.doc.add_child(layer_b)
     wp_b = WorkPiece(name="wp_b")
     wp_b.set_size(10, 10)
@@ -79,9 +79,9 @@ def test_grid_array_creates_correct_copies(array_cmd, multilayer_selection):
     created = array_cmd.create_array(sel["items"], params)
     assert len(created) == 10  # (6 - 1) instances * 2 source items
 
-    # Each layer keeps its original plus 5 copies.
-    a_items = sel["layer_a"].get_content_items()
-    b_items = sel["layer_b"].get_content_items()
+    # Each group keeps its original plus 5 copies.
+    a_items = sel["layer_a"].children
+    b_items = sel["layer_b"].children
     assert len(a_items) == 6
     assert len(b_items) == 6
 
@@ -146,7 +146,7 @@ def test_original_is_kept_as_first_cell(array_cmd, multilayer_selection):
     assert sel["wp_a"].uid == original_a_uid
     assert sel["wp_b"].uid == original_b_uid
     # No created copy shares a uid with the originals.
-    a_items = sel["layer_a"].get_content_items()
+    a_items = sel["layer_a"].children
     assert all(item.uid != original_a_uid for item in a_items[1:])
 
 
@@ -161,15 +161,15 @@ def test_array_is_undoable(array_cmd, multilayer_selection):
 
     # One undo transaction was pushed.
     assert len(hm.undo_stack) == initial_len + 1
-    assert len(sel["layer_a"].get_content_items()) == 4
-    assert len(sel["layer_b"].get_content_items()) == 4
+    assert len(sel["layer_a"].children) == 4
+    assert len(sel["layer_b"].children) == 4
 
     hm.undo()
 
     # Back to one item per layer.
-    assert len(sel["layer_a"].get_content_items()) == 1
-    assert len(sel["layer_b"].get_content_items()) == 1
-    assert sel["layer_a"].get_content_items()[0] is sel["wp_a"]
+    assert len(sel["layer_a"].children) == 1
+    assert len(sel["layer_b"].children) == 1
+    assert sel["layer_a"].children[0] is sel["wp_a"]
 
 
 def test_circular_array_creates_copies(array_cmd, multilayer_selection):
@@ -211,25 +211,25 @@ def test_single_instance_is_noop(array_cmd, multilayer_selection):
     params = ArrayParams(grid=GridArrayParams(rows=1, cols=1))
     created = array_cmd.create_array(sel["items"], params)
     assert created == []
-    assert len(sel["layer_a"].get_content_items()) == 1
+    assert len(sel["layer_a"].children) == 1
 
 
 def test_compute_plan_is_pure(array_cmd, multilayer_selection):
     """compute_plan returns deltas without mutating the document."""
     sel = multilayer_selection
-    before_count = len(sel["layer_a"].get_content_items())
+    before_count = len(sel["layer_a"].children)
     params = ArrayParams(grid=GridArrayParams(rows=2, cols=3))
     deltas = array_cmd.compute_plan(sel["items"], params)
     assert len(deltas) == 6
     assert deltas[0].is_identity()
     # No mutation happened.
-    assert len(sel["layer_a"].get_content_items()) == before_count
+    assert len(sel["layer_a"].children) == before_count
 
 
 def test_array_copies_get_increasing_offsets(array_cmd, doc_editor):
     source = WorkPiece(name="source")
     source.set_size(10, 10)
-    doc_editor.doc.active_layer.add_child(source)
+    doc_editor.doc.add_child(source)
     params = ArrayParams(
         mode=ArrayMode.GRID,
         grid=GridArrayParams(

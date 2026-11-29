@@ -9,7 +9,6 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from ..context import get_context
 from ..core.group import Group
 from ..core.item import DocItem
-from ..core.layer import Layer
 from ..core.source_asset import SourceAsset
 from ..core.stock import StockItem
 from ..core.workpiece import WorkPiece
@@ -77,7 +76,6 @@ SHORTCUTS = {
     "win.group": f"{PRIMARY_ACCEL}g",
     "win.ungroup": f"{PRIMARY_ACCEL}u",
     "win.split": "<Ctrl><Alt>w",
-    "win.move-to-layer": f"{PRIMARY_ACCEL}Page_Up",
     "win.align-left": f"{PRIMARY_ACCEL}<Shift>Left",
     "win.align-right": f"{PRIMARY_ACCEL}<Shift>Right",
     "win.align-top": f"{PRIMARY_ACCEL}<Shift>Up",
@@ -420,8 +418,7 @@ class ActionManager:
         self._add_action("reload-source", self.on_reload_source)
         self._add_action("relink-source", self.on_relink_source)
 
-        # Layer Actions
-        self._add_action("move-to-layer", self.on_move_to_layer)
+        # Setup Actions
 
         # Grouping Actions
         self._add_action("group", self.on_group_action)
@@ -571,14 +568,7 @@ class ActionManager:
         self.actions["tab-remove"].set_enabled(bool(can_remove_single_tab))
 
         selected_wps = self.win.surface.get_selected_workpieces()
-        if selected_wps:
-            has_workpieces = True
-        else:
-            current_layer = self.doc.active_layer
-            has_workpieces = (
-                current_layer
-                and len(current_layer.get_descendants(WorkPiece)) > 0
-            )
+        has_workpieces = bool(selected_wps or self.doc.all_workpieces)
         layout_info = action_registry.get("layout-pixel-perfect")
         if layout_info and layout_info.action:
             layout_info.action.set_enabled(has_workpieces)
@@ -732,9 +722,7 @@ class ActionManager:
         valid_workpieces = [
             wp
             for wp in workpieces_to_process
-            if wp.layer
-            and wp.layer.workflows
-            and any(w.has_steps() for w in wp.layer.workflows)
+            if _has_assigned_step(self.doc, wp)
         ]
 
         if not valid_workpieces:
@@ -756,10 +744,7 @@ class ActionManager:
 
         # 1. Execute the command to update the data model.
         for workpiece in workpieces_to_process:
-            if not (
-                workpiece.layer
-                and any(w.has_steps() for w in workpiece.layer.workflows)
-            ):
+            if not _has_assigned_step(self.doc, workpiece):
                 continue
 
             self.editor.tab.add_cardinal_tabs(
@@ -839,24 +824,6 @@ class ActionManager:
         """Retrieves a registered action by its name."""
         return self.actions[name]
 
-    def on_move_to_layer(self, action, param):
-        """Opens the layer chooser for the selected items."""
-        from .doceditor.move_to_layer_dialog import MoveToLayerDialog
-
-        items = self.win.surface.get_selected_items()
-        items = [item for item in items if isinstance(item, DocItem)]
-        if not items:
-            return
-        dialog = MoveToLayerDialog(
-            parent=self.win, doc=self.editor.doc, items=items
-        )
-        dialog.layer_selected.connect(
-            lambda _sender, layer: self.editor.layer.move_items_to_layer(
-                items, layer
-            )
-        )
-        dialog.present()
-
     def on_group_action(self, action, param):
         """Handler for the 'group' action."""
         selected_elements = self.win.surface.get_selected_elements()
@@ -868,14 +835,14 @@ class ActionManager:
             for elem in selected_elements
             if isinstance(elem.data, DocItem)
         ]
-        # All items must share the same layer to be grouped
+        # All items must share the same parent to be grouped
         parent = items_to_group[0].parent
-        if not isinstance(parent, Layer) or not all(
+        if parent is None or not all(
             item.parent is parent for item in items_to_group
         ):
             return
 
-        new_group = self.editor.group.group_items(parent, items_to_group)
+        new_group = self.editor.group.group_items(items_to_group)
         if new_group:
             self.win.surface.select_items([new_group])
 
@@ -1111,3 +1078,12 @@ class ActionManager:
         action.connect("change-state", callback)
         self.win.add_action(action)
         self.actions[name] = action
+
+
+def _has_assigned_step(doc, workpiece: WorkPiece) -> bool:
+    """Whether any step in the document operates on *workpiece*."""
+    for workflow in doc.workflows:
+        for step in workflow.steps:
+            if workpiece.uid in step.workpiece_uids:
+                return True
+    return False

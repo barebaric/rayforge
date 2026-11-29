@@ -40,7 +40,7 @@ def real_workpiece():
 def doc():
     d = Doc()
     # Get the active layer (the first workpiece layer) and clear its steps
-    active_layer = d.active_layer
+    active_layer = d.setups[0]
     active_layer.workflows[0].set_steps([])
     return d
 
@@ -70,12 +70,8 @@ class TestPipeline:
         # Simulate importer setting the size and pos
         workpiece.set_size(50, 30)
         workpiece.pos = 10, 20
-        doc.active_layer.add_workpiece(workpiece)
-        workflow = doc.active_layer.workflows[0]
-        workflow.set_workpiece_uids(
-            [wp.uid for wp in doc.active_layer.all_workpieces]
-        )
-        return doc.active_layer
+        doc.add_workpiece(workpiece)
+        return doc.setups[0]
 
     def test_generate_job_fire_and_forget(
         self,
@@ -152,7 +148,7 @@ class TestPipeline:
     ):
         machine = context_initializer.machine
         machine.set_panel_orientation(PanelOrientation.ROTATED_RIGHT)
-        doc.active_layer.set_rotary_enabled(True)
+        doc.setups[0].set_rotary_enabled(True)
         pipeline = Pipeline(
             doc,
             mock_task_mgr,

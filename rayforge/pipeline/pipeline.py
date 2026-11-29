@@ -474,7 +474,7 @@ class Pipeline:
             ops
             and self._doc
             and self._machine
-            and self._doc.has_rotary_layer
+            and self._doc.has_rotary_setup
             and MachineCapability.ROTARY in self._machine.get_capabilities()
         ):
             mapped_ops = ops.copy()
@@ -542,12 +542,12 @@ class Pipeline:
         when_done: Callable[
             [BaseArtifactHandle | None, Exception | None], None
         ],
-        layer_uids: list[str] | None = None,
+        setup_uids: list[str] | None = None,
     ):
         """
         Generate the job artifact.
 
-        When *layer_uids* is given, the job is scoped to the workflows
+        When *setup_uids* is given, the job is scoped to the workflows
         of those layers (multi-layer send flow). A scoped request
         always rebuilds: a cached full-document artifact must not be
         reused for a subset.
@@ -574,11 +574,11 @@ class Pipeline:
             )
             return
 
-        if layer_uids is None and self._last_job_handle is not None:
+        if setup_uids is None and self._last_job_handle is not None:
             when_done(self._last_job_handle, None)
             return
 
-        if layer_uids is not None:
+        if setup_uids is not None:
             # The scoped artifact must come from a fresh rebuild, and
             # must not be served later as the whole-document artifact.
             self.invalidate_job_output()
@@ -620,14 +620,14 @@ class Pipeline:
         self.job_generation_finished.connect(_on_finished, weak=False)
         self._intent_ctl.rebuild_finished.connect(_on_settled, weak=False)
         self._intent_ctl.force_rebuild(
-            layer_uids=frozenset(layer_uids)
-            if layer_uids is not None
+            setup_uids=frozenset(setup_uids)
+            if setup_uids is not None
             else None
         )
 
     async def generate_job_artifact_async(
         self,
-        layer_uids: list[str] | None = None,
+        setup_uids: list[str] | None = None,
     ) -> BaseArtifactHandle | None:
         future = asyncio.get_running_loop().create_future()
 
@@ -638,5 +638,5 @@ class Pipeline:
                 else:
                     future.set_result(handle)
 
-        self.generate_job_artifact(when_done=_when_done, layer_uids=layer_uids)
+        self.generate_job_artifact(when_done=_when_done, setup_uids=setup_uids)
         return await future

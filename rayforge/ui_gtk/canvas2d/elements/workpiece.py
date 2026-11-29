@@ -254,8 +254,9 @@ class WorkPieceElement(CanvasElement):
         # Clear the model cache as well, since the data is invalid
         self.data._view_cache.clear()
 
-        if self.data.layer:
-            for step in self.data.layer.steps:
+        doc = self.data.doc
+        if doc is not None:
+            for step in doc.steps:
                 self.clear_ops_surface(step.uid)
         super().trigger_update()
 
@@ -418,8 +419,8 @@ class WorkPieceElement(CanvasElement):
 
         Called from ``draw()`` when ``_composited_dirty`` is True.
         """
-        layer = self.data.layer
-        steps = layer.steps if layer is not None else []
+        doc = self.data.doc
+        steps = doc.steps if doc is not None else []
         if not steps:
             self._dispose_composited()
             self._composited_dirty = False
@@ -1270,7 +1271,7 @@ class WorkPieceElement(CanvasElement):
         Removes the cached ops surface for a step and schedules a
         composite rebuild.
 
-        Called by ``LayerElement.sync_with_model`` when a step is
+        Called by ``DocumentElement.sync_with_model`` when a step is
         deleted from the workflow.  Must mark the composite dirty so
         the next draw() rebuilds it without the removed step.
         """
@@ -1414,7 +1415,7 @@ class WorkPieceElement(CanvasElement):
         if world_w < 1e-9 or world_h < 1e-9:
             return
 
-        if self.data.layer:
+        if self.data.doc is not None:
             registry.touch(self.data.uid)
 
             if self._composited_dirty:

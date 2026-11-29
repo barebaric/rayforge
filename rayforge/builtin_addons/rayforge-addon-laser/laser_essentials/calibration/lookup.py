@@ -57,16 +57,18 @@ def find_record(doc: "Doc", workpiece_uid: str) -> CalibrationRecord | None:
 
 def _legacy_record(wp: DocItem) -> CalibrationRecord | None:
     assert isinstance(wp, WorkPiece)
-    layer = wp.layer
-    if layer is None:
+    doc = wp.doc
+    if doc is None:
         return None
-    for workflow in layer.workflows:
+    for workflow in doc.workflows:
         for step in workflow.steps:
             if (
                 step.ASSEMBLER_NAME == "material_test_grid"
                 and step.workpiece_uids == [wp.uid]
             ):
-                return _record_from_step(step, wp, layer.uid)
+                setup = workflow.setup
+                setup_uid = setup.uid if setup is not None else ""
+                return _record_from_step(step, wp, setup_uid)
     return None
 
 

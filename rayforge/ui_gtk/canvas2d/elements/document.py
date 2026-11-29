@@ -10,20 +10,22 @@ from .step import StepElement
 from .workpiece import WorkPieceElement
 
 if TYPE_CHECKING:
-    from ....core.layer import Layer
+    from ....core.doc import Doc
 
 
 logger = logging.getLogger(__name__)
 
 
-class LayerElement(CanvasElement):
+class DocumentElement(CanvasElement):
     """
-    A non-selectable container that corresponds to the active Layer
-    model. It creates and manages child elements for WorkPieces,
-    Groups, and the steps of all its workflows.
+    A non-selectable container for the document's visible content.
+
+    It creates and manages child elements for WorkPieces, Groups, and
+    the steps of all workflows. Stock items are rendered separately by
+    the surface.
     """
 
-    def __init__(self, layer: "Layer", **kwargs):
+    def __init__(self, doc: "Doc", **kwargs):
         super().__init__(
             x=0,
             y=0,
@@ -32,10 +34,10 @@ class LayerElement(CanvasElement):
             selectable=False,
             background=(0, 0, 0, 0),
             clip=False,
-            data=layer,
+            data=doc,
             **kwargs,
         )
-        self.data: Layer = layer
+        self.data: Doc = doc
         self.data.updated.connect(self.sync_with_model)
         self.data.descendant_added.connect(self.sync_with_model)
         self.data.descendant_removed.connect(self.sync_with_model)
@@ -87,20 +89,15 @@ class LayerElement(CanvasElement):
         origin: DocItem | None = None,
         parent_of_origin: DocItem | None = None,
     ):
-        """
-        Reconciles all child elements with the state of the Layer model.
-        """
+        """Reconciles all child elements with the document model."""
         if not self.data or not self.canvas:
             return
 
         logger.debug(
-            f"LayerElement for '{self.data.name}': sync_with_model is"
-            f" executing, called by {origin or sender}."
+            "DocumentElement sync_with_model executing, called by %s.",
+            origin or sender,
         )
-        self.set_visible(self.data.visible)
 
-        # Keep child visibility and selectability in sync with the
-        # layer and their own model visibility.
         for element in self.get_all_children_recursive():
             if element is self or not isinstance(element.data, VisibleMixin):
                 continue
@@ -108,14 +105,13 @@ class LayerElement(CanvasElement):
                 # Step visibility also depends on its workflow; the
                 # StepElement owns that decision.
                 continue
-            visible = self.data.visible and element.data.visible
+            visible = element.data.visible
             element.set_visible(visible)
             element.selectable = visible
         from ..surface import WorkSurface
 
         work_surface = cast(WorkSurface, self.canvas)
 
-        # Reconcile Visual Elements (WorkPieces, Groups, StockItems)
         model_items = {
             c for c in self.data.children if isinstance(c, (WorkPiece, Group))
         }
@@ -125,13 +121,11 @@ class LayerElement(CanvasElement):
             if isinstance(elem, (WorkPieceElement, GroupElement))
         ]
 
-        # Remove elements for items no longer in the layer
         for elem in current_visual_elements[:]:
             if elem.data not in model_items:
-                logger.debug(f"Removing visual element: {elem}")
+                logger.debug("Removing visual element: %s", elem)
                 elem.remove()
 
-        # Add elements for new items in the layer.
         current_item_data = {elem.data for elem in self.children}
         items_to_add = model_items - current_item_data
         for item_data in items_to_add:
@@ -141,7 +135,7 @@ class LayerElement(CanvasElement):
                     workpiece=item_data,
                     view_manager=work_surface.editor.view_manager,
                     canvas=self.canvas,
-                    selectable=self.data.visible,
+                    selectable=item_data.visible,
                 )
                 new_elem.set_base_image_visible(
                     work_surface.are_workpieces_visible()
@@ -150,13 +144,11 @@ class LayerElement(CanvasElement):
                 new_elem = GroupElement(
                     group=item_data,
                     canvas=self.canvas,
-                    selectable=self.data.visible,
+                    selectable=item_data.visible,
                 )
             if new_elem:
                 self.add(new_elem)
 
-        # Reconcile StepElements (Lifecycle Managers) across all the
-        # layer's workflows.
         current_step_elements = [
             elem for elem in self.children if isinstance(elem, StepElement)
         ]
@@ -169,22 +161,19 @@ class LayerElement(CanvasElement):
             step for workflow in self.data.workflows for step in workflow.steps
         }
 
-        # Remove StepElements for steps that are no longer in the model
         for elem in current_step_elements:
             if elem.data not in model_steps:
                 removed_step_uid = elem.data.uid
                 logger.debug(
-                    "LayerElement detected removal of step "
-                    f"'{elem.data.name}'. "
-                    f"Cleaning up visuals for UID {removed_step_uid}."
+                    "DocumentElement detected removal of step '%s'; "
+                    "cleaning up visuals for UID %s.",
+                    elem.data.name,
+                    removed_step_uid,
                 )
-                # Instruct all workpiece views in this layer to clear the
-                # surface
                 for wp_view in workpiece_views:
                     wp_view.clear_ops_surface(removed_step_uid)
                 elem.remove()
 
-        # Add StepElements for new steps.
         current_step_data = {
             elem.data
             for elem in self.children
@@ -199,9 +188,6 @@ class LayerElement(CanvasElement):
             )
             self.add(step_elem)
 
-        # After all children are added/removed, we ensure every StepElement
-        # broadcasts its current visibility to every WorkPieceElement. This
-        # guarantees that newly created elements get the correct initial state.
         for elem in self.children:
             if isinstance(elem, StepElement):
                 elem._update_sibling_ops_visibility()

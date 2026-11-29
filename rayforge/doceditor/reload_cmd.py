@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any
 from raygeo.geo import Geometry, Matrix
 
 from ..core.item import DocItem
-from ..core.layer import Layer
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.tab import Tab
@@ -225,7 +224,7 @@ class _Plan:
     )
     removals: list[WorkPiece] = field(default_factory=list)
     additions: list[tuple[DocItem, DocItem]] = field(default_factory=list)
-    new_workflows: list[tuple[DocItem, SourceLayerInfo, WorkPiece]] = field(
+    new_workflows: list[tuple[SourceLayerInfo, WorkPiece]] = field(
         default_factory=list
     )
 
@@ -640,24 +639,22 @@ class ReloadCmd:
                 new.source_layer is not None
                 and mode == LayerImportMode.NEW_WORKFLOWS
             ):
-                plan.new_workflows.append(
-                    (ref_wp.parent, new.source_layer, wp)
-                )
+                plan.new_workflows.append((new.source_layer, wp))
 
     def _apply(self, asset: SourceAsset, plan: _Plan) -> None:
         name = _("Reload {name}").format(name=asset.name)
         assert plan.source_values is not None
         new_workflows = []
         workflow_pairs = []
-        for owner, source_layer, wp in plan.new_workflows:
-            if not isinstance(owner, Layer):
-                continue
+        doc = self._editor.doc
+        target_setup = doc.setups[0]
+        for source_layer, wp in plan.new_workflows:
             workflow = self._editor.workflow.create_for_source_layer(
-                owner, source_layer, [wp]
+                target_setup, source_layer, [wp]
             )
             if workflow is not None:
                 new_workflows.append(workflow)
-                workflow_pairs.append((owner, workflow))
+                workflow_pairs.append((doc, workflow))
         if new_workflows:
             self._editor.step.add_default_steps_for_workflows(new_workflows)
         with self._editor.history_manager.transaction(name) as t:

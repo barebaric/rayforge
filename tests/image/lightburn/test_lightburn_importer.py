@@ -7,12 +7,12 @@ from typing import Any, cast
 import pytest
 from raygeo.geo import Matrix
 
-from rayforge.core.layer import Layer
 from rayforge.core.step_registry import step_registry
 from rayforge.core.vectorization_spec import (
     LayerImportMode,
     PassthroughSpec,
 )
+from rayforge.core.workflow import Workflow
 from rayforge.image.assembler import ItemAssembler
 from rayforge.image.dither import DitherAlgorithm
 from rayforge.image.lightburn.importer import (
@@ -821,9 +821,9 @@ class TestApplySettingsDispatch:
     def test_image_layer_creates_engrave_step(self):
         contour_cls, engrave_cls = self._step_classes()
 
-        layer = Layer(name="img")
+        workflow = Workflow("img")
         ItemAssembler.apply_settings_to_workflow(
-            layer.workflows[0],
+            workflow,
             "img",
             {
                 "power": 0.5,
@@ -836,7 +836,7 @@ class TestApplySettingsDispatch:
                 "_is_image_layer": True,
             },
         )
-        wf = layer.workflows[0]
+        wf = workflow
         assert wf is not None and wf.has_steps()
         step: Any = wf.steps[0]
         assert isinstance(step, engrave_cls)
@@ -853,13 +853,13 @@ class TestApplySettingsDispatch:
     def test_vector_layer_creates_contour_step(self):
         contour_cls, engrave_cls = self._step_classes()
 
-        layer = Layer(name="cut")
+        workflow = Workflow("cut")
         ItemAssembler.apply_settings_to_workflow(
-            layer.workflows[0],
+            workflow,
             "cut",
             {"power": 0.7, "cut_speed": 400, "offset_mm": 0.03},
         )
-        wf = layer.workflows[0]
+        wf = workflow
         assert wf is not None and wf.has_steps()
         step: Any = wf.steps[0]
         assert isinstance(step, contour_cls)
@@ -877,12 +877,12 @@ class TestApplySettingsDispatch:
         # be tolerated on image layers without crashing.
         _contour_cls, engrave_cls = self._step_classes()
 
-        layer = Layer(name="img")
+        workflow = Workflow("img")
         ItemAssembler.apply_settings_to_workflow(
-            layer.workflows[0],
+            workflow,
             "img",
             {"_is_image_layer": True, "offset_mm": 0.0},
         )
-        wf = layer.workflows[0]
+        wf = workflow
         assert wf is not None and wf.has_steps()
         assert isinstance(wf.steps[0], engrave_cls)

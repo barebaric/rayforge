@@ -33,7 +33,7 @@ def real_workpiece():
 @pytest.fixture
 def doc():
     d = Doc()
-    active_layer = d.active_layer
+    active_layer = d.setups[0]
     active_layer.workflows[0].set_steps([])
     return d
 
@@ -61,12 +61,8 @@ class TestPipelineArtifacts:
         workpiece.source_segment = gen_config
         workpiece.set_size(50, 30)
         workpiece.pos = 10, 20
-        doc.active_layer.add_workpiece(workpiece)
-        workflow = doc.active_layer.workflows[0]
-        workflow.set_workpiece_uids(
-            [wp.uid for wp in doc.active_layer.all_workpieces]
-        )
-        return doc.active_layer
+        doc.add_workpiece(workpiece)
+        return doc.setups[0]
 
     @pytest.mark.asyncio
     async def test_get_artifact_handle(

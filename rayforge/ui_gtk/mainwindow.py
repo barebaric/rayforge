@@ -66,7 +66,6 @@ from .main_menu import MainMenu
 from .project_cmd import ProjectCmd
 from .settings.settings_dialog import SettingsWindow
 from .shared.gtk import get_monitor_geometry, report_dialog_error
-from .shared.layer_run_dialog import LayerRunDialog
 from .shared.pointer_alignment_dialog import PointerAlignmentDialog
 from .shared.progress_bar import ProgressBar
 from .shared.sanity_check_dialog import SanityCheckDialog
@@ -373,7 +372,6 @@ class MainWindow(Adw.ApplicationWindow):
         doc.descendant_transform_changed.connect(
             self._on_doc_transform_changed
         )
-        doc.active_layer_changed.connect(self._on_active_layer_changed)
         doc.history_manager.changed.connect(self.on_history_changed)
 
         # Connect editor signals
@@ -1510,15 +1508,6 @@ class MainWindow(Adw.ApplicationWindow):
             # Stock items are only selectable when they are visible
             element.selectable = element.visible
 
-    def _on_active_layer_changed(self, sender):
-        """
-        Handles activation of a new layer. Updates the workflow view and
-        resets the paste counter.
-        """
-        logger.debug("Active layer changed, updating UI.")
-        # Reset the paste counter to ensure the next paste is in-place.
-        self.doc_editor.edit.reset_paste_counter()
-
     def _has_right_pane_content(self) -> bool:
         """Returns True if item properties are revealed."""
         return self.item_revealer.get_reveal_child()
@@ -1574,9 +1563,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._old_doc.descendant_transform_changed.disconnect(
                 self._on_doc_transform_changed
             )
-            self._old_doc.active_layer_changed.disconnect(
-                self._on_active_layer_changed
-            )
             self._old_doc.history_manager.changed.disconnect(
                 self.on_history_changed
             )
@@ -1589,7 +1575,6 @@ class MainWindow(Adw.ApplicationWindow):
         new_doc.descendant_transform_changed.connect(
             self._on_doc_transform_changed
         )
-        new_doc.active_layer_changed.connect(self._on_active_layer_changed)
         new_doc.history_manager.changed.connect(self.on_history_changed)
 
         # Store reference to current doc for future disconnection
@@ -2285,9 +2270,6 @@ class MainWindow(Adw.ApplicationWindow):
         can_group = len(selected_elements) >= 2
         am.get_action("group").set_enabled(can_group)
 
-        can_move_to_layer = has_selection and len(doc.layers) > 1
-        am.get_action("move-to-layer").set_enabled(can_move_to_layer)
-
         can_ungroup = any(
             isinstance(elem.data, Group) for elem in selected_elements
         )
@@ -2646,10 +2628,7 @@ class MainWindow(Adw.ApplicationWindow):
         if not machine:
             return
 
-        def _proceed(
-            pointer_dry_run: bool = False,
-            layer_uids: list[str] | None = None,
-        ):
+        def _proceed(pointer_dry_run: bool = False):
             focus_action = self.action_manager.get_action("toggle-focus")
             focus_state = focus_action.get_state()
             if focus_state and focus_state.get_boolean():
@@ -2659,40 +2638,22 @@ class MainWindow(Adw.ApplicationWindow):
                 machine,
                 on_progress=self._on_job_progress_updated,
                 pointer_dry_run=pointer_dry_run,
-                layer_uids=layer_uids,
             )
             self._run_machine_job(job_coro)
 
-        def _confirm_pointer_alignment(layer_uids=None):
+        def _confirm_pointer_alignment():
             # Jobs burn with the unshifted beam, so ask every time
             # while the user is aiming with the pointer dot.
             if machine.pointer_alignment_enabled:
                 dialog = PointerAlignmentDialog(
                     parent=self,
-                    on_proceed=lambda dry_run: _proceed(
-                        pointer_dry_run=dry_run,
-                        layer_uids=layer_uids,
-                    ),
+                    on_proceed=_proceed,
                 )
                 dialog.present()
             else:
-                _proceed(layer_uids=layer_uids)
+                _proceed()
 
-        def _choose_layers():
-            doc = self.doc_editor.doc
-            if doc is None or len(doc.layers) <= 1:
-                _confirm_pointer_alignment()
-                return
-            dialog = LayerRunDialog(parent=self, doc=doc)
-            dialog.run_requested.connect(
-                lambda sender, layer_uids: _confirm_pointer_alignment(
-                    layer_uids=layer_uids
-                )
-            )
-            dialog.cancelled.connect(lambda sender: None)
-            dialog.present()
-
-        self._run_sanity_check_and_proceed(_choose_layers)
+        self._run_sanity_check_and_proceed(_confirm_pointer_alignment)
 
     def on_hold_state_change(
         self, action: Gio.SimpleAction, value: GLib.Variant

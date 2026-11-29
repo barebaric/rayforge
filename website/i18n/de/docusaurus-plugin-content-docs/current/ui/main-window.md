@@ -60,20 +60,22 @@ Der Hauptarbeitsbereich, in dem du:
 - **Zoom**: Mausrad oder <kbd>Strg+"+"</kbd> / <kbd>Strg+"-"</kbd>
 - **Ansicht zurücksetzen**: <kbd>Strg+0</kbd> oder Ansicht → Zoom zurücksetzen
 
-### 4. Teile- und Operations-Seitenleiste
+### 4. Dokument-Seitenleiste
 
-Die linke Seitenleiste zeigt die Teile der aktiven Ebene über den Workflows des Dokuments.
+Die linke Seitenleiste zeigt einen Baum für das gesamte Dokument mit vier obersten Bereichen:
 
-- **Teile**: Material, Gruppen und Teile der aktiven Ebene. Klicke auf die Überschrift **Teile**, um
-  die Liste ein- oder auszuklappen, und ziehe den Trenner darunter, um die beiden Bereiche zu
-  skalieren.
-- **Operationen**: Alle Workflows in Ausführungsreihenfolge mit ihren Schritten und den Teilen, auf
-  denen jeder Schritt arbeitet.
+- **Setups**: Maschinenkonfigurationen. Jedes Setup speichert sein WCS, die Rotations-Einstellungen
+  und das Material, das es verarbeiten kann. Workflows verweisen auf ein Setup; Setups beeinflussen
+  die Ausführungsreihenfolge nicht.
+- **Material**: Alle Materialstücke im Dokument.
+- **Teile**: Alle Teile und Gruppen im Dokument. Teile sind global und gehören zu keinem Setup.
+- **Operationen**: Alle Workflows in globaler Ausführungsreihenfolge, mit ihren Schritten und den
+  Teilen, auf denen jeder Schritt arbeitet.
 
-Ziehe ein Teil aus dem Teile-Bereich auf einen Workflow, um es dem Workflow hinzuzufügen, oder auf
-einen Schritt, um es den Teilen des Schritts hinzuzufügen. Enthält der Workflow das Teil noch nicht,
-wird es dort ebenfalls hinzugefügt. Wird das letzte Teil entfernt, bleiben Workflow oder Schritt
-ohne Teile zurück; sie fallen nicht auf „alle Teile“ zurück.
+Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Ziehe ein Teil auf einen
+Workflow, um es allen Schritten dieses Workflows hinzuzufügen, oder auf einen Schritt, um es nur
+dort hinzuzufügen. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft für
+keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
 
 ### 5. Elementeigenschaften
 

@@ -9,7 +9,6 @@ from raygeo.ops.state import CoolantMode
 from rayforge.core.doc import Doc
 from rayforge.core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
 from rayforge.core.group import Group
-from rayforge.core.layer import Layer
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
@@ -52,6 +51,10 @@ from rayforge.machine.models.spindle import SpindleHead
 from rayforge.shared.tasker.manager import TaskManager
 
 
+def _step_uids(workflow) -> set[str]:
+    return {uid for step in workflow.steps for uid in step.workpiece_uids}
+
+
 @pytest.fixture
 def mock_editor(context_initializer):
     """Provides a DocEditor instance with mocked dependencies."""
@@ -71,7 +74,7 @@ def file_cmd(mock_editor):
 def _doc_with_mill_step():
     """A doc whose active layer workflow holds one mill step."""
     doc = Doc()
-    workflow = doc.active_layer.workflows[0]
+    workflow = doc.workflows[0]
     step = Step(typelabel="Mill", name="Mill Step")
     assert workflow is not None
     workflow.add_child(step)
@@ -113,7 +116,7 @@ def test_unsupported_coolant_labels_reports_missing_method(
 def test_unsupported_coolant_labels_dedupes(context_initializer):
     doc, step = _doc_with_mill_step()
     step2 = Step(typelabel="Mill", name="Second Mill")
-    workflow = doc.active_layer.workflows[0]
+    workflow = doc.workflows[0]
     assert workflow is not None
     workflow.add_child(step2)
     machine = _spindle_machine(context_initializer, [])
@@ -133,7 +136,7 @@ def sample_workpiece():
 @pytest.fixture
 def sample_layer():
     """Provides a sample Layer instance."""
-    return Layer(name="Test Layer")
+    return Group("Test Layer")
 
 
 @pytest.fixture
@@ -283,7 +286,7 @@ class TestExtractFirstWorkpiece:
 
     def test_extract_workpiece_from_layer(self, file_cmd, sample_workpiece):
         """Test extracting WorkPiece from a Layer's children."""
-        layer = Layer(name="Test Layer")
+        layer = Group("Test Layer")
         layer.add_child(sample_workpiece)
 
         result = file_cmd._extract_first_workpiece([layer])
@@ -292,8 +295,8 @@ class TestExtractFirstWorkpiece:
 
     def test_extract_workpiece_from_nested_layer(self, file_cmd):
         """Test extracting WorkPiece from nested Layers."""
-        outer_layer = Layer(name="Outer Layer")
-        inner_layer = Layer(name="Inner Layer")
+        outer_layer = Group("Outer Layer")
+        inner_layer = Group("Inner Layer")
         wp = WorkPiece(name="Nested WorkPiece")
         inner_layer.add_child(wp)
         outer_layer.add_child(inner_layer)
@@ -501,7 +504,7 @@ class TestCommitItemsToDocument:
         )
 
         assert source.uid in file_cmd._editor.doc.assets
-        assert sample_workpiece in (file_cmd._editor.doc.active_layer.children)
+        assert sample_workpiece in (file_cmd._editor.doc.children)
 
     @staticmethod
     def _imported_workpiece(
@@ -537,11 +540,11 @@ class TestCommitItemsToDocument:
         )
 
         doc = file_cmd._editor.doc
-        assert doc.layers[0].name == "Layer 1"
-        assert doc.layers[0].workflows[0].name == "Workflow 1"
-        assert dest == [doc.layers[0].workflows[0]]
-        assert wp in doc.layers[0].children
-        assert wp.uid in doc.layers[0].workflows[0].workpiece_uids
+        assert doc.setups[0].name == "Setup 1"
+        assert doc.workflows[0].name == "Workflow 1"
+        assert dest == [doc.workflows[0]]
+        assert wp in doc.children
+        assert wp.uid in _step_uids(doc.workflows[0])
 
     def test_commit_maps_to_existing_creates_extra_workflow(self, file_cmd):
         """Source layers beyond the existing workflows get new ones."""
@@ -559,18 +562,18 @@ class TestCommitItemsToDocument:
             source_layers=[first_info, second_info],
         )
 
-        workflows = file_cmd._editor.doc.active_layer.workflows
+        workflows = file_cmd._editor.doc.workflows
         assert len(workflows) == 2
         assert dest == workflows
-        assert first.uid in workflows[0].workpiece_uids
-        assert second.uid in workflows[1].workpiece_uids
-        assert second.uid not in workflows[0].workpiece_uids
+        assert first.uid in _step_uids(workflows[0])
+        assert second.uid in _step_uids(workflows[1])
+        assert second.uid not in _step_uids(workflows[0])
 
     def test_commit_preserves_manually_named_workflow(self, file_cmd):
         """Map to Existing keeps the name of a manually renamed
         workflow."""
         doc = file_cmd._editor.doc
-        doc.layers[0].workflows[0].name = "My Workflow"
+        doc.workflows[0].name = "My Workflow"
 
         source = SourceAsset(
             source_file=Path("chaveiros.svg"),
@@ -590,8 +593,8 @@ class TestCommitItemsToDocument:
             source_layers=[info],
         )
 
-        assert doc.layers[0].workflows[0].name == "My Workflow"
-        assert wp in doc.layers[0].children
+        assert doc.workflows[0].name == "My Workflow"
+        assert wp in doc.children
 
     def test_commit_map_to_existing_is_undoable(self, file_cmd):
         """Undoing the import removes the mapped parts again."""
@@ -614,9 +617,9 @@ class TestCommitItemsToDocument:
         )
 
         doc = file_cmd._editor.doc
-        assert wp in doc.layers[0].children
+        assert wp in doc.children
         file_cmd._editor.history_manager.undo()
-        assert wp not in doc.layers[0].children
+        assert wp not in doc.children
 
     def test_commit_new_workflows_reuses_blank_workflow(self, file_cmd):
         """A blank layer reuses its generated workflow for the import."""
@@ -632,17 +635,20 @@ class TestCommitItemsToDocument:
             source_layers=[info],
         )
 
-        workflows = doc.layers[0].workflows
+        workflows = doc.workflows
         assert len(workflows) == 1
         assert workflows[0].name == "Workflow 1"
-        assert wp in doc.layers[0].children
-        assert wp.uid in workflows[0].workpiece_uids
+        assert wp in doc.children
+        assert wp.uid in _step_uids(workflows[0])
 
     def test_commit_new_workflows_scopes_existing_workflow(self, file_cmd):
         """Existing parts stay in their workflow, imported parts do not."""
-        layer = file_cmd._editor.doc.active_layer
+        doc = file_cmd._editor.doc
         existing = WorkPiece("Existing")
-        layer.add_child(existing)
+        doc.add_child(existing)
+        existing_step = Step(typelabel="test")
+        existing_step.set_workpiece_uids([existing.uid])
+        doc.workflows[0].add_step(existing_step)
         wp, info = self._imported_workpiece("chaveiro")
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
@@ -654,11 +660,11 @@ class TestCommitItemsToDocument:
             source_layers=[info],
         )
 
-        workflows = layer.workflows
-        assert workflows[0].workpiece_uids == [existing.uid]
+        workflows = doc.workflows
+        assert _step_uids(workflows[0]) == {existing.uid}
         assert workflows[1].name == "chaveiro"
-        assert wp.uid in workflows[1].workpiece_uids
-        assert wp.uid not in workflows[0].workpiece_uids
+        assert wp.uid in _step_uids(workflows[1])
+        assert wp.uid not in _step_uids(workflows[0])
 
 
 class TestFinalizeImportOnMainThread:
@@ -673,30 +679,28 @@ class TestFinalizeImportOnMainThread:
         )
 
         assert sample_payload.source.uid in file_cmd._editor.doc.assets
-        assert sample_payload.items[0] in (
-            file_cmd._editor.doc.active_layer.children
-        )
+        assert sample_payload.items[0] in (file_cmd._editor.doc.children)
 
     def test_finalize_import_does_not_duplicate_parts(
         self, file_cmd, sample_payload
     ):
         """A command line import into a blank document stays in one
         workflow."""
-        layer = file_cmd._editor.doc.active_layer
+        layer = file_cmd._editor.doc
 
         file_cmd._finalize_import_on_main_thread(
             sample_payload, Path("test.svg"), None
         )
 
         assert len(layer.workflows) == 1
-        selected = layer.workflows[0].selected_workpieces(layer.all_workpieces)
+        selected = layer.workflows[0].workpieces
         assert selected == [sample_payload.items[0]]
 
     def test_finalize_mapped_import_adds_default_steps(
         self, file_cmd, sample_payload
     ):
         """A mapped empty workflow gets default steps for its new parts."""
-        workflow = file_cmd._editor.doc.active_layer.workflows[0]
+        workflow = file_cmd._editor.doc.workflows[0]
         assert not workflow.steps
         spec = PassthroughSpec(
             layer_import_mode=LayerImportMode.MAP_TO_EXISTING
@@ -1212,19 +1216,9 @@ class TestProjectRoundTrip:
     def _compare_docs(self, doc1, doc2):
         """Compare two documents for equality."""
         assert doc1.uid == doc2.uid
-        assert doc1._active_layer_index == doc2._active_layer_index
         assert len(doc1.children) == len(doc2.children)
         assert len(doc1.assets) == len(doc2.assets)
         assert len(doc1.asset_order) == len(doc2.asset_order)
-
-    def _compare_layers(self, layer1, layer2):
-        """Compare two layers for equality."""
-        assert layer1.uid == layer2.uid
-        assert layer1.name == layer2.name
-        assert layer1.extra.get("stock_item_uid") == layer2.extra.get(
-            "stock_item_uid"
-        )
-        assert len(layer1.children) == len(layer2.children)
 
     def _compare_workpieces(self, wp1, wp2):
         """Compare two workpieces for equality."""
@@ -1285,8 +1279,8 @@ class TestProjectRoundTrip:
 
         # The three old layers became workflows in one layer.
         doc = file_cmd._editor.doc
-        assert len(doc.layers) == 1
-        assert [workflow.name for workflow in doc.layers[0].workflows] == [
+        assert len(doc.setups) == 1
+        assert [workflow.name for workflow in doc.workflows] == [
             "Layer 1",
             "Layer 2",
             "Layer 3",
@@ -1303,8 +1297,8 @@ class TestProjectRoundTrip:
 
         # Verify workflows after round trip
         doc = file_cmd._editor.doc
-        assert len(doc.layers) == 1
-        assert [workflow.name for workflow in doc.layers[0].workflows] == [
+        assert len(doc.setups) == 1
+        assert [workflow.name for workflow in doc.workflows] == [
             "Layer 1",
             "Layer 2",
             "Layer 3",
@@ -1430,9 +1424,8 @@ class TestProjectRoundTrip:
 
         # Verify comprehensive features loaded
         doc = file_cmd._editor.doc
-        assert len(doc.layers) == 1
-        assert doc._active_layer_index == 0
-        assert [workflow.name for workflow in doc.layers[0].workflows] == [
+        assert len(doc.setups) == 1
+        assert [workflow.name for workflow in doc.workflows] == [
             "Base Layer",
             "Design Layer",
         ]
@@ -1450,9 +1443,8 @@ class TestProjectRoundTrip:
 
         # Verify comprehensive features after round trip
         doc = file_cmd._editor.doc
-        assert len(doc.layers) == 1
-        assert doc._active_layer_index == 0
-        assert [workflow.name for workflow in doc.layers[0].workflows] == [
+        assert len(doc.setups) == 1
+        assert [workflow.name for workflow in doc.workflows] == [
             "Base Layer",
             "Design Layer",
         ]
@@ -1510,14 +1502,12 @@ def test_newer_schema_warns_on_load(file_cmd, tmp_path):
                 "uid": "future-doc",
                 "type": "doc",
                 "schema_version": newer,
-                "active_layer_index": 0,
                 "children": [
                     {
-                        "uid": "layer-1",
-                        "type": "layer",
-                        "name": "Layer 1",
-                        "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-                        "children": [],
+                        "uid": "setup-1",
+                        "type": "setup",
+                        "name": "Setup 1",
+                        "stock_uids": [],
                     }
                 ],
             }

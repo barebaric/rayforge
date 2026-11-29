@@ -3,14 +3,14 @@
 import pytest
 from gi.repository import Gdk
 
-from rayforge.core.layer import Layer
+from rayforge.core.doc import Doc
 from rayforge.ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
 
 
 def _make_dialog(color: str | None = None):
-    workflow = Layer(name="l").workflows[0]
+    workflow = Doc().workflows[0]
     if color is not None:
         workflow.set_color(color)
     dialog = WorkflowSettingsDialog(
@@ -24,6 +24,7 @@ def test_shows_workflow_name_color_and_enabled(ui_context_initializer):
     dialog, workflow = _make_dialog("#123456")
 
     assert dialog.name_row.get_text() == workflow.name
+    assert dialog.setup_row.get_selected() == 0
     rgba = dialog.color_button.get_rgba()
     assert (
         round(rgba.red * 255),

@@ -59,19 +59,24 @@ A área de trabalho principal onde você:
 - **Zoom**: Roda do mouse ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Resetar Visualização**: <kbd>ctrl+0</kbd> ou Visualizar → Resetar Zoom
 
-### 4. Barra lateral de peças e operações
+### 4. Barra lateral do documento
 
-A barra lateral esquerda mostra as peças da camada ativa acima dos fluxos de trabalho do documento.
+A barra lateral esquerda mostra uma única árvore para todo o documento, com quatro seções
+principais:
 
-- **Peças**: o material, os grupos e as peças da camada ativa. Clique no cabeçalho **Peças** para
-  recolher ou expandir a lista, e arraste o divisor abaixo para redimensionar os dois painéis.
-- **Operações**: todos os fluxos de trabalho na ordem de execução, com suas etapas e as peças sobre
-  as quais cada etapa atua.
+- **Configurações**: configurações da máquina. Cada configuração guarda seu WCS, ajustes de rotação
+  e o material que pode processar. Os fluxos de trabalho referenciam uma configuração; as
+  configurações não afetam a ordem de execução.
+- **Material**: todos os itens de material do documento.
+- **Peças**: todas as peças e grupos do documento. As peças são globais e não pertencem a uma
+  configuração.
+- **Operações**: todos os fluxos de trabalho na ordem global de execução, com suas etapas e as peças
+  sobre as quais cada etapa opera.
 
-Arraste uma peça do painel Peças para um fluxo de trabalho para adicioná-la a esse fluxo, ou para
-uma etapa para adicioná-la às peças dessa etapa. Se o fluxo ainda não contiver a peça, ela também é
-adicionada lá. Remover a última peça deixa o fluxo ou a etapa sem peças; ele não volta a rodar para
-todas as peças.
+Clique no cabeçalho de uma seção para recolhê-la ou expandi-la. Arraste uma peça para um fluxo de
+trabalho para adicioná-la a todas as etapas desse fluxo, ou para uma etapa para adicioná-la apenas
+ali. Cada etapa armazena sua própria lista de peças; uma etapa sem peças não é executada para
+nenhuma peça. A tela mostra todas as peças e materiais do documento.
 
 ### 5. Propriedades do Item
 

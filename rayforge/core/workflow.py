@@ -17,7 +17,7 @@ from .step import Step
 from .workpiece import WorkPiece
 
 if TYPE_CHECKING:
-    from .layer import Layer
+    from .setup import Setup
 
 logger = logging.getLogger(__name__)
 
@@ -29,13 +29,13 @@ class Workflow(DocItem, VisibleMixin):
     """
     An ordered sequence of Steps that defines a manufacturing process.
 
-    A Layer holds its workflows in run order. A Workflow carries the
-    operation-level concerns of the layer's parts it runs for: its
-    color (used to identify it across the UI), the workpieces it
-    operates on, its visibility on the canvas, its enabled flag for the
-    generated job, and post processors applied to its merged
-    machine-space toolpath. It automatically bubbles signals from its
-    child steps.
+    A document holds its workflows in run order. A Workflow carries the
+    operation-level concerns of the parts it runs for: its color (used
+    to identify it across the UI), its visibility on the canvas, its
+    enabled flag for the generated job, and post processors applied to
+    its merged machine-space toolpath. Its parts are the union of the
+    parts assigned to its steps. It automatically bubbles signals from
+    its child steps.
     """
 
     DEFAULT_COLOR = COLOR_PALETTE[0]
@@ -50,9 +50,8 @@ class Workflow(DocItem, VisibleMixin):
         super().__init__(name=name)
         self.per_step_transformer_changed = Signal()
         self.color: str = self.DEFAULT_COLOR
-        # The workpieces this workflow runs for, by uid. An empty list
-        # means the workflow runs for no parts.
-        self.workpiece_uids: list[str] = []
+        # The setup whose machine configuration this workflow uses.
+        self.setup_uid: str | None = None
         self.enabled: bool = True
         # Workflow-level post processors, applied to the workflow's
         # merged toolpath in machine space (see the machine-transform
@@ -72,7 +71,7 @@ class Workflow(DocItem, VisibleMixin):
             "name": self.name,
             "matrix": self.matrix.to_list(),
             "color": self.color,
-            "workpiece_uids": list(self.workpiece_uids),
+            "setup_uid": self.setup_uid,
             "visible": self.visible,
             "enabled": self.enabled,
             "post_processors_dicts": self.post_processors_dicts,
@@ -90,7 +89,7 @@ class Workflow(DocItem, VisibleMixin):
             "name",
             "matrix",
             "color",
-            "workpiece_uids",
+            "setup_uid",
             "visible",
             "enabled",
             "post_processors_dicts",
@@ -102,7 +101,7 @@ class Workflow(DocItem, VisibleMixin):
         workflow.uid = data["uid"]
         workflow.matrix = Matrix.from_list(data["matrix"])
         workflow.color = data.get("color", cls.DEFAULT_COLOR)
-        workflow.workpiece_uids = list(data.get("workpiece_uids", []))
+        workflow.setup_uid = data.get("setup_uid")
         workflow.visible = data.get("visible", True)
         workflow.enabled = data.get("enabled", True)
         workflow.post_processors_dicts = list(
@@ -130,28 +129,12 @@ class Workflow(DocItem, VisibleMixin):
         self.enabled = enabled
         self.updated.send(self)
 
-    def set_workpiece_uids(self, uids: list[str]):
-        """Sets the parts this workflow runs for.
-
-        An empty list means the workflow runs for no parts.
-        """
-        if self.workpiece_uids == uids:
+    def set_setup_uid(self, uid: str | None):
+        """Sets the setup this workflow uses."""
+        if self.setup_uid == uid:
             return
-        self.workpiece_uids = list(uids)
+        self.setup_uid = uid
         self.updated.send(self)
-
-    def selected_workpieces(
-        self, workpieces: list[WorkPiece]
-    ) -> list[WorkPiece]:
-        """
-        The given workpieces this workflow runs for, in input order.
-
-        The explicit ``workpiece_uids`` list defines the order the
-        parts run in and silently skips uids that are not present. An
-        empty list means no parts.
-        """
-        by_uid = {wp.uid: wp for wp in workpieces}
-        return [by_uid[uid] for uid in self.workpiece_uids if uid in by_uid]
 
     def set_post_processors_dicts(
         self, post_processors_dicts: list[dict[str, Any]]
@@ -168,24 +151,30 @@ class Workflow(DocItem, VisibleMixin):
         return [child for child in self.children if isinstance(child, Step)]
 
     @property
-    def layer(self) -> Layer | None:
-        """Returns the layer that owns this workflow, if any."""
-        from .layer import Layer
-
-        parent = self.parent
-        return parent if isinstance(parent, Layer) else None
+    def setup(self) -> Setup | None:
+        """Returns the setup this workflow references, if any."""
+        doc = self.doc
+        if doc is None or not self.setup_uid:
+            return None
+        for setup in doc.setups:
+            if setup.uid == self.setup_uid:
+                return setup
+        return None
 
     @property
     def workpieces(self) -> list[WorkPiece]:
-        """The workpieces this workflow runs for, in document order."""
-        layer = self.layer
-        if layer is None:
+        """The parts used by this workflow's steps, in step order."""
+        doc = self.doc
+        if doc is None:
             return []
-        return self.selected_workpieces(layer.all_workpieces)
+        by_uid = {wp.uid: wp for wp in doc.all_workpieces}
+        uids = dict.fromkeys(
+            uid for step in self.steps for uid in step.workpiece_uids
+        )
+        return [by_uid[uid] for uid in uids if uid in by_uid]
 
     def has_runnable_steps(self) -> bool:
-        """Whether a visible step targets at least one of the workflow's
-        workpieces."""
+        """Whether a visible step targets at least one of its parts."""
         workpieces = self.workpieces
         return any(
             step.visible
@@ -260,10 +249,15 @@ class Workflow(DocItem, VisibleMixin):
     def add_step(self, step: Step):
         """Adds a step to the end of the work plan.
 
-        A new step defaults to every part the workflow runs for.
+        A new step defaults to every part the workflow already runs
+        for. A workflow without steps yet defaults to every part in the
+        document.
         """
         if step.needs_workpieces and not step.workpiece_uids:
-            step.set_workpiece_uids(list(self.workpiece_uids))
+            workpieces = self.workpieces
+            if not workpieces and self.doc is not None:
+                workpieces = self.doc.all_workpieces
+            step.set_workpiece_uids([wp.uid for wp in workpieces])
         self.add_child(step)
 
     def remove_step(self, step: Step):

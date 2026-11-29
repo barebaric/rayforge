@@ -78,8 +78,6 @@ class Config:
         self.right_panel_visible: bool = True
         self.sidebar_visible: bool = True
         self.sidebar_width: int = 300
-        self.sidebar_parts_visible: bool = True
-        self.sidebar_parts_height: int = 220
         self.canvas_view: CanvasViewState = CanvasViewState()
         # Shop mode: large, high-contrast position readouts for
         # working at the machine. Off by default.
@@ -199,21 +197,6 @@ class Config:
         if self.sidebar_width == width:
             return
         self.sidebar_width = width
-        self.changed.send(self)
-
-    def set_sidebar_parts_visible(self, visible: bool):
-        """Sets whether the sidebar's Parts pane is expanded."""
-        if self.sidebar_parts_visible == visible:
-            return
-        self.sidebar_parts_visible = visible
-        self.changed.send(self)
-
-    def set_sidebar_parts_height(self, height: int):
-        """Sets the expanded height of the sidebar's Parts pane."""
-        height = max(0, int(height))
-        if self.sidebar_parts_height == height:
-            return
-        self.sidebar_parts_height = height
         self.changed.send(self)
 
     def set_shop_mode(self, enabled: bool):
@@ -413,8 +396,6 @@ class Config:
             "right_panel_visible": self.right_panel_visible,
             "sidebar_visible": self.sidebar_visible,
             "sidebar_width": self.sidebar_width,
-            "sidebar_parts_visible": self.sidebar_parts_visible,
-            "sidebar_parts_height": self.sidebar_parts_height,
             "canvas_view": self.canvas_view.to_dict(),
             "shop_mode": self.shop_mode,
             "auto_pipeline": self.auto_pipeline,
@@ -487,8 +468,6 @@ class Config:
         config.right_panel_visible = data.get("right_panel_visible", True)
         config.sidebar_visible = data.get("sidebar_visible", True)
         config.sidebar_width = data.get("sidebar_width", 300)
-        config.sidebar_parts_visible = data.get("sidebar_parts_visible", True)
-        config.sidebar_parts_height = data.get("sidebar_parts_height", 220)
         config.canvas_view = CanvasViewState.from_dict(
             data.get("canvas_view", {})
         )

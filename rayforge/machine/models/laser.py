@@ -142,7 +142,7 @@ class LaserHead(Head):
         dimensionally accurate. Read-only; change ``spot_size_mm`` to
         alter it.
         """
-        spot_x, spot_y = self.spot_size_mm
+        spot_x, spot_y = self.spot_size_mm or (0.0, 0.0)
         return max(spot_x, 0.0) / 2.0, max(spot_y, 0.0) / 2.0
 
     @property

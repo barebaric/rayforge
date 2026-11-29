@@ -5,7 +5,7 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color import pick_unused_color
-from ..core.layer import Layer
+from ..core.setup import Setup
 from ..core.undo import (
     ChangePropertyCommand,
     DictItemCommand,
@@ -30,33 +30,46 @@ class WorkflowCmd:
 
     def create_for_source_layer(
         self,
-        layer: Layer,
+        setup: Setup,
         source_layer: Any,
         workpieces: list[WorkPiece],
     ) -> Workflow | None:
         """Builds a workflow for one imported source layer.
 
         The workflow is NOT added to the document; the caller commits
-        it undoable. When the source layer carried importer settings,
-        a matching step is created on the workflow so the reload keeps
-        the configured operation.
+        it undoable. A matching step is always created on the workflow
+        so the imported parts have an operation to attach to and the
+        reload keeps the configured operation.
         """
         if not isinstance(source_layer, SourceLayerInfo):
             return None
         workflow = Workflow(name=source_layer.name)
+        workflow.setup_uid = setup.uid
         if source_layer.color:
             workflow.set_color(source_layer.color)
-        workflow.set_workpiece_uids([wp.uid for wp in workpieces])
         if source_layer.settings:
             ItemAssembler.apply_settings_to_workflow(
                 workflow, source_layer.name, source_layer.settings
             )
+        else:
+            self._editor.step.add_default_steps_for_workflow(
+                workflow, workpieces
+            )
+        if not workflow.steps:
+            ItemAssembler.apply_settings_to_workflow(
+                workflow, source_layer.name, {}
+            )
+        uids = [wp.uid for wp in workpieces]
+        for step in workflow.steps:
+            step.set_workpiece_uids(uids)
         return workflow
 
-    def add_workflow(self, layer: Layer, workflow: Workflow):
-        """Adds a workflow to a layer with an undoable command."""
+    def add_workflow(self, setup: Setup, workflow: Workflow):
+        """Adds a workflow using *setup* with an undoable command."""
+        if workflow.setup_uid is None:
+            workflow.setup_uid = setup.uid
         cmd = ListItemCommand(
-            owner_obj=layer,
+            owner_obj=self._editor.doc,
             item=workflow,
             undo_command="remove_child",
             redo_command="add_child",
@@ -78,14 +91,27 @@ class WorkflowCmd:
         )
         self._editor.history_manager.execute(cmd)
 
-    def reorder_workflows(self, layer: Layer, new_order: list[Workflow]):
-        """Reorders a layer's workflows with an undoable command."""
+    def reorder_workflows(self, new_order: list[Workflow]):
+        """Reorders the document's workflows with an undoable command."""
         cmd = ReorderListCommand(
-            target_obj=layer,
+            target_obj=self._editor.doc,
             list_property_name="workflows",
             new_list=new_order,
             setter_method_name="reorder_workflows",
             name=_("Reorder workflows"),
+        )
+        self._editor.history_manager.execute(cmd)
+
+    def set_workflow_setup(self, workflow: Workflow, setup: Setup):
+        """Points a workflow at a setup with an undoable command."""
+        if setup.uid == workflow.setup_uid:
+            return
+        cmd = ChangePropertyCommand(
+            target=workflow,
+            property_name="setup_uid",
+            new_value=setup.uid,
+            setter_method_name="set_setup_uid",
+            name=_("Change workflow setup"),
         )
         self._editor.history_manager.execute(cmd)
 
@@ -125,30 +151,6 @@ class WorkflowCmd:
             setter_method_name="set_enabled",
             on_change_callback=self._editor.pipeline.invalidate_job_output,
             name=_("Toggle workflow"),
-        )
-        self._editor.history_manager.execute(cmd)
-
-    def set_workflow_workpieces(
-        self,
-        workflow: Workflow,
-        workpiece_uids: list[str],
-        *,
-        coalesce: bool = True,
-    ):
-        """Sets the parts a workflow runs for, undoably.
-
-        An empty list means the workflow runs for no parts.
-        """
-        uids = list(workpiece_uids)
-        if uids == workflow.workpiece_uids:
-            return
-        cmd = ChangePropertyCommand(
-            target=workflow,
-            property_name="workpiece_uids",
-            new_value=uids,
-            setter_method_name="set_workpiece_uids",
-            name=_("Change workflow parts"),
-            coalesce=coalesce,
         )
         self._editor.history_manager.execute(cmd)
 
@@ -193,9 +195,5 @@ class WorkflowCmd:
 
     def next_unused_color(self) -> str:
         """Picks a palette color no workflow in the document uses."""
-        used = {
-            workflow.color
-            for layer in self._editor.doc.layers
-            for workflow in layer.workflows
-        }
+        used = {workflow.color for workflow in self._editor.doc.workflows}
         return pick_unused_color(used)

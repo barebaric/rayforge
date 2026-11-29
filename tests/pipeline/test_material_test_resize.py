@@ -26,8 +26,8 @@ def _zero_debounce(zero_debounce_delay):
 @pytest.fixture
 def doc():
     d = Doc()
-    assert d.active_layer.workflows[0] is not None
-    d.active_layer.workflows[0].set_steps([])
+    assert d.setups[0].workflows[0] is not None
+    d.setups[0].workflows[0].set_steps([])
     return d
 
 
@@ -51,10 +51,9 @@ def material_test_layer(
 
     workpiece = WorkPiece(name="mtg")
     workpiece.set_size(80.0, 80.0)
-    doc.active_layer.add_workpiece(workpiece)
+    doc.add_workpiece(workpiece)
     step.workpiece_uids = [workpiece.uid]
-    workflow = doc.active_layer.workflows[0]
-    workflow.set_workpiece_uids([workpiece.uid])
+    workflow = doc.setups[0].workflows[0]
     workflow.add_step(step)
 
     pipeline = Pipeline(

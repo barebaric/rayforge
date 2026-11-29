@@ -114,17 +114,19 @@ def _build_workflow_path_vars_for_doc(
     result: dict[str, dict[str, str]] = {}
     if not doc:
         return result
-    for layer in doc.layers:
-        wcs = layer.get_effective_wcs(machine)
+    for workflow in doc.workflows:
+        setup = workflow.setup
+        if setup is None:
+            continue
+        wcs = setup.get_effective_wcs(machine)
         wcs_offset = machine.get_job_wcs_offset(machine.get_wcs_offset(wcs))
-        for workflow in layer.workflows:
-            result[workflow.uid] = {
-                "layer.name": layer.name,
-                "workflow.name": workflow.name,
-                "wcs_offset[0]": _repr_val(wcs_offset[0]),
-                "wcs_offset[1]": _repr_val(wcs_offset[1]),
-                "wcs_offset[2]": _repr_val(wcs_offset[2]),
-            }
+        result[workflow.uid] = {
+            "layer.name": setup.name,
+            "workflow.name": workflow.name,
+            "wcs_offset[0]": _repr_val(wcs_offset[0]),
+            "wcs_offset[1]": _repr_val(wcs_offset[1]),
+            "wcs_offset[2]": _repr_val(wcs_offset[2]),
+        }
     return result
 
 
@@ -180,30 +182,34 @@ def _merged_macros(macros: list) -> dict | None:
 def _span_hook_maps(
     doc: "Doc | None", hooks: dict
 ) -> tuple[dict[str, dict | None], dict[str, dict | None]]:
-    """Builds the per-workflow overrides for the layer hooks.
+    """Builds the per-workflow overrides for the setup hooks.
 
-    Job spans are workflow spans, so a layer's start hook belongs to
-    the span of its first runnable workflow, and its end hook belongs
-    to the span of the last one. Every workflow span carries the
-    workflow hooks; spans without any hook map to None so they do not
-    fall back to the layer-only defaults.
+    Job spans are workflow spans. A contiguous run of workflows that
+    use the same setup gets the setup's start hook on its first span
+    and the setup's end hook on its last span. Every workflow span
+    carries the workflow hooks; spans without any hook map to None so
+    they do not fall back to the setup-only defaults.
     """
     starts: dict[str, dict | None] = {}
     ends: dict[str, dict | None] = {}
     if doc is None:
         return starts, ends
-    for layer in doc.layers:
-        workflows = [
-            workflow
-            for workflow in layer.workflows
-            if workflow.enabled and workflow.has_runnable_steps()
-        ]
-        if not workflows:
-            continue
-        last = workflows[-1]
-        for workflow in workflows:
+    runnable = [
+        workflow
+        for workflow in doc.enabled_workflows
+        if workflow.has_runnable_steps()
+    ]
+    groups: list[list] = []
+    for workflow in runnable:
+        if groups and groups[-1][0].setup_uid == workflow.setup_uid:
+            groups[-1].append(workflow)
+        else:
+            groups.append([workflow])
+    for group in groups:
+        last = group[-1]
+        for workflow in group:
             start_macros = [hooks.get(MacroTrigger.WORKFLOW_START)]
-            if workflow is workflows[0]:
+            if workflow is group[0]:
                 start_macros.insert(0, hooks.get(MacroTrigger.LAYER_START))
             starts[workflow.uid] = _merged_macros(start_macros)
 
@@ -278,9 +284,10 @@ def _build_workflow_wcs(doc: "Doc", machine: "Machine") -> dict[str, str]:
     result: dict[str, str] = {}
     if not doc:
         return result
-    for layer in doc.layers:
-        for workflow in layer.workflows:
-            result[workflow.uid] = layer.get_effective_wcs(machine)
+    for workflow in doc.workflows:
+        setup = workflow.setup
+        if setup is not None:
+            result[workflow.uid] = setup.get_effective_wcs(machine)
     return result
 
 

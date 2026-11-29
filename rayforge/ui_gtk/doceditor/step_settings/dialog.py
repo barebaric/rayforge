@@ -104,7 +104,7 @@ class StepSettingsDialog(PatchedDialogWindow):
 
         # --- Workpieces (read-only) ---
         self.workpieces_view: WorkpiecesPage | None = None
-        if step.needs_workpieces and step.layer is not None:
+        if step.needs_workpieces and step.doc is not None:
             self.workpieces_view = WorkpiecesPage(self.editor, self.step)
             scrolled_page3 = Gtk.ScrolledWindow(
                 child=self.workpieces_view,
@@ -163,7 +163,7 @@ class StepSettingsDialog(PatchedDialogWindow):
                 group=self.btn_step_settings
             )
             self.btn_workpieces.set_child(
-                self._create_tab_title(_("Workpieces"), "layer-symbolic")
+                self._create_tab_title(_("Workpieces"), "model-symbolic")
             )
             self.btn_workpieces.connect(
                 "toggled", self._on_tab_toggled, self.stack, "workpieces"

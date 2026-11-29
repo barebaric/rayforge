@@ -4,10 +4,10 @@ import pytest
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
-from rayforge.core.layer import Layer
 from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
+from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.group_node import GroupNode
 from rayforge.doceditor.tree.part_node import PartNode
@@ -41,13 +41,10 @@ class DitherEngraveStep(EngraveStep):
 @pytest.fixture
 def doc() -> Doc:
     doc = Doc()
-    doc.set_children([])
 
-    parts = Layer("Parts")
-    doc.add_layer(parts)
-    parts_workflow = parts.workflows[0]
+    parts_workflow = doc.workflows[0]
     ribs = Group("Ribs")
-    parts.add_child(ribs)
+    doc.add_child(ribs)
     rib_left = WorkPiece("Rib L")
     rib_left.natural_width_mm = 70
     rib_left.natural_height_mm = 40
@@ -57,27 +54,29 @@ def doc() -> Doc:
     fuselage = WorkPiece("Fuselage")
     fuselage.natural_width_mm = 130
     fuselage.natural_height_mm = 60
-    parts.add_child(fuselage)
-    parts_workflow.set_workpiece_uids([wp.uid for wp in parts.all_workpieces])
-    parts_workflow.add_step(CutStep(name="Contour outer"))
+    doc.add_child(fuselage)
+    outer = CutStep(name="Contour outer")
+    outer.set_workpiece_uids([wp.uid for wp in doc.all_workpieces])
+    parts_workflow.add_step(outer)
     inner = CutStep(name="Contour inner")
-    inner.workpiece_uids = [rib_left.uid, rib_right.uid]
+    inner.set_workpiece_uids([rib_left.uid, rib_right.uid])
     parts_workflow.add_step(inner)
 
-    names = Layer("Names")
-    doc.add_layer(names)
-    names_workflow = names.workflows[0]
+    names_workflow = Workflow("Names")
+    names_workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(names_workflow)
     name = WorkPiece("Fuselage name")
-    names.add_child(name)
-    names_workflow.set_workpiece_uids([name.uid])
-    names_workflow.add_step(EngraveStep(name="Engrave"))
+    doc.add_child(name)
+    engrave = EngraveStep(name="Engrave")
+    engrave.set_workpiece_uids([name.uid])
+    names_workflow.add_step(engrave)
 
     asset = StockAsset(name="Balsa 3 mm")
     asset.thickness = 3.0
     doc.add_asset(asset)
-    doc.layers[0].add_child(
-        StockItem(stock_asset_uid=asset.uid, name="Balsa 3 mm")
-    )
+    stock = StockItem(stock_asset_uid=asset.uid, name="Balsa 3 mm")
+    doc.add_child(stock)
+    doc.setups[0].add_stock_uid(stock.uid)
     return doc
 
 
@@ -102,7 +101,7 @@ def test_stock_spec_selection(doc):
 
 
 def test_group_spec(doc):
-    group = doc.layers[0].content_items[0]
+    group = doc.content_items[0]
     spec = GroupNode.build_spec(group, 1)
     assert spec.kind == "group"
     assert spec.label == "Ribs"
@@ -119,7 +118,7 @@ def test_group_spec(doc):
 
 
 def test_workpiece_spec(doc):
-    workpiece = doc.layers[0].all_workpieces[0]
+    workpiece = doc.all_workpieces[0]
     spec = WorkPieceNode.build_spec(workpiece, 2)
     assert spec.kind == "workpiece"
     assert spec.label == "Rib L"
@@ -136,8 +135,7 @@ def test_workpiece_spec(doc):
 
 
 def test_step_parts_respects_step_scoping(doc):
-    parts_layer = doc.layers[0]
-    workflow = parts_layer.workflows[0]
+    workflow = doc.workflows[0]
     assert workflow is not None
     outer, inner = workflow.steps
 
@@ -154,7 +152,7 @@ def test_step_parts_is_empty_for_geometry_less_steps(doc):
     class NoPartsStep(CutStep):
         needs_workpieces = False
 
-    workflow = doc.layers[0].workflows[0]
+    workflow = doc.workflows[0]
     step = NoPartsStep(name="Command")
     workflow.add_step(step)
 
@@ -162,7 +160,7 @@ def test_step_parts_is_empty_for_geometry_less_steps(doc):
 
 
 def test_step_spec(doc):
-    parts_workflow = doc.layers[0].workflows[0]
+    parts_workflow = doc.workflows[0]
     step = parts_workflow.steps[0]
     spec = StepNode.build_spec(step, 2)
     assert spec.kind == "step"
@@ -185,13 +183,13 @@ def test_step_spec_has_no_children_for_geometry_less_steps(doc):
         needs_workpieces = False
 
     step = NoPartsStep(name="Command")
-    doc.layers[0].workflows[0].add_step(step)
+    doc.workflows[0].add_step(step)
 
     assert StepNode.build_spec(step).has_children is False
 
 
 def test_workflow_spec(doc):
-    parts = doc.layers[0]
+    parts = doc
     workflow = parts.workflows[0]
     spec = WorkflowNode.build_spec(workflow, 1)
     assert spec.kind == "workflow"
@@ -217,7 +215,7 @@ def test_workflow_spec(doc):
 
 
 def test_workflow_spec_truncates_the_step_subtitle(doc):
-    workflow = doc.layers[0].workflows[0]
+    workflow = doc.workflows[0]
     workflow.add_step(CutStep(name="Third"))
     workflow.add_step(CutStep(name="Fourth"))
 
@@ -227,7 +225,7 @@ def test_workflow_spec_truncates_the_step_subtitle(doc):
 
 
 def test_workflow_spec_includes_the_operation_mode(doc):
-    workflow = doc.layers[1].workflows[0]
+    workflow = doc.workflows[1]
     workflow.set_steps([DitherEngraveStep(name="Engrave")])
 
     spec = WorkflowNode.build_spec(workflow, 1)
@@ -236,7 +234,7 @@ def test_workflow_spec_includes_the_operation_mode(doc):
 
 
 def test_workflow_spec_without_steps_has_no_children(doc):
-    workflow = doc.layers[0].workflows[0]
+    workflow = doc.workflows[0]
     workflow.set_steps([])
 
     spec = WorkflowNode.build_spec(workflow, 1)
@@ -245,9 +243,8 @@ def test_workflow_spec_without_steps_has_no_children(doc):
 
 
 def test_part_spec(doc):
-    parts = doc.layers[0]
-    rib_left = parts.all_workpieces[0]
-    fuselage = parts.all_workpieces[-1]
+    rib_left = doc.all_workpieces[0]
+    fuselage = next(wp for wp in doc.all_workpieces if wp.name == "Fuselage")
 
     spec = PartNode.build_spec(rib_left, 2)
     assert spec.kind == "part"
@@ -265,8 +262,7 @@ def test_part_spec(doc):
 
 
 def test_part_spec_selection(doc):
-    parts = doc.layers[0]
-    rib_left = parts.all_workpieces[0]
+    rib_left = doc.all_workpieces[0]
     spec = PartNode.build_spec(rib_left, 2, {rib_left.uid})
     assert spec.selected is True
 
@@ -274,7 +270,7 @@ def test_part_spec_selection(doc):
 def test_workpiece_feature_rows(doc):
     from raygeo.geo import Geometry
 
-    workpiece = doc.layers[0].all_workpieces[0]
+    workpiece = doc.all_workpieces[0]
     geometry = Geometry()
     geometry.move_to(0, 0)
     geometry.line_to(10, 0)

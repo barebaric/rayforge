@@ -114,16 +114,14 @@ def test_workpiece_revision_bumps():
     from rayforge.core.workpiece import WorkPiece
 
     doc = Doc()
-    layer = doc.active_layer
     wp = WorkPiece(name="wp")
-    layer.add_child(wp)
+    doc.add_child(wp)
 
     assert wp.geometry_revision == 0
     # Setting a property that fires ``updated`` (e.g. via a subclass)
     # Direct send.
     wp.updated.send(wp)
     assert wp.geometry_revision == 1
-    assert layer.geometry_revision == 0
     assert doc.geometry_revision == 0
 
 
@@ -155,15 +153,15 @@ def test_step_name_change_does_not_bump_geometry_revision():
     assert step.transform_revision == 0
 
 
-def test_layer_name_change_does_not_bump_geometry_revision():
-    """A Layer rename must not bump any revision counter."""
+def test_setup_name_change_does_not_bump_geometry_revision():
+    """A Setup rename must not bump any revision counter."""
     doc = Doc()
-    layer = doc.active_layer
-    assert layer.geometry_revision == 0
-    layer.set_name("renamed")
-    assert layer.name == "renamed"
-    assert layer.geometry_revision == 0
-    assert layer.workflows[0].geometry_revision == 0
+    setup = doc.setups[0]
+    assert setup.geometry_revision == 0
+    setup.set_name("renamed")
+    assert setup.name == "renamed"
+    assert setup.geometry_revision == 0
+    assert doc.workflows[0].geometry_revision == 0
 
 
 def test_name_setter_sends_renamed_signal():

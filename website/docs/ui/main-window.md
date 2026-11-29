@@ -61,18 +61,20 @@ The main workspace where you:
 - **Zoom**: Mouse wheel or <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Reset View**: <kbd>ctrl+0</kbd> or View → Reset Zoom
 
-### 4. Parts and Operations Sidebar
+### 4. Document Sidebar
 
-The left sidebar shows the active layer's parts above the document's workflows.
+The left sidebar shows one tree for the whole document, with four top-level sections:
 
-- **Parts**: the active layer's stock, groups, and parts. Click the **Parts** header to fold or
-  unfold the list, and drag the divider below it to resize the two panes.
-- **Operations**: every workflow in run order, with its steps and the parts each step operates on.
+- **Setups**: machine configurations. Each setup stores its WCS, rotary settings, and the stock it
+  can process. Workflows reference one setup; setups do not affect the run order.
+- **Stock**: every stock item in the document.
+- **Parts**: every part and group in the document. Parts are global and do not belong to a setup.
+- **Operations**: every workflow in global run order, with its steps and the parts each step
+  operates on.
 
-Drag a part from the Parts pane onto a workflow to add it to that workflow, or onto a step to add it
-to that step's parts. If the workflow does not contain the part yet, it is added there too. Removing
-the last part leaves the workflow or step with no parts; it does not fall back to running for all
-parts.
+Click a section header to fold or unfold it. Drag a part onto a workflow to add it to every step in
+that workflow, or onto a step to add it only there. Each step stores its own part list, so a step
+with no parts runs for no parts. The canvas shows all document parts and stock.
 
 ### 5. Item Properties Panel
 
