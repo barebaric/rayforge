@@ -361,6 +361,22 @@ def _frame_view(fraction: float = FRAME_FRACTION):
     canvas.set_pan(new_pan_x, new_pan_y)
 
 
+def _refresh_conflicts():
+    """Re-solve so the solver marks the conflicting labels.
+
+    Staging the scene already solves it, but a later redraw can run
+    without refreshing the constraint status, leaving the dimension
+    labels in their normal color.
+    """
+    element = _get_element()
+    element.sketch.solve()
+    element.mark_dirty()
+    logger.info(
+        "Constraint statuses: %s",
+        [constraint.status for constraint in element.sketch.constraints],
+    )
+
+
 def _capture_geometry():
     canvas = _get_canvas()
     element = canvas.sketch_element
@@ -438,6 +454,8 @@ def main():
     clear_window_subtitle(win)
 
     if _is_conflicts():
+        run_on_main_thread(_refresh_conflicts)
+        time.sleep(0.5)
         take_window_screenshot(win)
     else:
         _capture_geometry()
