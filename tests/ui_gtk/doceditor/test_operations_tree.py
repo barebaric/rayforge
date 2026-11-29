@@ -222,7 +222,28 @@ def test_unscoped_step_shows_a_single_all_parts_row(ui_context_initializer):
     all_parts = next(r for r in rows if r.spec.kind == "all-parts")
     assert all_parts.spec.label == "All parts"
     assert all_parts.spec.icon == "layers-symbolic"
-    assert not all_parts.spec.selectable
+
+
+@pytest.mark.ui
+def test_clicking_all_parts_selects_every_part(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    tree.expand(step.uid)
+    events = []
+
+    def on_selection(sender, spec, items=None):
+        events.append((spec.kind, items))
+
+    tree.selection_changed.connect(on_selection, weak=False)
+    row = tree.find_row(f"{step.uid}/all-parts")
+    assert row is not None
+
+    row._on_clicked(None, 1, 0, 0)
+
+    assert events == [("all-parts", workflow.workpieces)]
+    assert row.has_css_class("selected-row")
 
 
 @pytest.mark.ui

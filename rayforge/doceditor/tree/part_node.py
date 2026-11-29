@@ -57,6 +57,7 @@ class AllPartsNode(NodeRow):
         callbacks=None,
     ):
         super().__init__(self.build_spec(step, depth), callbacks)
+        self.step = step
 
     @staticmethod
     def build_spec(step: Step, depth: int = 2) -> NodeSpec:
@@ -66,5 +67,4 @@ class AllPartsNode(NodeRow):
             depth=depth,
             label=_("All parts"),
             icon=_ALL_PARTS_ICON,
-            selectable=False,
         )

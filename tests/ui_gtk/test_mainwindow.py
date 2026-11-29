@@ -12,6 +12,7 @@ import pytest
 from rayforge.context import get_context
 from rayforge.core.color import ColorSet
 from rayforge.core.layer import Layer
+from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
 
@@ -34,6 +35,9 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, GLib, Gtk
 
 from rayforge.ui_gtk.canvas2d.elements.workpiece import WorkPieceElement
+from rayforge.ui_gtk.doceditor.property_providers.transform import (
+    TransformPropertyProvider,
+)
 from rayforge.ui_gtk.doceditor.property_providers.workflow import (
     WorkflowPropertyProvider,
 )
@@ -472,6 +476,51 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (1.0, 0.0, 0.0)
     )
+
+
+@pytest.mark.ui
+def test_all_parts_row_selects_every_part_on_the_canvas(app_and_window):
+    _app, win = app_and_window
+    layer = win.doc_editor.doc.active_layer
+    workflow = layer.workflows[0]
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    layer.add_child(first)
+    layer.add_child(second)
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    tree = win.sidebar.operations_tree
+    tree.expand(step.uid)
+    row = tree.find_row(f"{step.uid}/all-parts")
+    assert row is not None
+
+    row._on_clicked(None, 1, 0, 0)
+    process_events_for_duration(0.3)
+
+    selected = {item.uid for item in win.surface.get_selected_items()}
+    assert selected == {first.uid, second.uid}
+
+
+@pytest.mark.ui
+def test_selecting_a_step_hides_transform_properties(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    win.sidebar.select_item(step)
+    process_events_for_duration(0.2)
+
+    provider = next(
+        p
+        for p in win.item_props_widget.providers
+        if isinstance(p, TransformPropertyProvider)
+    )
+    assert not any(widget.get_visible() for widget in provider._rows)
+    assert win.item_revealer.get_reveal_child()
 
 
 @pytest.mark.ui

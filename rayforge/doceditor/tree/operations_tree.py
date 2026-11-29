@@ -11,6 +11,7 @@ from ...core.workflow import Workflow
 from .add_workflow_button import WorkflowBar
 from .layer_separator_node import LayerSeparatorNode
 from .node import show_row_menu
+from .part_node import AllPartsNode
 from .tree import TreeWidget
 from .workflow_node import WorkflowNode
 
@@ -57,7 +58,20 @@ class OperationsTree(Gtk.Box):
 
     def _apply_selection(self):
         for row in self._tree.rows():
-            row.set_selected(row.spec.uid in self._selected)
+            selected = row.spec.uid in self._selected
+            if not selected and isinstance(row, AllPartsNode):
+                selected = self._all_parts_selected(row)
+            row.set_selected(selected)
+
+    def _all_parts_selected(self, row: AllPartsNode) -> bool:
+        """Whether every part the row stands for is selected."""
+        workflow = row.step.workflow
+        if workflow is None or not workflow.workpieces:
+            return False
+        return all(
+            workpiece.uid in self._selected
+            for workpiece in workflow.workpieces
+        )
 
     def set_doc(self, doc: Doc | None):
         if self._doc is doc:
@@ -140,6 +154,19 @@ class OperationsTree(Gtk.Box):
             self._bar.set_used_colors(set())
 
     def on_row_activated(self, spec):
+        if spec.kind == "all-parts":
+            node = self._tree.find_row(spec.uid)
+            workflow = (
+                node.step.workflow if isinstance(node, AllPartsNode) else None
+            )
+            if workflow is None:
+                return
+            self._selected = {spec.uid}
+            self._apply_selection()
+            self.selection_changed.send(
+                self, spec=spec, items=workflow.workpieces
+            )
+            return
         self._selected = {spec.uid}
         self._apply_selection()
         self.selection_changed.send(self, spec=spec)

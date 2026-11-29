@@ -276,7 +276,6 @@ def test_all_parts_spec(doc):
     assert (
         spec.icon != PartNode.build_spec(doc.layers[0].all_workpieces[0]).icon
     )
-    assert spec.selectable is False
 
 
 def test_part_spec_selection(doc):
