@@ -13,6 +13,7 @@ from ...core.group import Group
 from ...core.item import DocItem
 from ...core.stock import StockItem
 from ...core.stock_asset import StockAsset
+from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from ...machine.models.machine import Machine
 from ...machine.models.machine_panel import MachinePanel
@@ -509,9 +510,11 @@ class WorkSurface(WorldSurface):
         self.queue_draw()
         self._update_pipeline_view_context()
 
-    def _on_doc_structure_changed(self, sender, **kwargs):
+    def _on_doc_structure_changed(self, sender, *, origin=None, **kwargs):
         """Refreshes render context when items are added/removed."""
         logger.debug(f"_on_doc_structure_changed fired: sender={sender}")
+        if isinstance(origin, Workflow):
+            get_context().theme.mark_dirty()
         self._update_pipeline_view_context()
         self._workflow_color_signature = self._current_workflow_colors()
         # New canvas elements are created by the layer element's signal
