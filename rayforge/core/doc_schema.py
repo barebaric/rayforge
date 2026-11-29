@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 2
+CURRENT_DOC_SCHEMA_VERSION = 1
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -255,6 +255,12 @@ def _workflow_to_v1(
     post_processors = layer.get("post_processors_dicts")
     if post_processors:
         migrated["post_processors_dicts"] = copy.deepcopy(post_processors)
+    step_uids = migrated.get("workpiece_uids", [])
+    for step in migrated.get("children", []):
+        if step.get("type") != "step":
+            continue
+        if not step.get("workpiece_uids"):
+            step["workpiece_uids"] = list(step_uids)
     return migrated
 
 
@@ -324,40 +330,8 @@ def _migrate_import_modes(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return items
 
 
-def _migrate_v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
-    """Materializes implicit all-parts workflow and step assignments.
-
-    In schema 1 an empty ``workpiece_uids`` list meant "all parts".
-    Schema 2 treats an empty list as "no parts", so every workflow that
-    used the implicit form receives the layer's part UIDs explicitly,
-    and every step that used the implicit form receives its workflow's
-    part UIDs.
-    """
-    result = copy.deepcopy(data)
-    for layer in result.get("children", []):
-        if layer.get("type") != "layer":
-            continue
-        layer_uids = _collect_workpiece_uids(layer.get("children", []))
-        for workflow in layer.get("children", []):
-            if workflow.get("type") != "workflow":
-                continue
-            workflow_uids = workflow.get("workpiece_uids")
-            if not workflow_uids:
-                workflow_uids = list(layer_uids)
-                workflow["workpiece_uids"] = list(workflow_uids)
-            else:
-                workflow_uids = list(workflow_uids)
-            for step in workflow.get("children", []):
-                if step.get("type") != "step":
-                    continue
-                if not step.get("workpiece_uids"):
-                    step["workpiece_uids"] = list(workflow_uids)
-    return result
-
-
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
-    2: _migrate_v1_to_v2,
 }
 
 

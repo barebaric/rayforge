@@ -93,7 +93,7 @@ def test_migrate_groups_layers_by_setup():
         "layer-2",
     ]
     assert workflows[0]["workpiece_uids"] == ["wp-1"]
-    assert workflows[1]["workpiece_uids"] == ["wp-1"]
+    assert workflows[1]["workpiece_uids"] == []
     assert v1["active_layer_index"] == 0
 
 
@@ -129,13 +129,12 @@ def test_migrate_is_idempotent():
     assert twice == once
 
 
-def test_migrate_materializes_implicit_all_parts():
-    """Schema 1 empty lists meant all parts; schema 2 lists them."""
+def test_current_schema_keeps_explicit_part_lists():
     data = {
         "uid": "doc",
         "type": "doc",
-        "schema_version": 1,
-        "active_layer_index": 0,
+        "schema_version": CURRENT_DOC_SCHEMA_VERSION,
+        "assets": [],
         "children": [
             {
                 "uid": "layer-1",
@@ -151,25 +150,18 @@ def test_migrate_materializes_implicit_all_parts():
                         "children": [],
                     },
                     {
-                        "uid": "wp-b",
-                        "type": "workpiece",
-                        "name": "B",
-                        "matrix": IDENTITY,
-                        "children": [],
-                    },
-                    {
                         "uid": "wf-1",
                         "type": "workflow",
                         "name": "Workflow",
                         "matrix": IDENTITY,
-                        "workpiece_uids": [],
+                        "workpiece_uids": ["wp-a"],
                         "children": [
                             {
                                 "uid": "step-1",
                                 "type": "step",
                                 "typelabel": "Contour",
                                 "matrix": IDENTITY,
-                                "workpiece_uids": [],
+                                "workpiece_uids": ["wp-a"],
                                 "children": [],
                             }
                         ],
@@ -179,67 +171,7 @@ def test_migrate_materializes_implicit_all_parts():
         ],
     }
 
-    migrated = migrate(copy.deepcopy(data))
-    workflow = migrated["children"][0]["children"][2]
-
-    assert workflow["workpiece_uids"] == ["wp-a", "wp-b"]
-    assert workflow["children"][0]["workpiece_uids"] == ["wp-a", "wp-b"]
-
-
-def test_migrate_step_inherits_explicit_workflow_parts():
-    data = {
-        "uid": "doc",
-        "type": "doc",
-        "schema_version": 1,
-        "active_layer_index": 0,
-        "children": [
-            {
-                "uid": "layer-1",
-                "type": "layer",
-                "name": "Layer 1",
-                "matrix": IDENTITY,
-                "children": [
-                    {
-                        "uid": "wp-a",
-                        "type": "workpiece",
-                        "name": "A",
-                        "matrix": IDENTITY,
-                        "children": [],
-                    },
-                    {
-                        "uid": "wp-b",
-                        "type": "workpiece",
-                        "name": "B",
-                        "matrix": IDENTITY,
-                        "children": [],
-                    },
-                    {
-                        "uid": "wf-1",
-                        "type": "workflow",
-                        "name": "Workflow",
-                        "matrix": IDENTITY,
-                        "workpiece_uids": ["wp-b"],
-                        "children": [
-                            {
-                                "uid": "step-1",
-                                "type": "step",
-                                "typelabel": "Contour",
-                                "matrix": IDENTITY,
-                                "workpiece_uids": [],
-                                "children": [],
-                            }
-                        ],
-                    },
-                ],
-            }
-        ],
-    }
-
-    migrated = migrate(copy.deepcopy(data))
-    workflow = migrated["children"][0]["children"][2]
-
-    assert workflow["workpiece_uids"] == ["wp-b"]
-    assert workflow["children"][0]["workpiece_uids"] == ["wp-b"]
+    assert migrate(copy.deepcopy(data)) == data
 
 
 def test_migrate_keeps_unknown_keys():
@@ -310,6 +242,7 @@ def test_unknown_future_version_is_loaded_as_is(caplog):
         "uid": "doc-uid",
         "type": "doc",
         "schema_version": CURRENT_DOC_SCHEMA_VERSION + 5,
+        "assets": [],
         "children": [],
     }
     with caplog.at_level("WARNING"):
