@@ -1,6 +1,6 @@
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import cv2
 import numpy as np
@@ -17,7 +17,7 @@ class CalibrationResult:
     num_frames_used: int
     reprojection_errors: list[float] = field(default_factory=list)
     calibration_date: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc)
+        default_factory=lambda: datetime.now(UTC)
     )
 
     def __post_init__(self):
@@ -100,7 +100,7 @@ class CalibrationResult:
     def from_dict(cls, data: dict) -> "CalibrationResult":
         calibration_date = datetime.fromisoformat(data["calibration_date"])
         if calibration_date.tzinfo is None:
-            calibration_date = calibration_date.replace(tzinfo=timezone.utc)
+            calibration_date = calibration_date.replace(tzinfo=UTC)
         return cls(
             camera_matrix=np.array(data["camera_matrix"], dtype=np.float64),
             distortion_coeffs=np.array(

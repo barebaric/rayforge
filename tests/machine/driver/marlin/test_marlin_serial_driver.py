@@ -289,7 +289,7 @@ class TestMarlinSerialDriverRealSerial:
         await driver.cancel()
         try:
             await asyncio.wait_for(run_task, timeout=5.0)
-        except (asyncio.TimeoutError, asyncio.CancelledError):
+        except (TimeoutError, asyncio.CancelledError):
             pass
         assert b"M410" in b"".join(mock.sent())
         assert driver._session.job_running is False
@@ -303,7 +303,7 @@ class TestMarlinSerialDriverRealSerial:
         await driver.cancel()
         try:
             await asyncio.wait_for(run_task, timeout=5.0)
-        except (asyncio.TimeoutError, asyncio.CancelledError):
+        except (TimeoutError, asyncio.CancelledError):
             pass
         assert driver._session.job_running is False
 

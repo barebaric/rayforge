@@ -3,7 +3,7 @@ import logging
 import shutil
 import tempfile
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -123,7 +123,7 @@ class DebugDumpManager:
                         zf.writestr("project.json", json_bytes)
 
                 # 8. Create ZIP archive
-                timestamp_str = datetime.now(tz=timezone.utc).strftime(
+                timestamp_str = datetime.now(tz=UTC).strftime(
                     "%Y-%m-%d_%H-%M-%S"
                 )
                 archive_name = f"rayforge_debug_{timestamp_str}"

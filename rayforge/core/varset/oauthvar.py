@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .var import Var
@@ -90,7 +90,7 @@ class OAuthFlowVar(Var[str]):
             return False
         try:
             expires_at = datetime.fromisoformat(expires_at_str)
-            return datetime.now(tz=timezone.utc) >= expires_at
+            return datetime.now(tz=UTC) >= expires_at
         except (ValueError, TypeError):
             return False
 
