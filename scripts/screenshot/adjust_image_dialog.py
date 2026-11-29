@@ -60,10 +60,9 @@ def _import_example_image() -> Path:
 
 
 def _select_all_items():
-    """Select all content items on the active layer."""
+    """Select all content items in the document."""
     win.surface.update_from_doc()
-    layer = win.doc_editor.doc.active_layer
-    items = layer.get_content_items()
+    items = win.doc_editor.doc.get_top_level_items()
     if items:
         win.surface.select_items(items)
     return items

@@ -36,16 +36,13 @@ from rayforge_addons.sketcher.sketcher.core.commands import (
     RoundedRectCommand,
     TextBoxCommand,
 )
-from rayforge_addons.sketcher.sketcher.core.entities import (
-    Bezier,
-    Line,
-    Point,
-)
 from rayforge_addons.sketcher.sketcher.ui_gtk import (
     get_sketch_mode_cmd,
     get_sketch_studio,
 )
 from raygeo.geo.shape.text import FontConfig
+from raygeo.sketch.entities import Bezier, Line
+from raygeo.sketch.entities import SketchPoint as Point
 from utils import (
     DECOR_MARGIN_PX,
     DECOR_OFFSET_Y_PX,
@@ -75,11 +72,10 @@ MARGIN_PX = 100
 def _enter_sketch_mode():
     """Opens the sketch editor for the first sketch-backed workpiece."""
     doc = win.doc_editor.doc
-    for layer in doc.layers:
-        for wp in layer.all_workpieces:
-            if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
-                get_sketch_mode_cmd().enter_sketch_mode(wp)
-                return True
+    for wp in doc.all_workpieces:
+        if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
+            get_sketch_mode_cmd().enter_sketch_mode(wp)
+            return True
     return False
 
 
@@ -136,7 +132,7 @@ def _get_bbox_model(element, include_construction: bool = False):
     sketch = element.sketch
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.invisible or (
             entity.construction and not include_construction
         ):
@@ -160,8 +156,8 @@ def _get_bbox_model(element, include_construction: bool = False):
 def _clear_sketch(element):
     sketch = element.sketch
     registry = sketch.registry
-    entities = list(registry.entities)
-    points = [p for p in registry.points if p.id != sketch.origin_id]
+    entities = list(registry.entities())
+    points = [p for p in registry.points() if p.id != sketch.origin_id]
     element.execute_command(
         RemoveItemsCommand(
             sketch, "Clear Sketch", points=points, entities=entities
@@ -205,7 +201,7 @@ def _capture_geometry(
 
 def _preview_start(command_cls, registry, x, y, **kwargs):
     preview = command_cls.start_preview(registry, x, y, **kwargs)
-    if hasattr(preview, "center_id"):
+    if hasattr(preview, "center_temp"):
         state = (preview.center_id, preview.center_temp)
     else:
         state = (preview.start_id, preview.start_temp)
@@ -243,7 +239,7 @@ def _build_path_geometry(element):
     element.mark_dirty()
     registry = element.sketch.registry
     bezier = next(
-        entity for entity in registry.entities if isinstance(entity, Bezier)
+        entity for entity in registry.entities() if isinstance(entity, Bezier)
     )
     return p3, bezier
 
@@ -253,7 +249,7 @@ def _stage_path_scene(element):
     handle editing affordances are visible."""
     registry = element.sketch.registry
     _build_path_geometry(element)
-    for entity in registry.entities:
+    for entity in registry.entities():
         element.selection.select_entity(entity, is_multi=True)
     element.set_tool("select")
 
@@ -266,7 +262,7 @@ def _stage_path_waypoint_scene(element):
 
 
 def _find_point_at(element, x, y):
-    for point in element.sketch.registry.points:
+    for point in element.sketch.registry.points():
         if abs(point.x - x) < 1e-6 and abs(point.y - y) < 1e-6:
             return point
     return None
@@ -299,7 +295,7 @@ def _open_path_pie_menu(element, pos):
 def _get_path_bezier(element):
     return next(
         entity
-        for entity in element.sketch.registry.entities
+        for entity in element.sketch.registry.entities()
         if isinstance(entity, Bezier)
     )
 
@@ -425,7 +421,7 @@ def _find_corner(element, x, y):
     lines meeting there. Returns (corner_pid, line1_id, line2_id)."""
     registry = element.sketch.registry
     connection_count: dict[int, int] = {}
-    for entity in registry.entities:
+    for entity in registry.entities():
         if not isinstance(entity, Line):
             continue
         for pid in (entity.p1_idx, entity.p2_idx):
@@ -444,7 +440,7 @@ def _find_corner(element, x, y):
     corner_pid = best[1]
     lines = [
         entity
-        for entity in registry.entities
+        for entity in registry.entities()
         if isinstance(entity, Line)
         and corner_pid in (entity.p1_idx, entity.p2_idx)
     ]

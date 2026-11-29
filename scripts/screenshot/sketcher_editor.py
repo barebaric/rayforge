@@ -20,11 +20,12 @@ from rayforge_addons.sketcher.sketcher.core.commands import (
     RectangleCommand,
     RemoveItemsCommand,
 )
-from rayforge_addons.sketcher.sketcher.core.entities import Line, Point
 from rayforge_addons.sketcher.sketcher.ui_gtk import (
     get_sketch_mode_cmd,
     get_sketch_studio,
 )
+from raygeo.sketch.entities import Line
+from raygeo.sketch.entities import SketchPoint as Point
 from utils import (
     DECOR_MARGIN_PX,
     DECOR_OFFSET_Y_PX,
@@ -56,16 +57,16 @@ SNAP_GUIDE_X = 100.0
 SNAP_LINE_YS = (60.0, 85.0, 110.0)
 PATH_START = (40.0, 135.0)
 SNAP_TARGET = (SNAP_GUIDE_X, 135.0)
+PIE_MENU_CROP_SIZE = 225
 
 
 def _enter_sketch_mode():
     """Opens the sketch editor for the first sketch-backed workpiece."""
     doc = win.doc_editor.doc
-    for layer in doc.layers:
-        for wp in layer.all_workpieces:
-            if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
-                get_sketch_mode_cmd().enter_sketch_mode(wp)
-                return True
+    for wp in doc.all_workpieces:
+        if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
+            get_sketch_mode_cmd().enter_sketch_mode(wp)
+            return True
     return False
 
 
@@ -96,7 +97,7 @@ def _get_geometry_bbox_model(element):
     sketch = element.sketch
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -141,8 +142,8 @@ def _frame_view(fraction: float = 0.5):
 def _clear_sketch(element):
     sketch = element.sketch
     registry = sketch.registry
-    entities = list(registry.entities)
-    points = [p for p in registry.points if p.id != sketch.origin_id]
+    entities = list(registry.entities())
+    points = [p for p in registry.points() if p.id != sketch.origin_id]
     element.execute_command(
         RemoveItemsCommand(
             sketch, "Clear Sketch", points=points, entities=entities
@@ -190,7 +191,7 @@ def _draw_circle(element):
 
 def _get_horizontal_line_at(element, y):
     registry = element.sketch.registry
-    for entity in registry.entities:
+    for entity in registry.entities():
         if not isinstance(entity, Line):
             continue
         p1 = registry.get_point(entity.p1_idx)
@@ -202,7 +203,7 @@ def _get_horizontal_line_at(element, y):
 
 def _get_vertical_line_at(element, x):
     registry = element.sketch.registry
-    for entity in registry.entities:
+    for entity in registry.entities():
         if not isinstance(entity, Line):
             continue
         p1 = registry.get_point(entity.p1_idx)
@@ -247,7 +248,7 @@ def _capture_geometry(target: str, margin: int = 100) -> bool:
     )
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -278,25 +279,41 @@ def _capture_geometry(target: str, margin: int = 100) -> bool:
     return True
 
 
-def _capture_pie_menu() -> bool:
-    """Screenshots the window and crops the fixed pie menu region."""
+def _capture_pie_menu(wx: float, wy: float) -> bool:
+    """Screenshots the window and crops around the pie menu's anchor."""
     full_path = OUTPUT_DIR / target_to_filename(TARGET)
     if not take_window_screenshot(win):
         return False
+    canvas = _get_canvas()
+    ox, oy = canvas.translate_coordinates(win, 0, 0)
+    cx = ox + wx + DECOR_MARGIN_PX
+    cy = oy + wy + DECOR_MARGIN_PX + DECOR_OFFSET_Y_PX
+    half = PIE_MENU_CROP_SIZE // 2
+    left, top = int(cx - half), int(cy - half)
     img = Image.open(full_path)
-    _save_webp_deterministic(img.crop((1550, 575, 1775, 800)), full_path)
+    _save_webp_deterministic(
+        img.crop(
+            (
+                left,
+                top,
+                left + PIE_MENU_CROP_SIZE,
+                top + PIE_MENU_CROP_SIZE,
+            )
+        ),
+        full_path,
+    )
     logger.info(f"Region screenshot saved to {full_path}")
     return True
 
 
-def _open_pie_menu_at_bottom_line():
+def _open_pie_menu_at_bottom_line() -> tuple[float, float] | None:
     """Selects the rectangle's dimensioned line and opens the pie menu
-    on it."""
+    on it. Returns the popup location in canvas coordinates."""
     element = _get_element()
     line = _get_horizontal_line_at(element, RECT_END[1])
     if line is None:
         logger.error("Rectangle line not found")
-        return False
+        return None
     element.selection.select_entity(line, is_multi=False)
     element.mark_dirty()
 
@@ -304,7 +321,7 @@ def _open_pie_menu_at_bottom_line():
     pie_menu.set_context(element, line, "entity")
     wx, wy = _model_to_widget(element, 48.0, RECT_END[1])
     pie_menu.popup_at_location(wx, wy)
-    return True
+    return wx, wy
 
 
 def _stage_snap_scene():
@@ -399,9 +416,10 @@ def main():
     clear_window_subtitle(win)
 
     if target.endswith(":pie-menu"):
-        run_on_main_thread(_open_pie_menu_at_bottom_line)
+        point = run_on_main_thread(_open_pie_menu_at_bottom_line)
         time.sleep(0.75)
-        _capture_pie_menu()
+        if point is not None:
+            _capture_pie_menu(*point)
     elif target.endswith(":constraints"):
         _capture_geometry(target)
     else:

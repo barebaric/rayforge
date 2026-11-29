@@ -3,7 +3,6 @@ Screenshot: Bottom panel dock tabs (cropped to just the panel).
 
 Usage: pixi run screenshot bottom-panel
        pixi run screenshot bottom-panel:console
-       pixi run screenshot bottom-panel:layers
        pixi run screenshot bottom-panel:shop-mode
 """
 
@@ -37,9 +36,34 @@ PANELS = ["toggle_bottom_panel"]
 
 TAB_CONFIG = {
     "console": {"project": "contour.ryp"},
-    "layers": {"project": "twolayer.ryp"},
     "shop-mode": {"project": "contour.ryp"},
 }
+
+CONSOLE_LOG = (
+    ("$H", "USER_COMMAND"),
+    ("ok", None),
+    ("G0 X20 Y20 F3000", "USER_COMMAND"),
+    ("ok", None),
+    ("M3 S800", "USER_COMMAND"),
+    ("ok", None),
+    ("G1 X80 Y20 F1200", "USER_COMMAND"),
+    ("G1 X80 Y60", "USER_COMMAND"),
+    ("ok", None),
+    ("M5", "USER_COMMAND"),
+    ("ok", None),
+)
+
+
+def _seed_console_output():
+    """Replace the live connection log with a deterministic exchange.
+
+    Startup log lines carry timestamps, which would otherwise make the
+    screenshot differ on every run and leave the panel looking empty.
+    """
+    console = win.bottom_panel.console
+    console.terminal.get_buffer().set_text("")
+    for message, category in CONSOLE_LOG:
+        console.append_to_terminal(message, category)
 
 
 def get_tab_name(target: str) -> str:
@@ -72,6 +96,7 @@ def main():
     saved_states = save_panel_states(win, PANELS)
     show_panel(win, "toggle_bottom_panel", True)
     show_bottom_tab(win, tab_name)
+    run_on_main_thread(_seed_console_output)
 
     panel_height = PANEL_HEIGHT
     if shop_mode:

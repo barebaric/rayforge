@@ -43,7 +43,7 @@ def setup_wizard():
     PrintAndCutWizard = wizard_mod.PrintAndCutWizard
 
     doc = win.doc_editor.doc
-    wps = [wp for layer in doc.layers for wp in layer.all_workpieces]
+    wps = doc.all_workpieces
     if not wps:
         raise RuntimeError("No workpiece found after import")
     item = wps[0]

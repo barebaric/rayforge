@@ -983,6 +983,79 @@ def take_region_screenshot(
         return False
 
 
+def take_workpiece_closeup(
+    win: "MainWindow",
+    size: tuple[int, int] = (640, 250),
+    padding: int = 30,
+) -> bool:
+    """
+    Frames the document's workpieces and captures a close-up of them.
+
+    Zooms so the workpieces span the region's width, centers them, and
+    takes a region screenshot. Vertical padding in the workpiece
+    bounding box is cropped away, which keeps the visible content at a
+    consistent size independent of the current zoom and window layout.
+
+    Args:
+        win: The main window.
+        size: The (width, height) of the content region in pixels.
+        padding: Space to leave around the workpieces in pixels.
+    """
+
+    def _frame() -> tuple[int, int, int, int] | None:
+        boxes = [
+            item.bbox
+            for item in win.doc_editor.doc.all_workpieces
+            if item.size != (0.0, 0.0)
+        ]
+        if not boxes:
+            logger.warning("No workpieces to frame")
+            return None
+        min_x = min(box[0] for box in boxes)
+        min_y = min(box[1] for box in boxes)
+        max_x = max(box[0] + box[2] for box in boxes)
+        max_y = max(box[1] + box[3] for box in boxes)
+        center_x = (min_x + max_x) / 2.0
+        center_y = (min_y + max_y) / 2.0
+
+        scale_x, _ = win.surface.get_view_scale()
+        zoom = (
+            win.surface.zoom_level
+            * (size[0] - 2 * padding)
+            / max((max_x - min_x) * scale_x, 1e-6)
+        )
+        win.surface.set_zoom(max(zoom, 0.01))
+
+        for _pass in range(2):
+            pos = win.surface.view_transform.transform_point(
+                center_x, center_y
+            )
+            dx = win.surface.get_width() / 2.0 - pos[0]
+            dy = win.surface.get_height() / 2.0 - pos[1]
+            scale_x, scale_y = win.surface.get_view_scale()
+            win.surface.set_pan(
+                win.surface.pan_x_mm - dx / scale_x,
+                win.surface.pan_y_mm + dy / scale_y,
+            )
+
+        pos = win.surface.view_transform.transform_point(center_x, center_y)
+        ox, oy = win.surface.translate_coordinates(win, 0, 0)
+        cx, cy = ox + pos[0], oy + pos[1]
+        width, height = size
+        return (
+            int(cx - width / 2),
+            int(cy - height / 2),
+            int(cx + width / 2),
+            int(cy + height / 2),
+        )
+
+    region = run_on_main_thread(_frame)
+    if region is None:
+        return False
+    time.sleep(0.5)
+    return take_region_screenshot(win, region)
+
+
 def take_cropped_screenshot(
     output_name: str | None = None,
     *,

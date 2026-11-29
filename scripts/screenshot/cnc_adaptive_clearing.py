@@ -64,16 +64,14 @@ def _add_step():
 
     step_cls = step_registry.get("AdaptiveClearStep")
     assert step_cls is not None, "AdaptiveClearStep is not registered"
-    layer = win.doc_editor.doc.layers[0]
-    workflow = layer.workflow
-    assert workflow is not None
+    workflow = win.doc_editor.doc.workflows[0]
     step = step_cls.create(win.doc_editor.context)
     step.tool_diameter = 6.0
     step.step_over = 2.0
     step.target_depth = -5.0
     step.safe_z = 2.0
-    workflow.add_child(step)
-    logger.info("Added adaptive clearing step to layer %s", layer.name)
+    workflow.add_step(step)
+    logger.info("Added adaptive clearing step to %s", workflow.name)
 
 
 @restore_config

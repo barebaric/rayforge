@@ -120,7 +120,7 @@ def main():
             time.sleep(0.5)
             take_screenshot()
             time.sleep(0.25)
-            run_on_main_thread(dialog.destroy)
+            run_on_main_thread(dialog.close)
         else:
             open_machine_settings(win, "general")
             time.sleep(0.5)
