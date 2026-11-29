@@ -8,6 +8,7 @@ from gi.repository import Adw, GLib, Gtk
 from ...context import get_context
 from ...core.group import Group
 from ...core.item import DocItem
+from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
@@ -291,6 +292,8 @@ class DocItemPropertiesWidget(Gtk.Box):
             self._main_expander.set_title(_("Workpiece Properties"))
         elif isinstance(item, Group):
             self._main_expander.set_title(_("Group Properties"))
+        elif isinstance(item, Step):
+            self._main_expander.set_title(_("Step Properties"))
         elif isinstance(item, Workflow):
             self._main_expander.set_title(item.name)
             count = len(item.steps)

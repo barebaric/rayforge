@@ -42,3 +42,11 @@ def test_workflow_has_no_transform_properties(ui_context_initializer):
     provider = TransformPropertyProvider()
 
     assert provider.can_handle([workflow]) is False
+
+
+@pytest.mark.ui
+def test_step_has_no_transform_properties(ui_context_initializer):
+    step = Step(typelabel="Contour")
+    provider = TransformPropertyProvider()
+
+    assert provider.can_handle([step]) is False

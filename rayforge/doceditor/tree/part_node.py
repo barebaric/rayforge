@@ -1,4 +1,4 @@
-"""The row for one part as it appears beneath a workflow."""
+"""The row for one part as it appears beneath a step."""
 
 from collections.abc import Set as AbstractSet
 
@@ -7,9 +7,11 @@ from ...core.workpiece import WorkPiece
 from .node import NodeRow
 from .specs import NodeSpec
 
+_PART_ICON = "model-symbolic"
+
 
 class PartNode(NodeRow):
-    """The row for one part under a workflow."""
+    """The row for one part under a step."""
 
     def __init__(
         self,
@@ -36,6 +38,7 @@ class PartNode(NodeRow):
             uid=workpiece.uid,
             depth=depth,
             label=workpiece.name,
+            icon=_PART_ICON,
             on=workpiece.visible,
             selected=workpiece.uid in selected,
         )

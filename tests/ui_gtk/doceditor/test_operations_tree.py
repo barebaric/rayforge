@@ -162,11 +162,159 @@ def test_workflow_drop_reorders_workflows(ui_context_initializer):
 
 
 @pytest.mark.ui
+def test_workflows_start_expanded_and_steps_collapsed(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+
+    rows = list(tree.rows())
+    workflow_row = next(r for r in rows if r.spec.uid == workflow.uid)
+    step_row = next(r for r in rows if r.spec.uid == step.uid)
+
+    assert workflow_row.spec.expanded is True
+    assert step_row.spec.expanded is False
+    assert not any(r.spec.kind == "part" for r in rows)
+
+
+@pytest.mark.ui
+def test_collapsing_a_workflow_hides_its_steps(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    tree.on_twisty_toggled(row.spec)
+
+    assert tree.find_row(step.uid) is None
+
+
+@pytest.mark.ui
+def test_workflow_expands_to_step_rows(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    workflow.add_step(Step(typelabel="Contour", name="Cut"))
+    workflow.add_step(Step(typelabel="Engrave", name="Engrave"))
+    tree.expand(workflow.uid)
+
+    step_rows = [r for r in tree.rows() if r.spec.kind == "step"]
+
+    assert [r.spec.label for r in step_rows] == ["Cut", "Engrave"]
+    assert step_rows[0].spec.icon == "cut-symbolic"
+
+
+@pytest.mark.ui
+def test_unscoped_step_lists_all_parts(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    tree.expand(workflow.uid)
+    tree.expand(step.uid)
+
+    part_rows = [r for r in tree.rows() if r.spec.kind == "part"]
+
+    assert [r.spec.label for r in part_rows] == ["First", "Second"]
+    assert all(r.spec.icon == "model-symbolic" for r in part_rows)
+
+
+@pytest.mark.ui
+def test_step_menu_deletes_the_step(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    tree.expand(workflow.uid)
+    events = []
+
+    def on_delete(sender, step):
+        events.append(step)
+
+    tree.step_delete_requested.connect(on_delete, weak=False)
+    row = tree.find_row(step.uid)
+    assert row is not None
+    items = tree._step_menu_items(step)
+
+    assert [label for label, _callback in items] == [
+        "Step Settings…",
+        "Rename",
+        "Delete",
+    ]
+    items[-1][1]()
+
+    assert events == [step]
+
+
+@pytest.mark.ui
+def test_step_menu_opens_the_settings(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    events = []
+
+    def on_settings(sender, step):
+        events.append(step)
+
+    tree.step_settings_requested.connect(on_settings, weak=False)
+    items = tree._step_menu_items(step)
+
+    assert items[0][0].startswith("Step Settings")
+    items[0][1]()
+
+    assert events == [step]
+
+
+@pytest.mark.ui
+def test_double_click_opens_step_settings(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    events = []
+
+    def on_settings(sender, step):
+        events.append(step)
+
+    tree.step_settings_requested.connect(on_settings, weak=False)
+    row = tree.find_row(step.uid)
+    assert row is not None
+
+    row._on_clicked(None, 1, 0, 0)
+    row._on_clicked(None, 2, 0, 0)
+
+    assert events == [step]
+
+
+@pytest.mark.ui
+def test_scoped_step_lists_only_its_parts(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    first, _second = workflow.workpieces
+    step = Step(typelabel="Contour")
+    step.set_workpiece_uids([first.uid])
+    workflow.add_step(step)
+    tree.expand(workflow.uid)
+    tree.expand(step.uid)
+
+    part_rows = [r for r in tree.rows() if r.spec.kind == "part"]
+
+    assert [r.spec.label for r in part_rows] == [first.name]
+    assert part_rows[0].spec.icon == "model-symbolic"
+
+
+@pytest.mark.ui
 def test_part_drop_reorders_parts(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
     first, second = workflow.workpieces
+    step = Step(typelabel="Contour")
+    step.set_workpiece_uids([first.uid, second.uid])
+    workflow.add_step(step)
     tree.expand(workflow.uid)
+    tree.expand(step.uid)
     events = []
 
     def on_parts(sender, workflow, workpiece_uids):

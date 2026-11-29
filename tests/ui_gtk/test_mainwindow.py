@@ -12,6 +12,7 @@ import pytest
 from rayforge.context import get_context
 from rayforge.core.color import ColorSet
 from rayforge.core.layer import Layer
+from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
 
@@ -34,6 +35,9 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, GLib, Gtk
 
 from rayforge.ui_gtk.canvas2d.elements.workpiece import WorkPieceElement
+from rayforge.ui_gtk.doceditor.property_providers.transform import (
+    TransformPropertyProvider,
+)
 from rayforge.ui_gtk.doceditor.property_providers.workflow import (
     WorkflowPropertyProvider,
 )
@@ -472,6 +476,69 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (1.0, 0.0, 0.0)
     )
+
+
+@pytest.mark.ui
+def test_step_delete_request_removes_the_step(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    tree = win.sidebar.operations_tree
+    tree.step_delete_requested.send(tree, step=step)
+    process_events_for_duration(0.3)
+
+    assert step not in workflow.steps
+
+    win.doc_editor.history_manager.undo()
+    assert step in workflow.steps
+
+
+@pytest.mark.ui
+def test_step_settings_open_from_the_tree(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    from rayforge.ui_gtk.doceditor.step_settings.dialog import (
+        StepSettingsDialog,
+    )
+
+    tree = win.sidebar.operations_tree
+    tree.step_settings_requested.send(tree, step=step)
+    process_events_for_duration(0.3)
+
+    dialog = StepSettingsDialog._open_dialogs.get(id(step))
+    assert dialog is not None
+    assert dialog.step is step
+
+    dialog.close()
+    process_events_for_duration(0.2)
+    assert id(step) not in StepSettingsDialog._open_dialogs
+
+
+@pytest.mark.ui
+def test_selecting_a_step_hides_transform_properties(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    win.sidebar.select_item(step)
+    process_events_for_duration(0.2)
+
+    provider = next(
+        p
+        for p in win.item_props_widget.providers
+        if isinstance(p, TransformPropertyProvider)
+    )
+    assert not any(widget.get_visible() for widget in provider._rows)
+    assert win.item_revealer.get_reveal_child()
 
 
 @pytest.mark.ui
