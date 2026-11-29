@@ -186,7 +186,7 @@ class OperationsTree(Gtk.Box):
     ) -> list[tuple[str, Callable[[], object]]]:
         return [
             (
-                _("Step Settings\u2026"),
+                _("Step Settings…"),
                 lambda: self.step_settings_requested.send(self, step=step),
             ),
             (
@@ -204,7 +204,7 @@ class OperationsTree(Gtk.Box):
     ) -> list[tuple[str, Callable[[], object]]]:
         return [
             (
-                _("Workflow Settings\u2026"),
+                _("Workflow Settings…"),
                 lambda: self.workflow_settings_requested.send(
                     self, workflow=workflow
                 ),

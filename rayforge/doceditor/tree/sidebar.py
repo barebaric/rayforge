@@ -402,7 +402,7 @@ class Sidebar(Gtk.Box):
         layer = self._doc.active_layer
         items: list[tuple[str, Callable[[], object]]] = [
             (
-                _("Layer Settings\u2026"),
+                _("Layer Settings…"),
                 lambda: self._open_layer_settings(layer),
             ),
             (
