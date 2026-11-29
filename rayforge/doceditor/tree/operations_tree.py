@@ -39,7 +39,8 @@ class OperationsTree(Gtk.Box):
         self.workflow_reorder_requested = Signal()
 
         self._doc: Doc | None = None
-        self._expanded: set = set()
+        self._expanded_steps: set[str] = set()
+        self._collapsed_workflows: set[str] = set()
         self._selected: set = set()
         self._tree = TreeWidget()
         self._bar = WorkflowBar()
@@ -93,20 +94,33 @@ class OperationsTree(Gtk.Box):
 
     def expand(self, uid: str):
         """Expands the row with the given uid and refreshes."""
-        self._expanded.add(uid)
+        self._collapsed_workflows.discard(uid)
+        self._expanded_steps.add(uid)
         self.refresh()
+
+    def _expanded_uids(self) -> set[str]:
+        """Workflows start expanded, steps start collapsed."""
+        expanded = set(self._expanded_steps)
+        if self._doc is None:
+            return expanded
+        for layer in self._doc.layers:
+            for workflow in layer.workflows:
+                if workflow.uid not in self._collapsed_workflows:
+                    expanded.add(workflow.uid)
+        return expanded
 
     def refresh(self):
         if self._doc is None:
             self._tree.show([])
             return
+        expanded = self._expanded_uids()
         rows: list[Gtk.Widget] = []
         for layer in self._doc.layers:
             rows.append(LayerSeparatorNode(layer, self))
             for workflow in layer.workflows:
                 rows.extend(
                     WorkflowNode.build_rows(
-                        workflow, 0, self._expanded, self._selected, self
+                        workflow, 0, expanded, self._selected, self
                     )
                 )
         self._tree.show(rows, tail=self._bar)
@@ -373,10 +387,15 @@ class OperationsTree(Gtk.Box):
         return self._tree.start_rename(uid)
 
     def on_twisty_toggled(self, spec):
-        if spec.uid in self._expanded:
-            self._expanded.remove(spec.uid)
+        if spec.kind == "workflow":
+            if spec.uid in self._collapsed_workflows:
+                self._collapsed_workflows.discard(spec.uid)
+            else:
+                self._collapsed_workflows.add(spec.uid)
+        elif spec.uid in self._expanded_steps:
+            self._expanded_steps.discard(spec.uid)
         else:
-            self._expanded.add(spec.uid)
+            self._expanded_steps.add(spec.uid)
         self.refresh()
 
     def _on_workflow_requested(self, bar, color):

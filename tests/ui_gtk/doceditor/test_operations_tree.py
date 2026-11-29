@@ -162,6 +162,36 @@ def test_workflow_drop_reorders_workflows(ui_context_initializer):
 
 
 @pytest.mark.ui
+def test_workflows_start_expanded_and_steps_collapsed(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+
+    rows = list(tree.rows())
+    workflow_row = next(r for r in rows if r.spec.uid == workflow.uid)
+    step_row = next(r for r in rows if r.spec.uid == step.uid)
+
+    assert workflow_row.spec.expanded is True
+    assert step_row.spec.expanded is False
+    assert not any(r.spec.kind == "all-parts" for r in rows)
+
+
+@pytest.mark.ui
+def test_collapsing_a_workflow_hides_its_steps(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    tree.on_twisty_toggled(row.spec)
+
+    assert tree.find_row(step.uid) is None
+
+
+@pytest.mark.ui
 def test_workflow_expands_to_step_rows(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
