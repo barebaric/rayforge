@@ -131,7 +131,9 @@ class DocumentTree(Gtk.Box):
 
     def on_twisty_toggled(self, spec: NodeSpec):
         if spec.kind == "section":
-            name = spec.uid.split(":", 1)[1]
+            name = spec.section
+            if name is None:
+                return
             if name in self._collapsed_sections:
                 self._collapsed_sections.discard(name)
             else:
@@ -289,7 +291,8 @@ class DocumentTree(Gtk.Box):
 
     def on_section_add(self, spec: NodeSpec):
         """Reports a section's add button press."""
-        self.add_requested.send(self, section=spec.uid.split(":", 1)[1])
+        if spec.section is not None:
+            self.add_requested.send(self, section=spec.section)
 
     def on_setup_activated(self, spec: NodeSpec):
         """Reports a setup row's active checkbox."""

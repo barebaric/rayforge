@@ -19,6 +19,7 @@ class SectionNode(NodeRow):
         spec = NodeSpec(
             kind="section",
             uid=f"section:{name}",
+            section=name,
             label=label,
             subtitle=subtitle,
             selectable=False,

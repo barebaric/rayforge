@@ -20,11 +20,13 @@ class NodeSpec:
     ``duration`` a right-aligned text column. ``subtitle`` is a dimmed
     second line beneath the label. ``eye`` shows a visibility toggle
     whose state is ``on``. ``active`` marks a setup as the document's
-    active setup. ``add_tooltip`` labels the add button of a section row.
+    active setup. ``section`` names the top-level section a section row
+    controls, and ``add_tooltip`` labels its add button.
     """
 
     kind: str
     uid: str
+    section: str | None = None
     depth: int = 0
     label: str = ""
     icon: str | None = None
