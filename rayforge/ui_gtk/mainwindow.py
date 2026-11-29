@@ -7,7 +7,7 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import Any, cast
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import __version__, const
 from ..addon_mgr.update_cmd import UpdateCommand
@@ -67,7 +67,11 @@ from .machine.unified_wizard import UnifiedWizard
 from .main_menu import MainMenu
 from .project_cmd import ProjectCmd
 from .settings.settings_dialog import SettingsWindow
-from .shared.gtk import get_monitor_geometry, report_dialog_error
+from .shared.gtk import (
+    apply_css,
+    get_monitor_geometry,
+    report_dialog_error,
+)
 from .shared.pointer_alignment_dialog import PointerAlignmentDialog
 from .shared.progress_bar import ProgressBar
 from .shared.sanity_check_dialog import SanityCheckDialog
@@ -319,13 +323,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.content_paned.set_end_child(self._canvas_overlay)
 
         # Apply styles
-        display = Gdk.Display.get_default()
-        if display:
-            provider = Gtk.CssProvider()
-            provider.load_from_string(css)
-            Gtk.StyleContext.add_provider_for_display(
-                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-            )
+        apply_css(css)
 
         # Determine initial machine dimensions for canvases.
         context = get_context()

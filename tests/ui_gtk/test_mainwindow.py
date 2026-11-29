@@ -1,5 +1,6 @@
 # flake8: noqa: E402
 import asyncio
+import gc
 import logging
 import os
 import sys
@@ -16,6 +17,7 @@ from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
+from rayforge.ui_gtk.canvas2d.ops_cache_registry import registry
 
 # Platform-Specific Setup
 if sys.platform.startswith("linux"):
@@ -133,6 +135,7 @@ def app_and_window(ui_context_initializer, request):
     sim3d.initialize()
     assert sim3d.initialized, "Canvas3D failed to initialize"
 
+    registry_baseline = registry.live_element_count()
     win = None
 
     class TestApp(Adw.Application):
@@ -162,6 +165,14 @@ def app_and_window(ui_context_initializer, request):
         win.close()
         app.quit()
     process_events_for_duration(0.2)
+    # Close handlers synchronize the canvas from the document, so the
+    # elements are released only after the window is gone.
+    if win:
+        win.surface.remove_all()
+    assert registry.live_element_count() == registry_baseline, (
+        "Canvas elements outlived the window teardown"
+    )
+    gc.collect()
 
 
 @pytest.mark.ui
