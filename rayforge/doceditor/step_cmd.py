@@ -7,7 +7,11 @@ from typing import TYPE_CHECKING, Any
 from ..core.color_preset import get_color_preset_mgr
 from ..core.layer import Layer
 from ..core.step_registry import step_registry
-from ..core.undo import ChangePropertyCommand, DictItemCommand
+from ..core.undo import (
+    ChangePropertyCommand,
+    DictItemCommand,
+    ReorderListCommand,
+)
 from ..core.vectorization_spec import LayerSource, PassthroughSpec
 
 if TYPE_CHECKING:
@@ -152,6 +156,21 @@ class StepCmd:
             new_value=new_name,
             setter_method_name="set_name",
             name=_("Rename step"),
+        )
+        self._editor.history_manager.execute(cmd)
+
+    def delete_step(self, step: Step):
+        """Deletes a step with an undoable command."""
+        workflow = step.workflow
+        if workflow is None:
+            return
+        remaining = [item for item in workflow.steps if item is not step]
+        cmd = ReorderListCommand(
+            target_obj=workflow,
+            list_property_name="steps",
+            new_list=remaining,
+            setter_method_name="set_steps",
+            name=_("Remove step '{name}'").format(name=step.name),
         )
         self._editor.history_manager.execute(cmd)
 

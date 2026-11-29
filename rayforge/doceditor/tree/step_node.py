@@ -39,6 +39,7 @@ class StepNode(NodeRow):
         callbacks=None,
     ):
         super().__init__(self.build_spec(step, depth, expanded), callbacks)
+        self.step = step
 
     @staticmethod
     def build_spec(

@@ -38,6 +38,23 @@ def test_set_step_param(step_cmd):
     assert target_dict[key] == new_value
 
 
+def test_delete_step(step_cmd, doc_editor):
+    """Deleting a step is undoable."""
+    workflow = doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+
+    step_cmd.delete_step(step)
+
+    assert step not in workflow.steps
+
+    doc_editor.history_manager.undo()
+    assert workflow.steps == [step]
+
+    doc_editor.history_manager.redo()
+    assert step not in workflow.steps
+
+
 def test_set_step_param_no_change(step_cmd):
     """Test that setting the same value does nothing."""
     target_dict = {"test_key": "test_value"}

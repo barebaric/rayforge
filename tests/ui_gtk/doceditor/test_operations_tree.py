@@ -221,6 +221,29 @@ def test_unscoped_step_lists_all_parts(ui_context_initializer):
 
 
 @pytest.mark.ui
+def test_step_menu_deletes_the_step(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    tree.expand(workflow.uid)
+    events = []
+
+    def on_delete(sender, step):
+        events.append(step)
+
+    tree.step_delete_requested.connect(on_delete, weak=False)
+    row = tree.find_row(step.uid)
+    assert row is not None
+    items = tree._step_menu_items(step)
+
+    assert [label for label, _callback in items] == ["Rename", "Delete"]
+    items[-1][1]()
+
+    assert events == [step]
+
+
+@pytest.mark.ui
 def test_scoped_step_lists_only_its_parts(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]

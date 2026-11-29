@@ -7,6 +7,7 @@ from blinker import Signal
 from gi.repository import Gdk, Gtk
 
 from ...core.doc import Doc
+from ...core.step import Step
 from ...core.workflow import Workflow
 from .add_workflow_button import WorkflowBar
 from .layer_separator_node import LayerSeparatorNode
@@ -35,6 +36,7 @@ class OperationsTree(Gtk.Box):
         self.workflow_enabled_toggled = Signal()
         self.workflow_settings_requested = Signal()
         self.workflow_delete_requested = Signal()
+        self.step_delete_requested = Signal()
         self.workflow_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
 
@@ -163,13 +165,31 @@ class OperationsTree(Gtk.Box):
             )
 
     def on_row_context_menu(self, spec, row, x, y):
+        from .part_node import PartNode
+        from .step_node import StepNode
+
         if spec.kind == "workflow":
             self._show_workflow_menu(spec, row, x, y)
             return
-        from .part_node import PartNode
-
+        if isinstance(row, StepNode):
+            show_row_menu(row, self._step_menu_items(row.step), x=x, y=y)
+            return
         if isinstance(row, PartNode):
             self._show_part_menu(spec, row, x, y)
+
+    def _step_menu_items(
+        self, step: Step
+    ) -> list[tuple[str, Callable[[], object]]]:
+        return [
+            (
+                _("Rename"),
+                lambda: self.start_rename(step.uid),
+            ),
+            (
+                _("Delete"),
+                lambda: self.step_delete_requested.send(self, step=step),
+            ),
+        ]
 
     def _workflow_menu_items(
         self, workflow: Workflow

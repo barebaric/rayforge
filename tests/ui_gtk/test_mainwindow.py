@@ -479,6 +479,24 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
 
 
 @pytest.mark.ui
+def test_step_delete_request_removes_the_step(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    tree = win.sidebar.operations_tree
+    tree.step_delete_requested.send(tree, step=step)
+    process_events_for_duration(0.3)
+
+    assert step not in workflow.steps
+
+    win.doc_editor.history_manager.undo()
+    assert step in workflow.steps
+
+
+@pytest.mark.ui
 def test_selecting_a_step_hides_transform_properties(app_and_window):
     _app, win = app_and_window
     workflow = win.doc_editor.doc.active_layer.workflows[0]

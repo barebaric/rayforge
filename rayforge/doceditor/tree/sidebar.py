@@ -214,6 +214,9 @@ class Sidebar(Gtk.Box):
         self.operations_tree.workflow_delete_requested.connect(
             self._on_workflow_delete_requested
         )
+        self.operations_tree.step_delete_requested.connect(
+            self._on_step_delete_requested
+        )
         self.operations_tree.workflow_parts_changed.connect(
             self._on_workflow_parts_changed
         )
@@ -575,6 +578,11 @@ class Sidebar(Gtk.Box):
 
     def _on_workflow_delete_requested(self, sender, workflow: Workflow):
         self.editor.workflow.delete_workflow(workflow)
+        self.set_selected_items([])
+        self.item_selected.send(self, item=None)
+
+    def _on_step_delete_requested(self, sender, step: Step):
+        self.editor.step.delete_step(step)
         self.set_selected_items([])
         self.item_selected.send(self, item=None)
 
