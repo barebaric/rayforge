@@ -1,12 +1,12 @@
 """Epilog driver tests.
 
-The driver is a thin shell over raydriver's ``EpilogDriver``: it builds
+The driver is a thin shell over raygeo's ``EpilogDriver``: it builds
 the native driver from the setup vars, uploads the encoder's byte
 stream, and reports every machine operation the print protocol cannot
 perform.
 
 The session is mocked with an ``AsyncMock`` for ``upload``/``cancel``;
-the encoder itself is covered by raydriver's tests.
+the encoder itself is covered by raygeo's tests.
 """
 
 import json
