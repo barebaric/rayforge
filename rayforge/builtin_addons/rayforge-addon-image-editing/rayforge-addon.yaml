@@ -14,7 +14,7 @@ long_description: |
   image: what you see is what the laser engraves.
 screenshots:
   - website/static/screenshots/addon-image-editing-adjust.webp
-api_version: 23
+api_version: 25
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"

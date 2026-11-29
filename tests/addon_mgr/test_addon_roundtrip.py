@@ -8,6 +8,7 @@ from rayforge.addon_mgr.addon_manager import (
     UpdateStatus,
 )
 from rayforge.context import RayforgeContext
+from rayforge.core.hooks import PLUGIN_API_VERSION
 
 
 class TestAddonRoundTrip:
@@ -23,7 +24,7 @@ class TestAddonRoundTrip:
 
         (addon_dir / "rayforge-addon.yaml").write_text(
             "name: this_name_is_ignored\nversion: 0.1\n"
-            "api_version: 16\n"
+            f"api_version: {PLUGIN_API_VERSION}\n"
             "depends:\n"
             "  - rayforge>=0.27.0,~0.27\n"
             "author:\n"
@@ -93,7 +94,7 @@ class TestAddonRoundTrip:
 
         (addon_dir / "rayforge-addon.yaml").write_text(
             "name: this_name_is_ignored\nversion: 0.1\n"
-            "api_version: 16\n"
+            f"api_version: {PLUGIN_API_VERSION}\n"
             "depends:\n"
             "  - rayforge>=0.27.0,~0.27\n"
             "author:\n"
@@ -152,7 +153,7 @@ class TestAddonRoundTrip:
 
         (addon_dir / "rayforge-addon.yaml").write_text(
             "name: this_name_is_ignored\nversion: 0.1\n"
-            "api_version: 16\n"
+            f"api_version: {PLUGIN_API_VERSION}\n"
             "depends:\n"
             "  - rayforge>=0.27.0,~0.27\n"
             "provides:\n"

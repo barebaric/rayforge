@@ -12,7 +12,7 @@ long_description: |
     and **crop to stock**
 screenshots:
   - website/static/screenshots/recipe-editor-post-processing.webp
-api_version: 19
+api_version: 25
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"

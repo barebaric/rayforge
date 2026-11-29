@@ -9,7 +9,7 @@ long_description: |
     machine-specific sequence
 screenshots:
   - website/static/screenshots/step-settings-command-general.webp
-api_version: 19
+api_version: 25
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"
