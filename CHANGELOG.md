@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A block whose content spans several layers stays one group, with each
   part assigned to the workflow of its source layer
 
+- DXF import: TEXT and MTEXT entities are converted to outlines, so
+  labels in drawings arrive as geometry instead of being dropped. The
+  text style's height, width factor and oblique, the entity's rotation
+  and alignment, and MTEXT inline height overrides are honoured.
+  Unsupported entities inside blocks now raise an import warning
+  instead of disappearing silently
+
 ## 1.15.0-beta2
 
 ### Added

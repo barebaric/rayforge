@@ -113,15 +113,14 @@ Le DXF est un format de dessin AutoCAD, largement utilisé pour l'échange de do
 - ✓ Splines (SPLINE) - converties en polylignes
 - ✓ Ellipses (ELLIPSE)
 - ✓ Blocs et INSERT (chaque insertion est importée comme un groupe)
+- ✓ Texte et MTEXT (convertis en contours)
 - ✓ Calques
 
 **Fonctionnalités non prises en charge/limitées :**
 
 - ✗ Entités 3D (utilisez la projection 2D)
 - ✗ Cotations et annotations (ignorées)
-- ✗ Blocs/insertions (l'instanciation peut ne pas fonctionner correctement)
 - ✗ Types de ligne complexes (simplifiés en ligne continue)
-- ✗ Texte (ignoré, convertissez en contours au préalable)
 - ✗ Hachures (peuvent être simplifiées ou ignorées)
 
 **Notes d'exportation :**

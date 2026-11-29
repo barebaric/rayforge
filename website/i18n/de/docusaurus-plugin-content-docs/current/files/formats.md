@@ -111,15 +111,14 @@ DXF ist ein AutoCAD-Zeichnungsformat, weit verbreitet für CAD-Datenaustausch.
 - ✓ Splines (SPLINE) - konvertiert zu Polylinien
 - ✓ Ellipsen (ELLIPSE)
 - ✓ Blöcke und INSERTs (jede Einfügung wird als Gruppe importiert)
+- ✓ Text und MTEXT (in Umrisse umgewandelt)
 - ✓ Ebenen
 
 **Nicht unterstützte/Eingeschränkte Funktionen:**
 
 - ✗ 3D-Entitäten (2D-Projektion verwenden)
 - ✗ Bemaßungen und Anmerkungen (ignoriert)
-- ✗ Blöcke/Einfügungen (instanziieren sich möglicherweise nicht korrekt)
 - ✗ Komplexe Linientypen (vereinfacht zu durchgehend)
-- ✗ Text (ignoriert, zuerst in Umrisse konvertieren)
 - ✗ Schraffuren (können vereinfacht oder ignoriert werden)
 
 **Export-Hinweise:**
