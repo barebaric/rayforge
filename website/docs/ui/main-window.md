@@ -61,20 +61,47 @@ The main workspace where you:
 - **Zoom**: Mouse wheel or <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Reset View**: <kbd>ctrl+0</kbd> or View → Reset Zoom
 
-### 4. Side Panel
+### 4. Document Sidebar
 
-The side panel is a floating overlay on the right side of the canvas. It shows the workflow of the
-active layer as a vertical list of steps. Each step displays its name, a summary (e.g. power and
-speed), and buttons for visibility, settings, and deletion. Use the **+** button to add new steps.
-Steps can be reordered by drag-and-drop.
+The left sidebar shows one tree for the whole document, with four top-level sections:
+
+- **Stock**: every stock item in the document.
+- **Parts**: every part and group in the document. Parts are global and do not belong to a setup.
+- **Setups**: machine configurations. Each setup stores its WCS, rotary settings, and the stock it
+  can process. Workflows reference one setup; setups do not affect the run order. The check button
+  on a setup row makes it the active setup; the canvas and framing follow its mode and WCS.
+- **Operations**: every workflow in global run order, with its steps and the parts each step
+  operates on.
+
+Each section header shows the number of items it contains and a **+** button that adds that kind of
+item directly: stock, imported parts, a setup, or a workflow. Double-click a stock item to edit its
+properties, adding a setup opens its settings dialog, and adding a workflow opens its settings
+dialog as well. A setup that is used by a workflow cannot be deleted; delete that workflow first.
+Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
+Drag a part onto a workflow to add it to every step in that workflow, or onto a step to add it only
+there. Right-click a part to remove it from its step or delete it from the document. Each step
+stores its own part list, so a step with no parts runs for no parts. The canvas shows all document
+parts and stock.
+
+### 5. Item Properties Panel
+
+The panel on the right side of the canvas shows the properties of the item selected in the sidebar.
+When you select a workflow in the **Operations** section, the panel lists the workflow's steps. Each
+step displays its name, a summary (e.g. power and speed), and buttons for visibility, settings, and
+deletion. Use the **+** button in the panel title to add a step. Steps can be reordered by
+drag-and-drop and run from top to bottom. The workflow settings button opens a tabbed dialog for the
+workflow's name, color, setup, enabled state, steps, and workflow post-processing.
+
+![Workflow Settings](/screenshots/workflow-settings.webp)
 
 Clicking the settings button on a step opens a dialog where you configure the operation type, laser
 power, cut speed, air assist, beam width, and post-processing options. Slider values are editable —
 click on a value next to a slider and type the exact number you want.
 
-The panel can be moved out of the way when not needed.
+Selecting a part, stock item, or group shows its own properties instead, such as its name and
+position. The panel can be moved out of the way when not needed.
 
-### 5. Bottom Panel
+### 6. Bottom Panel
 
 The Bottom Panel provides dockable tabs that can be rearranged by dragging and split into multiple
 columns. The available tabs include:

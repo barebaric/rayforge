@@ -74,11 +74,9 @@ you set that constant here as well.
 
 ## The Linked Workpiece
 
-Every operation normally processes all workpieces on its layer, and the **Workpieces** tab of its
-settings dialog lists them all as included. The Material Test Grid is the exception: its operation
-is linked to the workpiece it generated and processes that workpiece only. On the Workpieces tab the
-generated grid appears as the only included workpiece, and anything you add to the test's layer
-later is marked as excluded.
+The **Workpieces** tab lists the parts assigned to the step. For the Material Test Grid, the
+operation is linked to the generated grid workpiece and processes only that one. Anything you add to
+the test's layer later is marked as excluded.
 
 ![Workpieces tab of the Material Test Grid settings](/screenshots/step-settings-material-test-grid-workpieces.webp)
 

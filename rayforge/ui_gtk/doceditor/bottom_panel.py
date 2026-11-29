@@ -13,7 +13,6 @@ from ...machine.cmd import MachineCmd
 from ...machine.models.machine import Machine
 from ...shared.gcodeedit.viewer import GcodeViewer
 from ...shared.tasker import task_mgr
-from ..doceditor.layers_tab import LayersTab
 from ..icons import get_icon
 from ..machine.console import Console
 from ..machine.jog_widget import JogWidget
@@ -139,8 +138,6 @@ class BottomPanel(Gtk.Box):
         self.move_to_mode_changed = Signal()
         self.tab_changed = Signal()
         self.layout_changed = Signal()
-        self.edit_item_requested = Signal()
-        self.select_items_requested = Signal()
         self.machine = machine
         self.machine_cmd = machine_cmd
         self.doc = None
@@ -148,7 +145,6 @@ class BottomPanel(Gtk.Box):
         self._click_to_zero_mode = False
         self._move_to_mode = False
         self._updating_wcs_ui = False
-        self._active_layer = None
         self._get_bounds_callback: (
             Callable[[], tuple[float, float, float, float] | None] | None
         ) = None
@@ -161,14 +157,6 @@ class BottomPanel(Gtk.Box):
         self.console.command_submitted.connect(self._on_command_submitted)
 
         ui_log_event_received.connect(self.console.on_log_received)
-
-        self.layers_tab = LayersTab(doc_editor)
-        self.layers_tab.edit_item_requested.connect(
-            self._on_layers_tab_edit_item
-        )
-        self.layers_tab.select_items_requested.connect(
-            self._on_layers_tab_select_items
-        )
 
         self.asset_browser = AssetBrowser(doc_editor)
 
@@ -238,14 +226,6 @@ class BottomPanel(Gtk.Box):
     def _register_items(self):
         self.dock_layout.register_item(
             DockItem(
-                name="layers",
-                icon_name="layers-symbolic",
-                widget=self.layers_tab,
-                label=_("Layers"),
-            )
-        )
-        self.dock_layout.register_item(
-            DockItem(
                 name="assets",
                 icon_name="image-x-generic-symbolic",
                 widget=self.asset_browser,
@@ -289,7 +269,6 @@ class BottomPanel(Gtk.Box):
 
     def _build_default_layout(self):
         tabs_area = self.dock_layout.add_area()
-        tabs_area.add_item(self.dock_layout.get_item("layers"))
         tabs_area.add_item(self.dock_layout.get_item("assets"))
         tabs_area.add_item(self.dock_layout.get_item("gcode"))
         tabs_area.add_item(self.dock_layout.get_item("console"))
@@ -329,42 +308,8 @@ class BottomPanel(Gtk.Box):
         self.tab_changed.send(self, name=name)
 
     def set_doc(self, doc):
-        self._disconnect_layer_signals()
         self.doc = doc
         self.asset_browser.set_doc(doc)
-        self.layers_tab.set_doc(doc)
-        if doc:
-            doc.active_layer_changed.connect(self._on_active_layer_changed)
-            self._connect_layer_signals()
-        if self.machine:
-            self._update_wcs_ui()
-
-    def _on_layers_tab_edit_item(self, sender, **kwargs):
-        self.edit_item_requested.send(sender, **kwargs)
-
-    def _on_layers_tab_select_items(self, sender, **kwargs):
-        self.select_items_requested.send(sender, **kwargs)
-
-    def update_layer_selection(self, selected_uids: set):
-        self.layers_tab.update_row_selection(selected_uids)
-
-    def _on_active_layer_changed(self, sender):
-        self._disconnect_layer_signals()
-        self._connect_layer_signals()
-        if self.machine:
-            self._update_wcs_ui()
-
-    def _connect_layer_signals(self):
-        if self.doc and self.doc.active_layer:
-            self._active_layer = self.doc.active_layer
-            self._active_layer.updated.connect(self._on_layer_updated)
-
-    def _disconnect_layer_signals(self):
-        if self._active_layer:
-            self._active_layer.updated.disconnect(self._on_layer_updated)
-            self._active_layer = None
-
-    def _on_layer_updated(self, sender):
         if self.machine:
             self._update_wcs_ui()
 
@@ -876,15 +821,14 @@ class BottomPanel(Gtk.Box):
         self.wcs_row.set_visible(not hide_wcs_controls)
         self.zero_row.set_visible(not hide_wcs_controls)
 
-        layer_has_wcs = (
-            self.doc and self.doc.active_layer and self.doc.active_layer.wcs
+        setup_has_wcs = bool(
+            self.doc and any(setup.wcs for setup in self.doc.setups)
         )
-        self.wcs_row.set_sensitive(not layer_has_wcs)
-        if layer_has_wcs:
+        if setup_has_wcs:
             self.wcs_row.set_tooltip_text(
                 _(
-                    "Overridden by the current layer. "
-                    "Change it in the layer settings."
+                    "Some setups override this WCS. "
+                    "Change it in the setup settings."
                 )
             )
         else:

@@ -22,7 +22,10 @@ class StockPropertiesDialog(PatchedDialogWindow):
     """
 
     def __init__(
-        self, parent: Gtk.Window, stock_item: StockItem, editor: "DocEditor"
+        self,
+        parent: Gtk.Window | None,
+        stock_item: StockItem,
+        editor: "DocEditor",
     ):
         super().__init__(transient_for=parent)
         self.stock_item = stock_item

@@ -2,6 +2,7 @@ import pytest
 
 from rayforge import config as config_module
 from rayforge.context import get_context
+from rayforge.core.doc import Doc
 from rayforge.core.recipe import Recipe
 from rayforge.core.step import Step
 from rayforge.doceditor.step_cmd import StepCmd
@@ -11,6 +12,18 @@ from rayforge.doceditor.step_cmd import StepCmd
 def step_cmd(doc_editor):
     """Provides a StepCmd instance."""
     return StepCmd(doc_editor)
+
+
+def test_initialize_default_steps_uses_the_current_document(doc_editor):
+    """Default steps go to the document that is active after a swap."""
+    new_doc = Doc()
+    doc_editor.set_doc(new_doc)
+    workflow = new_doc.workflows[0]
+    assert not workflow.steps
+
+    doc_editor.step.initialize_default_steps()
+
+    assert [step.typelabel for step in workflow.steps] == ["Contour"]
 
 
 def test_set_step_param(step_cmd):
@@ -23,6 +36,49 @@ def test_set_step_param(step_cmd):
     step_cmd.set_step_param(target_dict, key, new_value, name)
 
     assert target_dict[key] == new_value
+
+
+def test_delete_step(step_cmd, doc_editor):
+    """Deleting a step is undoable."""
+    workflow = doc_editor.doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+
+    step_cmd.delete_step(step)
+
+    assert step not in workflow.steps
+
+    doc_editor.history_manager.undo()
+    assert workflow.steps == [step]
+
+    doc_editor.history_manager.redo()
+    assert step not in workflow.steps
+
+
+def test_set_step_workpieces_is_undoable(step_cmd, doc_editor):
+    workflow = doc_editor.doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+
+    step_cmd.set_step_workpieces(step, ["part-a", "part-b"])
+
+    assert step.workpiece_uids == ["part-a", "part-b"]
+
+    doc_editor.history_manager.undo()
+    assert step.workpiece_uids == []
+
+    doc_editor.history_manager.redo()
+    assert step.workpiece_uids == ["part-a", "part-b"]
+
+
+def test_set_step_workpieces_deduplicates(step_cmd, doc_editor):
+    workflow = doc_editor.doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+
+    step_cmd.set_step_workpieces(step, ["part-a", "part-a"])
+
+    assert step.workpiece_uids == ["part-a"]
 
 
 def test_set_step_param_no_change(step_cmd):

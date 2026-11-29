@@ -13,17 +13,20 @@ from raygeo.template import placeholder_names
 
 from ..core.undo import HistoryManager
 from .asset import IAsset, UnknownAsset
-from .color import COLOR_PALETTE
+from .doc_schema import CURRENT_DOC_SCHEMA_VERSION, migrate
+from .group import Group
 from .image_edit import ImageEditStep, missing_image_edit_ops
 from .item import DocItem
 from .job_counter import JobCounter
-from .layer import Layer
+from .setup import Setup
 from .source_asset import SourceAsset
+from .step import Step
+from .stock import StockItem
+from .workflow import Workflow
 from .workpiece import WorkPiece, workpieces_in
 
 if TYPE_CHECKING:
     from ..machine.models.machine import Machine
-    from .stock import StockItem
     from .stock_asset import StockAsset
 
 logger = logging.getLogger(__name__)
@@ -41,7 +44,6 @@ class Doc(DocItem):
     def __init__(self):
         super().__init__()
         self.history_manager = HistoryManager()
-        self.active_layer_changed = Signal()
         self.job_assembly_invalidated = Signal()
 
         # Asset Management
@@ -49,20 +51,24 @@ class Doc(DocItem):
         self.asset_order: list[str] = []
         self._loading = False
         self._known_workpiece_keys: set[str] = set()
+        # Set when the loaded file uses a newer schema than this app
+        # supports; the loader warns the user in that case.
+        self.newer_schema_version: int | None = None
 
         # The job counter, passed to text templates as {counter}
         self._job_counter = JobCounter()
         self._job_counter.changed.connect(self._on_job_counter_changed)
         self.descendant_added.connect(self._on_item_added_for_templates)
 
-        # A new document starts with three empty workpiece layers
-        for i in range(3):
-            workpiece_layer = Layer(_("Layer {}").format(i + 1))
-            workpiece_layer.color = COLOR_PALETTE[i % len(COLOR_PALETTE)]
-            self.add_child(workpiece_layer)
+        self.active_setup_uid: str | None = None
 
-        # The new workpiece layer should be active by default
-        self._active_layer_index: int = 0
+        # A new document starts with one setup and one workflow using it.
+        setup = Setup(_("Setup {}").format(1))
+        self.add_child(setup)
+        self.active_setup_uid = setup.uid
+        workflow = Workflow(_("Workflow 1"))
+        workflow.setup_uid = setup.uid
+        self.add_child(workflow)
 
     @classmethod
     def from_dict(cls, data: dict) -> "Doc":
@@ -70,12 +76,16 @@ class Doc(DocItem):
         from raygeo.geo import Matrix
 
         from .asset_registry import asset_type_registry
-        from .source_asset import SourceAsset
-        from .stock import StockItem
         from .stock_asset import StockAsset
 
         # --- Polymorphic Deserialization Factories ---
-        item_class_map = {"layer": Layer, "stockitem": StockItem}
+        item_class_map = {
+            "setup": Setup,
+            "workflow": Workflow,
+            "stockitem": StockItem,
+            "workpiece": WorkPiece,
+            "group": Group,
+        }
 
         def _deserialize_asset(asset_data: dict) -> IAsset:
             asset_type = asset_data.get("type")
@@ -98,14 +108,21 @@ class Doc(DocItem):
                 raise TypeError(f"Unknown document item type '{item_type}'")
             return item_class.from_dict(item_data)
 
+        original_version = data.get("schema_version", 0)
+        data = migrate(data)
+
         doc = cls()
+        if (
+            isinstance(original_version, int)
+            and original_version > CURRENT_DOC_SCHEMA_VERSION
+        ):
+            doc.newer_schema_version = original_version
         doc._loading = True
         doc.uid = data.get("uid", doc.uid)
         doc.job_counter = JobCounter.from_dict(data.get("job_counter"))
 
-        # Clear the default layer created by __init__
+        # Clear the default setup and workflow created by __init__
         doc.set_children([])
-        doc._active_layer_index = -1
 
         # Load assets first from unified list
         for asset_data in data.get("assets", []):
@@ -124,7 +141,7 @@ class Doc(DocItem):
         for src_data in source_assets_data.values():
             doc.add_asset(SourceAsset.from_dict(src_data))
 
-        # Load children (Layers and StockItems) from unified list
+        # Load the flat document children.
         children = []
         children_data = data.get("children", [])
         for d in children_data:
@@ -157,7 +174,11 @@ class Doc(DocItem):
                 children.append(StockItem.from_dict(d))
 
         doc.set_children(children)
-        doc._active_layer_index = data.get("active_layer_index", 0)
+        doc._ensure_default_setup()
+        active_uid = data.get("active_setup_uid")
+        if any(setup.uid == active_uid for setup in doc.setups):
+            doc.active_setup_uid = active_uid
+        doc._assign_orphan_stock()
         doc.adopt_legacy_image_edits()
         doc._loading = False
         doc._known_workpiece_keys = {
@@ -166,13 +187,56 @@ class Doc(DocItem):
 
         return doc
 
-    @property
-    def stock_items(self) -> list["StockItem"]:
-        """Returns a list of all child items that are StockItems."""
-        from .stock import StockItem
+    def _ensure_default_setup(self) -> None:
+        """Ensures the document has a setup and every workflow uses one."""
+        if not self.setups:
+            self.add_child(
+                Setup(_("Setup {}").format(1)),
+                0,
+            )
+        default_setup = self.setups[0]
+        if not any(
+            setup.uid == self.active_setup_uid for setup in self.setups
+        ):
+            self.active_setup_uid = default_setup.uid
+        setup_uids = {setup.uid for setup in self.setups}
+        for workflow in self.workflows:
+            if workflow.setup_uid not in setup_uids:
+                workflow.setup_uid = default_setup.uid
+        if not self.workflows:
+            workflow = Workflow(_("Workflow 1"))
+            workflow.setup_uid = default_setup.uid
+            self.add_child(workflow)
 
+    def _assign_orphan_stock(self) -> None:
+        """Assigns stock not referenced by any setup to the first setup."""
+        if not self.setups or not self.stock_items:
+            return
+        referenced = {uid for setup in self.setups for uid in setup.stock_uids}
+        setup = self.setups[0]
+        for item in self.stock_items:
+            if item.uid not in referenced:
+                setup.add_stock_uid(item.uid)
+
+    @property
+    def setups(self) -> list[Setup]:
+        """Returns the document's setups."""
+        return [child for child in self.children if isinstance(child, Setup)]
+
+    @property
+    def stock_items(self) -> list[StockItem]:
+        """Returns the document's stock items."""
         return [
             child for child in self.children if isinstance(child, StockItem)
+        ]
+
+    @property
+    def content_items(self) -> list[DocItem]:
+        """The document's parts and groups, excluding setup data."""
+        return [
+            child
+            for child in self.children
+            if isinstance(child, (WorkPiece, Group))
         ]
 
     def get_source_asset_by_uid(self, uid: str) -> SourceAsset | None:
@@ -186,7 +250,8 @@ class Doc(DocItem):
         return {
             "uid": self.uid,
             "type": "doc",
-            "active_layer_index": self._active_layer_index,
+            "schema_version": CURRENT_DOC_SCHEMA_VERSION,
+            "active_setup_uid": self.active_setup_uid,
             "children": [child.to_dict() for child in self.children],
             "assets": [asset.to_dict() for asset in self.get_all_assets()],
             "job_counter": self._job_counter.to_dict(),
@@ -263,7 +328,7 @@ class Doc(DocItem):
         the next offset, so placing a second instance of a numbered
         sketch shows the next number without a manual step. Array copies
         already have their offset set by the array command. Workpieces
-        re-added by undo or a layer move keep their offset.
+        re-added by undo or a move keep their offset.
         """
         new_readers = self._counter_readers(new_workpieces)
         if not new_readers:
@@ -393,21 +458,50 @@ class Doc(DocItem):
         return self
 
     @property
-    def layers(self) -> list[Layer]:
-        """Returns a list of all child items that are Layers."""
-        return [child for child in self.children if isinstance(child, Layer)]
+    def workflows(self) -> list[Workflow]:
+        """All workflows in run order."""
+        return [
+            child for child in self.children if isinstance(child, Workflow)
+        ]
+
+    @property
+    def enabled_workflows(self) -> list[Workflow]:
+        """All enabled workflows in run order."""
+        return [workflow for workflow in self.workflows if workflow.enabled]
+
+    @property
+    def steps(self) -> list["Step"]:
+        """All steps of all workflows, in run order."""
+        return [step for workflow in self.workflows for step in workflow.steps]
+
+    def workflows_in(
+        self, setup_uids: Iterable[str] | None = None
+    ) -> list[Workflow]:
+        """The enabled workflows that use the given setups, in run order.
+
+        ``None`` selects every workflow; used to scope a job to a subset
+        of the document's setups.
+        """
+        if setup_uids is None:
+            return self.enabled_workflows
+        uids = set(setup_uids)
+        return [
+            workflow
+            for workflow in self.workflows
+            if workflow.enabled and workflow.setup_uid in uids
+        ]
 
     @staticmethod
-    def is_default_layer_name(name: str) -> bool:
+    def is_default_setup_name(name: str) -> bool:
         """
         Returns True for names produced by this document's auto-naming
-        scheme, such as "Layer 1".
+        scheme, such as "Setup 1".
 
-        Layers created by :meth:`Doc.__init__` are named this way. They
+        Setups created by :meth:`Doc.__init__` are named this way. They
         were never manually renamed, so their names may be overwritten
-        with imported layer names.
+        with imported setup names.
         """
-        base = _("Layer")
+        base = _("Setup")
         if name == base:
             return True
         if not name.startswith(base):
@@ -415,15 +509,37 @@ class Doc(DocItem):
         return name[len(base) :].strip().isdigit()
 
     @property
-    def has_rotary_layer(self) -> bool:
-        """Whether any layer has rotary mode enabled.
+    def has_rotary_setup(self) -> bool:
+        """Whether any setup has rotary mode enabled.
 
-        Doc-level fact used to skip the per-layer kinematic walk in
+        Doc-level fact used to skip the per-setup kinematic walk in
         :meth:`KinematicMapping.apply_to_job_ops` for flat jobs, since
         that walk forces a copy-on-write clone of the command array for
-        every layer even when the callback does nothing.
+        every setup even when the callback does nothing.
         """
-        return any(layer.rotary_enabled for layer in self.layers)
+        return any(setup.rotary_enabled for setup in self.setups)
+
+    @property
+    def active_setup(self) -> Setup | None:
+        """The setup the canvas and framing follow."""
+        for setup in self.setups:
+            if setup.uid == self.active_setup_uid:
+                return setup
+        return self.setups[0] if self.setups else None
+
+    def set_active_setup(self, setup: Setup):
+        """Makes *setup* the document's active setup."""
+        if setup not in self.setups:
+            return
+        if self.active_setup_uid == setup.uid:
+            return
+        self.active_setup_uid = setup.uid
+        self.updated.send(self)
+
+    @property
+    def frame_setup(self) -> Setup | None:
+        """The setup to use for framing the machine."""
+        return self.active_setup
 
     @property
     def all_workpieces(self) -> list[WorkPiece]:
@@ -431,167 +547,160 @@ class Doc(DocItem):
         Recursively finds and returns a flattened list of all WorkPiece
         objects contained within this document.
         """
-        wps = []
-        for layer in self.layers:
-            wps.extend(layer.all_workpieces)
-        return wps
+        return self.get_descendants(of_type=WorkPiece)
 
     def add_workpiece(self, workpiece: WorkPiece):
-        """Adds a workpiece to the currently active layer."""
-        self.active_layer.add_workpiece(workpiece)
+        """Adds a workpiece to the document."""
+        self.add_child(workpiece)
 
     def remove_workpiece(self, workpiece: WorkPiece):
-        """Removes a workpiece from the layer that owns it."""
+        """Removes a workpiece from the document."""
         if workpiece.parent:
             workpiece.parent.remove_child(workpiece)
 
     def get_top_level_items(self) -> list["DocItem"]:
-        """
-        Returns a list of all top-level, user-facing items in the document by
-        querying each layer for its content.
-        """
-        top_items = []
-        for layer in self.layers:
-            top_items.extend(layer.get_content_items())
-        return top_items
+        """Returns the document's top-level parts and groups."""
+        return list(self.content_items)
 
-    @property
-    def active_layer(self) -> Layer:
-        """Returns the currently active layer."""
-        if not self.layers:
-            raise IndexError("Document has no layers.")
-        return self.layers[self._active_layer_index]
-
-    @active_layer.setter
-    def active_layer(self, layer: Layer):
-        """Sets the active layer by instance."""
-        try:
-            new_index = self.layers.index(layer)
-            if self._active_layer_index != new_index:
-                self._active_layer_index = new_index
-                self.updated.send(self)
-                self.active_layer_changed.send(self)
-        except ValueError:
-            logger.warning("Attempted to set a non-existent layer as active.")
-
-    def _on_layer_per_step_transformer_changed(self, sender):
+    def _on_workflow_per_step_transformer_changed(self, sender):
         """Special-case bubbling for a non-standard signal."""
         self.job_assembly_invalidated.send(self)
 
     def add_child(self, child: T, index: int | None = None) -> T:
-        if isinstance(child, Layer):
+        if isinstance(child, Workflow):
             child.per_step_transformer_changed.connect(
-                self._on_layer_per_step_transformer_changed
+                self._on_workflow_per_step_transformer_changed
             )
         super().add_child(child, index)
         return child
 
     def remove_child(self, child: DocItem):
-        if isinstance(child, Layer) and child.workflow:
+        if isinstance(child, Workflow):
             child.per_step_transformer_changed.disconnect(
-                self._on_layer_per_step_transformer_changed
+                self._on_workflow_per_step_transformer_changed
             )
         super().remove_child(child)
+        if isinstance(child, Setup) and child.uid == self.active_setup_uid:
+            remaining = [setup for setup in self.setups if setup is not child]
+            self.active_setup_uid = remaining[0].uid if remaining else None
 
     def set_children(self, new_children: Iterable[DocItem]):
         new_children_list = list(new_children)
 
-        old_layers = self.layers
-        for layer in old_layers:
-            # Ensure the layer has a workflow before disconnecting
-            if layer.workflow:
-                layer.per_step_transformer_changed.disconnect(
-                    self._on_layer_per_step_transformer_changed
-                )
+        for workflow in self.workflows:
+            workflow.per_step_transformer_changed.disconnect(
+                self._on_workflow_per_step_transformer_changed
+            )
 
-        new_layers = [c for c in new_children_list if isinstance(c, Layer)]
-        for layer in new_layers:
-            layer.per_step_transformer_changed.connect(
-                self._on_layer_per_step_transformer_changed
+        new_workflows = [
+            c for c in new_children_list if isinstance(c, Workflow)
+        ]
+        for workflow in new_workflows:
+            workflow.per_step_transformer_changed.connect(
+                self._on_workflow_per_step_transformer_changed
             )
         super().set_children(new_children_list)
+        if not any(
+            setup.uid == self.active_setup_uid for setup in self.setups
+        ):
+            self.active_setup_uid = self.setups[0].uid if self.setups else None
 
-    def add_layer(self, layer: Layer):
-        self.add_child(layer)
+    def add_setup(self, setup: Setup):
+        """Adds a setup to the document."""
+        self.add_child(setup, len(self.setups))
 
-    def remove_layer(self, layer: Layer):
-        if layer not in self.layers:
+    def remove_setup(self, setup: Setup):
+        """Removes a setup and points its workflows at a remaining setup."""
+        if setup not in self.setups:
             return
 
-        if len(self.layers) <= 1:
-            msg = "A document must have at least one workpiece layer."
-            logger.warning(msg)
-            return
+        remaining = [item for item in self.setups if item is not setup]
+        if remaining:
+            replacement = remaining[0]
+        else:
+            replacement = Setup(_("Setup {}").format(len(self.setups)))
+            self.add_setup(replacement)
 
-        # Safely adjust active layer index before removal
-        old_active_layer = self.active_layer
-        layers_before_remove = self.layers
-        layer_index_to_remove = layers_before_remove.index(layer)
+        for workflow in self.workflows:
+            if workflow.setup_uid == setup.uid:
+                workflow.setup_uid = replacement.uid
+        self.remove_child(setup)
 
-        # Remove the child. This will trigger signals.
-        self.remove_child(layer)
+    def set_setups(self, setups: list[Setup]):
+        """Replaces the document's setups, keeping other items in order."""
+        new_setups = list(setups)
+        if not new_setups:
+            raise ValueError("A document must have at least one setup.")
 
-        # After removal, the list of layers is shorter. We need to ensure
-        # _active_layer_index is still valid.
-        if old_active_layer is layer:
-            # The active layer was deleted. Choose the one before it, or 0.
-            new_index = max(0, layer_index_to_remove - 1)
-            self._active_layer_index = new_index
-            self.active_layer_changed.send(self)
-        elif layer_index_to_remove < self._active_layer_index:
-            # A layer before the active one was removed, so the active index
-            # must shift.
-            self._active_layer_index -= 1
-            # The active layer instance hasn't changed, so no change signal
-            # needed.
+        insert_at = 0
+        for child in self.children:
+            if isinstance(child, Setup):
+                break
+            insert_at += 1
 
-    def set_layers(self, layers: list[Layer]):
-        new_layers_list = list(layers)
-
-        # A document must always have at least one workpiece layer.
-        if len(new_layers_list) < 1:
-            raise ValueError(
-                "A document must have at least one workpiece layer."
-            )
-
-        # Preserve the active layer if it still exists in the new list
-        old_active_layer = None
-        if self.layers and self._active_layer_index >= 0:
-            old_active_layer = self.active_layer
-
-        try:
-            if old_active_layer:
-                new_active_index = new_layers_list.index(old_active_layer)
-            else:
-                new_active_index = 0
-        except ValueError:
-            # The old active layer is not in the new list, so pick a default.
-            new_active_index = 0
-
-        self._active_layer_index = new_active_index
-        # Preserve non-layer children (like StockItems)
-        non_layer_children = [
-            c for c in self.children if not isinstance(c, Layer)
+        others = [
+            child for child in self.children if not isinstance(child, Setup)
         ]
-        new_children_list = new_layers_list + non_layer_children
-        self.set_children(new_children_list)
+        self.set_children(others[:insert_at] + new_setups + others[insert_at:])
 
-        # After the state is consistent, send the active_layer_changed signal
-        # if the active layer instance has actually changed.
-        if old_active_layer is not self.active_layer:
-            self.active_layer_changed.send(self)
+        valid = {setup.uid for setup in new_setups}
+        if self.active_setup_uid not in valid:
+            self.active_setup_uid = new_setups[0].uid
+        for workflow in self.workflows:
+            if workflow.setup_uid not in valid:
+                workflow.setup_uid = new_setups[0].uid
+
+    def add_workflow(
+        self, workflow: Workflow, setup: Setup | None = None
+    ) -> Workflow:
+        """Adds a workflow, defaulting it to a document setup."""
+        if workflow.setup_uid is None:
+            target = setup or (self.setups[0] if self.setups else None)
+            if target is not None:
+                workflow.setup_uid = target.uid
+        self.add_child(workflow)
+        return workflow
+
+    def remove_workflow(self, workflow: Workflow):
+        """Removes a workflow from the document."""
+        self.remove_child(workflow)
+
+    def reorder_workflows(self, new_order: list[Workflow]):
+        """Reorders workflows while keeping every other item in place."""
+        order = iter(new_order)
+        children: list[DocItem] = []
+        for child in self.children:
+            if isinstance(child, Workflow):
+                workflow = next(order, None)
+                if workflow is not None:
+                    children.append(workflow)
+            else:
+                children.append(child)
+        self.set_children(children)
+
+    def reorder_content_items(self, new_order: list[DocItem]):
+        """Reorders parts and groups, keeping other items in place."""
+        order = iter(new_order)
+        children: list[DocItem] = []
+        for child in self.children:
+            if isinstance(child, (WorkPiece, Group)):
+                item = next(order, None)
+                if item is not None:
+                    children.append(item)
+            else:
+                children.append(child)
+        self.set_children(children)
 
     def has_workpiece(self):
         return bool(self.all_workpieces)
 
     def has_result(self):
         # A result is possible if there's a workpiece and at least one
-        # workflow (in any layer) has at least one visible step.
+        # workflow has at least one visible step.
         return self.has_workpiece() and any(
             step.visible
-            for layer in self.layers
-            if layer.workflow
-            for step in layer.workflow.steps
+            for workflow in self.workflows
+            for step in workflow.steps
         )
 
     def get_laser_uid_for_step(self, step_uid: str) -> str | None:
@@ -604,28 +713,27 @@ class Doc(DocItem):
         Returns:
             The selected_head_uid for the step, or None if not found.
         """
-        for layer in self.layers:
-            if layer.workflow:
-                for step in layer.workflow.steps:
-                    if step.uid == step_uid:
-                        return step.selected_head_uid
+        for workflow in self.workflows:
+            for step in workflow.steps:
+                if step.uid == step_uid:
+                    return step.selected_head_uid
         return None
 
-    def get_layer_uid_for_step(self, step_uid: str) -> str | None:
+    def get_workflow_uid_for_step(self, step_uid: str) -> str | None:
         """
-        Look up the layer_uid for a step by its UID.
+        Look up the workflow uid for a step by its UID.
 
         Args:
             step_uid: The unique identifier of the step.
 
         Returns:
-            The uid of the layer containing the step, or None if not found.
+            The uid of the workflow containing the step, or None if
+            not found.
         """
-        for layer in self.layers:
-            if layer.workflow:
-                for step in layer.workflow.steps:
-                    if step.uid == step_uid:
-                        return layer.uid
+        for workflow in self.workflows:
+            for step in workflow.steps:
+                if step.uid == step_uid:
+                    return workflow.uid
         return None
 
     @property
@@ -639,16 +747,14 @@ class Doc(DocItem):
     def adopt_legacy_image_edits(self) -> None:
         """
         Moves image edits that older files kept as step settings onto
-        the workpieces of the step's layer. Steps hand them over only
-        once, so this is safe to call after every load.
+        the document's workpieces. Steps hand them over only once, so
+        this is safe to call after every load.
         """
-        for layer in self.layers:
-            if not layer.workflow:
-                continue
-            for step in layer.workflow.steps:
+        for workflow in self.workflows:
+            for step in workflow.steps:
                 edits = step.pop_legacy_image_edits()
                 if edits:
-                    _append_image_edits(layer.all_workpieces, edits)
+                    _append_image_edits(self.all_workpieces, edits)
 
     @property
     def missing_step_types(self) -> set[str]:
@@ -656,12 +762,11 @@ class Doc(DocItem):
         from .step_registry import step_registry
 
         missing: set[str] = set()
-        for layer in self.layers:
-            if layer.workflow:
-                for step in layer.workflow.steps:
-                    name = type(step).__name__
-                    if step_registry.get(name) is None:
-                        missing.add(step.original_step_type or step.typelabel)
+        for workflow in self.workflows:
+            for step in workflow.steps:
+                name = type(step).__name__
+                if step_registry.get(name) is None:
+                    missing.add(step.original_step_type or step.typelabel)
         return missing
 
 

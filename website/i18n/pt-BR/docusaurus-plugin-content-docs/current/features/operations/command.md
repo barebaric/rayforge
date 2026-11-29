@@ -46,8 +46,8 @@ Use a etapa de comando para:
 
 ## Adicionar uma etapa de comando
 
-1. Abra o fluxo de trabalho da camada no painel direito.
-2. Clique no botão **Adicionar etapa** e escolha **Comando**.
+1. Na aba **Operações**, selecione o fluxo de trabalho.
+2. Clique no botão **+** no título das propriedades do item e escolha **Comando**.
 3. Digite o código de máquina na caixa de texto, um comando por linha. Linhas vazias são ignoradas.
 
 A etapa pode ser colocada antes, entre ou depois de outras etapas, e pode ser usada várias vezes em

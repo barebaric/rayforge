@@ -42,8 +42,9 @@ Usa el relleno por desplazamiento para:
 
 ### Paso 2: Añadir un Paso de Relleno por Desplazamiento
 
-1. Abre el flujo de trabajo de la capa en el panel derecho.
-2. Haz clic en el botón **Añadir paso** y elige **Relleno por Desplazamiento**.
+1. En la pestaña **Operaciones**, selecciona el flujo de trabajo.
+2. Haz clic en el botón **+** del título de las propiedades del elemento y elige **Relleno por
+   Desplazamiento**.
 
 ### Paso 3: Configurar Ajustes
 

@@ -13,12 +13,16 @@ from .. import __version__, const
 from ..addon_mgr.update_cmd import UpdateCommand
 from ..context import get_context
 from ..core.asset_registry import asset_type_registry
-from ..core.config import RightPanelMode
 from ..core.group import Group
 from ..core.item import DocItem
 from ..core.registration import call_registration_hooks
+from ..core.setup import Setup
+from ..core.stock import StockItem
 from ..core.undo import Command, HistoryManager
+from ..core.workflow import Workflow
+from ..core.workpiece import WorkPiece
 from ..doceditor.editor import DocEditor
+from ..doceditor.tree.sidebar import Sidebar
 from ..machine.cmd import MachineCmd
 from ..machine.driver import find_driver_cls
 from ..machine.driver.driver import DeviceState, DeviceStatus
@@ -53,7 +57,6 @@ from .doceditor.item_properties import DocItemPropertiesWidget
 from .doceditor.missing_features_dialog import MissingFeaturesDialog
 from .doceditor.property_providers import register_builtin_providers
 from .doceditor.source_reload import SourceReloadMonitor
-from .doceditor.workflow_view import WorkflowView
 from .machine.machine_dropdown import MachineDropdown
 from .machine.profile_review_dialog import (
     ProfileReviewDialog,
@@ -155,6 +158,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._last_bottom_panel_height = 200
         self._saved_bottom_panel_visible = False
         self._old_doc = None  # Track previous document for signal reconnection
+        self._sidebar_item: DocItem | None = None
+        self._sidebar_selecting_canvas = False
+        self._canvas_selection_uids: set[str] = set()
+        self._3d_scene_update_source_id: int | None = None
         self.canvas3d: Canvas3D | None = None
         self._canvas3d_vis_overlay: VisibilityOverlay | None = None
         self._surface_vis_overlay: VisibilityOverlay | None = None
@@ -291,10 +298,25 @@ class MainWindow(Adw.ApplicationWindow):
         self._connect_toolbar_signals()
         main_ui_box.append(self.toolbar)
 
+        # A horizontal paned holds the document sidebar and the canvas.
+        self.content_paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        self.content_paned.set_resize_start_child(False)
+        self.content_paned.set_resize_end_child(True)
+        self.content_paned.set_shrink_start_child(False)
+        self.content_paned.set_shrink_end_child(False)
+        self.sidebar = Sidebar(self.doc_editor)
+        self.content_paned.set_start_child(self.sidebar)
+        self._sidebar_width_timeout_id: int | None = None
+        self.content_paned.connect(
+            "notify::position", self._on_sidebar_position_changed
+        )
+        self.connect("unmap", self._on_sidebar_unmapped)
+        main_ui_box.append(self.content_paned)
+
         # Create an overlay so the right panel can float above the canvas.
         self._canvas_overlay = Gtk.Overlay()
         self._canvas_overlay.set_vexpand(True)
-        main_ui_box.append(self._canvas_overlay)
+        self.content_paned.set_end_child(self._canvas_overlay)
 
         # Apply styles
         display = Gdk.Display.get_default()
@@ -350,7 +372,9 @@ class MainWindow(Adw.ApplicationWindow):
         doc.descendant_added.connect(self.on_doc_changed)
         doc.descendant_removed.connect(self.on_doc_changed)
         doc.descendant_updated.connect(self.on_doc_changed)
-        doc.active_layer_changed.connect(self._on_active_layer_changed)
+        doc.descendant_transform_changed.connect(
+            self._on_doc_transform_changed
+        )
         doc.history_manager.changed.connect(self.on_history_changed)
 
         # Connect editor signals
@@ -377,13 +401,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.surface_overlay = Gtk.Overlay()
         self.surface_overlay.set_child(self.surface)
         self._surface_vis_overlay = VisibilityOverlay(
-            show_workpiece=True,
             show_camera=bool(
                 config.machine
                 and any(c.enabled for c in config.machine.cameras)
             ),
             show_tabs=True,
-            show_stock=True,
             show_nogo_zones=bool(config.machine and config.machine.nogo_zones),
             shortcuts=SHORTCUTS,
         )
@@ -437,20 +459,15 @@ class MainWindow(Adw.ApplicationWindow):
         right_pane_box.set_size_request(430, -1)
         self._right_pane.set_child(right_pane_box)
 
-        # The workflow views are updated when the document or the
-        # active layer changes, according to the right panel mode.
-        self._workflow_views: list[WorkflowView] = []
-        self._workflow_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self._workflow_box.set_margin_top(6)
-        self._workflow_box.set_margin_end(12)
-        right_pane_box.append(self._workflow_box)
-
         # Register built-in property providers before creating the widget
         register_builtin_providers()
 
         # Add the WorkpiecePropertiesWidget
         self.item_props_widget = DocItemPropertiesWidget(
             editor=self.doc_editor
+        )
+        self.item_props_widget.workflow_settings_requested.connect(
+            self._on_workflow_settings_requested
         )
         item_props_container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.item_props_widget.set_margin_top(6)
@@ -465,7 +482,11 @@ class MainWindow(Adw.ApplicationWindow):
         )
         right_pane_box.append(self.item_revealer)
 
-        self._update_workflow_views()
+        self.sidebar.item_selected.connect(self._on_sidebar_item_selected)
+        self.sidebar.import_requested.connect(self.on_menu_import)
+        self.sidebar.set_doc(self.doc_editor.doc)
+        self.sidebar.set_visible(get_context().config.sidebar_visible)
+        GLib.idle_add(self._restore_sidebar_width)
 
         # Connect signals for item selection and actions
         self.surface.selection_changed.connect(self._on_selection_changed)
@@ -499,14 +520,6 @@ class MainWindow(Adw.ApplicationWindow):
 
         self.bottom_panel.gcode_viewer.line_activated.connect(
             self._on_gcode_line_activated
-        )
-
-        # Connect edit item requests from the layers tab
-        self.bottom_panel.edit_item_requested.connect(
-            self._on_edit_item_requested
-        )
-        self.bottom_panel.select_items_requested.connect(
-            self._on_select_items_requested
         )
 
         config = get_context().config
@@ -1154,16 +1167,6 @@ class MainWindow(Adw.ApplicationWindow):
         """Delegates the view switching logic to the command module."""
         self.view_cmd.toggle_3d_view(action, value)
 
-    def on_show_workpieces_state_change(
-        self, action: Gio.SimpleAction, value: GLib.Variant
-    ):
-        is_visible = value.get_boolean()
-        self.surface.set_workpieces_visible(is_visible)
-        action.set_state(value)
-        config = get_context().config
-        config.canvas_view.show_workpieces = is_visible
-        config.changed.send(config)
-
     def on_toggle_camera_view_state_change(
         self, action: Gio.SimpleAction, value: GLib.Variant
     ):
@@ -1220,18 +1223,6 @@ class MainWindow(Adw.ApplicationWindow):
         config.canvas_view.show_grid = is_visible
         config.changed.send(config)
 
-    def on_show_stock_state_change(
-        self, action: Gio.SimpleAction, value: GLib.Variant
-    ):
-        is_visible = value.get_boolean()
-        self.surface.set_stock_visible(is_visible)
-        if self.canvas3d is not None:
-            self.canvas3d.set_show_stock(is_visible)
-        action.set_state(value)
-        config = get_context().config
-        config.canvas_view.show_stock = is_visible
-        config.changed.send(config)
-
     def on_show_workpiece_image_state_change(
         self, action: Gio.SimpleAction, value: GLib.Variant
     ):
@@ -1276,7 +1267,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _initialize_document(self):
         """
         Adds required initial state to a new document, such as default
-        steps to workpiece layers.
+        steps to the layers' workflows.
         """
         self.doc_editor.step.initialize_default_steps()
 
@@ -1288,14 +1279,6 @@ class MainWindow(Adw.ApplicationWindow):
         """
         am = self.action_manager
         cv = get_context().config.canvas_view
-
-        am.get_action("show_workpieces").set_state(
-            GLib.Variant.new_boolean(not cv.show_workpieces)
-        )
-        self.on_show_workpieces_state_change(
-            am.get_action("show_workpieces"),
-            GLib.Variant.new_boolean(cv.show_workpieces),
-        )
 
         am.get_action("toggle_camera_view").set_state(
             GLib.Variant.new_boolean(not cv.show_camera)
@@ -1335,14 +1318,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.on_show_grid_state_change(
             am.get_action("show_grid"),
             GLib.Variant.new_boolean(cv.show_grid),
-        )
-
-        am.get_action("show_stock").set_state(
-            GLib.Variant.new_boolean(not cv.show_stock)
-        )
-        self.on_show_stock_state_change(
-            am.get_action("show_stock"),
-            GLib.Variant.new_boolean(cv.show_stock),
         )
 
         am.get_action("show_workpiece_image").set_state(
@@ -1495,121 +1470,67 @@ class MainWindow(Adw.ApplicationWindow):
     ):
         self._update_actions_and_ui()
         # After undo/redo, the document state may have changed in ways
-        # that require a full UI sync (e.g., layer visibility).
+        # that require a full UI sync (e.g., workpiece visibility).
         self.on_doc_changed(self.doc_editor.doc)
         self._update_macros_menu()
+
+    def _on_workflow_settings_requested(self, sender, workflow: Workflow):
+        self.sidebar.open_workflow_settings(workflow)
 
     def on_doc_changed(self, sender, **kwargs):
         # Synchronize UI elements that depend on the document model
         self.surface.update_from_doc()
-        self._update_workflow_views()
 
-        # Sync the selectability of stock items based on active layer
+        # Sync the selectability of stock items based on visibility
         self._sync_element_selectability()
 
         # Update button sensitivity and other state
         self._update_actions_and_ui()
+        self._schedule_3d_scene_update()
 
-        # The stock and ops-underlay toggles are mutually exclusive:
-        # show the stock toggle only when the document has stock —
-        # flat stock items or rotary layers with a diameter.
-        doc = self.doc_editor.doc
-        has_stock = bool(doc.stock_items) or any(
-            layer.rotary_enabled and layer.rotary_diameter > 0
-            for layer in doc.layers
+    def _schedule_3d_scene_update(self):
+        """Coalesces 3D scene refreshes triggered by document changes."""
+        if not self.canvas3d:
+            return
+        if self.view_stack.get_visible_child_name() != "3d":
+            return
+        if self._3d_scene_update_source_id is not None:
+            return
+        self._3d_scene_update_source_id = GLib.timeout_add(
+            50, self._on_3d_scene_update_idle
         )
-        if self._surface_vis_overlay is not None:
-            self._surface_vis_overlay.set_stock_present(has_stock)
-        if self._canvas3d_vis_overlay is not None:
-            self._canvas3d_vis_overlay.set_stock_present(has_stock)
+
+    def _on_3d_scene_update_idle(self) -> bool:
+        self._3d_scene_update_source_id = None
+        self._update_3d_view_content()
+        return GLib.SOURCE_REMOVE
+
+    def _on_doc_transform_changed(self, sender, **kwargs):
+        self._schedule_3d_scene_update()
 
     def _sync_element_selectability(self):
         """
         Updates the 'selectable' property of StockElements on the canvas
-        based on which layer is currently active and their visibility.
+        based on their visibility.
         """
         # Find all StockElement instances currently on the canvas
         for element in self.surface.find_by_type(StockElement):
             # Stock items are only selectable when they are visible
             element.selectable = element.visible
 
-    def _on_active_layer_changed(self, sender):
-        """
-        Handles activation of a new layer. Updates the workflow view and
-        resets the paste counter.
-        """
-        logger.debug("Active layer changed, updating UI.")
-        # Reset the paste counter to ensure the next paste is in-place.
-        self.doc_editor.edit.reset_paste_counter()
-
-        self._update_workflow_views()
-
-    def _get_visible_workflows(self):
-        """
-        Returns the workflows that should be displayed in the right
-        panel, based on the configured right panel mode.
-        """
-        doc = self.doc_editor.doc
-        if not doc:
-            return []
-        mode = get_context().config.right_panel_mode
-        if mode == RightPanelMode.HIDDEN:
-            return []
-        if mode == RightPanelMode.NON_EMPTY_LAYERS:
-            return [
-                layer.workflow
-                for layer in doc.layers
-                if not layer.is_empty and layer.workflow
-            ]
-        if mode == RightPanelMode.ALL_LAYERS:
-            return [layer.workflow for layer in doc.layers if layer.workflow]
-        active = doc.active_layer
-        if active and active.workflow:
-            return [active.workflow]
-        return []
-
-    def _update_workflow_views(self):
-        """
-        Reconciles the workflow views in the right panel with the
-        workflows that should currently be displayed. Rebuilds the views
-        only if the set of workflows has changed.
-        """
-        desired = self._get_visible_workflows()
-        current = [view.workflow for view in self._workflow_views]
-        if current == desired:
-            return
-        for view in self._workflow_views:
-            self._workflow_box.remove(view)
-        self._workflow_views.clear()
-        for workflow in desired:
-            view = WorkflowView(self.doc_editor, workflow)
-            view.set_margin_bottom(6)
-            self._workflow_box.append(view)
-            self._workflow_views.append(view)
-        # The pane content changed, so its allocation may have to.
-        self._apply_right_panel_visibility()
-
     def _has_right_pane_content(self) -> bool:
-        """
-        Returns True if the right pane has any visible content: at
-        least one workflow view or revealed item properties.
-        """
-        return bool(
-            self._workflow_views or self.item_revealer.get_reveal_child()
-        )
+        """Returns True if item properties are revealed."""
+        return self.item_revealer.get_reveal_child()
 
     def _is_right_panel_effectively_visible(self) -> bool:
         """
-        Returns True if the right panel should be on screen, combining
-        the user's visibility toggle with the configured panel mode.
-        An empty pane allocates no space at all.
+        Returns True if the right panel should be on screen.
+
+        The panel is shown when the user's visibility toggle is on and
+        it has content. An empty pane allocates no space at all.
         """
         config = get_context().config
-        return (
-            config.right_panel_visible
-            and config.right_panel_mode != RightPanelMode.HIDDEN
-            and self._has_right_pane_content()
-        )
+        return config.right_panel_visible and self._has_right_pane_content()
 
     def _get_vis_overlay_margin_end(self) -> int:
         """
@@ -1649,8 +1570,8 @@ class MainWindow(Adw.ApplicationWindow):
             self._old_doc.descendant_added.disconnect(self.on_doc_changed)
             self._old_doc.descendant_removed.disconnect(self.on_doc_changed)
             self._old_doc.descendant_updated.disconnect(self.on_doc_changed)
-            self._old_doc.active_layer_changed.disconnect(
-                self._on_active_layer_changed
+            self._old_doc.descendant_transform_changed.disconnect(
+                self._on_doc_transform_changed
             )
             self._old_doc.history_manager.changed.disconnect(
                 self.on_history_changed
@@ -1661,7 +1582,9 @@ class MainWindow(Adw.ApplicationWindow):
         new_doc.descendant_added.connect(self.on_doc_changed)
         new_doc.descendant_removed.connect(self.on_doc_changed)
         new_doc.descendant_updated.connect(self.on_doc_changed)
-        new_doc.active_layer_changed.connect(self._on_active_layer_changed)
+        new_doc.descendant_transform_changed.connect(
+            self._on_doc_transform_changed
+        )
         new_doc.history_manager.changed.connect(self.on_history_changed)
 
         # Store reference to current doc for future disconnection
@@ -1673,6 +1596,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Update child views to point to the new document
         self.bottom_panel.set_doc(new_doc)
+        self.sidebar.set_doc(new_doc)
 
         # Initialize new document
         self._initialize_document()
@@ -1820,7 +1744,12 @@ class MainWindow(Adw.ApplicationWindow):
             return
 
         # Try to use existing job artifact first
-        existing_handle = self.doc_editor.pipeline.get_existing_job_handle()
+        pipeline = self.doc_editor.pipeline
+        if not pipeline.can_generate_job():
+            pipeline.invalidate_job_output()
+            self._on_previews_ready(None)
+            return
+        existing_handle = pipeline.get_existing_job_handle()
         if existing_handle is not None:
             # Use existing artifact without regenerating
             self._on_previews_ready(existing_handle)
@@ -1849,10 +1778,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._canvas3d_overlay.set_child(self.canvas3d)
         machine = get_context().config.machine
         self._canvas3d_vis_overlay = VisibilityOverlay(
-            show_workpiece=False,
             show_models=True,
             show_grid=True,
-            show_stock=True,
             show_workpiece_image=True,
             show_nogo_zones=bool(machine and machine.nogo_zones),
             shortcuts=SHORTCUTS,
@@ -1896,6 +1823,10 @@ class MainWindow(Adw.ApplicationWindow):
         selected_items = [
             elem.data for elem in elements if isinstance(elem.data, DocItem)
         ]
+        selected_uids = {item.uid for item in selected_items}
+        if selected_uids == self._canvas_selection_uids:
+            return
+        self._canvas_selection_uids = selected_uids
 
         # Get the primary active item from the signal payload
         active_item = (
@@ -1911,13 +1842,77 @@ class MainWindow(Adw.ApplicationWindow):
 
         self.item_props_widget.set_items(selected_items)
         self.item_revealer.set_reveal_child(bool(selected_items))
+        if selected_items:
+            self._sidebar_item = None
+        if not self._sidebar_selecting_canvas:
+            self.sidebar.set_selected_items(selected_items)
         # Revealing or hiding the item properties changes whether the
         # pane has content and thus whether it allocates space.
         self._apply_right_panel_visibility()
         self.bottom_panel.update_position_menu_sensitivity()
         self._update_actions_and_ui()
-        selected_uids = {item.uid for item in selected_items}
-        self.bottom_panel.update_layer_selection(selected_uids)
+
+    def _on_sidebar_item_selected(self, sender, item: DocItem | None):
+        """Shows the sidebar selection on the canvas or in the properties."""
+        if item is None:
+            self._sidebar_item = None
+            self.item_props_widget.set_items([])
+            self.item_revealer.set_reveal_child(False)
+            self.sidebar.set_selected_items([])
+            self._apply_right_panel_visibility()
+            self._update_actions_and_ui()
+            return
+        if isinstance(item, (Group, WorkPiece, StockItem)):
+            self._sidebar_selecting_canvas = True
+            try:
+                self.surface.select_items([item])
+            finally:
+                self._sidebar_selecting_canvas = False
+            return
+        self.surface.unselect_all()
+        self._sidebar_item = item
+        self.item_props_widget.set_items([item])
+        self.item_revealer.set_reveal_child(True)
+        self.sidebar.set_selected_items([item])
+        self._apply_right_panel_visibility()
+        self._update_actions_and_ui()
+
+    def _action_items(self) -> list[DocItem]:
+        """Items targeted by rename/remove: canvas, else sidebar."""
+        items = list(self.surface.get_selected_items())
+        if items:
+            return items
+        return [self._sidebar_item] if self._sidebar_item is not None else []
+
+    def _restore_sidebar_width(self) -> bool:
+        width = get_context().config.sidebar_width
+        if width > 0:
+            self.content_paned.set_position(width)
+        return GLib.SOURCE_REMOVE
+
+    def _on_sidebar_position_changed(self, paned, _pspec):
+        if not self.sidebar.get_visible():
+            return
+        if paned.get_position() <= 0:
+            return
+        if self._sidebar_width_timeout_id is not None:
+            GLib.source_remove(self._sidebar_width_timeout_id)
+        self._sidebar_width_timeout_id = GLib.timeout_add(
+            400, self._save_sidebar_width
+        )
+
+    def _on_sidebar_unmapped(self, _widget):
+        if self._sidebar_width_timeout_id is not None:
+            GLib.source_remove(self._sidebar_width_timeout_id)
+            self._sidebar_width_timeout_id = None
+
+    def _save_sidebar_width(self) -> bool:
+        self._sidebar_width_timeout_id = None
+        if self.sidebar.get_visible():
+            get_context().config.set_sidebar_width(
+                self.content_paned.get_position()
+            )
+        return GLib.SOURCE_REMOVE
 
     def on_config_changed(self, sender, **kwargs):
         config = get_context().config
@@ -1949,7 +1944,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._canvas3d_vis_overlay.set_nogo_visible(has_nogo_zones)
 
         self.surface.update_from_doc()
-        self._update_workflow_views()
         self._apply_right_panel_visibility()
         self._update_machines_menu()
         self._update_macros_menu()
@@ -2267,6 +2261,7 @@ class MainWindow(Adw.ApplicationWindow):
         # Update actions that don't depend on the machine state
         selected_elements = self.surface.get_selected_elements()
         has_selection = len(selected_elements) > 0
+        can_rename_or_remove = has_selection or self._sidebar_item is not None
 
         am.get_action("undo").set_enabled(
             self.doc_editor.history_manager.can_undo()
@@ -2282,8 +2277,8 @@ class MainWindow(Adw.ApplicationWindow):
         )
         am.get_action("select_all").set_enabled(doc.has_workpiece())
         am.get_action("duplicate").set_enabled(has_selection)
-        am.get_action("rename-item").set_enabled(has_selection)
-        am.get_action("remove").set_enabled(has_selection)
+        am.get_action("rename-item").set_enabled(can_rename_or_remove)
+        am.get_action("remove").set_enabled(can_rename_or_remove)
         am.get_action("clear").set_enabled(doc.has_workpiece())
 
         # Update sensitivity for Grouping actions
@@ -2294,11 +2289,6 @@ class MainWindow(Adw.ApplicationWindow):
             isinstance(elem.data, Group) for elem in selected_elements
         )
         am.get_action("ungroup").set_enabled(can_ungroup)
-
-        # Update sensitivity for Layer actions
-        can_move_layers = has_selection and len(doc.layers) > 1
-        am.get_action("layer-move-up").set_enabled(can_move_layers)
-        am.get_action("layer-move-down").set_enabled(can_move_layers)
 
         # Update sensitivity for 3D view actions
         is_3d_view_active = self.view_stack.get_visible_child_name() == "3d"
@@ -2366,6 +2356,16 @@ class MainWindow(Adw.ApplicationWindow):
         action.set_state(value)
         get_context().config.set_right_panel_visible(is_visible)
         self._apply_right_panel_visibility()
+
+    def on_toggle_sidebar_state_change(
+        self, action: Gio.SimpleAction, value: GLib.Variant
+    ):
+        is_visible = value.get_boolean()
+        action.set_state(value)
+        self.sidebar.set_visible(is_visible)
+        get_context().config.set_sidebar_visible(is_visible)
+        if is_visible:
+            GLib.idle_add(self._restore_sidebar_width)
 
     def _on_dialog_notification(self, sender, message: str = ""):
         """Shows a toast when requested by a child dialog."""
@@ -2734,6 +2734,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def on_elements_deleted(self, sender, elements: list[CanvasElement]):
         """Handles the deletion signal from the WorkSurface."""
+        if self.sidebar.remove_selected_part_assignment():
+            return
         items_to_delete = [
             elem.data for elem in elements if isinstance(elem.data, DocItem)
         ]
@@ -2805,23 +2807,24 @@ class MainWindow(Adw.ApplicationWindow):
             self.surface.select_items(newly_duplicated)
 
     def on_menu_rename(self, action, param):
-        selection = self.surface.get_selected_items()
-        if not selection:
+        items = self._action_items()
+        if len(items) != 1 or not isinstance(items[0], DocItem):
             return
-        item = selection[0]
-        if not isinstance(item, DocItem):
+        if self.sidebar.start_rename(items[0].uid):
             return
-        # Make sure the user can see the rename editor.
-        self.bottom_panel.set_visible(True)
-        area = self.bottom_panel.dock_layout.find_item_area("layers")
-        if area:
-            area.set_active_item("layers")
-        self.bottom_panel.layers_tab.start_item_rename(item)
+        self.item_props_widget.begin_rename()
 
     def on_menu_remove(self, action, param):
-        items = self.surface.get_selected_items()
+        if self.sidebar.remove_selected_part_assignment():
+            return
+        items = self._action_items()
+        if len(items) == 1 and isinstance(items[0], Setup):
+            if self.doc_editor.setup.delete_setup(items[0]):
+                self._sidebar_item = None
+            return
         if items:
             self.doc_editor.edit.remove_items(list(items))
+            self._sidebar_item = None
 
     def show_about_dialog(self, action, param):
         dialog = AboutDialog(transient_for=self)

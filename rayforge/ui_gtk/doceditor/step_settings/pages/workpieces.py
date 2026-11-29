@@ -13,13 +13,13 @@ if TYPE_CHECKING:
 
 
 class WorkpiecesPage(StepSettingsPage):
-    """Lists the workpieces a step processes on its layer.
+    """Lists the workpieces a step processes.
 
     A step's workpiece selection is data set by generators (e.g. the
     Material Test Grid links its step to the workpiece it created);
     this page makes that selection visible, it does not edit it. It
-    refreshes on step and layer changes so it stays current while the
-    dialog is open.
+    refreshes on step and document changes so it stays current while
+    the dialog is open.
     """
 
     show_identity = False
@@ -32,53 +32,53 @@ class WorkpiecesPage(StepSettingsPage):
         )
         self.add(self._group)
         self._rows: list[Gtk.Widget] = []
-        self._layer = None
-        self._connect_layer()
+        self._doc = None
+        self._connect_doc()
         self._refresh()
 
-    def _connect_layer(self):
-        layer = self.step.layer
-        if layer is None:
+    def _connect_doc(self):
+        doc = self.step.doc
+        if doc is None:
             return
-        self._layer = layer
-        layer.descendant_added.connect(self._on_layer_changed)
-        layer.descendant_removed.connect(self._on_layer_changed)
-        layer.descendant_updated.connect(self._on_layer_changed)
+        self._doc = doc
+        doc.descendant_added.connect(self._on_doc_changed)
+        doc.descendant_removed.connect(self._on_doc_changed)
+        doc.descendant_updated.connect(self._on_doc_changed)
 
-    def _disconnect_layer(self):
-        layer = self._layer
-        if layer is None:
+    def _disconnect_doc(self):
+        doc = self._doc
+        if doc is None:
             return
-        self._layer = None
+        self._doc = None
         for signal in (
             "descendant_added",
             "descendant_removed",
             "descendant_updated",
         ):
             try:
-                getattr(layer, signal).disconnect(self._on_layer_changed)
+                getattr(doc, signal).disconnect(self._on_doc_changed)
             except KeyError:
                 pass
 
-    def _on_layer_changed(self, *args, **kwargs):
+    def _on_doc_changed(self, *args, **kwargs):
         self._refresh()
 
     def _sync_widgets_to_model(self, *args):
         super()._sync_widgets_to_model()
-        if self.step.layer is not self._layer:
-            self._disconnect_layer()
-            self._connect_layer()
+        if self.step.doc is not self._doc:
+            self._disconnect_doc()
+            self._connect_doc()
         self._refresh()
 
     def _refresh(self):
-        """Rebuild the rows from the step's current filter and layer."""
+        """Rebuild the rows from the step's current filter and document."""
         self._clear_rows()
-        if self._layer is None:
+        if self._doc is None:
             return
-        workpieces = self._layer.all_workpieces
+        workpieces = self._doc.all_workpieces
         uids = set(self.step.workpiece_uids)
         if not uids:
-            summary = _("All workpieces on this layer")
+            summary = _("No workpieces")
         else:
             included = sum(1 for wp in workpieces if wp.uid in uids)
             summary = _("Processes {count} of {total} workpieces").format(
@@ -94,9 +94,9 @@ class WorkpiecesPage(StepSettingsPage):
 
     @staticmethod
     def _workpiece_row(wp, uids: set[str]) -> Adw.ActionRow:
-        """One non-interactive row per workpiece of the layer."""
+        """One non-interactive row per workpiece of the document."""
         row = Adw.ActionRow(title=wp.name)
-        if uids and wp.uid not in uids:
+        if wp.uid not in uids:
             row.set_sensitive(False)
             icon = get_icon("action-unavailable-symbolic")
         else:
@@ -111,5 +111,5 @@ class WorkpiecesPage(StepSettingsPage):
         self._rows = []
 
     def _cleanup(self):
-        self._disconnect_layer()
+        self._disconnect_doc()
         super()._cleanup()

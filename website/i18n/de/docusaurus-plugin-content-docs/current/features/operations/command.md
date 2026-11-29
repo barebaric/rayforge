@@ -48,8 +48,9 @@ Verwende den Befehlsschritt für:
 
 ## Einen Befehlsschritt hinzufügen
 
-1. Öffne den Workflow der Ebene im rechten Panel.
-2. Klicke auf die Schaltfläche **Schritt hinzufügen** und wähle **Befehl**.
+1. Wähle im Tab **Operationen** den Workflow aus.
+2. Klicke auf die Schaltfläche **+** in der Überschrift der Elementeigenschaften und wähle
+   **Befehl**.
 3. Gib den Maschinencode in das Textfeld ein, einen Befehl pro Zeile. Leere Zeilen werden
    übersprungen.
 

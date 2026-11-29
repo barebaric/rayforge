@@ -28,7 +28,7 @@ async def test_group_and_ungroup_preserves_transform(doc_editor: DocEditor):
     test for the user-reported bug.
     """
     # 1. Setup: Create items with known transforms in the active layer
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
 
     wp1 = WorkPiece(name="wp1.svg")
     # A simple translation and scale
@@ -53,12 +53,12 @@ async def test_group_and_ungroup_preserves_transform(doc_editor: DocEditor):
     # Explicitly type hint the list to satisfy type checkers (List[Sub] is not
     # a subtype of List[Base]).
     items_to_group: list[DocItem] = [wp1, wp2]
-    doc_editor.group.group_items(layer, items_to_group)
+    doc_editor.group.group_items(items_to_group)
     await doc_editor.wait_until_settled(timeout=2)
 
     # Assert that grouping worked as expected
-    assert len(layer.get_content_items()) == 1
-    group = layer.get_content_items()[0]
+    assert len(layer.content_items) == 1
+    group = layer.content_items[0]
     assert isinstance(group, Group)
     assert len(group.children) == 2
     assert wp1 in group.children
@@ -73,7 +73,7 @@ async def test_group_and_ungroup_preserves_transform(doc_editor: DocEditor):
     await doc_editor.wait_until_settled()
 
     # 4. Assert: Check if items are back in the layer with original transforms
-    content_items = layer.get_content_items()
+    content_items = layer.content_items
     assert len(content_items) == 2
     assert wp1 in content_items
     assert wp2 in content_items

@@ -6,7 +6,7 @@ document back and this follows again.
 - The preview of a Material Test Grid follows its step, so a recipe
   applied to the step resizes the grid.
 - The record and the hidden source assets of a test leave the document
-  with the test's layer and come back when the layer does.
+  with the test's setup and come back when the setup does.
 """
 
 import json
@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from rayforge.core.asset import IAsset
 from rayforge.core.item import DocItem
-from rayforge.core.layer import Layer
+from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 
@@ -68,13 +68,21 @@ class CalibrationSync:
             sync_grid_preview(self._doc, origin)
 
     def _on_removed(self, sender, *, origin: DocItem, **kwargs):
-        if not isinstance(origin, Layer):
+        logger.debug("CalibrationSync saw removed %s", type(origin).__name__)
+        if not isinstance(origin, Setup):
             return
+        records = _records(self._doc, origin.uid)
+        logger.debug(
+            "CalibrationSync setup %s owns %d record(s)",
+            origin.uid,
+            len(records),
+        )
         assets = [
             asset
-            for record in _records(self._doc, origin.uid)
+            for record in records
             for asset in [record, *unused_assets(self._doc, record)]
         ]
+        logger.debug("CalibrationSync parking %d asset(s)", len(assets))
         if not assets:
             return
         self._parked[origin.uid] = assets
@@ -83,7 +91,7 @@ class CalibrationSync:
         self._doc.updated.send(self._doc)
 
     def _on_added(self, sender, *, origin: DocItem, **kwargs):
-        if not isinstance(origin, Layer):
+        if not isinstance(origin, Setup):
             return
         assets = self._parked.pop(origin.uid, [])
         for asset in assets:
@@ -92,12 +100,12 @@ class CalibrationSync:
             self._doc.updated.send(self._doc)
 
 
-def _records(doc: "Doc", layer_uid: str) -> list[CalibrationRecord]:
+def _records(doc: "Doc", setup_uid: str) -> list[CalibrationRecord]:
     return [
         cast(CalibrationRecord, asset)
         for asset in doc.get_all_assets()
         if asset.asset_type_name == CalibrationRecord.asset_type_name
-        and cast(CalibrationRecord, asset).layer_uid == layer_uid
+        and cast(CalibrationRecord, asset).layer_uid == setup_uid
     ]
 
 

@@ -21,16 +21,15 @@ from rayforge.ui_gtk.doceditor.step_settings.pages.workpieces import (
 def attached_step(editor):
     """A step on the editor's active layer, with two workpieces."""
     step = Step(typelabel="Fake", name="fake")
-    layer = editor.doc.active_layer
-    assert layer.workflow is not None
-    layer.workflow.add_step(step)
+    doc = editor.doc
+    doc.workflows[0].add_step(step)
     wp_a = WorkPiece(name="wp-a")
     wp_b = WorkPiece(name="wp-b")
     wp_a.uid = "wp-a"
     wp_b.uid = "wp-b"
-    layer.add_child(wp_a)
-    layer.add_child(wp_b)
-    return step, layer
+    doc.add_child(wp_a)
+    doc.add_child(wp_b)
+    return step, doc
 
 
 def _row_titles(page):
@@ -55,7 +54,7 @@ def test_page_lists_all_workpieces_without_filter(editor, attached_step):
     page = WorkpiecesPage(editor, step)
 
     assert _row_titles(page) == [
-        "All workpieces on this layer",
+        "No workpieces",
         "wp-a",
         "wp-b",
     ]
@@ -85,7 +84,7 @@ def test_page_refreshes_when_filter_changes(editor, attached_step):
     assert _row_titles(page)[0] == "Processes 1 of 2 workpieces"
 
     step.set_workpiece_uids([])
-    assert _row_titles(page)[0] == "All workpieces on this layer"
+    assert _row_titles(page)[0] == "No workpieces"
     page._cleanup()
 
 

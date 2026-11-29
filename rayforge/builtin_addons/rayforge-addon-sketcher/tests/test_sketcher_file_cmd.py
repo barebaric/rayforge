@@ -53,6 +53,15 @@ class TestCommitWithSketches:
         )
         sketch = Sketch(name="Test Sketch")
         filename = Path("test.svg")
+        machine = file_cmd._editor.context.machine
+        machine.max_cut_speed = 1000
+        machine.max_travel_speed = 5000
+        machine.acceleration = 1000
+        head = MagicMock()
+        head.uid = "head-1"
+        head.kerf_xy_mm = (0.0, 0.0)
+        machine.get_default_laser_head.return_value = head
+        machine.get_pwm_params.return_value = None
 
         file_cmd._commit_items_to_document(
             [sample_workpiece], source, filename, assets=[sketch]

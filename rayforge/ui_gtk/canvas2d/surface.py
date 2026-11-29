@@ -11,7 +11,6 @@ from ...context import get_context
 from ...core.color import ColorRGBA, hex_to_rgba
 from ...core.group import Group
 from ...core.item import DocItem
-from ...core.layer import Layer
 from ...core.stock import StockItem
 from ...core.stock_asset import StockAsset
 from ...core.workpiece import WorkPiece
@@ -27,9 +26,9 @@ from .elements.axis_extent_frame import (
     WorkareaBackgroundElement,
 )
 from .elements.camera_image import CameraImageElement
+from .elements.document import DocumentElement
 from .elements.dot import DotElement
 from .elements.group import GroupElement
-from .elements.layer import LayerElement
 from .elements.nogo_zone import NogoZoneElement
 from .elements.stock import StockElement
 from .elements.tab_handle import TabHandleElement
@@ -64,7 +63,6 @@ class WorkSurface(WorldSurface):
         self.machine = None  # will be assigned by set_machine() below
         self._show_travel_moves = False
         self._workpieces_visible = True
-        self._stock_visible = True
         self._tracked_axis_extents: tuple[float, float] = (0.0, 0.0)
         x_axis_right = False
         y_axis_down = False
@@ -88,6 +86,11 @@ class WorkSurface(WorldSurface):
         self._cam_visible = cam_visible
         self._transform_start_states: dict[CanvasElement, dict] = {}
         self.right_click_context: dict | None = None
+        # The workflow colors the pipeline view context was built for.
+        # A change re-renders the ops in the workflows' new colors.
+        self._workflow_color_signature: tuple[tuple[str, str], ...] = ()
+        self._active_setup_uid: str | None = None
+        self._workflow_color_refresh_id: int | None = None
 
         # Click-to-zero mode state
         self._click_to_zero_mode = False
@@ -213,8 +216,6 @@ class WorkSurface(WorldSurface):
 
         self.editor.pipeline.data_stale.connect(self._on_pipeline_data_stale)
 
-        self._active_layer_wcs_conn = None
-        self._connected_layer = None
         self._connected_doc = None
         self._connect_doc_signals()
 
@@ -509,9 +510,46 @@ class WorkSurface(WorldSurface):
         self._update_pipeline_view_context()
 
     def _on_doc_structure_changed(self, sender, **kwargs):
-        """Refreshes render context when layers are added/removed."""
+        """Refreshes render context when items are added/removed."""
         logger.debug(f"_on_doc_structure_changed fired: sender={sender}")
         self._update_pipeline_view_context()
+        self._workflow_color_signature = self._current_workflow_colors()
+        # New canvas elements are created by the layer element's signal
+        # handler. Redraw once they have been attached and allocated.
+        GLib.idle_add(self.queue_draw)
+
+    def _on_doc_item_updated(self, sender, **kwargs):
+        """Re-renders the ops when a workflow color changed.
+
+        Workflow colors feed the pipeline's view color sets, so the
+        cached ops must be re-rendered after a change. Other property
+        updates leave the view context untouched. The refresh is
+        deferred: the theme service resolves the new colors in its own
+        handler for the same update.
+        """
+        signature = self._current_workflow_colors()
+        if signature == self._workflow_color_signature:
+            return
+        self._workflow_color_signature = signature
+        if self._workflow_color_refresh_id is None:
+            self._workflow_color_refresh_id = GLib.idle_add(
+                self._refresh_workflow_colors
+            )
+
+    def _refresh_workflow_colors(self) -> bool:
+        """Applies the changed workflow colors to the ops rendering."""
+        self._workflow_color_refresh_id = None
+        self._update_pipeline_view_context()
+        self.queue_draw()
+        return GLib.SOURCE_REMOVE
+
+    def _current_workflow_colors(self) -> tuple[tuple[str, str], ...]:
+        """The (uid, color) pairs of all workflows in the document."""
+        if self.doc is None:
+            return ()
+        return tuple(
+            (workflow.uid, workflow.color) for workflow in self.doc.workflows
+        )
 
     def _on_document_changed(self, sender, **kwargs):
         """Reconnect all doc signals when a new doc is loaded."""
@@ -525,20 +563,19 @@ class WorkSurface(WorldSurface):
         if not doc:
             return
         doc.history_manager.changed.connect(self._on_history_changed)
-        doc.active_layer_changed.connect(self._on_active_layer_changed)
         doc.descendant_added.connect(self._on_doc_structure_changed)
         doc.descendant_removed.connect(self._on_doc_structure_changed)
-        self._connect_active_layer_wcs()
+        doc.descendant_updated.connect(self._on_doc_item_updated)
+        self._workflow_color_signature = self._current_workflow_colors()
         self._connected_doc = doc
 
     def _disconnect_doc_signals(self):
-        self._disconnect_active_layer_wcs()
         doc = self._connected_doc
         if doc:
             doc.history_manager.changed.disconnect(self._on_history_changed)
-            doc.active_layer_changed.disconnect(self._on_active_layer_changed)
             doc.descendant_added.disconnect(self._on_doc_structure_changed)
             doc.descendant_removed.disconnect(self._on_doc_structure_changed)
+            doc.descendant_updated.disconnect(self._on_doc_item_updated)
             self._connected_doc = None
 
     def _on_any_transform_begin(
@@ -663,7 +700,7 @@ class WorkSurface(WorldSurface):
 
     def on_button_press(self, gesture, n_press: int, x: float, y: float):
         """
-        Overrides base to add application-specific layer selection logic
+        Overrides base to add application-specific selection logic
         and handle double-click editing.
         """
         logger.debug("WorkSurface.on_button_press fired")
@@ -715,7 +752,6 @@ class WorkSurface(WorldSurface):
         # The base class method handles hit testing and updates
         # self.edit_context
         super().on_button_press(gesture, n_press, x, y)
-        new_context = self.edit_context
 
         # Check for double-click to edit items.
         if n_press == 2:
@@ -744,14 +780,6 @@ class WorkSurface(WorldSurface):
                         self, item=stock_item, action_name=action_name
                     )
                     return
-
-        # After the click, check if the active element dictates a layer change.
-        if new_context and isinstance(new_context.data, WorkPiece):
-            active_layer = new_context.data.layer
-            # If the workpiece's layer is not the document's active layer,
-            # create an undoable command to change it.
-            if active_layer and active_layer != self.doc.active_layer:
-                self.editor.layer.set_active_layer(active_layer)
 
     def on_motion(self, gesture: Gtk.Gesture, x: float, y: float) -> None:
         if self._click_to_zero_mode or self._move_head_mode:
@@ -814,7 +842,7 @@ class WorkSurface(WorldSurface):
                 *panel.get_workarea_origin_in_machine()
             )
         else:
-            wcs_x, wcs_y, _ = self._get_active_layer_wcs_offset()
+            wcs_x, wcs_y, _ = self._get_frame_wcs_offset()
             canvas_x, canvas_y = self._machine_coords_to_canvas(wcs_x, wcs_y)
 
         self._work_origin_element.set_pos(canvas_x, canvas_y)
@@ -823,56 +851,24 @@ class WorkSurface(WorldSurface):
         self.queue_draw()
 
     def _is_rotary_active(self):
-        """Returns True if the active layer has rotary mode enabled."""
-        return (
-            self.doc is not None
-            and self.doc.active_layer is not None
-            and self.doc.active_layer.rotary_enabled
-        )
+        """Returns True if the framing setup has rotary mode enabled."""
+        setup = self.doc.frame_setup if self.doc else None
+        return bool(setup and setup.rotary_enabled)
 
-    def _get_active_layer_wcs_offset(self):
+    def _get_frame_wcs_offset(self):
         """
-        Returns the WCS offset for the active layer.
+        Returns the WCS offset for the canvas frame.
 
-        If the active layer has a specific WCS, uses that. Otherwise
-        falls back to the machine's active WCS.
+        If the first runnable setup has a specific WCS, uses that.
+        Otherwise falls back to the machine's active WCS.
         """
         if self.machine and self.doc:
-            layer = self.doc.active_layer
-            if layer and layer.wcs:
-                return self.machine.get_wcs_offset(layer.wcs)
+            setup = self.doc.frame_setup
+            if setup and setup.wcs:
+                return self.machine.get_wcs_offset(setup.wcs)
         if self.machine:
             return self.machine.get_active_wcs_offset()
         return (0.0, 0.0, 0.0)
-
-    def _connect_active_layer_wcs(self):
-        """Connect to the active layer's updated signal for WCS changes."""
-        self._disconnect_active_layer_wcs()
-        layer = self.doc.active_layer if self.doc else None
-        if layer:
-            self._active_layer_wcs_conn = layer.updated.connect(
-                self._on_active_layer_updated
-            )
-            self._connected_layer = layer
-
-    def _disconnect_active_layer_wcs(self):
-        if self._connected_layer and self._active_layer_wcs_conn:
-            self._connected_layer.updated.disconnect(
-                self._active_layer_wcs_conn
-            )
-        self._active_layer_wcs_conn = None
-        self._connected_layer = None
-
-    def _on_active_layer_changed(self, sender):
-        """Reconnect WCS tracking to the new active layer."""
-        self._connect_active_layer_wcs()
-        if self.machine:
-            self._on_wcs_updated(self.machine)
-
-    def _on_active_layer_updated(self, layer):
-        """Handle property changes on the active layer, including WCS."""
-        if self.machine:
-            self._on_wcs_updated(self.machine)
 
     def _on_machine_state_changed(self, machine: Machine, state):
         """Handles machine state changes including position updates."""
@@ -888,7 +884,7 @@ class WorkSurface(WorldSurface):
 
         # Get offset for axis labels (where 0,0 should appear)
         if self.machine:
-            wcs_offset = self._get_active_layer_wcs_offset()
+            wcs_offset = self._get_frame_wcs_offset()
             wcs_is_workarea = self.machine.wcs_origin_is_workarea_origin
             origin_offset_mm = self.machine.panel.get_axis_label_origin(
                 wcs_offset=wcs_offset,
@@ -1060,70 +1056,80 @@ class WorkSurface(WorldSurface):
         self.editor.view_manager.update_render_context(context)
 
     def _get_handle_color(self, elem: CanvasElement) -> ColorRGBA | None:
-        """Returns the layer color for the element's selection handles."""
-        data = getattr(elem, "data", None)
-        if data is None:
-            return None
-        layer = getattr(data, "layer", None)
-        if layer is None:
-            return None
-        return hex_to_rgba(layer.color)
+        """Returns the workflow color for the element's selection handles.
 
-    def _create_and_add_layer_element(self, layer: "Layer"):
-        """Creates a new LayerElement and adds it to the canvas root."""
-        logger.debug(f"Adding new LayerElement for '{layer.name}'")
-        layer_elem = LayerElement(layer=layer, canvas=self)
-        self.root.add(layer_elem)
-        self._apply_layer_panel_transform(layer_elem)
+        The first workflow with a step that runs for the element's
+        workpiece decides the color.
+        """
+        data = elem.data
+        if not isinstance(data, (WorkPiece, Group)):
+            return None
+        doc = self.doc
+        if doc is None:
+            return None
+        uids = {
+            wp.uid
+            for wp in (
+                [data] if isinstance(data, WorkPiece) else data.all_workpieces
+            )
+        }
+        for workflow in doc.workflows:
+            if any(
+                uids.intersection(step.workpiece_uids)
+                for step in workflow.steps
+            ):
+                return hex_to_rgba(workflow.color)
+        return None
 
-    def _apply_layer_panel_transform(self, layer_elem: CanvasElement) -> None:
-        """Rotate a layer's document (WORLD) content into PANEL space."""
+    def _create_and_add_document_element(self, doc):
+        """Creates a new DocumentElement and adds it to the canvas root."""
+        logger.debug("Adding new DocumentElement")
+        doc_elem = DocumentElement(doc=doc, canvas=self)
+        self.root.add(doc_elem)
+        self._apply_document_panel_transform(doc_elem)
+
+    def _apply_document_panel_transform(self, doc_elem: CanvasElement) -> None:
+        """Rotate the document (WORLD) content into PANEL space."""
         if not self.machine:
             return
-        layer_elem.set_transform(self.machine.panel.get_world_to_panel_2d())
+        doc_elem.set_transform(self.machine.panel.get_world_to_panel_2d())
 
-    def _sync_layer_transforms(self) -> None:
-        """Re-apply the PANEL rotation to every layer element."""
-        for layer_elem in self.find_by_type(LayerElement):
-            self._apply_layer_panel_transform(layer_elem)
+    def _sync_document_transforms(self) -> None:
+        """Re-apply the PANEL rotation to the document element."""
+        for doc_elem in self.find_by_type(DocumentElement):
+            self._apply_document_panel_transform(doc_elem)
 
     def _create_and_add_stock_element(self, stock_item: StockItem):
         """Creates a new StockElement and adds it to the canvas root."""
         logger.debug(f"Adding new StockElement for '{stock_item.name}'")
         stock_elem = StockElement(stock_item=stock_item, canvas=self)
-        stock_elem.set_view_visible(self._stock_visible)
         self.root.add(stock_elem)
-        child_count = len(self.root.children)
-        logger.debug(f"StockElement added, total children: {child_count}")
-        # Trigger a redraw to show the new stock element
         self.queue_draw()
 
     def update_from_doc(self):
         """
         Synchronizes the canvas elements with the document model.
 
-        This method ensures that the layers and their contents (workpieces,
-        steps) displayed on the canvas perfectly match the state of the
-        document's data model. It also reorders the LayerElements to match
-        the Z-order of the layers in the document.
+        The canvas shows all document content and stock, and the steps
+        of all workflows. This method ensures that what is displayed on
+        the canvas perfectly matches the state of the document's data
+        model.
         """
         doc = self.doc
+        active_uid = doc.active_setup_uid if doc else None
+        if active_uid != self._active_setup_uid:
+            self._active_setup_uid = active_uid
+            self.reset_view()
 
-        # --- Step 1: Add and Remove LayerElements ---
-        doc_layers_set = set(doc.layers)
-        current_elements_on_canvas = {
-            elem.data: elem for elem in self.find_by_type(LayerElement)
-        }
-
-        # Remove elements for layers that are no longer in the doc
-        for layer, elem in current_elements_on_canvas.items():
-            if layer not in doc_layers_set:
-                elem.remove()
-
-        # Add elements for new layers that are not yet on the canvas
-        for layer in doc.layers:
-            if layer not in current_elements_on_canvas:
-                self._create_and_add_layer_element(layer)
+        # --- Step 1: Maintain the single DocumentElement ---
+        doc_elements = list(self.find_by_type(DocumentElement))
+        if doc_elements:
+            doc_elem = doc_elements[0]
+            if doc_elem.data is not doc:
+                doc_elem.remove()
+                self._create_and_add_document_element(doc)
+        else:
+            self._create_and_add_document_element(doc)
 
         # --- Step 1.5: Add and Remove StockElements ---
         doc_stock_items_set = set(doc.stock_items)
@@ -1141,27 +1147,20 @@ class WorkSurface(WorldSurface):
             if stock_item not in current_stock_elements_on_canvas:
                 self._create_and_add_stock_element(stock_item)
 
-        # --- Step 2: Reorder LayerElements for Z-stacking ---
-        # The first layer in the list is at the bottom (drawn first).
-        # The last layer is at the top (drawn last).
-        layer_order_map = {layer: i for i, layer in enumerate(doc.layers)}
-
         def sort_key(element: CanvasElement):
             """
             Sort key for root's children. Camera at bottom, then stock,
-            then layers and laser dot on top.
+            then the layer element and laser dot on top.
             """
             if isinstance(element, DotElement):
                 return float("inf") - 1
-            if isinstance(element, LayerElement):
-                # LayerElements are ordered according to the doc.layers list.
-                # Add a large offset to ensure all layers are above stock
-                layer_order = layer_order_map.get(
-                    element.data, len(layer_order_map)
-                )
-                return layer_order + 1000
+            if isinstance(element, DocumentElement):
+                # The document element holds all workpieces and sits
+                # above stock and camera images.
+                return 1000
             if isinstance(element, StockElement):
-                # Stock elements are below all layers but above camera images
+                # Stock elements are below the document element but
+                # above camera images
                 return 10
             if isinstance(element, CameraImageElement):
                 # Camera images are at the very bottom.
@@ -1175,7 +1174,8 @@ class WorkSurface(WorldSurface):
                 # WCS origin marker is above the extent frame and nogo
                 # zones so it stays visible where they overlap
                 return -1.3
-            # Other elements are above the camera but below stock and layers.
+            # Other elements are above the camera but below stock and
+            # the layer element.
             return -1
 
         self.root.children.sort(key=sort_key)
@@ -1224,17 +1224,10 @@ class WorkSurface(WorldSurface):
             cast(WorkPieceElement, wp_elem).set_base_image_visible(visible)
         self.queue_draw()
 
-    def set_stock_visible(self, visible: bool = True):
-        """
-        Sets the view visibility of all stock elements. Hidden stock is
-        also removed from click and selection-frame hit testing.
-        """
-        if self._stock_visible == visible:
-            return
-        self._stock_visible = visible
+    def _sync_stock_view_visibility(self):
+        """Ensures stock elements reflect the document state."""
         for elem in self.find_by_type(StockElement):
-            cast(StockElement, elem).set_view_visible(visible)
-        self.queue_draw()
+            cast(StockElement, elem).set_view_visible(True)
 
     def set_show_nogo_zones(self, visible: bool):
         self._nogo_zones_visible = visible
@@ -1335,7 +1328,7 @@ class WorkSurface(WorldSurface):
         ):
             self.reset_view()
         else:
-            self._sync_layer_transforms()
+            self._sync_document_transforms()
             self._update_extent_frame()
             self._sync_camera_elements()
             self._sync_nogo_zone_elements()
@@ -1397,13 +1390,14 @@ class WorkSurface(WorldSurface):
             view.x_axis_right, view.y_axis_down
         )
 
-        self._sync_layer_transforms()
+        self._sync_document_transforms()
 
         self._update_extent_frame()
 
         super().reset_view()
 
-        if self.doc.active_layer.rotary_enabled and self.machine:
+        setup = self.doc.frame_setup
+        if setup and setup.rotary_enabled and self.machine:
             self._center_on_rotary_axis()
 
         new_ratio = width_mm / height_mm if height_mm > 0 else 1.0
@@ -1427,9 +1421,9 @@ class WorkSurface(WorldSurface):
             self._workarea_bg_element.set_visible(False)
             return
 
-        active_layer = self.doc.active_layer
+        setup = self.doc.frame_setup
 
-        if active_layer.rotary_enabled:
+        if setup is not None and setup.rotary_enabled:
             self._update_extent_frame_rotary()
         else:
             self._update_extent_frame_flat()
@@ -1470,8 +1464,8 @@ class WorkSurface(WorldSurface):
     def _update_extent_frame_rotary(self):
         """Updates extent frame and workarea for rotary mode."""
         assert self.machine
-        active_layer = self.doc.active_layer
-        diameter = active_layer.rotary_diameter
+        setup = self.doc.frame_setup
+        diameter = setup.rotary_diameter if setup else 25.0
         circumference = math.pi * diameter
         half_circ = circumference / 2.0
 
@@ -1599,14 +1593,6 @@ class WorkSurface(WorldSurface):
 
         is_primary = is_primary_modifier(state)
         is_shift = bool(state & Gdk.ModifierType.SHIFT_MASK)
-
-        # Handle moving workpiece to another layer
-        if is_primary and (
-            keyval == Gdk.KEY_Page_Up or keyval == Gdk.KEY_Page_Down
-        ):
-            direction = -1 if keyval == Gdk.KEY_Page_Up else 1
-            self.editor.layer.move_selected_to_adjacent_layer(self, direction)
-            return True
 
         # Handle clipboard and duplication
         if is_primary:
@@ -1779,7 +1765,7 @@ class WorkSurface(WorldSurface):
 
     def select_all(self):
         """
-        Selects all workpieces on all layers.
+        Selects all selectable items on the canvas.
         In edit mode, selects all segments instead.
         """
         if self.edit_context and self.edit_context.handle_edit_select_all():

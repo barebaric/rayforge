@@ -3,17 +3,14 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import cairo
 from raygeo.geo import Matrix
 from raygeo.geo.types import Rect
 
-from .item import DocItem
+from .item import DocItem, VisibleMixin
 from .workpiece import WorkPiece
-
-if TYPE_CHECKING:
-    from .layer import Layer
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +23,7 @@ class GroupingResult:
     child_matrices: dict[str, Matrix]
 
 
-class Group(DocItem):
+class Group(DocItem, VisibleMixin):
     """
     A DocItem that acts as a container for other DocItems (WorkPieces or
     other Groups), allowing them to be treated as a single unit for
@@ -39,18 +36,11 @@ class Group(DocItem):
         self.extra: dict[str, Any] = {}
 
     @property
-    def layer(self) -> Layer | None:
-        """Traverses the hierarchy to find the parent Layer."""
-        from .layer import Layer  # Local import to avoid circular dependency
-
-        ancestor = self.get_ancestor_by_type(Layer)
-        return ancestor if isinstance(ancestor, Layer) else None
-
-    @property
     def all_workpieces(self) -> list[WorkPiece]:
         """
         Recursively finds and returns a flattened list of all WorkPiece
-        objects contained within this layer, including those inside groups.
+        objects contained within this group, including those inside
+        nested groups.
         """
         return self.get_descendants(of_type=WorkPiece)
 
@@ -131,6 +121,7 @@ class Group(DocItem):
             "type": "group",  # Discriminator for deserialization
             "name": self.name,
             "matrix": self.matrix.to_list(),
+            "visible": self.visible,
             "children": [child.to_dict() for child in self.children],
         }
         result.update(self.extra)
@@ -139,12 +130,20 @@ class Group(DocItem):
     @classmethod
     def from_dict(cls, data: dict) -> Group:
         """Deserializes a dictionary into a Group instance."""
-        known_keys = {"uid", "type", "name", "matrix", "children"}
+        known_keys = {
+            "uid",
+            "type",
+            "name",
+            "matrix",
+            "visible",
+            "children",
+        }
         extra = {k: v for k, v in data.items() if k not in known_keys}
 
         new_group = cls(name=data.get("name", "Group"))
         new_group.uid = data["uid"]
         new_group.matrix = Matrix.from_list(data["matrix"])
+        new_group.visible = data.get("visible", True)
         new_group.extra = extra
 
         for child_data in data.get("children", []):
@@ -203,7 +202,8 @@ class Group(DocItem):
 
         Args:
             items_to_group: The items that will be placed into the new group.
-            parent: The prospective parent of the new group (e.g., a Layer).
+            parent: The prospective parent of the new group (e.g., a
+                document).
 
         Returns:
             A GroupingResult object containing the configured (but not

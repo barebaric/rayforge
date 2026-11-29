@@ -4,6 +4,7 @@ import pytest
 from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.source_asset_segment import SourceAssetSegment
+from rayforge.core.step import Step
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.split_cmd import SplitCmd, SplitStrategy
@@ -45,7 +46,7 @@ def split_cmd(doc_editor):
 @pytest.fixture
 def workpiece_on_layer(doc_editor):
     """Creates a workpiece on the active layer."""
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
 
     # Create dummy geometry for the workpiece so it has something to split
     geo = Geometry()
@@ -122,9 +123,39 @@ def test_split_no_op(split_cmd, workpiece_on_layer):
     assert original_wp in layer.children
 
 
+def test_split_reassigns_workflow_and_step_part_filters(
+    split_cmd, workpiece_on_layer, doc_editor
+):
+    """A split part is replaced in explicit workflow and step filters."""
+    original_wp = workpiece_on_layer
+    layer = original_wp.parent
+    other_wp = WorkPiece("Other")
+    layer.add_child(other_wp)
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    step.set_workpiece_uids([other_wp.uid, original_wp.uid])
+    workflow.add_step(step)
+
+    new_items = split_cmd.split_items(
+        [original_wp], strategy=MockSplitStrategy()
+    )
+    new_uids = [item.uid for item in new_items]
+
+    assert len(new_uids) == 2
+    assert step.workpiece_uids == [other_wp.uid, *new_uids]
+    assert [wp.uid for wp in workflow.workpieces] == [
+        other_wp.uid,
+        *new_uids,
+    ]
+
+    doc_editor.history_manager.undo()
+
+    assert step.workpiece_uids == [other_wp.uid, original_wp.uid]
+
+
 def test_split_ignores_non_workpiece(split_cmd, doc_editor):
     non_wp_item = MagicMock()
-    non_wp_item.parent = doc_editor.doc.active_layer
+    non_wp_item.parent = doc_editor.doc
     # It needs to not be an instance of WorkPiece
     assert not isinstance(non_wp_item, WorkPiece)
 
@@ -138,7 +169,7 @@ def test_connectivity_strategy_real_split(split_cmd, doc_editor):
     Test that the real ConnectivitySplitStrategy actually splits a disjoint
     geometry and correctly sizes/positions the fragments.
     """
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
 
     # Construct a geometry with two disjoint components in a normalized 0-1
     # space. Imagine a 30x10 bounding box.

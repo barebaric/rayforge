@@ -107,7 +107,7 @@ async def test_import_svg_export_gcode(
     step.set_cut_speed(3000)
     step.visible = True
 
-    workflow = doc_editor.doc.active_layer.workflow
+    workflow = doc_editor.doc.workflows[0]
     assert workflow is not None, (
         "Active layer must have a workflow for this test"
     )
@@ -132,6 +132,7 @@ async def test_import_svg_export_gcode(
 
     assert len(doc_editor.doc.all_workpieces) == 1
     assert doc_editor.doc.all_workpieces[0].name == "10x10_square"
+    step.set_workpiece_uids([wp.uid for wp in doc_editor.doc.all_workpieces])
 
     # Wait for all background tasks to complete before proceeding
     await doc_editor.wait_until_settled()
@@ -203,7 +204,7 @@ async def test_import_svg_export_gcode_with_air_assist(
     step.set_air_assist(True)
     step.visible = True
 
-    workflow = doc_editor.doc.active_layer.workflow
+    workflow = doc_editor.doc.workflows[0]
     assert workflow is not None, (
         "Active layer must have a workflow for this test"
     )
@@ -217,6 +218,7 @@ async def test_import_svg_export_gcode_with_air_assist(
         svg_path, mime_type="image/svg+xml", vectorization_spec=TraceSpec()
     )
     await doc_editor.wait_until_settled()
+    step.set_workpiece_uids([wp.uid for wp in doc_editor.doc.all_workpieces])
     await doc_editor.export_gcode_to_path(output_gcode_path)
 
     # --- 3. ASSERT ---
@@ -245,7 +247,7 @@ def test_saved_state_with_undo_redo(doc_editor):
     assert doc_editor.is_saved is True
     assert len(saved_states) == 0
 
-    doc_editor.layer.add_layer_and_set_active()
+    doc_editor.setup.add_setup()
     assert doc_editor.is_saved is False
     assert len(saved_states) == 1
     assert saved_states[-1] is False
@@ -277,14 +279,14 @@ def test_saved_state_with_multiple_changes(doc_editor):
 
     doc_editor.saved_state_changed.connect(on_saved_state_changed)
 
-    doc_editor.layer.add_layer_and_set_active()
-    doc_editor.layer.add_layer_and_set_active()
+    doc_editor.setup.add_setup()
+    doc_editor.setup.add_setup()
     assert doc_editor.is_saved is False
 
     doc_editor.mark_as_saved()
     assert doc_editor.is_saved is True
 
-    doc_editor.layer.add_layer_and_set_active()
+    doc_editor.setup.add_setup()
     assert doc_editor.is_saved is False
 
     while doc_editor.history_manager.can_undo():
@@ -302,7 +304,7 @@ def test_mark_as_unsaved_clears_checkpoint(doc_editor):
     """
     Test that mark_as_unsaved clears the checkpoint.
     """
-    doc_editor.layer.add_layer_and_set_active()
+    doc_editor.setup.add_setup()
     doc_editor.mark_as_saved()
     assert doc_editor.is_saved is True
 
@@ -411,14 +413,14 @@ async def test_configure_machine_uses_first_layer(doc_editor):
     rm = RotaryModule()
     machine.add_rotary_module(rm)
 
-    first_layer = editor.doc.layers[0]
-    first_layer.set_rotary_enabled(True)
-    first_layer.set_rotary_module_uid(rm.uid)
+    first_setup = editor.doc.setups[0]
+    first_setup.set_rotary_enabled(True)
+    first_setup.set_rotary_module_uid(rm.uid)
 
-    with patch.object(machine, "configure_for_layer") as mock_cfg:
+    with patch.object(machine, "configure_for_setup") as mock_cfg:
         editor.configure_machine()
         await editor.wait_until_settled()
-    mock_cfg.assert_called_with(first_layer)
+    mock_cfg.assert_called_with(first_setup)
 
 
 @pytest.mark.asyncio
@@ -430,9 +432,9 @@ async def test_configure_machine_mounts_rotary_for_first_layer(
     rm = RotaryModule()
     machine.add_rotary_module(rm)
 
-    first_layer = editor.doc.layers[0]
-    first_layer.set_rotary_enabled(True)
-    first_layer.set_rotary_module_uid(rm.uid)
+    first_setup = editor.doc.setups[0]
+    first_setup.set_rotary_enabled(True)
+    first_setup.set_rotary_module_uid(rm.uid)
 
     editor.configure_machine()
     await editor.wait_until_settled()
@@ -462,9 +464,9 @@ async def test_frame_job_rotary_svg_drives_a_axis(
     rm.set_axis(Axis.A)
     machine.add_rotary_module(rm)
 
-    layer = doc_editor.doc.active_layer
-    layer.set_rotary_enabled(True)
-    layer.set_rotary_module_uid(rm.uid)
+    setup = doc_editor.doc.setups[0]
+    setup.set_rotary_enabled(True)
+    setup.set_rotary_module_uid(rm.uid)
 
     step = contour_step_class.create(
         context_initializer, name="Vectorize", optimize=False
@@ -472,7 +474,7 @@ async def test_frame_job_rotary_svg_drives_a_axis(
     step.set_power(0.5)
     step.set_cut_speed(3000)
     step.visible = True
-    workflow = layer.workflow
+    workflow = doc_editor.doc.workflows[0]
     assert workflow is not None
     workflow.add_step(step)
 
@@ -487,6 +489,7 @@ async def test_frame_job_rotary_svg_drives_a_axis(
         svg_path, mime_type="image/svg+xml", vectorization_spec=TraceSpec()
     )
     await doc_editor.wait_until_settled()
+    step.set_workpiece_uids([wp.uid for wp in doc_editor.doc.all_workpieces])
 
     run_spy = mocker.spy(machine.driver, "run")
     machine_cmd = MachineCmd(doc_editor)

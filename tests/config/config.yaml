@@ -21,11 +21,9 @@ canvas_view:
   show_grid: true
   show_models: true
   show_nogo_zones: true
-  show_stock: true
   show_tabs: true
   show_travel_lines: false
   show_workpiece_image: false
-  show_workpieces: true
 auto_download_app_updates: true
 check_for_app_updates: true
 check_for_addon_updates: true
@@ -37,7 +35,6 @@ language: null
 last_opened_project: tests/assets/rotary.ryp
 machine: 2f8f7281-9982-4473-a9b0-d72ff48630c2
 ops_color_mode: laser
-right_panel_mode: non_empty_layers
 right_panel_visible: true
 setup_completed: false
 startup_behavior: none

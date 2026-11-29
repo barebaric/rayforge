@@ -112,16 +112,16 @@ class Pipeline:
     def _has_workflow_content(self) -> bool:
         if not self._doc:
             return False
-        for layer in self._doc.layers:
-            if not (layer.workflow and layer.workflow.steps):
+        for workflow in self._doc.enabled_workflows:
+            if not workflow.steps:
                 continue
-            if layer.all_workpieces:
+            if workflow.workpieces:
                 return True
             # Geometry-less steps (e.g. the Command step) run without
             # any workpiece in the layer.
             if any(
                 step.visible and not step.needs_workpieces
-                for step in layer.workflow.steps
+                for step in workflow.steps
             ):
                 return True
         return False
@@ -137,11 +137,11 @@ class Pipeline:
         """
         if not self._doc:
             return False
-        for layer in self._doc.layers:
-            if not layer.workflow or not layer.workflow.steps:
+        for workflow in self._doc.enabled_workflows:
+            if not workflow.steps:
                 continue
-            workpieces = list(layer.all_workpieces)
-            for step in layer.workflow.steps:
+            workpieces = workflow.workpieces
+            for step in workflow.steps:
                 if not step.visible:
                     continue
                 if not step.needs_workpieces:
@@ -474,7 +474,7 @@ class Pipeline:
             ops
             and self._doc
             and self._machine
-            and self._doc.has_rotary_layer
+            and self._doc.has_rotary_setup
             and MachineCapability.ROTARY in self._machine.get_capabilities()
         ):
             mapped_ops = ops.copy()
@@ -533,12 +533,25 @@ class Pipeline:
 
         self.generate_job_artifact(when_done=no_op)
 
+    def can_generate_job(self) -> bool:
+        """True when the document has enabled, visible steps to run."""
+        return self._can_generate_job()
+
     def generate_job_artifact(
         self,
         when_done: Callable[
             [BaseArtifactHandle | None, Exception | None], None
         ],
+        setup_uids: list[str] | None = None,
     ):
+        """
+        Generate the job artifact.
+
+        When *setup_uids* is given, the job is scoped to the workflows
+        of those layers (multi-layer send flow). A scoped request
+        always rebuilds: a cached full-document artifact must not be
+        reused for a subset.
+        """
         if not self._doc:
             when_done(None, RuntimeError("No document is loaded."))
             return
@@ -550,11 +563,8 @@ class Pipeline:
             when_done(None, exc)
             return
 
-        if self._last_job_handle is not None:
-            when_done(self._last_job_handle, None)
-            return
-
         if not self._can_generate_job():
+            self.invalidate_job_output()
             when_done(
                 None,
                 RuntimeError(
@@ -563,6 +573,15 @@ class Pipeline:
                 ),
             )
             return
+
+        if setup_uids is None and self._last_job_handle is not None:
+            when_done(self._last_job_handle, None)
+            return
+
+        if setup_uids is not None:
+            # The scoped artifact must come from a fresh rebuild, and
+            # must not be served later as the whole-document artifact.
+            self.invalidate_job_output()
 
         request_generation = self._intent_ctl.generation_id
 
@@ -600,10 +619,15 @@ class Pipeline:
 
         self.job_generation_finished.connect(_on_finished, weak=False)
         self._intent_ctl.rebuild_finished.connect(_on_settled, weak=False)
-        self._intent_ctl.force_rebuild()
+        self._intent_ctl.force_rebuild(
+            setup_uids=frozenset(setup_uids)
+            if setup_uids is not None
+            else None
+        )
 
     async def generate_job_artifact_async(
         self,
+        setup_uids: list[str] | None = None,
     ) -> BaseArtifactHandle | None:
         future = asyncio.get_running_loop().create_future()
 
@@ -614,5 +638,5 @@ class Pipeline:
                 else:
                     future.set_result(handle)
 
-        self.generate_job_artifact(when_done=_when_done)
+        self.generate_job_artifact(when_done=_when_done, setup_uids=setup_uids)
         return await future

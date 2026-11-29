@@ -34,8 +34,8 @@ class LevelsAdapter(RowAdapter):
 
     The adapter also owns the histogram data: the dialog points it at
     the step via :meth:`set_histogram_source` and it computes the
-    histogram from the step's layer, as the workpieces render with their
-    image edits applied.
+    histogram from the step's workpieces, as they render with their image
+    edits applied.
 
     It edits two step attributes at once:
 
@@ -85,24 +85,24 @@ class LevelsAdapter(RowAdapter):
         return row, adapter
 
     def set_histogram_source(self, step: Any) -> None:
-        """Point the adapter at the step whose layer supplies the
+        """Point the adapter at the step whose workpieces supply the
         histogram data. The dialog calls this once at build time.
         """
         self._step = step
 
     def compute_histogram(self) -> None:
-        """(Re)compute the histogram from the step's layer and push
+        """(Re)compute the histogram from the step's workpieces and push
         it into the preview. No-op without a histogram source.
         """
         step = self._step
         if step is None:
             return
-        layer = step.layer
-        if not layer:
+        workflow = step.workflow
+        if workflow is None:
             self.preview.update_histogram(None)
             return
 
-        workpieces = layer.all_workpieces
+        workpieces = step.selected_workpieces(workflow.workpieces)
         if not workpieces:
             self.preview.update_histogram(None)
             return

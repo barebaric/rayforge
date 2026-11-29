@@ -32,15 +32,10 @@ def surface(mock_work_origin):
     s.height_mm = 100.0
     s._update_extent_frame = MagicMock()
     s._connected_doc = None
-    s._connected_layer = None
-    s._active_layer_wcs_conn = None
     s.edit_context = None
 
-    active_layer = MagicMock()
-    active_layer.rotary_enabled = False
-    active_layer.wcs = None
     s.editor = MagicMock()
-    s.editor.doc.active_layer = active_layer
+    s.editor.doc.frame_setup = None
 
     return s
 
@@ -229,32 +224,6 @@ def test_wcs_visual_marker_location(surface, scenario):
     surface._work_origin_element.set_pos.assert_called_with(
         *scenario["expected"]
     )
-
-
-@pytest.mark.ui
-def test_set_stock_visible(surface):
-    """The view toggle propagates to every stock element."""
-    surface._stock_visible = True
-    stock_elem = MagicMock()
-    surface.find_by_type = MagicMock(return_value=[stock_elem])
-
-    surface.set_stock_visible(False)
-    stock_elem.set_view_visible.assert_called_once_with(False)
-    assert surface._stock_visible is False
-
-    surface.set_stock_visible(True)
-    stock_elem.set_view_visible.assert_called_with(True)
-    assert surface._stock_visible is True
-
-
-@pytest.mark.ui
-def test_set_stock_visible_noop_when_unchanged(surface):
-    """Calling the toggle with the current state is a no-op."""
-    surface._stock_visible = False
-    surface.find_by_type = MagicMock()
-
-    surface.set_stock_visible(False)
-    surface.find_by_type.assert_not_called()
 
 
 def _wire_move_head_mode(surface):

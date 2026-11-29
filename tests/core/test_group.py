@@ -1,8 +1,8 @@
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.doc import Doc
 from rayforge.core.group import Group
-from rayforge.core.layer import Layer
 from rayforge.core.stock import StockItem
 from rayforge.core.workpiece import WorkPiece
 
@@ -39,47 +39,6 @@ def test_group_initialization():
     assert group.matrix.is_identity()
 
 
-def test_group_layer_property():
-    """
-    Tests the recursive lookup of the 'layer' property.
-    Verifies it handles immediate parents, nested ancestors, and detached
-    states.
-    """
-    # 1. Test with no parent
-    group = Group("Orphan Group")
-    assert group.layer is None
-
-    # 2. Test with direct Layer parent
-    layer = Layer("Target Layer")
-    group.parent = None  # Reset just in case
-    layer.add_child(group)
-
-    assert group.layer is not None
-    assert group.layer is layer
-    assert group.layer.name == "Target Layer"
-
-    # 3. Test with nested Group (Layer -> OuterGroup -> InnerGroup)
-    outer_group = Group("Outer Group")
-    inner_group = Group("Inner Group")
-
-    # Re-arrange hierarchy
-    layer.remove_child(group)  # clean up previous test
-
-    layer.add_child(outer_group)
-    outer_group.add_child(inner_group)
-
-    assert outer_group.layer is layer
-    assert inner_group.layer is layer
-
-    # 4. Test that breaking the chain updates the property result
-    layer.remove_child(outer_group)
-
-    # outer_group is now orphaned, so inner_group (its child) should also
-    # find no layer
-    assert outer_group.layer is None
-    assert inner_group.layer is None
-
-
 def test_group_add_and_remove_child(workpiece_factory):
     """Tests adding and removing children from a group."""
     group = Group()
@@ -104,20 +63,20 @@ def test_group_add_and_remove_child(workpiece_factory):
 
 def test_group_transformation_hierarchy(workpiece_factory):
     """Tests that world transforms are calculated correctly through groups."""
-    layer = Layer("Test Layer")
+    doc = Doc()
     group = Group()
     wp = workpiece_factory()
 
-    layer.matrix = Matrix.translation(10, 20)
+    doc.matrix = Matrix.translation(10, 20)
     group.matrix = Matrix.rotation(90) @ Matrix.translation(5, 0)
     wp.matrix = Matrix.scale(2, 3)
 
-    layer.add_child(group)
+    doc.add_child(group)
     group.add_child(wp)
 
-    # Expected transform: Layer @ Group @ WorkPiece
+    # Expected transform: Doc @ Group @ WorkPiece
     # T(10, 20) @ R(90) @ T(5, 0) @ S(2, 3)
-    expected_matrix = layer.matrix @ group.matrix @ wp.matrix
+    expected_matrix = doc.matrix @ group.matrix @ wp.matrix
     actual_matrix = wp.get_world_transform()
 
     assert actual_matrix == expected_matrix
@@ -201,30 +160,30 @@ def test_signal_bubbling_on_add_child(workpiece_factory, mocker):
     """
     Verify that adding a child to a group bubbles the descendant_added signal.
     """
-    layer = Layer("L1")
+    doc = Doc()
     group = Group("G1")
     wp = workpiece_factory("wp1")
-    layer.add_child(group)
+    doc.add_child(group)
 
-    # Spy on the layer's signal handler
-    layer_handler = mocker.Mock()
-    layer.descendant_added.connect(layer_handler)
+    # Spy on the doc's signal handler
+    doc_handler = mocker.Mock()
+    doc.descendant_added.connect(doc_handler)
 
     # Action: add a workpiece to the group
     group.add_child(wp)
 
-    # Assert: the layer's signal was fired correctly, with the workpiece
+    # Assert: the doc's signal was fired correctly, with the workpiece
     # as the origin of the event.
-    layer_handler.assert_called_once()
-    args, kwargs = layer_handler.call_args
-    assert args[0] is layer
+    doc_handler.assert_called_once()
+    args, kwargs = doc_handler.call_args
+    assert args[0] is doc
     assert kwargs["origin"] is wp
 
 
 def test_factory_with_empty_list():
     """Tests that the factory returns None for an empty item list."""
-    layer = Layer("test")
-    result = Group.create_from_items([], layer)
+    doc = Doc()
+    result = Group.create_from_items([], doc)
     assert result is None
 
 
@@ -234,13 +193,13 @@ def test_factory_with_single_item(workpiece_factory):
     should match the item's, and the item's new local transform should
     be identity.
     """
-    layer = Layer("test")
+    doc = Doc()
     wp = workpiece_factory()
     wp.matrix = Matrix.translation(50, 60) @ Matrix.scale(2, 3)
-    layer.add_child(wp)
+    doc.add_child(wp)
 
     # Action
-    result = Group.create_from_items([wp], layer)
+    result = Group.create_from_items([wp], doc)
     assert result is not None
     new_group = result.new_group
     new_child_matrix = result.child_matrices[wp.uid]
@@ -259,27 +218,27 @@ def test_factory_preserves_world_transform(workpiece_factory):
     The most critical test: ensures that after grouping, the items'
     world transforms are perfectly preserved.
     """
-    layer = Layer("Test Layer")
+    doc = Doc()
     wp1 = workpiece_factory("wp1")
     wp2 = workpiece_factory("wp2")
 
     # Setup with different transformations
     wp1.matrix = Matrix.translation(10, 20)
     wp2.matrix = Matrix.translation(100, 20) @ Matrix.rotation(90)
-    layer.add_child(wp1)
-    layer.add_child(wp2)
+    doc.add_child(wp1)
+    doc.add_child(wp2)
 
     # Capture original world transforms BEFORE the operation
     original_wp1_world = wp1.get_world_transform()
     original_wp2_world = wp2.get_world_transform()
 
     # Action: Calculate the grouping result
-    result = Group.create_from_items([wp1, wp2], layer)
+    result = Group.create_from_items([wp1, wp2], doc)
     assert result is not None
 
     # Assert: Calculate the NEW world transform and compare to the original.
     # new_world_transform = group's_world_transform @ new_child_local_transform
-    # Since the layer is at the origin, the group's world transform is just
+    # Since the doc is at the origin, the group's world transform is just
     # its matrix.
     new_wp1_world = result.new_group.matrix @ result.child_matrices[wp1.uid]
     new_wp2_world = result.new_group.matrix @ result.child_matrices[wp2.uid]
@@ -293,29 +252,29 @@ def test_factory_with_nested_item(workpiece_factory):
     Tests that the factory correctly calculates transforms for an item
     that is already nested in another group.
     """
-    layer = Layer("Test Layer")
+    doc = Doc()
     existing_group = Group("Existing")
     wp = workpiece_factory()
 
-    # Setup a deep hierarchy: layer -> existing_group -> wp
-    layer.matrix = Matrix.translation(1000, 2000)
+    # Setup a deep hierarchy: doc -> existing_group -> wp
+    doc.matrix = Matrix.translation(1000, 2000)
     existing_group.matrix = Matrix.scale(2, 2)
     wp.matrix = Matrix.translation(50, 0)
-    layer.add_child(existing_group)
+    doc.add_child(existing_group)
     existing_group.add_child(wp)
 
     # Capture original state
     original_wp_world = wp.get_world_transform()
 
-    # Action: Group the workpiece, but make the new group a child of the layer
-    result = Group.create_from_items([wp], layer)
+    # Action: Group the workpiece, but make the new group a child of the doc
+    result = Group.create_from_items([wp], doc)
     assert result is not None
 
     # Assert: The world transform must be preserved.
     # The new group's world transform will be its local matrix relative to
-    # the layer.
+    # the doc.
     new_group_world_transform = (
-        layer.get_world_transform() @ result.new_group.matrix
+        doc.get_world_transform() @ result.new_group.matrix
     )
     new_wp_world = new_group_world_transform @ result.child_matrices[wp.uid]
 
@@ -362,17 +321,17 @@ def test_factory_ignores_stock_items(workpiece_factory, stock_item_factory):
     Tests that the group factory method ignores any StockItems in the list
     of items to be grouped.
     """
-    layer = Layer("Test Layer")
+    doc = Doc()
     wp1 = workpiece_factory("wp1")
     stock1 = stock_item_factory("stock1")
 
     wp1.matrix = Matrix.translation(10, 20)
     stock1.matrix = Matrix.translation(500, 500)
-    layer.add_child(wp1)
-    layer.add_child(stock1)
+    doc.add_child(wp1)
+    doc.add_child(stock1)
 
     # Action: try to group a workpiece and a stock item
-    result = Group.create_from_items([wp1, stock1], layer)
+    result = Group.create_from_items([wp1, stock1], doc)
 
     assert result is not None
 
@@ -399,13 +358,13 @@ def test_factory_returns_none_if_only_stock_items(stock_item_factory):
     Tests that the group factory returns None if the only items to group are
     StockItems.
     """
-    layer = Layer("Test Layer")
+    doc = Doc()
     stock1 = stock_item_factory("stock1")
     stock2 = stock_item_factory("stock2")
-    layer.add_child(stock1)
-    layer.add_child(stock2)
+    doc.add_child(stock1)
+    doc.add_child(stock2)
 
-    result = Group.create_from_items([stock1, stock2], layer)
+    result = Group.create_from_items([stock1, stock2], doc)
     assert result is None
 
 

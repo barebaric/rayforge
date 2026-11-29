@@ -31,7 +31,11 @@ class TransformPropertyProvider(PropertyProvider):
     priority = 10
 
     def can_handle(self, items: list[DocItem]) -> bool:
-        return bool(items)
+        if not items:
+            return False
+        return all(
+            isinstance(item, (WorkPiece, StockItem, Group)) for item in items
+        )
 
     def create_widgets(self) -> list[Gtk.Widget]:
         """Creates the widgets for transform properties once."""

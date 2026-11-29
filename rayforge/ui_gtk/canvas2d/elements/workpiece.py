@@ -254,8 +254,9 @@ class WorkPieceElement(CanvasElement):
         # Clear the model cache as well, since the data is invalid
         self.data._view_cache.clear()
 
-        if self.data.layer and self.data.layer.workflow:
-            for step in self.data.layer.workflow.steps:
+        doc = self.data.doc
+        if doc is not None:
+            for step in doc.steps:
                 self.clear_ops_surface(step.uid)
         super().trigger_update()
 
@@ -418,7 +419,9 @@ class WorkPieceElement(CanvasElement):
 
         Called from ``draw()`` when ``_composited_dirty`` is True.
         """
-        if not self.data.layer or not self.data.layer.workflow:
+        doc = self.data.doc
+        steps = doc.steps if doc is not None else []
+        if not steps:
             self._dispose_composited()
             self._composited_dirty = False
             return
@@ -436,7 +439,7 @@ class WorkPieceElement(CanvasElement):
             return
 
         visible_steps = []
-        for step in self.data.layer.workflow.steps:
+        for step in steps:
             if not self._ops_visibility.get(step.uid, True):
                 continue
             if step.uid not in self._ops_surface_cache:
@@ -1258,6 +1261,8 @@ class WorkPieceElement(CanvasElement):
             )
             self._ops_visibility[step_uid] = visible
             self._composited_dirty = True
+            self.mark_dirty(ancestors=True)
+            super().trigger_update()
             if self.canvas:
                 self.canvas.queue_draw()
 
@@ -1266,13 +1271,15 @@ class WorkPieceElement(CanvasElement):
         Removes the cached ops surface for a step and schedules a
         composite rebuild.
 
-        Called by ``LayerElement.sync_with_model`` when a step is
+        Called by ``DocumentElement.sync_with_model`` when a step is
         deleted from the workflow.  Must mark the composite dirty so
         the next draw() rebuilds it without the removed step.
         """
         logger.debug(f"Clearing ops surface for step '{step_uid}'")
         self._remove_ops_surface(step_uid)
         self._composited_dirty = True
+        self.mark_dirty(ancestors=True)
+        super().trigger_update()
         if self.canvas:
             self.canvas.queue_draw()
 
@@ -1408,7 +1415,7 @@ class WorkPieceElement(CanvasElement):
         if world_w < 1e-9 or world_h < 1e-9:
             return
 
-        if self.data.layer and self.data.layer.workflow:
+        if self.data.doc is not None:
             registry.touch(self.data.uid)
 
             if self._composited_dirty:

@@ -2,15 +2,17 @@ import logging
 import uuid
 from abc import ABC, abstractmethod
 from gettext import gettext as _
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from raygeo.geo import Geometry
 
 from ..core.item import DocItem
-from ..core.undo import ListItemCommand
+from ..core.undo import ChangePropertyCommand, ListItemCommand
 from ..core.workpiece import WorkPiece
 
 if TYPE_CHECKING:
+    from ..core.doc import Doc
+    from ..core.step import Step
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
@@ -104,6 +106,8 @@ class SplitCmd:
                 if not isinstance(item, WorkPiece) or not parent:
                     continue
 
+                doc = item.doc
+                old_uid = item.uid
                 fragments = strategy.calculate_fragments(item)
                 new_pieces = item.apply_split(fragments)
 
@@ -137,4 +141,63 @@ class SplitCmd:
                 t.execute(add_cmd)
                 newly_created_items.extend(new_pieces)
 
+                if doc is not None:
+                    self._update_part_filters(
+                        doc,
+                        old_uid,
+                        [piece.uid for piece in new_pieces],
+                        t,
+                    )
+
         return newly_created_items
+
+    def _update_part_filters(
+        self,
+        doc: "Doc",
+        old_uid: str,
+        new_uids: list[str],
+        transaction: Any,
+    ) -> None:
+        """Points step part filters at the split pieces.
+
+        Steps imported from a file reference explicit part uids. Once
+        the original part is replaced, those filters would otherwise
+        match nothing.
+        """
+        for workflow in doc.workflows:
+            for step in workflow.steps:
+                self._replace_part_uid(
+                    step,
+                    old_uid,
+                    new_uids,
+                    transaction,
+                    _("Update step parts"),
+                )
+
+    @staticmethod
+    def _replace_part_uid(
+        target: "Step",
+        old_uid: str,
+        new_uids: list[str],
+        transaction: Any,
+        name: str,
+    ) -> None:
+        """Replaces one part uid in a step's filter."""
+        if old_uid not in target.workpiece_uids:
+            return
+        updated: list[str] = []
+        for uid in target.workpiece_uids:
+            if uid == old_uid:
+                updated.extend(new_uids)
+            else:
+                updated.append(uid)
+        transaction.execute(
+            ChangePropertyCommand(
+                target=target,
+                property_name="workpiece_uids",
+                new_value=updated,
+                old_value=list(target.workpiece_uids),
+                setter_method_name="set_workpiece_uids",
+                name=name,
+            )
+        )

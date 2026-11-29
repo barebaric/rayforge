@@ -32,7 +32,7 @@ def _zero_debounce(zero_debounce_delay):
 def real_workpiece():
     """Creates a lightweight WorkPiece with transforms, but no source."""
     workpiece = WorkPiece(name="real_workpiece.svg")
-    # Importer will set size and pos, we simulate it in the setup helper.
+    # Importer will set size and pos, we simulate it in the layer helper.
     return workpiece
 
 
@@ -40,9 +40,8 @@ def real_workpiece():
 def doc():
     d = Doc()
     # Get the active layer (the first workpiece layer) and clear its steps
-    active_layer = d.active_layer
-    assert active_layer.workflow is not None
-    active_layer.workflow.set_steps([])
+    active_layer = d.setups[0]
+    active_layer.workflows[0].set_steps([])
     return d
 
 
@@ -71,8 +70,8 @@ class TestPipeline:
         # Simulate importer setting the size and pos
         workpiece.set_size(50, 30)
         workpiece.pos = 10, 20
-        doc.active_layer.add_workpiece(workpiece)
-        return doc.active_layer
+        doc.add_workpiece(workpiece)
+        return doc.setups[0]
 
     def test_generate_job_fire_and_forget(
         self,
@@ -88,9 +87,8 @@ class TestPipeline:
         """
         # Arrange
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
-        assert layer.workflow is not None
         step = contour_step_class.create(context_initializer)
-        layer.workflow.add_step(step)
+        layer.workflows[0].add_step(step)
 
         pipeline = Pipeline(
             doc,
@@ -150,7 +148,7 @@ class TestPipeline:
     ):
         machine = context_initializer.machine
         machine.set_panel_orientation(PanelOrientation.ROTATED_RIGHT)
-        doc.active_layer.set_rotary_enabled(True)
+        doc.setups[0].set_rotary_enabled(True)
         pipeline = Pipeline(
             doc,
             mock_task_mgr,
@@ -247,6 +245,32 @@ class TestPipeline:
         assert len(mock_task_mgr.created_tasks) == tasks_before
 
     @pytest.mark.asyncio
+    async def test_no_workflow_content_invalidates_cached_job(
+        self,
+        doc,
+        mock_task_mgr,
+        context_initializer,
+    ):
+        """Disabling the last workflow must not leave stale G-code
+        available to previews, export, or send."""
+        pipeline = Pipeline(
+            doc,
+            mock_task_mgr,
+            context_initializer.artifact_store,
+            context_initializer.machine,
+        )
+        stale = MagicMock()
+        stale.key = "stale-job"
+        stale.refcount = 1
+        pipeline._last_job_handle = stale
+        pipeline._last_aggregate_output = object()
+
+        pipeline.generate_job_artifact(when_done=MagicMock())
+
+        assert pipeline._last_job_handle is None
+        assert pipeline._last_aggregate_output is None
+
+    @pytest.mark.asyncio
     async def test_generate_job_artifact_hidden_steps_fails_fast(
         self,
         doc,
@@ -258,10 +282,9 @@ class TestPipeline:
         """A workflow whose steps are all hidden cannot produce a job
         aggregate, so generation fails fast instead of rebuilding."""
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
-        assert layer.workflow is not None
         step = contour_step_class.create(context_initializer)
         step.visible = False
-        layer.workflow.add_step(step)
+        layer.workflows[0].add_step(step)
 
         pipeline = Pipeline(
             doc,
@@ -298,9 +321,8 @@ class TestPipeline:
         """
         # Arrange
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
-        assert layer.workflow is not None
         step = contour_step_class.create(context_initializer)
-        layer.workflow.add_step(step)
+        layer.workflows[0].add_step(step)
 
         mock_processing_state_handler = MagicMock()
 
@@ -389,9 +411,8 @@ class TestPipeline:
         and the artifact reflects the new size.
         """
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
-        assert layer.workflow is not None
         step = contour_step_class.create(context_initializer)
-        layer.workflow.add_step(step)
+        layer.workflows[0].add_step(step)
 
         pipeline = Pipeline(
             doc,

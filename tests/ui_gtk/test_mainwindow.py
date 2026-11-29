@@ -6,11 +6,14 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from rayforge.context import get_context
+from rayforge.core.color import ColorSet
+from rayforge.core.setup import Setup
+from rayforge.core.step import Step
+from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
 
@@ -30,11 +33,31 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Adw, GLib
+from gi.repository import Adw, Gdk, GLib, Gtk
 
+from rayforge.ui_gtk.canvas2d.elements.workpiece import WorkPieceElement
+from rayforge.ui_gtk.doceditor.property_providers.transform import (
+    TransformPropertyProvider,
+)
+from rayforge.ui_gtk.doceditor.property_providers.workflow import (
+    WorkflowPropertyProvider,
+)
 from rayforge.ui_gtk.mainwindow import MainWindow
 
 logger = logging.getLogger(__name__)
+
+
+def _find_entry(widget):
+    """Finds the inline rename entry inside a row."""
+    if isinstance(widget, Gtk.Entry):
+        return widget
+    child = widget.get_first_child()
+    while child:
+        found = _find_entry(child)
+        if found is not None:
+            return found
+        child = child.get_next_sibling()
+    return None
 
 
 # Helper functions adapted for robust testing
@@ -90,6 +113,18 @@ def test_file_path(assets_path: Path) -> Path:
     return path
 
 
+def _find_button(widget, label: str):
+    if isinstance(widget, Gtk.Button) and widget.get_label() == label:
+        return widget
+    child = widget.get_first_child()
+    while child is not None:
+        found = _find_button(child, label)
+        if found is not None:
+            return found
+        child = child.get_next_sibling()
+    return None
+
+
 @pytest.fixture
 def app_and_window(ui_context_initializer, request):
     """Sets up the Adw.Application and MainWindow without blocking."""
@@ -130,32 +165,772 @@ def app_and_window(ui_context_initializer, request):
 
 
 @pytest.mark.ui
-def test_rename_shortcut_reveals_layer_tab(app_and_window, assets_path):
-    """F2 rename works for any selection and shows the layer tab."""
+def test_rename_focuses_inline_name_entry(app_and_window, assets_path):
+    """F2 rename edits the selected item's name inline in the sidebar."""
     _app, win = app_and_window
     project = assets_path / "doceditor" / "assets" / "workpieces_project.ryp"
     assert win.doc_editor.file.load_project_from_path(project)
     process_events_for_duration(0.5)
 
     wp = next(iter(win.doc_editor.doc.get_descendants(of_type=WorkPiece)))
-
-    def row_widget() -> Any:
-        for col in win.bottom_panel.layers_tab._columns:
-            for row, item in col._row_items.items():
-                if item is wp:
-                    return row.get_child()
-        return None
-
-    # A canvas-style selection: rename works and reveals the layer tab.
-    win.bottom_panel.set_visible(False)
     win.surface.select_items([wp])
+    process_events_for_duration(0.2)
     win.on_menu_rename(None, None)
-    area = win.bottom_panel.dock_layout.find_item_area("layers")
-    assert win.bottom_panel.get_visible()
-    assert area.get_active_item() == "layers"
-    widget = row_widget()
-    assert widget is not None
-    assert widget._rename_entry is not None
+    process_events_for_duration(0.2)
+
+    row = win.sidebar.tree.find_row(wp.uid)
+    assert row is not None
+    entry = _find_entry(row)
+    assert entry is not None
+    assert entry.get_text() == wp.name
+
+
+@pytest.mark.ui
+def test_sidebar_shows_all_parts_regardless_of_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    first = WorkPiece("Sidebar A")
+    second = WorkPiece("Sidebar B")
+    doc.add_child(first)
+    doc.add_child(second)
+    process_events_for_duration(0.3)
+
+    assert win.sidebar.get_visible()
+    assert win.sidebar.tree.find_row(first.uid) is not None
+    assert win.sidebar.tree.find_row(second.uid) is not None
+
+
+@pytest.mark.ui
+def test_sidebar_sections_fold(app_and_window):
+    _app, win = app_and_window
+    part = WorkPiece("Foldable")
+    win.doc_editor.doc.add_child(part)
+    process_events_for_duration(0.3)
+
+    row = win.sidebar.tree.find_row("section:parts")
+    assert row is not None
+    win.sidebar.tree.on_twisty_toggled(row.spec)
+    process_events_for_duration(0.2)
+
+    assert win.sidebar.tree.find_row(part.uid) is None
+
+    row = win.sidebar.tree.find_row("section:parts")
+    assert row is not None
+    win.sidebar.tree.on_twisty_toggled(row.spec)
+    process_events_for_duration(0.2)
+
+    assert win.sidebar.tree.find_row(part.uid) is not None
+
+
+@pytest.mark.ui
+def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    part_a = WorkPiece("Part A")
+    part_b = WorkPiece("Part B")
+    doc.add_child(part_a)
+    doc.add_child(part_b)
+    step.set_workpiece_uids([part_a.uid])
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.tree.find_row(part_b.uid)
+    workflow_row = win.sidebar.tree.find_row(workflow.uid)
+    assert part_row is not None and workflow_row is not None
+
+    dropped = win.sidebar.tree._on_workpiece_workflow_drop(
+        None, part_row, 0, 0, workflow_row
+    )
+
+    assert dropped is True
+    assert step.workpiece_uids == [part_a.uid, part_b.uid]
+
+    win.doc_editor.history_manager.undo()
+    assert step.workpiece_uids == [part_a.uid]
+
+
+@pytest.mark.ui
+def test_drop_part_on_empty_step_assigns_it(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.tree.find_row(part.uid)
+    step_row = win.sidebar.tree.find_row(step.uid)
+    assert part_row is not None and step_row is not None
+
+    dropped = win.sidebar.tree._on_workpiece_step_drop(
+        None, part_row, 0, 0, step_row
+    )
+
+    assert dropped is True
+    assert step.workpiece_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_drop_duplicate_part_on_step_is_noop(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    step.set_workpiece_uids([part.uid])
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.tree.find_row(part.uid)
+    step_row = win.sidebar.tree.find_row(step.uid)
+    assert part_row is not None and step_row is not None
+
+    dropped = win.sidebar.tree._on_workpiece_step_drop(
+        None, part_row, 0, 0, step_row
+    )
+
+    assert dropped is False
+    assert step.workpiece_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_delete_on_operations_part_removes_step_assignment(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    step.set_workpiece_uids([part.uid])
+    workflow.add_step(step)
+    win.sidebar.tree.expand(workflow.uid)
+    win.sidebar.tree.expand(step.uid)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.tree.find_part_row(part.uid)
+    assert part_row is not None and part_row.step is step
+    win.sidebar.tree.on_row_activated(part_row.spec)
+    win.on_menu_remove(None, None)
+
+    assert part in doc.content_items
+    assert step.workpiece_uids == []
+
+    win.doc_editor.history_manager.undo()
+    assert step.workpiece_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_part_delete_request_removes_the_part(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    step.set_workpiece_uids([part.uid])
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    win.sidebar.tree.part_delete_requested.send(
+        win.sidebar.tree, workpiece=part
+    )
+    process_events_for_duration(0.2)
+
+    assert part not in doc.content_items
+
+    win.doc_editor.history_manager.undo()
+    assert part in doc.content_items
+
+
+@pytest.mark.ui
+def test_part_drag_motion_over_workflow_does_not_crash(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    step.set_workpiece_uids([part.uid])
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    row = win.sidebar.tree.find_row(workflow.uid)
+    assert row is not None
+    try:
+        action = win.sidebar.tree._on_workpiece_motion(None, 0, 1, row)
+        assert action == Gdk.DragAction.COPY
+        assert row.has_css_class("drop-into")
+    finally:
+        win.sidebar.tree.clear_drop_markers()
+
+
+@pytest.mark.ui
+def test_drop_part_on_step_assigns_it(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    part_a = WorkPiece("Part A")
+    part_b = WorkPiece("Part B")
+    doc.add_child(part_a)
+    doc.add_child(part_b)
+    step.set_workpiece_uids([part_a.uid])
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.tree.find_row(part_b.uid)
+    step_row = win.sidebar.tree.find_row(step.uid)
+    assert part_row is not None and step_row is not None
+
+    dropped = win.sidebar.tree._on_workpiece_step_drop(
+        None, part_row, 0, 0, step_row
+    )
+
+    assert dropped is True
+    assert step.workpiece_uids == [part_a.uid, part_b.uid]
+
+    win.doc_editor.history_manager.undo()
+    assert step.workpiece_uids == [part_a.uid]
+
+
+@pytest.mark.ui
+def test_drop_part_on_workflow_without_steps_is_rejected(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = Workflow("Empty")
+    workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow)
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.tree.find_row(part.uid)
+    workflow_row = win.sidebar.tree.find_row(workflow.uid)
+    assert part_row is not None and workflow_row is not None
+
+    dropped = win.sidebar.tree._on_workpiece_workflow_drop(
+        None, part_row, 0, 0, workflow_row
+    )
+
+    assert dropped is False
+    assert workflow.workpieces == []
+
+
+@pytest.mark.ui
+def test_sidebar_selection_drives_the_canvas_selection(app_and_window):
+    _app, win = app_and_window
+    wp = WorkPiece("Pick me")
+    win.doc_editor.doc.add_child(wp)
+    process_events_for_duration(0.2)
+
+    win.sidebar.select_item(wp)
+    process_events_for_duration(0.2)
+    assert list(win.surface.get_selected_items()) == [wp]
+    row = win.sidebar.tree.find_row(wp.uid)
+    assert row is not None and row.has_css_class("selected-row")
+
+    win.surface.select_items([])
+    process_events_for_duration(0.2)
+    row = win.sidebar.tree.find_row(wp.uid)
+    assert row is not None and not row.spec.selected
+
+
+@pytest.mark.ui
+def test_toggle_sidebar_action_hides_and_restores_it(app_and_window):
+    _app, win = app_and_window
+    action = win.action_manager.get_action("toggle_sidebar")
+    config = get_context().config
+    assert win.sidebar.get_visible()
+
+    action.change_state(GLib.Variant.new_boolean(False))
+    process_events_for_duration(0.2)
+    assert not win.sidebar.get_visible()
+    assert config.sidebar_visible is False
+
+    action.change_state(GLib.Variant.new_boolean(True))
+    process_events_for_duration(0.2)
+    assert win.sidebar.get_visible()
+    assert config.sidebar_visible is True
+
+
+@pytest.mark.ui
+def test_part_visibility_hides_the_canvas_element(app_and_window):
+    _app, win = app_and_window
+    wp = WorkPiece("Hidden part")
+    win.doc_editor.doc.add_child(wp)
+    process_events_for_duration(0.2)
+    element = next(
+        elem
+        for elem in win.surface.find_by_type(WorkPieceElement)
+        if elem.data is wp
+    )
+    row = win.sidebar.tree.find_row(wp.uid)
+    assert element.visible and row is not None
+
+    win.sidebar.tree.on_eye_toggled(row.spec)
+    process_events_for_duration(0.3)
+
+    assert wp.visible is False
+    assert element.visible is False
+
+
+@pytest.mark.ui
+def test_sidebar_shows_all_parts_and_setups(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    setup = Setup("Second")
+    doc.add_setup(setup)
+    first = WorkPiece("One")
+    second = WorkPiece("Two")
+    doc.add_child(first)
+    doc.add_child(second)
+    process_events_for_duration(0.3)
+
+    assert win.sidebar.tree.find_row(first.uid) is not None
+    assert win.sidebar.tree.find_row(second.uid) is not None
+    assert win.sidebar.tree.find_row(setup.uid) is not None
+
+
+@pytest.mark.ui
+def test_sidebar_sections_are_in_expected_order(app_and_window):
+    _app, win = app_and_window
+
+    uids = [
+        row.spec.uid
+        for row in win.sidebar.tree.rows()
+        if row.spec.kind == "section"
+    ]
+
+    assert uids == [
+        "section:stock",
+        "section:parts",
+        "section:setups",
+        "section:operations",
+    ]
+
+
+@pytest.mark.ui
+def test_empty_sections_show_a_placeholder(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    tree = win.sidebar.tree
+
+    assert tree.find_row("placeholder:stock") is not None
+    assert tree.find_row("placeholder:parts") is not None
+
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    process_events_for_duration(0.2)
+
+    assert tree.find_row("placeholder:parts") is None
+    assert tree.find_row(part.uid) is not None
+
+
+@pytest.mark.ui
+def test_setup_checkbox_activates_its_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    first = doc.setups[0]
+    second = Setup("Second")
+    doc.add_setup(second)
+    process_events_for_duration(0.2)
+
+    row = win.sidebar.tree.find_row(second.uid)
+    assert row is not None
+    win.sidebar.tree.on_setup_activated(row.spec)
+    process_events_for_duration(0.2)
+
+    assert doc.active_setup is second
+    assert win.sidebar.tree.find_row(second.uid).spec.active is True
+    assert win.sidebar.tree.find_row(first.uid).spec.active is False
+
+
+@pytest.mark.ui
+def test_canvas_follows_the_active_setup_mode(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    rotary = doc.setups[0]
+    win.doc_editor.setup.set_setup_rotary_enabled(rotary, True)
+    flat = Setup("Flat")
+    doc.add_setup(flat)
+    process_events_for_duration(0.2)
+
+    doc.set_active_setup(flat)
+    process_events_for_duration(0.2)
+    assert win.surface._is_rotary_active() is False
+
+    doc.set_active_setup(rotary)
+    process_events_for_duration(0.2)
+    assert win.surface._is_rotary_active() is True
+
+
+@pytest.mark.ui
+def test_sidebar_adds_a_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    count = len(doc.setups)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="setups")
+    process_events_for_duration(0.2)
+
+    assert len(doc.setups) == count + 1
+    assert doc.setups[-1].name == "Setup 2"
+    dialog = win.sidebar._setup_settings_dialog
+    assert dialog is not None
+    assert dialog.setup is doc.setups[-1]
+    win.sidebar._close_setup_settings()
+
+
+@pytest.mark.ui
+def test_sidebar_adds_stock_from_its_section(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    count = len(doc.stock_items)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="stock")
+    process_events_for_duration(0.2)
+
+    assert len(doc.stock_items) == count + 1
+
+
+@pytest.mark.ui
+def test_double_click_stock_opens_properties(app_and_window):
+    _app, win = app_and_window
+    win.doc_editor.stock.add_stock()
+    process_events_for_duration(0.2)
+    stock = win.doc_editor.doc.stock_items[0]
+    row = win.sidebar.tree.find_row(stock.uid)
+    assert row is not None
+
+    win.sidebar.tree.on_row_double_clicked(row.spec)
+    process_events_for_duration(0.2)
+
+    dialog = win.sidebar._stock_properties_dialog
+    assert dialog is not None
+    assert dialog.stock_item is stock
+    win.sidebar._close_stock_properties()
+
+
+@pytest.mark.ui
+def test_sidebar_parts_section_requests_import(app_and_window):
+    _app, win = app_and_window
+    calls = []
+
+    def on_import(sender):
+        calls.append(sender)
+
+    win.sidebar.import_requested.connect(on_import, weak=False)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="parts")
+
+    assert calls == [win.sidebar]
+
+
+@pytest.mark.ui
+def test_sidebar_adds_a_workflow_from_its_section(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    count = len(doc.workflows)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="operations")
+    process_events_for_duration(0.2)
+
+    assert len(doc.workflows) == count + 1
+    assert doc.workflows[-1].setup is doc.setups[0]
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    assert dialog.workflow is doc.workflows[-1]
+    assert dialog.stack.get_visible_child_name() == "workflow"
+    assert dialog.empty_steps_box.get_visible()
+
+    step = Step(typelabel="Contour", name="Cut")
+    dialog.workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    assert not dialog.empty_steps_box.get_visible()
+    assert dialog.step_list is not None
+    assert len(list(dialog.step_list.draglist)) == 1
+
+    dialog.btn_post_processing.set_active(True)
+    process_events_for_duration(0.2)
+    assert dialog.stack.get_visible_child_name() == "post-processing"
+
+    win.sidebar._close_workflow_settings()
+
+
+@pytest.mark.ui
+def test_new_workflow_uses_the_active_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    second = Setup("Second")
+    doc.add_setup(second)
+    doc.set_active_setup(second)
+    process_events_for_duration(0.2)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="operations")
+    process_events_for_duration(0.2)
+
+    assert doc.workflows[-1].setup is second
+    win.sidebar._close_workflow_settings()
+
+
+@pytest.mark.ui
+def test_workflow_settings_delete_clears_the_selection(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.workflows[0]
+    win.sidebar.select_item(workflow)
+    win.sidebar.tree.workflow_settings_requested.send(
+        win.sidebar.tree, workflow=workflow
+    )
+    process_events_for_duration(0.2)
+
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    dialog.delete_button.emit("clicked")
+    process_events_for_duration(0.2)
+
+    assert workflow not in win.doc_editor.doc.workflows
+    assert win.sidebar.tree._selected == set()
+
+
+@pytest.mark.ui
+def test_sidebar_deletes_an_unused_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    setup = Setup("Unused")
+    doc.add_setup(setup)
+    process_events_for_duration(0.2)
+
+    win.sidebar.tree.setup_delete_requested.send(win.sidebar.tree, setup=setup)
+    process_events_for_duration(0.2)
+
+    assert setup not in doc.setups
+
+
+@pytest.mark.ui
+def test_sidebar_refuses_to_delete_a_used_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    setup = doc.setups[0]
+    assert setup.workflows
+
+    win.sidebar.tree.setup_delete_requested.send(win.sidebar.tree, setup=setup)
+    process_events_for_duration(0.2)
+
+    assert setup in doc.setups
+
+
+@pytest.mark.ui
+def test_sidebar_opens_setup_settings(app_and_window):
+    _app, win = app_and_window
+    setup = win.doc_editor.doc.setups[0]
+    win.sidebar.tree.setup_settings_requested.send(
+        win.sidebar.tree, setup=setup
+    )
+    process_events_for_duration(0.2)
+
+    dialog = win.sidebar._setup_settings_dialog
+    assert dialog is not None
+    assert dialog.setup is setup
+
+    win.sidebar._close_setup_settings()
+    process_events_for_duration(0.1)
+    assert win.sidebar._setup_settings_dialog is None
+
+
+@pytest.mark.ui
+def test_workflow_selection_shows_workflow_properties(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    process_events_for_duration(0.2)
+
+    win.sidebar.select_item(workflow)
+    process_events_for_duration(0.2)
+
+    provider = next(
+        p
+        for p in win.item_props_widget.providers
+        if isinstance(p, WorkflowPropertyProvider)
+    )
+    assert win.item_revealer.get_reveal_child()
+    assert provider.steps_row.get_visible()
+    assert win.item_props_widget._workflow_add_button.get_visible()
+    settings_button = win.item_props_widget._workflow_settings_button
+    assert settings_button.get_visible()
+    assert provider._step_list is not None
+    assert provider._step_list.workflow is workflow
+    assert (
+        win.item_props_widget._main_expander.title_label.get_text()
+        == workflow.name
+    )
+
+    settings_button.emit("clicked")
+    process_events_for_duration(0.2)
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    assert dialog.workflow is workflow
+    win.sidebar._close_workflow_settings()
+    count = len(workflow.steps)
+    expected = f"{count} step" if count == 1 else f"{count} steps"
+    assert (
+        win.item_props_widget._main_expander.subtitle_label.get_text()
+        == expected
+    )
+    assert not win.item_props_widget._name_row.get_visible()
+
+
+@pytest.mark.ui
+def test_workflow_settings_open_from_the_tree(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    tree = win.sidebar.tree
+
+    tree.workflow_settings_requested.send(tree, workflow=workflow)
+    process_events_for_duration(0.3)
+
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    assert dialog.workflow is workflow
+
+    dialog.close()
+    process_events_for_duration(0.3)
+
+    assert not dialog.get_visible()
+    assert win.sidebar._workflow_settings_dialog is None
+
+    tree.workflow_settings_requested.send(tree, workflow=workflow)
+    process_events_for_duration(0.3)
+
+    reopened = win.sidebar._workflow_settings_dialog
+    assert reopened is not None
+    assert reopened is not dialog
+    assert reopened.get_visible()
+
+    reopened.close()
+    process_events_for_duration(0.3)
+    assert win.sidebar._workflow_settings_dialog is None
+
+
+@pytest.mark.ui
+def test_layer_settings_reopen_after_being_closed(app_and_window):
+    _app, win = app_and_window
+    setup = win.doc_editor.doc.setups[0]
+    win.sidebar.tree.setup_settings_requested.send(
+        win.sidebar.tree, setup=setup
+    )
+    process_events_for_duration(0.2)
+
+    first = win.sidebar._setup_settings_dialog
+    assert first is not None
+    close_button = _find_button(first.get_content(), "Close")
+    assert close_button is not None
+    close_button.emit("clicked")
+    process_events_for_duration(0.3)
+
+    assert win.sidebar._setup_settings_dialog is None
+
+    win.sidebar.tree.setup_settings_requested.send(
+        win.sidebar.tree, setup=setup
+    )
+    process_events_for_duration(0.2)
+
+    second = win.sidebar._setup_settings_dialog
+    assert second is not None
+    assert second is not first
+    assert second.get_visible()
+
+    second.close()
+    process_events_for_duration(0.3)
+    assert win.sidebar._setup_settings_dialog is None
+
+
+@pytest.mark.ui
+def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    view_manager = win.surface.editor.view_manager
+    assert view_manager.current_view_context is not None
+
+    win.doc_editor.workflow.set_workflow_color(workflow, "#ff0000")
+    process_events_for_duration(0.3)
+
+    context = view_manager.current_view_context
+    assert context is not None
+    color_set = ColorSet.from_dict(context.layer_color_sets[workflow.uid])
+    assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
+        (1.0, 0.0, 0.0)
+    )
+
+
+@pytest.mark.ui
+def test_step_delete_request_removes_the_step(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    tree = win.sidebar.tree
+    tree.step_delete_requested.send(tree, step=step)
+    process_events_for_duration(0.3)
+
+    assert step not in workflow.steps
+
+    win.doc_editor.history_manager.undo()
+    assert step in workflow.steps
+
+
+@pytest.mark.ui
+def test_step_settings_open_from_the_tree(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    from rayforge.ui_gtk.doceditor.step_settings.dialog import (
+        StepSettingsDialog,
+    )
+
+    tree = win.sidebar.tree
+    tree.step_settings_requested.send(tree, step=step)
+    process_events_for_duration(0.3)
+
+    dialog = StepSettingsDialog._open_dialogs.get(id(step))
+    assert dialog is not None
+    assert dialog.step is step
+
+    dialog.close()
+    process_events_for_duration(0.2)
+    assert id(step) not in StepSettingsDialog._open_dialogs
+
+
+@pytest.mark.ui
+def test_selecting_a_step_hides_transform_properties(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    win.sidebar.select_item(step)
+    process_events_for_duration(0.2)
+
+    provider = next(
+        p
+        for p in win.item_props_widget.providers
+        if isinstance(p, TransformPropertyProvider)
+    )
+    assert not any(widget.get_visible() for widget in provider._rows)
+    assert win.item_revealer.get_reveal_child()
 
 
 @pytest.mark.ui
@@ -422,3 +1197,269 @@ def test_machine_manage_action_opens_machines_page(app_and_window, mocker):
 
     settings_cls.assert_called_once()
     assert settings_cls.call_args.kwargs["initial_page"] == "machines"
+
+
+@pytest.mark.ui
+def test_workflow_eye_toggles_visibility_only(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    tree = win.sidebar.tree
+
+    row = tree.find_row(workflow.uid)
+    assert row is not None and row.spec.on
+    tree.on_eye_toggled(row.spec)
+    process_events_for_duration(0.3)
+    assert workflow.visible is False
+    assert workflow.enabled is True
+    row = tree.find_row(workflow.uid)
+    assert row is not None and not row.spec.on
+
+    tree.on_eye_toggled(row.spec)
+    process_events_for_duration(0.3)
+    assert workflow.visible is True
+    row = tree.find_row(workflow.uid)
+    assert row is not None and row.spec.on
+
+    win.doc_editor.workflow.set_workflow_enabled(workflow, False)
+    process_events_for_duration(0.3)
+    assert workflow.visible is True
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    assert row.spec.on
+    assert row.spec.disabled
+    assert row.has_css_class("rf-workflow-disabled")
+
+
+@pytest.mark.ui
+def test_workflow_context_menu_enables_the_workflow(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    tree = win.sidebar.tree
+    win.doc_editor.workflow.set_workflow_enabled(workflow, False)
+    process_events_for_duration(0.3)
+    assert not workflow.enabled
+
+    items = tree._workflow_menu_items(workflow)
+    assert items[1][0] == "Enable Workflow"
+    items[1][1]()
+    process_events_for_duration(0.3)
+
+    assert workflow.enabled is True
+
+
+@pytest.mark.ui
+def test_adding_a_step_updates_workflow_properties(app_and_window):
+    from rayforge.core.step import Step
+
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    win.sidebar.select_item(workflow)
+    process_events_for_duration(0.3)
+
+    provider = next(
+        p
+        for p in win.item_props_widget.providers
+        if isinstance(p, WorkflowPropertyProvider)
+    )
+    step = Step(typelabel="Contour", name="New Cut")
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    assert win.item_revealer.get_reveal_child()
+    expected_count = len(workflow.steps)
+    assert provider._step_list is not None
+    assert len(list(provider._step_list.draglist)) == expected_count
+    expected = (
+        f"{expected_count} step"
+        if expected_count == 1
+        else f"{expected_count} steps"
+    )
+    assert (
+        win.item_props_widget._main_expander.subtitle_label.get_text()
+        == expected
+    )
+
+
+@pytest.mark.ui
+def test_adding_a_workflow_refreshes_the_quick_colors(app_and_window):
+    _app, win = app_and_window
+    layer = win.doc_editor.doc.setups[0]
+    bar = win.sidebar.tree._bar
+    before = set(bar.quick_colors)
+    chosen = bar.quick_colors[0]
+    count = len(layer.workflows)
+
+    bar.workflow_requested.send(bar, color=chosen)
+    process_events_for_duration(0.3)
+
+    assert len(layer.workflows) == count + 1
+    assert chosen not in bar.quick_colors
+    assert set(bar.quick_colors) != before
+
+
+@pytest.mark.ui
+def test_reordering_steps_keeps_the_workflow_selected(app_and_window):
+    from rayforge.core.step import Step
+
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    second = Step(typelabel="Engrave", name="Second")
+    workflow.add_step(second)
+    win.sidebar.select_item(workflow)
+    process_events_for_duration(0.3)
+
+    workflow.set_steps(list(reversed(workflow.steps)))
+    process_events_for_duration(0.3)
+
+    assert win._sidebar_item is workflow
+    assert win.item_revealer.get_reveal_child()
+    assert win.sidebar.tree._selected == {workflow.uid}
+
+
+@pytest.mark.ui
+def test_empty_canvas_selection_keeps_the_sidebar_workflow(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    win.sidebar.select_item(workflow)
+    process_events_for_duration(0.3)
+
+    win.surface.selection_changed.send(
+        win.surface, elements=[], active_element=None
+    )
+    process_events_for_duration(0.2)
+
+    assert win._sidebar_item is workflow
+    assert win.item_revealer.get_reveal_child()
+    assert win.sidebar.tree._selected == {workflow.uid}
+
+
+@pytest.mark.ui
+def test_tree_context_menu_actions_fire(app_and_window):
+    from rayforge.doceditor.tree.node import CheckMenuItem, show_row_menu
+
+    _app, win = app_and_window
+    row = next(iter(win.sidebar.tree.rows()))
+    events = []
+    popover = show_row_menu(
+        row,
+        [
+            ("First", lambda: events.append(1)),
+            CheckMenuItem("Toggle", lambda: events.append(2), True),
+        ],
+    )
+    process_events_for_duration(0.2)
+
+    popover.activate_action("row.item-0", None)
+    process_events_for_duration(0.3)
+    popover.activate_action("row.item-1", None)
+    process_events_for_duration(0.3)
+
+    popover.popdown()
+    assert events == [1, 2]
+
+
+@pytest.mark.ui
+def test_stock_is_drawn_only_once(app_and_window):
+    from raygeo.geo import Geometry
+
+    from rayforge.core.stock import StockItem
+    from rayforge.core.stock_asset import StockAsset
+    from rayforge.ui_gtk.canvas2d.elements.document import DocumentElement
+    from rayforge.ui_gtk.canvas2d.elements.stock import StockElement
+
+    _app, win = app_and_window
+    asset = StockAsset(name="Stock", geometry=Geometry())
+    win.doc_editor.doc.add_asset(asset)
+    item = StockItem(stock_asset_uid=asset.uid, name="Stock")
+    win.doc_editor.doc.add_child(item)
+    process_events_for_duration(0.3)
+
+    elements = list(win.surface.find_by_type(StockElement))
+    assert len(elements) == 1
+    stock_element = elements[0]
+    assert stock_element.parent is win.surface.root
+    layer_element = next(iter(win.surface.find_by_type(DocumentElement)))
+    root_children = win.surface.root.children
+    assert root_children.index(stock_element) < root_children.index(
+        layer_element
+    )
+
+
+@pytest.mark.ui
+def test_workflow_visibility_controls_canvas_ops(app_and_window):
+    from rayforge.ui_gtk.canvas2d.elements.step import StepElement
+    from rayforge.ui_gtk.canvas2d.elements.workpiece import (
+        WorkPieceElement,
+    )
+
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    doc.add_child(WorkPiece("Part"))
+    process_events_for_duration(0.3)
+    element = next(
+        elem
+        for elem in win.surface.find_by_type(StepElement)
+        if elem.data is step
+    )
+    assert element.visible
+
+    workflow.set_visible(False)
+    process_events_for_duration(0.2)
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False
+
+    workflow.set_visible(True)
+    workflow.set_enabled(False)
+    process_events_for_duration(0.2)
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False
+
+
+@pytest.mark.ui
+def test_workflow_eye_toggle_hides_canvas_ops(app_and_window):
+    from rayforge.ui_gtk.canvas2d.elements.step import StepElement
+    from rayforge.ui_gtk.canvas2d.elements.workpiece import (
+        WorkPieceElement,
+    )
+
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    doc.add_child(WorkPiece("Part"))
+    process_events_for_duration(0.3)
+    tree = win.sidebar.tree
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    element = next(
+        elem
+        for elem in win.surface.find_by_type(StepElement)
+        if elem.data is step
+    )
+
+    tree.on_eye_toggled(row.spec)
+    process_events_for_duration(0.3)
+
+    assert workflow.visible is False
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False
+
+
+@pytest.mark.ui
+def test_stock_transform_refreshes_the_3d_scene(app_and_window):
+    from unittest.mock import MagicMock
+
+    _app, win = app_and_window
+    win.view_stack.get_visible_child_name = lambda: "3d"
+    win.canvas3d = MagicMock()
+    win.canvas3d.has_stale_job.return_value = False
+
+    win._on_doc_transform_changed(win.doc_editor.doc)
+    process_events_for_duration(0.3)
+
+    win.canvas3d.update_scene_from_doc.assert_called()

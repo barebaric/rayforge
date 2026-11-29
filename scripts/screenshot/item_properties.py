@@ -72,8 +72,7 @@ def main():
         doc = win.doc_editor.doc
         candidates = [
             w
-            for layer in doc.layers
-            for w in layer.all_workpieces
+            for w in doc.all_workpieces
             if isinstance(w, WorkPiece) and w.geometry_provider_uid
         ]
         if not candidates:
