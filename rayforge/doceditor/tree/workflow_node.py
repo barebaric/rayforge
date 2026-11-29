@@ -5,7 +5,6 @@ from gettext import gettext as _
 
 from gi.repository import Gtk
 
-from ...core.layer import Layer
 from ...core.step import Step
 from ...core.workflow import Workflow
 from .node import NodeRow
@@ -39,7 +38,7 @@ def _steps_subtitle(workflow: Workflow) -> str:
 
 
 class WorkflowNode(NodeRow):
-    """The row for one workflow, optionally followed by its parts."""
+    """The row for one workflow, optionally followed by its steps."""
 
     def __init__(
         self,
@@ -60,10 +59,6 @@ class WorkflowNode(NodeRow):
         expanded: AbstractSet[str] = frozenset(),
         selected: AbstractSet[str] = frozenset(),
     ) -> NodeSpec:
-        workpieces: list = []
-        layer = workflow.parent
-        if isinstance(layer, Layer):
-            workpieces = workflow.selected_workpieces(layer.all_workpieces)
         return NodeSpec(
             kind="workflow",
             uid=workflow.uid,
@@ -75,7 +70,7 @@ class WorkflowNode(NodeRow):
             on=workflow.visible,
             disabled=not workflow.enabled,
             selected=workflow.uid in selected,
-            has_children=bool(workpieces),
+            has_children=bool(workflow.steps),
             expanded=workflow.uid in expanded,
         )
 
@@ -88,23 +83,19 @@ class WorkflowNode(NodeRow):
         selected: AbstractSet[str],
         callbacks,
     ) -> list[Gtk.Widget]:
-        from .part_node import PartNode
+        from .step_node import StepNode
 
         rows: list[Gtk.Widget] = [
             cls(workflow, depth, expanded, selected, callbacks)
         ]
         if workflow.uid not in expanded:
             return rows
-        layer = workflow.parent
-        if not isinstance(layer, Layer):
-            return rows
-        workpieces = workflow.selected_workpieces(layer.all_workpieces)
-        for workpiece in workpieces:
-            rows.append(
-                PartNode(
-                    workpiece,
-                    workflow,
+        for step in workflow.steps:
+            rows.extend(
+                StepNode.build_rows(
+                    step,
                     depth + 1,
+                    expanded,
                     selected,
                     callbacks,
                 )

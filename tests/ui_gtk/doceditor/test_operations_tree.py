@@ -162,11 +162,66 @@ def test_workflow_drop_reorders_workflows(ui_context_initializer):
 
 
 @pytest.mark.ui
+def test_workflow_expands_to_step_rows(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    workflow.add_step(Step(typelabel="Contour", name="Cut"))
+    workflow.add_step(Step(typelabel="Engrave", name="Engrave"))
+    tree.expand(workflow.uid)
+
+    step_rows = [r for r in tree.rows() if r.spec.kind == "step"]
+
+    assert [r.spec.label for r in step_rows] == ["Cut", "Engrave"]
+    assert step_rows[0].spec.icon == "cut-symbolic"
+
+
+@pytest.mark.ui
+def test_unscoped_step_shows_a_single_all_parts_row(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    tree.expand(workflow.uid)
+    tree.expand(step.uid)
+
+    rows = list(tree.rows())
+    kinds = [r.spec.kind for r in rows]
+
+    assert "all-parts" in kinds
+    assert "part" not in kinds
+    all_parts = next(r for r in rows if r.spec.kind == "all-parts")
+    assert all_parts.spec.label == "All parts"
+    assert all_parts.spec.icon == "layers-symbolic"
+    assert not all_parts.spec.selectable
+
+
+@pytest.mark.ui
+def test_scoped_step_lists_only_its_parts(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    first, _second = workflow.workpieces
+    step = Step(typelabel="Contour")
+    step.set_workpiece_uids([first.uid])
+    workflow.add_step(step)
+    tree.expand(workflow.uid)
+    tree.expand(step.uid)
+
+    part_rows = [r for r in tree.rows() if r.spec.kind == "part"]
+
+    assert [r.spec.label for r in part_rows] == [first.name]
+    assert part_rows[0].spec.icon == "model-symbolic"
+
+
+@pytest.mark.ui
 def test_part_drop_reorders_parts(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
     first, second = workflow.workpieces
+    step = Step(typelabel="Contour")
+    step.set_workpiece_uids([first.uid, second.uid])
+    workflow.add_step(step)
     tree.expand(workflow.uid)
+    tree.expand(step.uid)
     events = []
 
     def on_parts(sender, workflow, workpiece_uids):

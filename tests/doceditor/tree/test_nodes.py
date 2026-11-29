@@ -10,8 +10,8 @@ from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.group_node import GroupNode
-from rayforge.doceditor.tree.part_node import PartNode
-from rayforge.doceditor.tree.step_node import StepNode, steps_for
+from rayforge.doceditor.tree.part_node import AllPartsNode, PartNode
+from rayforge.doceditor.tree.step_node import StepNode, step_parts
 from rayforge.doceditor.tree.stock_node import StockNode
 from rayforge.doceditor.tree.workflow_node import WorkflowNode
 from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
@@ -133,28 +133,33 @@ def test_workpiece_spec(doc):
     assert WorkPieceNode.build_spec(workpiece, 2).on is False
 
 
-def test_steps_for_respects_step_scoping(doc):
+def test_step_parts_respects_step_scoping(doc):
     parts_layer = doc.layers[0]
     rib_left = parts_layer.all_workpieces[0]
-    fuselage = parts_layer.all_workpieces[-1]
+    rib_right = parts_layer.all_workpieces[1]
     workflow = parts_layer.workflows[0]
     assert workflow is not None
+    outer, inner = workflow.steps
 
-    assert [s.name for s in steps_for(rib_left, workflow)] == [
-        "Contour outer",
-        "Contour inner",
-    ]
-    # Fuselage is not in the inner step's scope, so it only gets the
-    # unscoped outer step.
-    assert [s.name for s in steps_for(fuselage, workflow)] == ["Contour outer"]
+    # A step without a filter applies to all parts; it is represented
+    # by a single "All parts" row instead of listing them.
+    assert step_parts(outer) == []
 
-    hidden = CutStep(name="Hidden")
-    hidden.visible = False
-    workflow.add_step(hidden)
-    assert [s.name for s in steps_for(rib_left, workflow)] == [
-        "Contour outer",
-        "Contour inner",
+    assert [wp.name for wp in step_parts(inner)] == [
+        rib_left.name,
+        rib_right.name,
     ]
+
+
+def test_step_parts_is_empty_for_geometry_less_steps(doc):
+    class NoPartsStep(CutStep):
+        needs_workpieces = False
+
+    workflow = doc.layers[0].workflows[0]
+    step = NoPartsStep(name="Command")
+    workflow.add_step(step)
+
+    assert step_parts(step) == []
 
 
 def test_step_spec(doc):
@@ -164,11 +169,26 @@ def test_step_spec(doc):
     assert spec.kind == "step"
     assert spec.label == "Contour outer"
     assert spec.icon == "cut-symbolic"
-    assert spec.detail == "Contour"
+    assert spec.detail == ""
     assert spec.on is True
+    assert spec.has_children is True
+    assert spec.expanded is False
+
+    spec = StepNode.build_spec(step, 2, expanded={step.uid})
+    assert spec.expanded is True
 
     step.visible = False
     assert StepNode.build_spec(step, 2).on is False
+
+
+def test_step_spec_has_no_children_for_geometry_less_steps(doc):
+    class NoPartsStep(CutStep):
+        needs_workpieces = False
+
+    step = NoPartsStep(name="Command")
+    doc.layers[0].workflows[0].add_step(step)
+
+    assert StepNode.build_spec(step).has_children is False
 
 
 def test_workflow_spec(doc):
@@ -216,6 +236,15 @@ def test_workflow_spec_includes_the_operation_mode(doc):
     assert spec.subtitle == "Engrave (Dither)"
 
 
+def test_workflow_spec_without_steps_has_no_children(doc):
+    workflow = doc.layers[0].workflows[0]
+    workflow.set_steps([])
+
+    spec = WorkflowNode.build_spec(workflow, 1)
+
+    assert spec.has_children is False
+
+
 def test_part_spec(doc):
     parts = doc.layers[0]
     rib_left = parts.all_workpieces[0]
@@ -224,14 +253,30 @@ def test_part_spec(doc):
     spec = PartNode.build_spec(rib_left, 2)
     assert spec.kind == "part"
     assert spec.label == "Rib L"
+    assert spec.icon == "model-symbolic"
     assert spec.detail == ""
 
     spec = PartNode.build_spec(fuselage, 2)
     assert spec.label == "Fuselage"
+    assert spec.icon == "model-symbolic"
     assert spec.detail == ""
 
     fuselage.visible = False
     assert PartNode.build_spec(fuselage, 2).on is False
+
+
+def test_all_parts_spec(doc):
+    step = doc.layers[0].workflows[0].steps[0]
+
+    spec = AllPartsNode.build_spec(step, 2)
+
+    assert spec.kind == "all-parts"
+    assert spec.label == "All parts"
+    assert spec.icon == "layers-symbolic"
+    assert (
+        spec.icon != PartNode.build_spec(doc.layers[0].all_workpieces[0]).icon
+    )
+    assert spec.selectable is False
 
 
 def test_part_spec_selection(doc):

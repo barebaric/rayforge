@@ -16,7 +16,7 @@ from .workflow_node import WorkflowNode
 
 
 class OperationsTree(Gtk.Box):
-    """Shows the document's workflows and the parts they operate on.
+    """Shows the document's workflows, steps and the parts they operate on.
 
     Like :class:`PartsTree`, the tree owns expansion and selection and
     re-derives the rows from the document on every change. Picking a
