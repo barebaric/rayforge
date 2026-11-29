@@ -9,6 +9,7 @@ from ...core.step import Step
 from ...core.workflow import Workflow
 from .node import NodeRow
 from .specs import NodeSpec
+from .step_node import StepNode
 
 _MAX_SUBTITLE_STEPS = 3
 
@@ -83,8 +84,6 @@ class WorkflowNode(NodeRow):
         selected: AbstractSet[str],
         callbacks,
     ) -> list[Gtk.Widget]:
-        from .step_node import StepNode
-
         rows: list[Gtk.Widget] = [
             cls(workflow, depth, expanded, selected, callbacks)
         ]

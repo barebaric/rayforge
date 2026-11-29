@@ -89,6 +89,7 @@ class WorkSurface(WorldSurface):
         # The workflow colors the pipeline view context was built for.
         # A change re-renders the ops in the workflows' new colors.
         self._workflow_color_signature: tuple[tuple[str, str], ...] = ()
+        self._active_setup_uid: str | None = None
         self._workflow_color_refresh_id: int | None = None
 
         # Click-to-zero mode state
@@ -508,10 +509,6 @@ class WorkSurface(WorldSurface):
         self.queue_draw()
         self._update_pipeline_view_context()
 
-    def _on_active_setup_changed(self, sender, **kwargs):
-        """Reframes the canvas for the newly active setup."""
-        self.reset_view()
-
     def _on_doc_structure_changed(self, sender, **kwargs):
         """Refreshes render context when items are added/removed."""
         logger.debug(f"_on_doc_structure_changed fired: sender={sender}")
@@ -569,7 +566,6 @@ class WorkSurface(WorldSurface):
         doc.descendant_added.connect(self._on_doc_structure_changed)
         doc.descendant_removed.connect(self._on_doc_structure_changed)
         doc.descendant_updated.connect(self._on_doc_item_updated)
-        doc.active_setup_changed.connect(self._on_active_setup_changed)
         self._workflow_color_signature = self._current_workflow_colors()
         self._connected_doc = doc
 
@@ -580,7 +576,6 @@ class WorkSurface(WorldSurface):
             doc.descendant_added.disconnect(self._on_doc_structure_changed)
             doc.descendant_removed.disconnect(self._on_doc_structure_changed)
             doc.descendant_updated.disconnect(self._on_doc_item_updated)
-            doc.active_setup_changed.disconnect(self._on_active_setup_changed)
             self._connected_doc = None
 
     def _on_any_transform_begin(
@@ -1121,6 +1116,10 @@ class WorkSurface(WorldSurface):
         model.
         """
         doc = self.doc
+        active_uid = doc.active_setup_uid if doc else None
+        if active_uid != self._active_setup_uid:
+            self._active_setup_uid = active_uid
+            self.reset_view()
 
         # --- Step 1: Maintain the single DocumentElement ---
         doc_elements = list(self.find_by_type(DocumentElement))

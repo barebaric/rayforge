@@ -49,8 +49,6 @@ class RemoveSetupCommand(Command):
 
     def execute(self) -> None:
         self.doc.remove_child(self.setup)
-        if self.was_active:
-            self.doc.active_setup_changed.send(self.doc)
 
     def undo(self) -> None:
         self.doc.add_child(self.setup, self.index)

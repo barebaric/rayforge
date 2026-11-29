@@ -89,7 +89,9 @@ class DocumentElement(CanvasElement):
         origin: DocItem | None = None,
         parent_of_origin: DocItem | None = None,
     ):
-        """Reconciles all child elements with the document model."""
+        """
+        Reconciles all child elements with the state of the document model.
+        """
         if not self.data or not self.canvas:
             return
 
@@ -98,6 +100,8 @@ class DocumentElement(CanvasElement):
             origin or sender,
         )
 
+        # Keep child visibility and selectability in sync with their
+        # own model visibility.
         for element in self.get_all_children_recursive():
             if element is self or not isinstance(element.data, VisibleMixin):
                 continue
@@ -112,6 +116,7 @@ class DocumentElement(CanvasElement):
 
         work_surface = cast(WorkSurface, self.canvas)
 
+        # Reconcile visual elements (workpieces and groups).
         model_items = {
             c for c in self.data.children if isinstance(c, (WorkPiece, Group))
         }
@@ -121,11 +126,13 @@ class DocumentElement(CanvasElement):
             if isinstance(elem, (WorkPieceElement, GroupElement))
         ]
 
+        # Remove elements for items no longer in the document.
         for elem in current_visual_elements[:]:
             if elem.data not in model_items:
                 logger.debug("Removing visual element: %s", elem)
                 elem.remove()
 
+        # Add elements for new items in the document.
         current_item_data = {elem.data for elem in self.children}
         items_to_add = model_items - current_item_data
         for item_data in items_to_add:
@@ -149,6 +156,8 @@ class DocumentElement(CanvasElement):
             if new_elem:
                 self.add(new_elem)
 
+        # Reconcile StepElements (lifecycle managers) across all
+        # workflows.
         current_step_elements = [
             elem for elem in self.children if isinstance(elem, StepElement)
         ]
@@ -161,6 +170,7 @@ class DocumentElement(CanvasElement):
             step for workflow in self.data.workflows for step in workflow.steps
         }
 
+        # Remove StepElements for steps that are no longer in the model.
         for elem in current_step_elements:
             if elem.data not in model_steps:
                 removed_step_uid = elem.data.uid
@@ -170,10 +180,12 @@ class DocumentElement(CanvasElement):
                     elem.data.name,
                     removed_step_uid,
                 )
+                # Instruct all workpiece views to clear the surface.
                 for wp_view in workpiece_views:
                     wp_view.clear_ops_surface(removed_step_uid)
                 elem.remove()
 
+        # Add StepElements for new steps.
         current_step_data = {
             elem.data
             for elem in self.children
@@ -188,6 +200,9 @@ class DocumentElement(CanvasElement):
             )
             self.add(step_elem)
 
+        # After all children are added/removed, ensure every StepElement
+        # broadcasts its current visibility to every WorkPieceElement. This
+        # guarantees that newly created elements get the correct initial state.
         for elem in self.children:
             if isinstance(elem, StepElement):
                 elem._update_sibling_ops_visibility()

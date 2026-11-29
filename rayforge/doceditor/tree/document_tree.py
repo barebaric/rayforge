@@ -9,16 +9,20 @@ from gi.repository import Gdk, Gtk
 
 from ...core.doc import Doc
 from ...core.group import Group
+from ...core.item import DocItem
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
 from .group_node import GroupNode
-from .node import CheckMenuItem, show_row_menu
+from .node import CheckMenuItem, NodeRow, show_row_menu
+from .part_node import PartNode
 from .placeholder_node import PlaceholderNode
 from .section_node import SectionNode
 from .setup_node import SetupNode
+from .specs import NodeSpec
+from .step_node import StepNode
 from .stock_node import StockNode
 from .tree import TreeWidget
 from .workflow_node import WorkflowNode
@@ -88,7 +92,6 @@ class DocumentTree(Gtk.Box):
         doc.descendant_updated.connect(self._on_doc_changed)
         doc.descendant_renamed.connect(self._on_doc_changed)
         doc.updated.connect(self._on_doc_changed)
-        doc.active_setup_changed.connect(self._on_doc_changed)
 
     def _disconnect(self, doc: Doc):
         doc.descendant_added.disconnect(self._on_doc_changed)
@@ -96,7 +99,6 @@ class DocumentTree(Gtk.Box):
         doc.descendant_updated.disconnect(self._on_doc_changed)
         doc.descendant_renamed.disconnect(self._on_doc_changed)
         doc.updated.disconnect(self._on_doc_changed)
-        doc.active_setup_changed.disconnect(self._on_doc_changed)
 
     def _on_doc_changed(self, sender, **kwargs):
         self.refresh()
@@ -127,7 +129,7 @@ class DocumentTree(Gtk.Box):
                 expanded.add(workflow.uid)
         return expanded
 
-    def on_twisty_toggled(self, spec):
+    def on_twisty_toggled(self, spec: NodeSpec):
         if spec.kind == "section":
             name = spec.uid.split(":", 1)[1]
             if name in self._collapsed_sections:
@@ -285,11 +287,11 @@ class DocumentTree(Gtk.Box):
     def _on_workflow_requested(self, bar, color: str):
         self.workflow_requested.send(self, color=color)
 
-    def on_section_add(self, spec):
+    def on_section_add(self, spec: NodeSpec):
         """Reports a section's add button press."""
         self.add_requested.send(self, section=spec.uid.split(":", 1)[1])
 
-    def on_setup_activated(self, spec):
+    def on_setup_activated(self, spec: NodeSpec):
         """Reports a setup row's active checkbox."""
         setup = self._setup_by_uid(spec.uid)
         if setup is not None:
@@ -306,7 +308,7 @@ class DocumentTree(Gtk.Box):
 
     # ── Selection and activation ──────────────────────────────────
 
-    def set_selected_items(self, items):
+    def set_selected_items(self, items: list[DocItem]):
         """Highlights the given model items, expanding their ancestors."""
         uids = {item.uid for item in items}
         if uids == self._selected:
@@ -318,12 +320,12 @@ class DocumentTree(Gtk.Box):
         for row in self._tree.rows():
             row.set_selected(row.spec.uid in self._selected)
 
-    def on_row_activated(self, spec):
+    def on_row_activated(self, spec: NodeSpec):
         self._selected = {spec.uid}
         self._apply_selection()
         self.selection_changed.send(self, spec=spec)
 
-    def on_row_double_clicked(self, spec):
+    def on_row_double_clicked(self, spec: NodeSpec):
         self.on_row_activated(spec)
         if spec.kind == "setup":
             setup = self._setup_by_uid(spec.uid)
@@ -342,10 +344,10 @@ class DocumentTree(Gtk.Box):
             if isinstance(stock, StockItem):
                 self.stock_settings_requested.send(self, stock=stock)
 
-    def on_row_renamed(self, spec, name: str):
+    def on_row_renamed(self, spec: NodeSpec, name: str):
         self.rename_requested.send(self, uid=spec.uid, name=name)
 
-    def on_eye_toggled(self, spec):
+    def on_eye_toggled(self, spec: NodeSpec):
         if spec.kind == "workflow":
             workflow = self._workflow_by_uid(spec.uid)
             if workflow is not None:
@@ -361,9 +363,9 @@ class DocumentTree(Gtk.Box):
 
     # ── Context menus ─────────────────────────────────────────────
 
-    def on_row_context_menu(self, spec, row, x, y):
-        from .part_node import PartNode
-        from .step_node import StepNode
+    def on_row_context_menu(
+        self, spec: NodeSpec, row: NodeRow, x: float, y: float
+    ):
 
         if spec.kind == "setup":
             self._show_setup_menu(spec, row, x, y)
@@ -381,7 +383,9 @@ class DocumentTree(Gtk.Box):
                 y=y,
             )
 
-    def _show_setup_menu(self, spec, row, x, y):
+    def _show_setup_menu(
+        self, spec: NodeSpec, row: NodeRow, x: float, y: float
+    ):
         setup = self._setup_by_uid(spec.uid)
         if setup is None:
             return
@@ -412,7 +416,9 @@ class DocumentTree(Gtk.Box):
             )
         show_row_menu(row, items, x=x, y=y)
 
-    def _show_workflow_menu(self, spec, row, x, y):
+    def _show_workflow_menu(
+        self, spec: NodeSpec, row: NodeRow, x: float, y: float
+    ):
         workflow = self._workflow_by_uid(spec.uid)
         if workflow is None:
             return
@@ -466,7 +472,9 @@ class DocumentTree(Gtk.Box):
             ),
         ]
 
-    def _show_part_menu(self, spec, row, x, y):
+    def _show_part_menu(
+        self, spec: NodeSpec, row: PartNode, x: float, y: float
+    ):
         items: list[tuple[str, Callable[[], object]]] = [
             (_("Rename"), lambda: self.start_rename(spec.uid)),
         ]
@@ -523,16 +531,17 @@ class DocumentTree(Gtk.Box):
                     return step
         return None
 
-    def find_part_row(self, uid: str):
+    def find_part_row(self, uid: str) -> PartNode | None:
         """Returns the operation part row with the given uid, or None."""
-        from .part_node import PartNode
 
         for row in self._tree.rows():
             if isinstance(row, PartNode) and row.spec.uid == uid:
                 return row
         return None
 
-    def part_assignment(self, uid: str):
+    def part_assignment(
+        self, uid: str
+    ) -> tuple[Workflow, Step | None, WorkPiece] | None:
         """The workflow/step/part represented by a visible part row."""
         row = self.find_part_row(uid)
         if row is None or self._doc is None:
@@ -545,8 +554,6 @@ class DocumentTree(Gtk.Box):
     # ── Drag and drop ─────────────────────────────────────────────
 
     def _install_drag_and_drop(self, rows):
-        from .part_node import PartNode
-        from .step_node import StepNode
 
         for row in rows:
             if isinstance(row, WorkPieceNode):
@@ -582,7 +589,6 @@ class DocumentTree(Gtk.Box):
         row.add_controller(target)
 
     def _make_part_draggable(self, row):
-        from .part_node import PartNode
 
         source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
         source.connect("prepare", self._on_drag_prepare, row)
@@ -681,7 +687,6 @@ class DocumentTree(Gtk.Box):
         return True
 
     def _on_part_drop(self, target, value, x, y, row):
-        from .part_node import PartNode
 
         self._clear_drop_markers()
         if not isinstance(value, PartNode) or not isinstance(row, PartNode):

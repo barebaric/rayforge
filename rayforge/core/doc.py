@@ -60,9 +60,6 @@ class Doc(DocItem):
         self._job_counter.changed.connect(self._on_job_counter_changed)
         self.descendant_added.connect(self._on_item_added_for_templates)
 
-        # Fired when the active setup changes. Kept separate from
-        # ``updated`` so switching setups does not invalidate geometry.
-        self.active_setup_changed = Signal()
         self.active_setup_uid: str | None = None
 
         # A new document starts with one setup and one workflow using it.
@@ -537,7 +534,7 @@ class Doc(DocItem):
         if self.active_setup_uid == setup.uid:
             return
         self.active_setup_uid = setup.uid
-        self.active_setup_changed.send(self)
+        self.updated.send(self)
 
     @property
     def frame_setup(self) -> Setup | None:

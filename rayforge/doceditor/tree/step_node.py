@@ -7,6 +7,7 @@ from gi.repository import Gtk
 from ...core.step import Step
 from ...core.workpiece import WorkPiece
 from .node import NodeRow
+from .part_node import PartNode
 from .specs import NodeSpec
 
 _STEP_FALLBACK_ICON = "cut-symbolic"
@@ -67,8 +68,6 @@ class StepNode(NodeRow):
         selected: AbstractSet[str],
         callbacks,
     ) -> list[Gtk.Widget]:
-        from .part_node import PartNode
-
         rows: list[Gtk.Widget] = [cls(step, depth, expanded, callbacks)]
         if step.uid not in expanded or not step.needs_workpieces:
             return rows

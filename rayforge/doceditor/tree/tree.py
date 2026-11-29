@@ -3,6 +3,7 @@
 from gi.repository import Gtk
 
 from ...ui_gtk.shared.gtk import apply_css
+from .node import NodeRow
 
 _CSS = """
 .rf-tree-list {
@@ -58,8 +59,6 @@ class TreeWidget(Gtk.ScrolledWindow):
 
     def rows(self):
         """Yields the tree's node rows."""
-        from .node import NodeRow
-
         child = self._list.get_first_child()
         while child:
             if isinstance(child, NodeRow):

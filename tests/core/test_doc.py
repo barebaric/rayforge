@@ -62,10 +62,10 @@ def test_set_active_setup(doc):
     doc.add_setup(second)
     changes = []
 
-    def on_active_changed(sender):
+    def on_doc_updated(sender):
         changes.append(sender)
 
-    doc.active_setup_changed.connect(on_active_changed, weak=False)
+    doc.updated.connect(on_doc_updated, weak=False)
 
     doc.set_active_setup(second)
 

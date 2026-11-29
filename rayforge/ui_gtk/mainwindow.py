@@ -374,7 +374,6 @@ class MainWindow(Adw.ApplicationWindow):
         doc.descendant_transform_changed.connect(
             self._on_doc_transform_changed
         )
-        doc.active_setup_changed.connect(self.on_active_setup_changed)
         doc.history_manager.changed.connect(self.on_history_changed)
 
         # Connect editor signals
@@ -1471,11 +1470,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.on_doc_changed(self.doc_editor.doc)
         self._update_macros_menu()
 
-    def on_active_setup_changed(self, sender, **kwargs):
-        """Refreshes the 3D preview when the active setup changes."""
-        self._schedule_3d_scene_update()
-        self._update_actions_and_ui()
-
     def on_doc_changed(self, sender, **kwargs):
         # Synchronize UI elements that depend on the document model
         self.surface.update_from_doc()
@@ -1572,9 +1566,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._old_doc.descendant_transform_changed.disconnect(
                 self._on_doc_transform_changed
             )
-            self._old_doc.active_setup_changed.disconnect(
-                self.on_active_setup_changed
-            )
             self._old_doc.history_manager.changed.disconnect(
                 self.on_history_changed
             )
@@ -1587,7 +1578,6 @@ class MainWindow(Adw.ApplicationWindow):
         new_doc.descendant_transform_changed.connect(
             self._on_doc_transform_changed
         )
-        new_doc.active_setup_changed.connect(self.on_active_setup_changed)
         new_doc.history_manager.changed.connect(self.on_history_changed)
 
         # Store reference to current doc for future disconnection

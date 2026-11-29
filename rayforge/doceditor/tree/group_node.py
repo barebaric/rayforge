@@ -8,6 +8,7 @@ from gi.repository import Gtk
 from ...core.group import Group
 from .node import NodeRow
 from .specs import NodeSpec
+from .workpiece_node import WorkPieceNode
 
 _GROUP_ICON = "layers-symbolic"
 
@@ -60,8 +61,6 @@ class GroupNode(NodeRow):
         selected: AbstractSet[str],
         callbacks,
     ) -> list[Gtk.Widget]:
-        from .workpiece_node import WorkPieceNode
-
         rows: list[Gtk.Widget] = [
             cls(group, depth, expanded, selected, callbacks)
         ]

@@ -4,10 +4,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from gettext import gettext as _
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
+from ...ui_gtk.shared.gtk_color import accent_color_class
 from .specs import NodeSpec
 
 _CSS = """
@@ -82,9 +83,6 @@ _CSS = """
     font-size: 90%;
     opacity: 0.6;
 }
-.rf-accent-dark {
-    color: lighter(@accent_bg_color);
-}
 .rf-tree-list > row.rf-placeholder {
     min-height: 0;
 }
@@ -135,43 +133,6 @@ _CSS = """
     box-shadow: 0 0 0 2px @accent_bg_color;
 }
 """
-
-
-_ACCENT_CLASSES: dict[tuple[int, int, int], str] = {}
-
-
-def _accent_class(widget: Gtk.Widget) -> str | None:
-    """A CSS class that colors a widget with the theme's accent color."""
-    dark = Adw.StyleManager.get_default().get_dark()
-    context = widget.get_style_context()
-    found, rgba = context.lookup_color("accent_color")
-    if found:
-        luminance = (
-            0.2126 * rgba.red + 0.7152 * rgba.green + 0.0722 * rgba.blue
-        )
-        if not (dark and luminance < 0.5):
-            return _rgba_class(rgba)
-    if dark:
-        return "rf-accent-dark"
-    found, rgba = context.lookup_color("accent_bg_color")
-    if not found:
-        return None
-    return _rgba_class(rgba)
-
-
-def _rgba_class(rgba: Gdk.RGBA) -> str:
-    """A cached CSS class for the given color."""
-    red, green, blue = (
-        min(max(round(channel * 255), 0), 255)
-        for channel in (rgba.red, rgba.green, rgba.blue)
-    )
-    key = (red, green, blue)
-    class_name = _ACCENT_CLASSES.get(key)
-    if class_name is None:
-        class_name = f"rf-accent-{red}-{green}-{blue}"
-        apply_css(f".{class_name} {{ color: rgb({red}, {green}, {blue}); }}")
-        _ACCENT_CLASSES[key] = class_name
-    return class_name
 
 
 def _hex_to_rgb(color: str) -> tuple[float, float, float]:
@@ -389,7 +350,7 @@ class NodeRow(Gtk.ListBoxRow):
 
     def _apply_section_accent(self, _row, image: Gtk.Image):
         """Colors an expanded section's chevron once it is themed."""
-        accent_class = _accent_class(self)
+        accent_class = accent_color_class(self)
         if accent_class:
             image.add_css_class(accent_class)
 

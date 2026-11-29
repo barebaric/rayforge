@@ -20,7 +20,7 @@ from utils import (
     set_window_size,
     show_bottom_tab,
     show_panel,
-    take_cropped_screenshot,
+    take_region_screenshot,
     wait_for_3d_rendered,
     wait_for_settled,
     wcs,
@@ -72,6 +72,13 @@ def hide_grid(win) -> None:
         action.change_state(GLib.Variant.new_boolean(False))
 
     run_on_main_thread(_hide)
+
+
+def _canvas_region(win) -> tuple[int, int, int, int]:
+    """The 3D canvas rectangle in main-window content coordinates."""
+    canvas = win.canvas3d
+    x, y = canvas.translate_coordinates(win, 0, 0)
+    return (x, y, x + canvas.get_width(), y + canvas.get_height())
 
 
 def set_theme(theme: str) -> None:
@@ -135,12 +142,8 @@ def main():
 
         clear_window_subtitle(win)
         logger.info("Taking screenshot: main-3d-bee.webp")
-        take_cropped_screenshot(
-            from_top=350,
-            from_bottom=400,
-            from_left=450,
-            from_right=450,
-        )
+        region = run_on_main_thread(lambda: _canvas_region(win))
+        take_region_screenshot(win, region, decorations=False)
 
     restore_panel_states(win, saved_states)
 

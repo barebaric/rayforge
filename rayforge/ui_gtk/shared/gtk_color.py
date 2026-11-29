@@ -2,7 +2,7 @@ import logging
 from typing import Any, TypeGuard, cast
 
 import numpy as np
-from gi.repository import Gdk, Gtk
+from gi.repository import Adw, Gdk, Gtk
 
 from ...core.color import (
     ColorAtom,
@@ -12,6 +12,7 @@ from ...core.color import (
     ColorSpecDict,
     GradientSpec,
 )
+from .gtk import apply_css
 
 logger = logging.getLogger(__name__)
 
@@ -142,3 +143,60 @@ class GtkColorResolver:
             rgba.blue,
             alpha_override if alpha_override is not None else rgba.alpha,
         )
+
+
+_ACCENT_CLASSES: dict[tuple[int, int, int], str] = {}
+_DARK_ACCENT_CLASS = "rf-accent-dark"
+_dark_accent_registered = False
+
+
+def resolve_theme_color(widget: Gtk.Widget, name: str) -> Gdk.RGBA | None:
+    """Resolve a named theme color through the widget's style context."""
+    found, color = widget.get_style_context().lookup_color(name)
+    return color if found else None
+
+
+def accent_color_class(widget: Gtk.Widget) -> str | None:
+    """A CSS class that colors a widget with the theme's accent color.
+
+    Uses the deprecated style-context lookup because PyGObject does not
+    expose ``gtk_widget_lookup_color()``. The lookup is centralized here
+    so callers do not need to deal with theme details.
+    """
+    global _dark_accent_registered
+
+    dark = Adw.StyleManager.get_default().get_dark()
+    color = resolve_theme_color(widget, "accent_color")
+    if color is not None:
+        luminance = (
+            0.2126 * color.red + 0.7152 * color.green + 0.0722 * color.blue
+        )
+        if not (dark and luminance < 0.5):
+            return _rgba_class(color)
+    if dark:
+        if not _dark_accent_registered:
+            apply_css(
+                f".{_DARK_ACCENT_CLASS} {{ "
+                "color: lighter(@accent_bg_color); }"
+            )
+            _dark_accent_registered = True
+        return _DARK_ACCENT_CLASS
+    color = resolve_theme_color(widget, "accent_bg_color")
+    if color is None:
+        return None
+    return _rgba_class(color)
+
+
+def _rgba_class(rgba: Gdk.RGBA) -> str:
+    """A cached CSS class for the given color."""
+    red, green, blue = (
+        min(max(round(channel * 255), 0), 255)
+        for channel in (rgba.red, rgba.green, rgba.blue)
+    )
+    key = (red, green, blue)
+    class_name = _ACCENT_CLASSES.get(key)
+    if class_name is None:
+        class_name = f"rf-accent-{red}-{green}-{blue}"
+        apply_css(f".{class_name} {{ color: rgb({red}, {green}, {blue}); }}")
+        _ACCENT_CLASSES[key] = class_name
+    return class_name
