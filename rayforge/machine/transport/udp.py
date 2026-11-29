@@ -122,7 +122,7 @@ class UdpTransport(Transport):
                 if not data:
                     break
                 logger.debug(f"Purged data: {data!r}")
-        except asyncio.TimeoutError:
+        except TimeoutError:
             pass
         except OSError as e:
             logger.warning(f"Error during purge: {e}")

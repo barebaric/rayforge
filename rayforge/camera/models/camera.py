@@ -3,7 +3,7 @@ import logging
 import math
 import uuid
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
@@ -29,7 +29,7 @@ def _as_utc(dt: datetime | None) -> datetime | None:
     """
     if dt is None or dt.tzinfo is not None:
         return dt
-    return dt.replace(tzinfo=timezone.utc)
+    return dt.replace(tzinfo=UTC)
 
 
 class Camera:
@@ -440,7 +440,7 @@ class Camera:
         if self._distortion_k1 == value:
             return
         self._distortion_k1 = value
-        self._calibration_date = datetime.now(tz=timezone.utc)
+        self._calibration_date = datetime.now(tz=UTC)
         self.changed.send(self)
         self.settings_changed.send(self)
 
@@ -454,7 +454,7 @@ class Camera:
         if self._distortion_k2 == value:
             return
         self._distortion_k2 = value
-        self._calibration_date = datetime.now(tz=timezone.utc)
+        self._calibration_date = datetime.now(tz=UTC)
         self.changed.send(self)
         self.settings_changed.send(self)
 
@@ -468,7 +468,7 @@ class Camera:
         if self._distortion_p1 == value:
             return
         self._distortion_p1 = value
-        self._calibration_date = datetime.now(tz=timezone.utc)
+        self._calibration_date = datetime.now(tz=UTC)
         self.changed.send(self)
         self.settings_changed.send(self)
 
@@ -482,7 +482,7 @@ class Camera:
         if self._distortion_p2 == value:
             return
         self._distortion_p2 = value
-        self._calibration_date = datetime.now(tz=timezone.utc)
+        self._calibration_date = datetime.now(tz=UTC)
         self.changed.send(self)
         self.settings_changed.send(self)
 
@@ -496,7 +496,7 @@ class Camera:
         if self._distortion_k3 == value:
             return
         self._distortion_k3 = value
-        self._calibration_date = datetime.now(tz=timezone.utc)
+        self._calibration_date = datetime.now(tz=UTC)
         self.changed.send(self)
         self.settings_changed.send(self)
 
@@ -626,7 +626,7 @@ class Camera:
         )
         self._image_to_world = value
         if value is not None:
-            self._alignment_date = datetime.now(tz=timezone.utc)
+            self._alignment_date = datetime.now(tz=UTC)
         else:
             self._alignment_date = None
         self.changed.send(self)
@@ -898,7 +898,7 @@ class Camera:
                 datetime.fromisoformat(data["alignment_date"])
             )
         elif camera._image_to_world is not None:
-            camera._alignment_date = datetime.now(tz=timezone.utc)
+            camera._alignment_date = datetime.now(tz=UTC)
 
         camera._camera_matrix_fx = data.get("camera_matrix_fx")
         camera._camera_matrix_fy = data.get("camera_matrix_fy")
@@ -919,7 +919,7 @@ class Camera:
                 camera._distortion_p2,
             ]
         ):
-            camera._calibration_date = datetime.now(tz=timezone.utc)
+            camera._calibration_date = datetime.now(tz=UTC)
         if data.get("calibration_image_size"):
             camera._calibration_image_size = tuple(
                 data["calibration_image_size"]

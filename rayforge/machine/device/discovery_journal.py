@@ -12,7 +12,7 @@ transient.
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from raygeo.driver.core.discovery import DeviceIdentity
@@ -47,7 +47,7 @@ def record_match(
         f"{identity.usb_pid:04x}" if identity.usb_pid is not None else None
     )
     entry = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "firmware": identity.firmware,
         "banner": identity.banner,
         "usb_vid": vid_hex,

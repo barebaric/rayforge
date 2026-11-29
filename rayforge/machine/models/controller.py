@@ -636,7 +636,7 @@ class MachineController:
         if self.machine.is_connected():
             try:
                 await self.driver.read_wcs_offsets()
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.error(
                     "Failed to sync WCS offsets: device timed out "
                     "while responding to $# command."
@@ -660,7 +660,7 @@ class MachineController:
                     )
                     self.machine.set_active_wcs(active_wcs)
                     self._confirmed_active_wcs = active_wcs
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.error(
                     "Failed to sync active WCS: device timed out "
                     "while responding to $G command."
@@ -699,7 +699,7 @@ class MachineController:
                         f"Device did not confirm WCS switch to {wcs}, "
                         f"got {confirmed}"
                     )
-            except (DeviceConnectionError, asyncio.TimeoutError) as e:
+            except (TimeoutError, DeviceConnectionError) as e:
                 logger.warning(f"Failed to confirm WCS switch to {wcs}: {e}")
         else:
             self._confirmed_active_wcs = wcs

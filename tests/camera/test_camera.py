@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
@@ -146,7 +146,7 @@ def test_set_calibration_result():
         dtype=np.float64,
     )
     distortion_coeffs = np.array([-0.1, 0.05, 0.001, -0.002, 0.02])
-    calibration_date = datetime(2024, 1, 15, 10, 30, 0, tzinfo=timezone.utc)
+    calibration_date = datetime(2024, 1, 15, 10, 30, 0, tzinfo=UTC)
 
     result = CalibrationResult(
         camera_matrix=camera_matrix,
@@ -243,7 +243,7 @@ def test_to_from_json_with_calibration():
         dtype=np.float64,
     )
     distortion_coeffs = np.array([-0.1, 0.05, 0.001, -0.002, 0.02])
-    calibration_date = datetime(2024, 1, 15, 10, 30, 0, tzinfo=timezone.utc)
+    calibration_date = datetime(2024, 1, 15, 10, 30, 0, tzinfo=UTC)
 
     result = CalibrationResult(
         camera_matrix=camera_matrix,
@@ -426,14 +426,14 @@ def test_alignment_valid_naive_calibration_interpreted_as_utc():
     UTC alignment timestamp without raising."""
     camera = _camera_with_alignment(
         calibration=datetime.fromisoformat("2024-01-15T10:30:00"),
-        alignment=datetime(2026, 1, 15, 10, 30, 0, tzinfo=timezone.utc),
+        alignment=datetime(2026, 1, 15, 10, 30, 0, tzinfo=UTC),
     )
     assert camera.alignment_valid is True
 
 
 def test_alignment_valid_naive_alignment_interpreted_as_utc():
     camera = _camera_with_alignment(
-        calibration=datetime(2026, 1, 15, 10, 30, 0, tzinfo=timezone.utc),
+        calibration=datetime(2026, 1, 15, 10, 30, 0, tzinfo=UTC),
         alignment=datetime.fromisoformat("2024-01-15T10:30:00"),
     )
     assert camera.alignment_valid is False
