@@ -5,14 +5,19 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 from raygeo.cnc.execution.specs import ComputePayload
 from raygeo.ops.assembly import Assembler
-from raygeo.ops.assembly.contour import ContourSpec
+from raygeo.ops.assembly.contour import ContourSelection, ContourSpec
 from raygeo.ops.part import Part
 
 from rayforge.core.capability import MachineCapability
 from rayforge.core.cut_side import CutOrder, CutSide
 from rayforge.core.step import legacy_producer_params
+from rayforge.core.step_operates_on import (
+    OperatesOnMixin,
+    StepOperatesOn,
+)
 from rayforge.core.varset import (
     BoolVar,
+    FlagsVar,
     FloatVar,
     LabeledChoiceVar,
     LengthVar,
@@ -37,7 +42,24 @@ if TYPE_CHECKING:
         ) -> float: ...
 
 
-class ContourStep(LaserStep):
+# Raygeo has no explicit NONE flag; intersecting disjoint classes
+# yields an empty selection.
+_EMPTY_CONTOUR_SELECTION = ContourSelection.OUTERMOST & ContourSelection.NESTED
+
+
+def _to_raygeo_selection(selection: StepOperatesOn) -> ContourSelection:
+    """Map Rayforge's selection flags to raygeo's contour selection."""
+    result = _EMPTY_CONTOUR_SELECTION
+    if selection & StepOperatesOn.OUTERMOST:
+        result = result | ContourSelection.OUTERMOST
+    if selection & StepOperatesOn.NESTED:
+        result = result | ContourSelection.NESTED
+    if selection & StepOperatesOn.OPEN:
+        result = result | ContourSelection.OPEN
+    return result
+
+
+class ContourStep(OperatesOnMixin, LaserStep):
     TYPELABEL = _("Contour")
     ICON = "step-contour-symbolic"
     REQUIRED_MACHINE_CAPS = frozenset({MachineCapability.LASER})
@@ -83,13 +105,16 @@ class ContourStep(LaserStep):
                     default="INSIDE_OUTSIDE",
                     allow_none=False,
                 ),
-                BoolVar(
-                    key="remove_inner_paths",
-                    label=_("Remove Inner Paths"),
-                    description=_(
-                        "If enabled, only trace the outer outline of shapes"
-                    ),
-                    default=False,
+                FlagsVar(
+                    key="operates_on",
+                    label=_("Operates on"),
+                    description=_("Contour classes this step traces"),
+                    choices=[
+                        (_("Outer contours"), StepOperatesOn.OUTERMOST.value),
+                        (_("Inner contours"), StepOperatesOn.NESTED.value),
+                        (_("Open paths"), StepOperatesOn.OPEN.value),
+                    ],
+                    default=StepOperatesOn.ALL.value,
                 ),
                 LengthVar(
                     key="overcut",
@@ -130,7 +155,6 @@ class ContourStep(LaserStep):
         self.power = 0.8
         self.cut_side = "CENTERLINE"
         self.cut_order = "INSIDE_OUTSIDE"
-        self.remove_inner_paths = False
         self.offset_mm = 0.0
         self.offset_y_mm = 0.0
         self.overcut = 0.0
@@ -142,6 +166,14 @@ class ContourStep(LaserStep):
             return CutSide[self.cut_side].label()
         except (KeyError, TypeError):
             return None
+
+    def get_summary(self) -> str:
+        summary = super().get_summary()
+        if self.operates_on == StepOperatesOn.ALL:
+            return summary
+        return _("{summary} · {selection}").format(
+            summary=summary, selection=self.operates_on.label()
+        )
 
     def get_cache_params(self) -> dict:
         """Cache params must cover the raster fallback tracing.
@@ -179,7 +211,7 @@ class ContourStep(LaserStep):
         kwargs: dict = {}
         kwargs["cut_side"] = str(self.cut_side).lower()
         kwargs["cut_order"] = str(self.cut_order).lower()
-        kwargs["remove_inner"] = self.remove_inner_paths
+        kwargs["operates_on"] = int(self.operates_on)
         kwargs["offset_mm"] = self.offset_mm
         kwargs["offset_y_mm"] = self.offset_y_mm
         kwargs["overcut"] = self.overcut
@@ -225,7 +257,7 @@ class ContourStep(LaserStep):
             cut_side=kwargs["cut_side"],
             overcut=kwargs["overcut"],
             cut_order=kwargs["cut_order"],
-            remove_inner=kwargs["remove_inner"],
+            operates_on=_to_raygeo_selection(self.operates_on),
             arc_tolerance=kwargs["arc_tolerance"],
             allow_arcs=kwargs["allow_arcs"],
             supports_curves=kwargs["supports_curves"],
@@ -256,7 +288,6 @@ class ContourStep(LaserStep):
         data = super().to_dict()
         data["cut_side"] = self.cut_side
         data["cut_order"] = self.cut_order
-        data["remove_inner_paths"] = self.remove_inner_paths
         data["offset_mm"] = self.offset_mm
         data["offset_y_mm"] = self.offset_y_mm
         data["overcut"] = self.overcut
@@ -275,9 +306,15 @@ class ContourStep(LaserStep):
         step.cut_order = data.get(
             "cut_order", legacy.get("cut_order", "INSIDE_OUTSIDE")
         )
-        step.remove_inner_paths = data.get(
-            "remove_inner_paths", legacy.get("remove_inner_paths", False)
-        )
+        if "operates_on" not in data:
+            remove_inner = data.get(
+                "remove_inner_paths", legacy.get("remove_inner_paths", False)
+            )
+            step.operates_on = (
+                StepOperatesOn.OUTERMOST | StepOperatesOn.OPEN
+                if remove_inner
+                else StepOperatesOn.ALL
+            )
         if "offset_mm" in data:
             step.offset_mm = data["offset_mm"]
         else:
@@ -294,6 +331,21 @@ class ContourStep(LaserStep):
         )
         step.threshold = data.get("threshold", legacy.get("threshold", 0.5))
         return step
+
+    @classmethod
+    def _serialized_keys(cls) -> frozenset[str]:
+        return super()._serialized_keys() | frozenset(
+            {
+                "cut_side",
+                "cut_order",
+                "remove_inner_paths",
+                "offset_mm",
+                "offset_y_mm",
+                "overcut",
+                "override_threshold",
+                "threshold",
+            }
+        )
 
     @classmethod
     def get_default_transformers_dicts(cls) -> tuple[list, list]:

@@ -5,6 +5,7 @@ from .bluetoothaddressvar import BluetoothAddressVar
 from .boolvar import BoolVar
 from .choicevar import ChoiceVar
 from .codevar import CodeVar
+from .flagsvar import FlagsVar
 from .floatvar import FloatVar, SliderFloatVar
 from .hostnamevar import HostnameVar
 from .intvar import IntVar, SliderIntVar
@@ -29,6 +30,7 @@ __all__ = [
     "BoolVar",
     "ChoiceVar",
     "CodeVar",
+    "FlagsVar",
     "FloatVar",
     "HostnameVar",
     "IntVar",
