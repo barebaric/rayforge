@@ -13,7 +13,6 @@ from .. import __version__, const
 from ..addon_mgr.update_cmd import UpdateCommand
 from ..context import get_context
 from ..core.asset_registry import asset_type_registry
-from ..core.config import RightPanelMode
 from ..core.group import Group
 from ..core.item import DocItem
 from ..core.registration import call_registration_hooks
@@ -56,7 +55,6 @@ from .doceditor.item_properties import DocItemPropertiesWidget
 from .doceditor.missing_features_dialog import MissingFeaturesDialog
 from .doceditor.property_providers import register_builtin_providers
 from .doceditor.source_reload import SourceReloadMonitor
-from .doceditor.workflow_view import WorkflowView
 from .machine.machine_dropdown import MachineDropdown
 from .machine.profile_review_dialog import (
     ProfileReviewDialog,
@@ -460,14 +458,6 @@ class MainWindow(Adw.ApplicationWindow):
         right_pane_box.set_size_request(430, -1)
         self._right_pane.set_child(right_pane_box)
 
-        # The workflow views are updated when the document or the
-        # active layer changes, according to the right panel mode.
-        self._workflow_views: list[WorkflowView] = []
-        self._workflow_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self._workflow_box.set_margin_top(6)
-        self._workflow_box.set_margin_end(12)
-        right_pane_box.append(self._workflow_box)
-
         # Register built-in property providers before creating the widget
         register_builtin_providers()
 
@@ -487,8 +477,6 @@ class MainWindow(Adw.ApplicationWindow):
             Gtk.RevealerTransitionType.SLIDE_UP
         )
         right_pane_box.append(self.item_revealer)
-
-        self._update_workflow_views()
 
         self.sidebar.item_selected.connect(self._on_sidebar_item_selected)
         self.sidebar.set_doc(self.doc_editor.doc)
@@ -1484,7 +1472,6 @@ class MainWindow(Adw.ApplicationWindow):
     def on_doc_changed(self, sender, **kwargs):
         # Synchronize UI elements that depend on the document model
         self.surface.update_from_doc()
-        self._update_workflow_views()
 
         # Sync the selectability of stock items based on visibility
         self._sync_element_selectability()
@@ -1532,76 +1519,19 @@ class MainWindow(Adw.ApplicationWindow):
         # Reset the paste counter to ensure the next paste is in-place.
         self.doc_editor.edit.reset_paste_counter()
 
-        self._update_workflow_views()
-
-    def _get_visible_workflows(self):
-        """
-        Returns the workflows that should be displayed in the right
-        panel, based on the configured right panel mode.
-        """
-        doc = self.doc_editor.doc
-        if not doc:
-            return []
-        mode = get_context().config.right_panel_mode
-        if mode == RightPanelMode.HIDDEN:
-            return []
-        if mode == RightPanelMode.NON_EMPTY_LAYERS:
-            return [
-                workflow
-                for layer in doc.layers
-                if not layer.is_empty
-                for workflow in layer.workflows
-            ]
-        if mode == RightPanelMode.ALL_LAYERS:
-            return [
-                workflow
-                for layer in doc.layers
-                for workflow in layer.workflows
-            ]
-        return list(doc.active_layer.workflows)
-
-    def _update_workflow_views(self):
-        """
-        Reconciles the workflow views in the right panel with the
-        workflows that should currently be displayed. Rebuilds the views
-        only if the set of workflows has changed.
-        """
-        desired = self._get_visible_workflows()
-        current = [view.workflow for view in self._workflow_views]
-        if current == desired:
-            return
-        for view in self._workflow_views:
-            self._workflow_box.remove(view)
-        self._workflow_views.clear()
-        for workflow in desired:
-            view = WorkflowView(self.doc_editor, workflow)
-            view.set_margin_bottom(6)
-            self._workflow_box.append(view)
-            self._workflow_views.append(view)
-        # The pane content changed, so its allocation may have to.
-        self._apply_right_panel_visibility()
-
     def _has_right_pane_content(self) -> bool:
-        """
-        Returns True if the right pane has any visible content: at
-        least one workflow view or revealed item properties.
-        """
-        return bool(
-            self._workflow_views or self.item_revealer.get_reveal_child()
-        )
+        """Returns True if item properties are revealed."""
+        return self.item_revealer.get_reveal_child()
 
     def _is_right_panel_effectively_visible(self) -> bool:
         """
-        Returns True if the right panel should be on screen, combining
-        the user's visibility toggle with the configured panel mode.
-        An empty pane allocates no space at all.
+        Returns True if the right panel should be on screen.
+
+        The panel is shown when the user's visibility toggle is on and
+        it has content. An empty pane allocates no space at all.
         """
         config = get_context().config
-        return (
-            config.right_panel_visible
-            and config.right_panel_mode != RightPanelMode.HIDDEN
-            and self._has_right_pane_content()
-        )
+        return config.right_panel_visible and self._has_right_pane_content()
 
     def _get_vis_overlay_margin_end(self) -> int:
         """
@@ -2014,7 +1944,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._canvas3d_vis_overlay.set_nogo_visible(has_nogo_zones)
 
         self.surface.update_from_doc()
-        self._update_workflow_views()
         self._apply_right_panel_visibility()
         self._update_machines_menu()
         self._update_macros_menu()

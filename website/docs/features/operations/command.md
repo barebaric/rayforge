@@ -45,8 +45,8 @@ Use the Command step for:
 
 ## Adding a Command Step
 
-1. Open the layer's workflow in the right panel.
-2. Click the **Add Step** button and choose **Command**.
+1. In the **Operations** tab, select the workflow.
+2. Click the **+** button in the Item Properties title and choose **Command**.
 3. Enter the machine code into the text box, one command per line. Empty lines are skipped.
 
 The step can be placed before, between, or after other steps, and can be used multiple times in a

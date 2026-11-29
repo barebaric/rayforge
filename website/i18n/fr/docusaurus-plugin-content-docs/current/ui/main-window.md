@@ -62,20 +62,22 @@ L'espace de travail principal où tu peux :
 - **Zoom** : Molette de souris ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Réinitialiser la vue** : <kbd>ctrl+0</kbd> ou Affichage → Réinitialiser le zoom
 
-### 4. Panneau latéral
+### 4. Propriétés de l'élément
 
-Le panneau latéral est un panneau flottant sur le côté droit du canevas. Il affiche le flux de
-travail du calque actif sous forme de liste verticale d'étapes. Chaque étape affiche son nom, un
-résumé (p. ex. puissance et vitesse), et des boutons pour la visibilité, les paramètres et la
-suppression. Utilisez le bouton **+** pour ajouter de nouvelles étapes. Les étapes peuvent être
-réorganisées par glisser-déposer.
+Le panneau à droite du canevas affiche les propriétés de l'élément sélectionné dans la barre
+latérale. Lorsque vous sélectionnez un flux de travail dans l'onglet **Opérations**, le panneau
+liste ses étapes. Chaque étape affiche son nom, un résumé (p. ex. puissance et vitesse), et des
+boutons pour la visibilité, les paramètres et la suppression. Utilisez le bouton **+** dans le titre
+du panneau pour ajouter une étape. Les étapes peuvent être réorganisées par glisser-déposer et
+s'exécutent de haut en bas.
 
 En cliquant sur le bouton des paramètres d'une étape, une boîte de dialogue s'ouvre vous permettant
 de configurer le type d'opération, la puissance du laser, la vitesse de coupe, l'assistance par air,
 la largeur du faisceau et les options de post-traitement. Les valeurs des curseurs sont modifiables
 — cliquez sur une valeur à côté d'un curseur et tapez le nombre exact que vous souhaitez.
 
-Le panneau peut être déplacé lorsqu'il n'est pas nécessaire.
+La sélection d'une pièce, d'un brut ou d'un groupe affiche ses propres propriétés, comme son nom et
+sa position. Le panneau peut être déplacé lorsqu'il n'est pas nécessaire.
 
 ### 5. Panneau inférieur
 

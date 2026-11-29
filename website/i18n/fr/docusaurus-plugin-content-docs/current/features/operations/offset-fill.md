@@ -43,8 +43,9 @@ Utilisez le remplissage par décalage pour :
 
 ### Étape 2 : Ajouter une Étape de Remplissage par Décalage
 
-1. Ouvrez le flux de travail du calque dans le panneau de droite.
-2. Cliquez sur le bouton **Ajouter une étape** et choisissez **Remplissage par Décalage**.
+1. Dans l’onglet **Opérations**, sélectionnez le flux de travail.
+2. Cliquez sur le bouton **+** dans le titre des propriétés de l’élément et choisissez **Remplissage
+   par Décalage**.
 
 ### Étape 3 : Configurer les Paramètres
 

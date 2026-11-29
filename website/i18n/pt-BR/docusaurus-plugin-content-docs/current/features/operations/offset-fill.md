@@ -42,8 +42,9 @@ Use o preenchimento por deslocamento para:
 
 ### Passo 2: Adicionar uma Etapa de Preenchimento por Deslocamento
 
-1. Abra o fluxo de trabalho da camada no painel direito.
-2. Clique no botão **Adicionar etapa** e escolha **Preenchimento por Deslocamento**.
+1. Na aba **Operações**, selecione o fluxo de trabalho.
+2. Clique no botão **+** no título das propriedades do item e escolha **Preenchimento por
+   Deslocamento**.
 
 ### Passo 3: Configurar Ajustes
 
