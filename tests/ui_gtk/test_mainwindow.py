@@ -871,6 +871,27 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
 
 
 @pytest.mark.ui
+def test_added_workflow_color_is_in_the_canvas_view(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    view_manager = win.surface.editor.view_manager
+    assert view_manager.current_view_context is not None
+
+    workflow = Workflow("Workflow 2")
+    workflow.set_color("#00ff00")
+    win.doc_editor.workflow.add_workflow(doc.active_setup, workflow)
+    process_events_for_duration(0.3)
+
+    context = view_manager.current_view_context
+    assert context is not None
+    assert workflow.uid in context.layer_color_sets
+    color_set = ColorSet.from_dict(context.layer_color_sets[workflow.uid])
+    assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
+        (0.0, 1.0, 0.0)
+    )
+
+
+@pytest.mark.ui
 def test_step_delete_request_removes_the_step(app_and_window):
     _app, win = app_and_window
     workflow = win.doc_editor.doc.setups[0].workflows[0]
