@@ -9,6 +9,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, GLib, Gtk
 from raygeo.geo import Matrix
 
 from ...context import get_context
+from ...core.group import Group
 from ...core.item import DocItem
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
@@ -936,6 +937,9 @@ class ImportDialog(PatchedDialogWindow):
                 geometry_to_cairo(world_geo, ctx)
                 ctx.stroke()
                 ctx.restore()
+            elif isinstance(item, Group):
+                for child in item.children:
+                    draw_item(child, color)
 
         for item in payload.items:
             draw_item(item)

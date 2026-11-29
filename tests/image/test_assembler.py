@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.group import Group
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
@@ -69,8 +70,8 @@ def test_single_item_creation(assembler, source, spec, mock_geo):
 
 def test_split_layers_creation(assembler, source, mock_geo):
     """
-    Verifies that layout items with layer_ids creates Layer objects
-    containing WorkPieces.
+    Verifies that layout items with layer_ids create WorkPieces and
+    report their source layers.
     """
     mock_geo_a = MagicMock(spec=Geometry)
     mock_geo_b = MagicMock(spec=Geometry)
@@ -117,3 +118,111 @@ def test_split_layers_creation(assembler, source, mock_geo):
     tx, ty = wp_b.matrix.get_translation()
     assert tx == 10.0
     assert ty == 10.0
+
+
+def test_grouped_items_stay_in_one_group(assembler, source):
+    """A block spanning layers stays a single group."""
+    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+    loose = Geometry()
+    loose.move_to(0, 0)
+    loose.line_to(5, 5)
+    piece_a = Geometry()
+    piece_a.move_to(10, 10)
+    piece_a.line_to(20, 20)
+    piece_b = Geometry()
+    piece_b.move_to(60, 60)
+    piece_b.line_to(70, 70)
+    plan = [
+        LayoutItem(
+            layer_id="A",
+            layer_name="A",
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 20, 20),
+            geometry=loose,
+        ),
+        LayoutItem(
+            layer_id="A",
+            layer_name="A",
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(10, 10, 10, 10),
+            group_id="block-0",
+            group_name="Block",
+            geometry=piece_a,
+        ),
+        LayoutItem(
+            layer_id="B",
+            layer_name="B",
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(60, 60, 10, 10),
+            group_id="block-0",
+            group_name="Block",
+            geometry=piece_b,
+        ),
+    ]
+
+    items, source_layers = assembler.create_items(
+        source, plan, spec, "TestFile", {}
+    )
+
+    assert [info.layer_id for info in source_layers] == ["A", "B"]
+    assert len(items) == 2
+    loose_wp, group = items
+    assert isinstance(loose_wp, WorkPiece)
+    assert loose_wp.source_segment is not None
+    assert loose_wp.source_segment.pristine_geometry is loose
+
+    assert isinstance(group, Group)
+    assert group.name == "Block"
+    group_wp_a, group_wp_b = group.children
+    assert isinstance(group_wp_a, WorkPiece)
+    assert group_wp_a.source_segment is not None
+    assert group_wp_a.source_segment.pristine_geometry is piece_a
+
+    assert isinstance(group_wp_b, WorkPiece)
+    assert group_wp_b.source_segment is not None
+    assert group_wp_b.source_segment.pristine_geometry is piece_b
+
+
+def test_flattened_groups_stay_at_the_top_level(assembler, source):
+    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    block = Geometry()
+    block.move_to(10, 10)
+    block.line_to(20, 20)
+    loose = Geometry()
+    loose.move_to(0, 0)
+    loose.line_to(5, 5)
+    plan = [
+        LayoutItem(
+            layer_id=None,
+            layer_name=None,
+            world_matrix=Matrix.translation(10, 10) @ Matrix.scale(10, 10),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(10, 10, 10, 10),
+            group_id="block-0",
+            group_name="Block",
+            geometry=block,
+        ),
+        LayoutItem(
+            layer_id=None,
+            layer_name=None,
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 5, 5),
+            geometry=loose,
+        ),
+    ]
+
+    items, source_layers = assembler.create_items(
+        source, plan, spec, "TestFile", {}
+    )
+
+    assert source_layers == []
+    assert len(items) == 2
+    assert isinstance(items[0], Group)
+    assert items[0].name == "Block"
+    assert items[0].matrix.get_translation() == pytest.approx((10.0, 10.0))
+    assert items[0].matrix.get_abs_scale() == pytest.approx((10.0, 10.0))
+    assert isinstance(items[1], WorkPiece)

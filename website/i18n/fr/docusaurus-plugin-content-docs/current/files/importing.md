@@ -348,6 +348,17 @@ Laissez **Écart de jonction** au minimum pour que Rayforge choisisse une tolér
 taille du dessin. Augmentez-la s'il reste des contours ouverts après l'importation : la boîte de
 dialogue indique combien. Si elle est trop élevée, des contours sans rapport risquent d'être joints.
 
+### Blocs
+
+Les fichiers CAO regroupent souvent les pièces répétées ou liées dans des blocs et les placent avec
+des entités INSERT. Rayforge importe chaque INSERT comme un groupe, de sorte qu'une pièce utilisée
+plusieurs fois arrive sous forme de groupe que tu peux déplacer, redimensionner ou supprimer en tant
+qu'unité. Le contenu qui ne fait pas partie d'un bloc reste une pièce de travail distincte.
+
+Toutes les pièces d'un bloc restent dans un seul groupe, même lorsque le contenu du bloc est réparti
+sur plusieurs calques. Chaque pièce est affectée au workflow du calque dont elle provient, de sorte
+que le bloc peut toujours être déplacé, redimensionné ou supprimé en tant qu'unité.
+
 ### Conseils pour l'importation DXF
 
 **Avant d'exporter depuis la CAO :**
