@@ -88,6 +88,7 @@ class Sidebar(Gtk.Box):
         self.tree.active_setup_requested.connect(
             self._on_active_setup_requested
         )
+        self.tree.part_delete_requested.connect(self._on_part_delete_requested)
         self.tree.setup_settings_requested.connect(
             self._on_setup_settings_requested
         )
@@ -319,6 +320,12 @@ class Sidebar(Gtk.Box):
         self, sender, step: Step, workpiece_uids: list[str]
     ):
         self.editor.step.set_step_workpieces(step, workpiece_uids)
+
+    def _on_part_delete_requested(self, sender, workpiece: WorkPiece):
+        self._selected_ops_part = None
+        self.editor.edit.remove_items([workpiece])
+        self.set_selected_items([])
+        self.item_selected.send(self, item=None)
 
     def remove_selected_part_assignment(self) -> bool:
         """Removes the selected operation part from its step assignment.

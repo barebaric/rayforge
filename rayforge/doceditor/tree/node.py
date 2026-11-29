@@ -1,6 +1,7 @@
 """The base row widget shared by all tree node types."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
@@ -225,21 +226,35 @@ def swatch_button(color: str, diameter: int = 22) -> Gtk.Button:
     return button
 
 
+@dataclass(frozen=True)
+class CheckMenuItem:
+    """A checkable entry in a row context menu."""
+
+    label: str
+    callback: Callable[[], object]
+    checked: bool
+
+
 def show_row_menu(
     row: Gtk.Widget,
-    items: list[tuple[str, Callable[[], object]]],
+    items: Sequence[tuple[str, Callable[[], object]] | CheckMenuItem],
     x: float = 0,
     y: float = 0,
 ):
     """Shows a native context menu at the click point inside *row*.
 
-    ``items`` are (label, callback) pairs.
+    ``items`` are (label, callback) pairs or checkable menu entries.
     """
     menu = Gio.Menu()
     actions = Gio.SimpleActionGroup()
 
-    def add_action(name: str, callback) -> None:
-        action = Gio.SimpleAction.new(name, None)
+    def add_action(name: str, callback, checked: bool | None = None) -> None:
+        if checked is None:
+            action = Gio.SimpleAction.new(name, None)
+        else:
+            action = Gio.SimpleAction.new_stateful(
+                name, None, GLib.Variant.new_boolean(checked)
+            )
 
         def activate(_action, _parameter):
             popover.popdown()
@@ -253,10 +268,15 @@ def show_row_menu(
         action.connect("activate", activate)
         actions.add_action(action)
 
-    for index, (label, callback) in enumerate(items):
+    for index, item in enumerate(items):
         name = f"item-{index}"
-        add_action(name, callback)
-        menu.append_item(Gio.MenuItem.new(label, f"row.{name}"))
+        if isinstance(item, CheckMenuItem):
+            add_action(name, item.callback, item.checked)
+            menu.append_item(Gio.MenuItem.new(item.label, f"row.{name}"))
+        else:
+            label, callback = item
+            add_action(name, callback)
+            menu.append_item(Gio.MenuItem.new(label, f"row.{name}"))
 
     popover = Gtk.PopoverMenu.new_from_model(menu)
     popover.set_parent(row)

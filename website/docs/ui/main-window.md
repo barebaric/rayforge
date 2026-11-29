@@ -79,8 +79,9 @@ properties, adding a setup opens its settings dialog, and adding a workflow open
 dialog as well. A setup that is used by a workflow cannot be deleted; delete that workflow first.
 Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
 Drag a part onto a workflow to add it to every step in that workflow, or onto a step to add it only
-there. Each step stores its own part list, so a step with no parts runs for no parts. The canvas
-shows all document parts and stock.
+there. Right-click a part to remove it from its step or delete it from the document. Each step
+stores its own part list, so a step with no parts runs for no parts. The canvas shows all document
+parts and stock.
 
 ### 5. Item Properties Panel
 

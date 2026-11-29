@@ -81,9 +81,10 @@ abre sua janela de ajustes, e adicionar um fluxo de trabalho também abre a dele
 usada por um fluxo de trabalho não pode ser excluída; exclua primeiro esse fluxo de trabalho. Seções
 vazias mostram uma breve indicação em vez de linhas filhas. Clique no cabeçalho de uma seção para
 recolhê-la ou expandi-la. Arraste uma peça para um fluxo de trabalho para adicioná-la a todas as
-etapas desse fluxo, ou para uma etapa para adicioná-la apenas ali. Cada etapa armazena sua própria
-lista de peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças
-e materiais do documento.
+etapas desse fluxo, ou para uma etapa para adicioná-la apenas ali. Clique com o botão direito em uma
+peça para removê-la da etapa ou excluí-la do documento. Cada etapa armazena sua própria lista de
+peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças e
+materiais do documento.
 
 ### 5. Propriedades do Item
 

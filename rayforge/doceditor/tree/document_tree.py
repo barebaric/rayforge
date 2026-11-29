@@ -15,7 +15,7 @@ from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
 from .group_node import GroupNode
-from .node import show_row_menu
+from .node import CheckMenuItem, show_row_menu
 from .placeholder_node import PlaceholderNode
 from .section_node import SectionNode
 from .setup_node import SetupNode
@@ -50,6 +50,7 @@ class DocumentTree(Gtk.Box):
         self.workpiece_assignment_requested = Signal()
         self.stock_settings_requested = Signal()
         self.active_setup_requested = Signal()
+        self.part_delete_requested = Signal()
         self.setup_settings_requested = Signal()
         self.setup_delete_requested = Signal()
 
@@ -384,7 +385,13 @@ class DocumentTree(Gtk.Box):
         setup = self._setup_by_uid(spec.uid)
         if setup is None:
             return
-        items = [
+        items: list[tuple[str, Callable[[], object]] | CheckMenuItem] = [
+            CheckMenuItem(
+                _("Active Setup"),
+                lambda: self.active_setup_requested.send(self, setup=setup),
+                self._doc is not None
+                and self._doc.active_setup_uid == setup.uid,
+            ),
             (
                 _("Setup Settings…"),
                 lambda: self.setup_settings_requested.send(self, setup=setup),
@@ -460,18 +467,33 @@ class DocumentTree(Gtk.Box):
         ]
 
     def _show_part_menu(self, spec, row, x, y):
-        if row.step is None:
-            return
-        uids = [uid for uid in row.step.workpiece_uids if uid != spec.uid]
-        items = [
+        items: list[tuple[str, Callable[[], object]]] = [
             (_("Rename"), lambda: self.start_rename(spec.uid)),
-            (
-                _("Remove from Step"),
-                lambda: self.step_parts_changed.send(
-                    self, step=row.step, workpiece_uids=uids
-                ),
-            ),
         ]
+        if row.step is not None:
+            uids = [uid for uid in row.step.workpiece_uids if uid != spec.uid]
+            items.append(
+                (
+                    _("Remove from Step"),
+                    lambda: self.step_parts_changed.send(
+                        self, step=row.step, workpiece_uids=uids
+                    ),
+                )
+            )
+        workpiece = (
+            self._doc.find_descendant_by_uid(spec.uid)
+            if self._doc is not None
+            else None
+        )
+        if isinstance(workpiece, WorkPiece):
+            items.append(
+                (
+                    _("Delete"),
+                    lambda: self.part_delete_requested.send(
+                        self, workpiece=workpiece
+                    ),
+                )
+            )
         show_row_menu(row, items, x=x, y=y)
 
     # ── Model lookups ─────────────────────────────────────────────

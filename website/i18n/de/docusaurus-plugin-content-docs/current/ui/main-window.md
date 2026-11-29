@@ -81,8 +81,10 @@ dessen Einstellungsdialog. Ein Setup, das von einem Workflow verwendet wird, kan
 werden; lösche zuerst den Workflow. Leere Bereiche zeigen statt untergeordneter Zeilen einen kurzen
 Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Ziehe ein Teil auf
 einen Workflow, um es allen Schritten dieses Workflows hinzuzufügen, oder auf einen Schritt, um es
-nur dort hinzuzufügen. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft
-für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
+nur dort hinzuzufügen. Klicke mit der rechten Maustaste auf ein Teil, um es aus seinem Schritt zu
+entfernen oder aus dem Dokument zu löschen. Jeder Schritt speichert seine eigene Teileliste; ein
+Schritt ohne Teile läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des
+Dokuments.
 
 ### 5. Elementeigenschaften
 

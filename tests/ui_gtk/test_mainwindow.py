@@ -325,6 +325,29 @@ def test_delete_on_operations_part_removes_step_assignment(app_and_window):
 
 
 @pytest.mark.ui
+def test_part_delete_request_removes_the_part(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    step.set_workpiece_uids([part.uid])
+    workflow.add_step(step)
+    process_events_for_duration(0.3)
+
+    win.sidebar.tree.part_delete_requested.send(
+        win.sidebar.tree, workpiece=part
+    )
+    process_events_for_duration(0.2)
+
+    assert part not in doc.content_items
+
+    win.doc_editor.history_manager.undo()
+    assert part in doc.content_items
+
+
+@pytest.mark.ui
 def test_part_drag_motion_over_workflow_does_not_crash(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
@@ -1255,19 +1278,27 @@ def test_empty_canvas_selection_keeps_the_sidebar_workflow(app_and_window):
 
 @pytest.mark.ui
 def test_tree_context_menu_actions_fire(app_and_window):
-    from rayforge.doceditor.tree.node import show_row_menu
+    from rayforge.doceditor.tree.node import CheckMenuItem, show_row_menu
 
     _app, win = app_and_window
     row = next(iter(win.sidebar.tree.rows()))
     events = []
-    popover = show_row_menu(row, [("First", lambda: events.append(1))])
+    popover = show_row_menu(
+        row,
+        [
+            ("First", lambda: events.append(1)),
+            CheckMenuItem("Toggle", lambda: events.append(2), True),
+        ],
+    )
     process_events_for_duration(0.2)
 
     popover.activate_action("row.item-0", None)
     process_events_for_duration(0.3)
+    popover.activate_action("row.item-1", None)
+    process_events_for_duration(0.3)
 
     popover.popdown()
-    assert events == [1]
+    assert events == [1, 2]
 
 
 @pytest.mark.ui

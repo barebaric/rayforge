@@ -84,9 +84,10 @@ abre su diálogo de ajustes, y al añadir un flujo de trabajo también se abre e
 configuración usada por un flujo de trabajo no se puede eliminar; elimina primero ese flujo de
 trabajo. Las secciones vacías muestran una breve indicación en lugar de filas secundarias. Haz clic
 en el encabezado de una sección para plegarla o desplegarla. Arrastra una pieza a un flujo de
-trabajo para añadirla a todos sus pasos, o a un paso para añadirla solo allí. Cada paso guarda su
-propia lista de piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las
-piezas y materiales del documento.
+trabajo para añadirla a todos sus pasos, o a un paso para añadirla solo allí. Haz clic derecho en
+una pieza para quitarla de su paso o eliminarla del documento. Cada paso guarda su propia lista de
+piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las piezas y
+materiales del documento.
 
 ### 5. Propiedades del elemento
 

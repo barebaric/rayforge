@@ -85,7 +85,8 @@ boîte de dialogue de réglages, et l’ajout d’un workflow ouvre également l
 utilisée par un workflow ne peut pas être supprimée ; supprimez d’abord ce workflow. Les sections
 vides affichent une courte indication au lieu de lignes enfants. Cliquez sur l’en-tête d’une section
 pour la replier ou la déplier. Faites glisser une pièce sur un workflow pour l’ajouter à toutes ses
-étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Chaque étape stocke sa propre liste
+étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Cliquez avec le bouton droit sur une
+pièce pour la retirer de son étape ou la supprimer du document. Chaque étape stocke sa propre liste
 de pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche toutes les
 pièces et matières du document.
 
