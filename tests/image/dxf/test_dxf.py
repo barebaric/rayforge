@@ -850,3 +850,207 @@ class TestDXFBlockGroups:
 
         assert len(_groups_of(items)) == 1
         assert not [item for item in items if isinstance(item, WorkPiece)]
+
+
+QCAD_BLOCK_FILES = (
+    "qcad_blocks_mtext.dxf",
+    "qcad_blocks_no_mtext.dxf",
+)
+
+QCAD_BLOCK_NAMES = (
+    "FormerEb",
+    "FormerF",
+    "FormerG",
+    "FormerGa",
+    "FormerH",
+    "FusFDA",
+    "FusFDB",
+    "FusFDC",
+    "FusFDD",
+    "FusFDE",
+    "FusMRS",
+    "FusMStep",
+    "FusMStepA",
+    "FusMStepB",
+    "FusMStepD",
+    "FusMStepS",
+    "FusRFl",
+)
+
+# Blocks whose content spans both the Outside and Inside layers.
+QCAD_MULTI_LAYER_BLOCKS = frozenset(
+    {"FormerEb", "FormerF", "FormerH", "FusMRS", "FusMStep"}
+)
+
+
+def _source_layer(wp: WorkPiece) -> str | None:
+    """The source layer a workpiece was cut from."""
+    segment = wp.source_segment
+    assert segment is not None
+    return segment.layer_id
+
+
+def _group_layers(group: Group) -> dict[str | None, tuple]:
+    """Maps each layer of a block group to its world-space bounds."""
+    layers: dict[str | None, tuple] = {}
+    for wp in _workpieces_of(group):
+        layer_id = _source_layer(wp)
+        assert layer_id not in layers
+        layers[layer_id] = _world_rect(wp)
+    return layers
+
+
+def _union_rect(rects) -> tuple[float, float, float, float]:
+    """The smallest rectangle that contains all given rectangles."""
+    return (
+        min(rect[0] for rect in rects),
+        min(rect[1] for rect in rects),
+        max(rect[2] for rect in rects),
+        max(rect[3] for rect in rects),
+    )
+
+
+class TestQCADBlockFixtures:
+    """Regression coverage for a real 17-part QCAD drawing.
+
+    The fixtures are MIT-licensed files shared by their author in
+    https://github.com/barebaric/rayforge/pull/839#issuecomment-7259756495.
+    Both are R15 exports with 17 blocks and one INSERT each. The "mtext"
+    file names the parts with MTEXT inside the blocks; in the other file
+    those names are exploded into polylines. Both encodings must produce
+    the same group structure and part outlines.
+    """
+
+    @pytest.mark.parametrize("filename", QCAD_BLOCK_FILES)
+    def test_scan_reports_all_layers(self, filename: str):
+        manifest = _importer(filename).scan()
+
+        assert manifest.errors == []
+        assert manifest.warnings == []
+        assert manifest.has_z_variation is False
+        assert manifest.natural_size_mm == pytest.approx(
+            (96.0, 492.569), abs=1e-3
+        )
+        assert [layer.id for layer in manifest.layers] == [
+            "Tabs",
+            "Inside",
+            "Outside",
+            "Names",
+            "Panel",
+        ]
+        counts = {layer.id: layer.feature_count for layer in manifest.layers}
+        assert counts["Tabs"] == 23
+        assert counts["Inside"] == 46
+        assert counts["Outside"] == 309
+        assert counts["Panel"] == 41
+        names_count = counts["Names"]
+        assert names_count is not None
+        if filename == "qcad_blocks_mtext.dxf":
+            # MTEXT glyph outlines depend on the platform's font
+            # metrics; the exact contour count is not stable.
+            assert names_count > 100
+        else:
+            assert names_count == 168
+
+    @pytest.mark.parametrize("filename", QCAD_BLOCK_FILES)
+    def test_every_insert_is_one_group(self, filename: str):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = _importer(filename).get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        groups = _groups_of(items)
+        assert len(groups) == 17
+        assert sorted(group.name for group in groups) == list(QCAD_BLOCK_NAMES)
+
+        standalone = [item for item in items if isinstance(item, WorkPiece)]
+        assert {_source_layer(wp) for wp in standalone} == {
+            "Tabs",
+            "Inside",
+            "Outside",
+            "Names",
+            "Panel",
+        }
+
+    @pytest.mark.parametrize("filename", QCAD_BLOCK_FILES)
+    def test_group_pieces_follow_block_layers(self, filename: str):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = _importer(filename).get_doc_items(spec)
+        assert result and result.payload
+
+        for group in _groups_of(result.payload.items):
+            expected = {"Outside", "Names"}
+            if group.name in QCAD_MULTI_LAYER_BLOCKS:
+                expected.add("Inside")
+            assert set(_group_layers(group)) == expected, group.name
+
+    def test_text_encodings_share_part_outlines(self):
+        layers_by_file = {}
+        for filename in QCAD_BLOCK_FILES:
+            spec = PassthroughSpec(
+                layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+            )
+            result = _importer(filename).get_doc_items(spec)
+            assert result and result.payload
+            layers_by_file[filename] = {
+                group.name: _group_layers(group)
+                for group in _groups_of(result.payload.items)
+            }
+
+        with_mtext = layers_by_file["qcad_blocks_mtext.dxf"]
+        exploded = layers_by_file["qcad_blocks_no_mtext.dxf"]
+
+        assert sum(len(layers) for layers in with_mtext.values()) == 39
+        assert sum(len(layers) for layers in exploded.values()) == 39
+        assert all("Names" in layers for layers in with_mtext.values())
+        assert all("Names" in layers for layers in exploded.values())
+
+        for name in QCAD_BLOCK_NAMES:
+            mtext_layers = with_mtext[name]
+            exploded_layers = exploded[name]
+            assert mtext_layers.keys() == exploded_layers.keys()
+            for layer, rect in mtext_layers.items():
+                if layer == "Names":
+                    # Glyph outlines from MTEXT need not match the
+                    # polylines QCAD exploded to exactly, but they must
+                    # cover the same label area.
+                    assert exploded_layers[layer] == pytest.approx(
+                        rect, abs=2.0
+                    )
+                else:
+                    assert exploded_layers[layer] == pytest.approx(rect)
+
+    @pytest.mark.parametrize("filename", QCAD_BLOCK_FILES)
+    def test_flatten_keeps_blocks_as_groups(self, filename: str):
+        split_spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
+        split_result = _importer(filename).get_doc_items(split_spec)
+        assert split_result and split_result.payload
+        split_groups = {
+            group.name: group
+            for group in _groups_of(split_result.payload.items)
+        }
+
+        flat_spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        flat_result = _importer(filename).get_doc_items(flat_spec)
+        assert flat_result and flat_result.payload
+        flat_items = flat_result.payload.items
+        flat_groups = {group.name: group for group in _groups_of(flat_items)}
+
+        assert sorted(flat_groups) == list(QCAD_BLOCK_NAMES)
+        for name, group in flat_groups.items():
+            pieces = _workpieces_of(group)
+            assert len(pieces) == 1
+            assert _world_rect(pieces[0]) == pytest.approx(
+                _union_rect(_group_layers(split_groups[name]).values())
+            )
+
+        assert (
+            len([item for item in flat_items if isinstance(item, WorkPiece)])
+            == 1
+        )
+
+        assert _world_rect(
+            _workpieces_of(flat_groups["FusMStep"])[0]
+        ) == pytest.approx((42.374448, 409.52169, 95.0, 495.0), abs=1e-3)
