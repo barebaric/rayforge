@@ -800,9 +800,7 @@ def test_workflow_settings_open_from_the_tree(app_and_window):
     assert dialog is not None
     assert dialog.workflow is workflow
 
-    close_button = _find_button(dialog.get_content(), "Close")
-    assert close_button is not None
-    close_button.emit("clicked")
+    dialog.close()
     process_events_for_duration(0.3)
 
     assert not dialog.get_visible()

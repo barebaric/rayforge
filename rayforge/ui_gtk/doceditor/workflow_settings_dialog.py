@@ -67,27 +67,17 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
     def _build_header(self, main_box: Gtk.Box) -> Adw.HeaderBar:
         header = Adw.HeaderBar()
         main_box.append(header)
-        close_button = Gtk.Button(label=_("Close"))
-        close_button.add_css_class("suggested-action")
-        close_button.connect("clicked", lambda w: self.close())
 
         self.delete_button = Gtk.Button(label=_("Delete"))
         self.delete_button.add_css_class("destructive-action")
         self.delete_button.set_sensitive(self.editor is not None)
         self.delete_button.connect("clicked", self._on_delete_clicked)
 
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        buttons.append(self.delete_button)
-        buttons.append(close_button)
-        header.pack_end(buttons)
+        header.pack_end(self.delete_button)
         return header
 
     def _build_workflow_page(self):
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        page.set_margin_top(12)
-        page.set_margin_bottom(12)
-        page.set_margin_start(12)
-        page.set_margin_end(12)
+        page = Adw.PreferencesPage()
 
         general_group = Adw.PreferencesGroup(
             title=_("General"),
@@ -95,7 +85,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
                 "Basic workflow settings such as its name and color."
             ),
         )
-        page.append(general_group)
+        page.add(general_group)
 
         self.name_row = Adw.EntryRow(title=_("Name"))
         self.name_row.set_text(self.workflow.name)
@@ -146,13 +136,11 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         self.enabled_row.connect("notify::active", self._on_enabled_changed)
         general_group.add(self.enabled_row)
 
-        steps_header = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL, spacing=6
+        self.steps_group = Adw.PreferencesGroup(
+            title=_("Steps"),
+            description=_("Steps run from top to bottom."),
         )
-        steps_title = Gtk.Label(label=_("Steps"), xalign=0)
-        steps_title.add_css_class("heading")
-        steps_title.set_hexpand(True)
-        steps_header.append(steps_title)
+        page.add(self.steps_group)
 
         self.add_step_button = Gtk.Button(child=get_icon("add-symbolic"))
         self.add_step_button.add_css_class("flat")
@@ -160,12 +148,23 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         self.add_step_button.set_tooltip_text(_("Add New Step…"))
         self.add_step_button.set_sensitive(self.editor is not None)
         self.add_step_button.connect("clicked", self._on_add_step_clicked)
-        steps_header.append(self.add_step_button)
-        page.append(steps_header)
+        self.steps_group.set_header_suffix(self.add_step_button)
+
+        self.step_row: Adw.PreferencesRow | None = None
+        self.step_list: WorkflowStepList | None = None
+        if self.editor is not None:
+            self.step_list = WorkflowStepList(self.editor, self.workflow)
+            self.step_row = Adw.PreferencesRow()
+            self.step_row.set_child(self.step_list)
+            self.steps_group.add(self.step_row)
 
         self.empty_steps_box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=6
         )
+        self.empty_steps_box.set_margin_top(12)
+        self.empty_steps_box.set_margin_bottom(12)
+        self.empty_steps_box.set_margin_start(12)
+        self.empty_steps_box.set_margin_end(12)
         empty_label = Gtk.Label(
             label=_("No steps yet — add a step to run this workflow"),
             xalign=0,
@@ -179,12 +178,10 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         empty_add_button.set_sensitive(self.editor is not None)
         empty_add_button.connect("clicked", self._on_add_step_clicked)
         self.empty_steps_box.append(empty_add_button)
-        page.append(self.empty_steps_box)
 
-        self.step_list: WorkflowStepList | None = None
-        if self.editor is not None:
-            self.step_list = WorkflowStepList(self.editor, self.workflow)
-            page.append(self.step_list)
+        self.empty_steps_row = Adw.PreferencesRow()
+        self.empty_steps_row.set_child(self.empty_steps_box)
+        self.steps_group.add(self.empty_steps_row)
 
         scroll = Gtk.ScrolledWindow(
             child=page,
@@ -222,8 +219,9 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
     def _sync_steps_state(self):
         has_steps = bool(self.workflow.steps)
         self.empty_steps_box.set_visible(not has_steps)
-        if self.step_list is not None:
-            self.step_list.set_visible(has_steps)
+        self.empty_steps_row.set_visible(not has_steps)
+        if self.step_row is not None:
+            self.step_row.set_visible(has_steps)
 
     def _on_destroy(self, *_args):
         self._disconnect_workflow_signals()
