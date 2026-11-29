@@ -27,6 +27,7 @@ from raygeo.ops.state import CoolantMode
 from ..context import get_context
 from ..core.doc import Doc
 from ..core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
+from ..core.group import Group
 from ..core.item import DocItem
 from ..core.setup import Setup
 from ..core.source_asset import SourceAsset
@@ -524,24 +525,42 @@ class FileCmd:
         grouped = self._group_by_source_layer(items)
         layers_by_id = {info.layer_id: info for info in (source_layers or [])}
         if mode is LayerImportMode.MAP_TO_EXISTING:
-            return self._map_to_existing(target_setup, grouped, layers_by_id)
+            return self._map_to_existing(
+                target_setup, items, grouped, layers_by_id
+            )
         if mode is LayerImportMode.NEW_WORKFLOWS:
-            return self._new_workflows(target_setup, grouped, layers_by_id)
+            return self._new_workflows(
+                target_setup, items, grouped, layers_by_id
+            )
         return self._flatten(target_setup, items)
 
     @staticmethod
+    def _iter_workpieces(items: list[DocItem]) -> list[WorkPiece]:
+        """The workpieces contained in the given top-level items."""
+        workpieces: list[WorkPiece] = []
+        for item in items:
+            if isinstance(item, WorkPiece):
+                workpieces.append(item)
+            elif isinstance(item, Group):
+                workpieces.extend(item.all_workpieces)
+        return workpieces
+
+    @classmethod
     def _group_by_source_layer(
+        cls,
         items: list[DocItem],
     ) -> dict[str | None, list[WorkPiece]]:
-        """Groups imported workpieces by their source layer id."""
+        """Groups imported workpieces by their source layer id.
+
+        A group may hold parts from several source layers, so the parts
+        are assigned individually to the workflow of the layer they
+        came from.
+        """
         grouped: dict[str | None, list[WorkPiece]] = {}
-        for item in items:
-            if not isinstance(item, WorkPiece):
-                continue
-            layer_id = (
-                item.source_segment.layer_id if item.source_segment else None
-            )
-            grouped.setdefault(layer_id, []).append(item)
+        for wp in cls._iter_workpieces(items):
+            segment = wp.source_segment
+            layer_id = segment.layer_id if segment else None
+            grouped.setdefault(layer_id, []).append(wp)
         return grouped
 
     @staticmethod
@@ -574,6 +593,7 @@ class FileCmd:
     def _map_to_existing(
         self,
         target_setup: Setup,
+        items: list[DocItem],
         grouped: dict[str | None, list[WorkPiece]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
@@ -600,7 +620,7 @@ class FileCmd:
                 )
                 pairs.append((doc, workflow))
             dest_workflows.append(workflow)
-            pairs.extend((doc, wp) for wp in workpieces)
+        pairs.extend((doc, item) for item in items)
         return pairs, dest_workflows
 
     def _create_workflow(
@@ -657,6 +677,7 @@ class FileCmd:
     def _new_workflows(
         self,
         target_setup: Setup,
+        items: list[DocItem],
         grouped: dict[str | None, list[WorkPiece]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
@@ -685,7 +706,7 @@ class FileCmd:
                 self._assign(workflow, workpieces)
             if workflow is not None and workflow not in dest_workflows:
                 dest_workflows.append(workflow)
-            pairs.extend((doc, wp) for wp in workpieces)
+        pairs.extend((doc, item) for item in items)
         return pairs, dest_workflows
 
     def _flatten(
@@ -697,9 +718,7 @@ class FileCmd:
         doc = self._editor.doc
         pairs: list[tuple[DocItem, DocItem]] = [(doc, item) for item in items]
         workflow = doc.workflows[0] if doc.workflows else None
-        imported_parts = [
-            item for item in items if isinstance(item, WorkPiece)
-        ]
+        imported_parts = self._iter_workpieces(items)
         if workflow is None:
             workflow = Workflow(_("Workflow 1"))
             workflow.setup_uid = target_setup.uid
@@ -972,38 +991,7 @@ class FileCmd:
 
         all_rects = []
         for item in items:
-            # FIX: Use the item's matrix directly. This is robust for
-            # items not yet in the document tree, as their matrix IS their
-            # world transform at this point.
-            item_transform = item.matrix
-            item_bbox_local = item.get_local_bbox()
-
-            if item_bbox_local:
-                # Transform the four corners of the local bounding box
-                corners = [
-                    (item_bbox_local[0], item_bbox_local[1]),
-                    (
-                        item_bbox_local[0] + item_bbox_local[2],
-                        item_bbox_local[1],
-                    ),
-                    (
-                        item_bbox_local[0] + item_bbox_local[2],
-                        item_bbox_local[1] + item_bbox_local[3],
-                    ),
-                    (
-                        item_bbox_local[0],
-                        item_bbox_local[1] + item_bbox_local[3],
-                    ),
-                ]
-                world_corners = [
-                    item_transform.transform_point(p) for p in corners
-                ]
-
-                min_x = min(p[0] for p in world_corners)
-                min_y = min(p[1] for p in world_corners)
-                max_x = max(p[0] for p in world_corners)
-                max_y = max(p[1] for p in world_corners)
-                all_rects.append((min_x, min_y, max_x - min_x, max_y - min_y))
+            FileCmd._collect_item_rects(item, Matrix.identity(), all_rects)
 
         if not all_rects:
             return None
@@ -1020,6 +1008,55 @@ class FileCmd:
             max_y = max(max_y, y + h)
 
         return min_x, min_y, max_x - min_x, max_y - min_y
+
+    @staticmethod
+    def _collect_item_rects(
+        item: DocItem,
+        parent_transform: Matrix,
+        rects: list[Rect],
+    ) -> None:
+        """Appends the world rects of an item's visible content.
+
+        Groups carry no geometry of their own, so their children are
+        measured instead, each with the parent transforms applied.
+        """
+        # FIX: Use the item's matrix directly. This is robust for
+        # items not yet in the document tree, as their matrix IS their
+        # world transform at this point.
+        item_transform = parent_transform @ item.matrix
+        if isinstance(item, Group):
+            for child in item.children:
+                if isinstance(child, (Group, WorkPiece)):
+                    FileCmd._collect_item_rects(child, item_transform, rects)
+            return
+
+        item_bbox_local = item.get_local_bbox()
+        if not item_bbox_local:
+            return
+
+        # Transform the four corners of the local bounding box
+        corners = [
+            (item_bbox_local[0], item_bbox_local[1]),
+            (
+                item_bbox_local[0] + item_bbox_local[2],
+                item_bbox_local[1],
+            ),
+            (
+                item_bbox_local[0] + item_bbox_local[2],
+                item_bbox_local[1] + item_bbox_local[3],
+            ),
+            (
+                item_bbox_local[0],
+                item_bbox_local[1] + item_bbox_local[3],
+            ),
+        ]
+        world_corners = [item_transform.transform_point(p) for p in corners]
+
+        min_x = min(p[0] for p in world_corners)
+        min_y = min(p[1] for p in world_corners)
+        max_x = max(p[0] for p in world_corners)
+        max_y = max(p[1] for p in world_corners)
+        rects.append((min_x, min_y, max_x - min_x, max_y - min_y))
 
     def _scale_to_fit_if_oversized(self, items: list[DocItem]) -> float:
         """

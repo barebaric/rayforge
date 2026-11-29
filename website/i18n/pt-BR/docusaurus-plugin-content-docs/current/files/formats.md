@@ -112,15 +112,15 @@ DXF é um formato de desenho do AutoCAD, amplamente usado para intercâmbio CAD.
 - ✓ Círculos (CIRCLE)
 - ✓ Splines (SPLINE) - convertidas em polilinhas
 - ✓ Elipses (ELLIPSE)
+- ✓ Blocos e INSERT (cada inserção é importada como um grupo)
+- ✓ Texto e MTEXT (convertidos em contornos)
 - ✓ Camadas
 
 **Recursos não suportados/limitados:**
 
 - ✗ Entidades 3D (use projeção 2D)
 - ✗ Cotas e anotações (ignoradas)
-- ✗ Blocos/inserções (podem não instanciar corretamente)
 - ✗ Tipos de linha complexos (simplificados para sólido)
-- ✗ Texto (ignorado, converta em contornos primeiro)
 - ✗ Hachuras (podem ser simplificadas ou ignoradas)
 
 **Notas de exportação:**
@@ -136,8 +136,8 @@ Ao exportar uma peça de trabalho para DXF, o Rayforge exporta:
 
 ### CorelDRAW (.cdr)
 
-**Extensão:** `.cdr` **Tipo MIME:** `application/vnd.corel-draw` **Importação:** Análise vetorial direta
-**Exportação:** Exportação de objetos (somente geometria)
+**Extensão:** `.cdr` **Tipo MIME:** `application/vnd.corel-draw` **Importação:** Análise vetorial
+direta **Exportação:** Exportação de objetos (somente geometria)
 
 Desenhos do CorelDRAW são lidos nativamente — o CorelDRAW não é necessário. O Rayforge lê o formato
 de registros do CorelDRAW 7 ao X7, tanto arquivos simples quanto os pacotes ZIP de versões

@@ -344,6 +344,17 @@ passende Toleranz wählt. Erhöhen Sie den Wert, wenn nach dem Import noch Kontu
 Import-Dialog meldet, wie viele übrig blieben. Bei zu hohen Werten können fremde Konturen fälschlich
 verbunden werden.
 
+### Blöcke
+
+CAD-Dateien fassen wiederkehrende oder logisch zusammengehörige Teile oft in Blöcken zusammen und
+platzieren sie mit INSERT-Objekten. Rayforge importiert jedes INSERT als Gruppe, sodass ein mehrfach
+verwendetes Teil als eine Einheit verschoben, skaliert oder gelöscht werden kann. Inhalte, die nicht
+zu einem Block gehören, bleiben separate Werkstücke.
+
+Alle Teile eines Blocks bleiben in einer Gruppe, auch wenn sich sein Inhalt über mehrere Ebenen
+erstreckt. Jedes Teil wird dem Workflow der Ebene zugeordnet, aus der es stammt, sodass der Block
+weiterhin als Einheit verschoben, skaliert oder gelöscht werden kann.
+
 ### DXF-Import-Tipps
 
 **Vor dem Export aus CAD:**
