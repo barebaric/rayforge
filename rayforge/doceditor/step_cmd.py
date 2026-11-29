@@ -179,7 +179,7 @@ class StepCmd:
     ) -> None:
         """Sets the parts this step operates on, undoably.
 
-        An empty list means every part of the step's workflow.
+        An empty list means the step operates on no parts.
         """
         uids = list(dict.fromkeys(workpiece_uids))
         if step.workpiece_uids == uids:

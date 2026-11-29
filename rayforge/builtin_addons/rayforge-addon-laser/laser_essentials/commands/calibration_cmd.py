@@ -72,6 +72,7 @@ class CalibrationCmd:
         for wp in built.workpieces:
             layer.add_child(wp)
         workflow = layer.workflows[0]
+        workflow.set_workpiece_uids([wp.uid for wp in built.workpieces])
         workflow.set_steps(built.steps)
         workflow.set_color(
             pick_unused_color(
@@ -319,6 +320,7 @@ class RebuildCalibrationCommand(Command):
             by_parent[self._parents.get(wp.uid) or self._layer].append(wp)
         for parent, items in by_parent.items():
             parent.add_children(items)
+        self._layer.workflows[0].set_workpiece_uids([wp.uid for wp in into])
 
     def _swap_steps(self, out: list[Step], into: list[Step]):
         workflow = self._layer.workflows[0]

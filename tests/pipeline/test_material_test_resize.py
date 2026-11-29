@@ -53,7 +53,9 @@ def material_test_layer(
     workpiece.set_size(80.0, 80.0)
     doc.active_layer.add_workpiece(workpiece)
     step.workpiece_uids = [workpiece.uid]
-    doc.active_layer.workflows[0].add_step(step)
+    workflow = doc.active_layer.workflows[0]
+    workflow.set_workpiece_uids([workpiece.uid])
+    workflow.add_step(step)
 
     pipeline = Pipeline(
         doc,

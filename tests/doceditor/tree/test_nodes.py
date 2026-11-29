@@ -58,6 +58,7 @@ def doc() -> Doc:
     fuselage.natural_width_mm = 130
     fuselage.natural_height_mm = 60
     parts.add_child(fuselage)
+    parts_workflow.set_workpiece_uids([wp.uid for wp in parts.all_workpieces])
     parts_workflow.add_step(CutStep(name="Contour outer"))
     inner = CutStep(name="Contour inner")
     inner.workpiece_uids = [rib_left.uid, rib_right.uid]
@@ -68,6 +69,7 @@ def doc() -> Doc:
     names_workflow = names.workflows[0]
     name = WorkPiece("Fuselage name")
     names.add_child(name)
+    names_workflow.set_workpiece_uids([name.uid])
     names_workflow.add_step(EngraveStep(name="Engrave"))
 
     asset = StockAsset(name="Balsa 3 mm")

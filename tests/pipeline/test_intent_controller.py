@@ -168,9 +168,10 @@ def _make_doc(step: _TestStep, *workpieces: WorkPiece) -> Doc:
     layer = doc.active_layer
     workflow = layer.workflows[0]
     assert workflow is not None
-    workflow.add_child(step)
     for wp in workpieces:
         layer.add_child(wp)
+    workflow.set_workpiece_uids([wp.uid for wp in workpieces])
+    workflow.add_step(step)
     return doc
 
 

@@ -98,6 +98,16 @@ def create_test_workpiece_and_source() -> tuple[WorkPiece, SourceAsset]:
     return workpiece, source
 
 
+def assign_all_layer_parts_to_workflow(doc: Doc) -> None:
+    """Assigns every part of the active layer to its workflow and steps."""
+    layer = doc.active_layer
+    workflow = layer.workflows[0]
+    uids = [wp.uid for wp in layer.all_workpieces]
+    workflow.set_workpiece_uids(uids)
+    for step in workflow.steps:
+        step.set_workpiece_uids(uids)
+
+
 def extract_move_positions(gcode: str) -> list[tuple[float, float]]:
     """Extracts absolute (x, y) positions of all G0/G1 moves from G-code,
     accounting for modal (omitted) coordinates. Commented lines (e.g.
@@ -645,6 +655,7 @@ class TestMachine:
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         # Wait for the background processing to finish.
         await doc_editor.wait_until_settled()
@@ -693,6 +704,7 @@ class TestMachine:
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         # Wait for background processing to complete.
         await doc_editor.wait_until_settled()
@@ -743,6 +755,7 @@ class TestMachine:
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
         await wait_for_tasks_to_finish(task_mgr)
@@ -810,6 +823,7 @@ class TestMachine:
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
         await wait_for_tasks_to_finish(task_mgr)
@@ -878,6 +892,7 @@ class TestMachine:
         workpiece.matrix = workpiece.matrix @ Matrix.scale(10, 10)
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
         await wait_for_tasks_to_finish(task_mgr)
@@ -948,6 +963,7 @@ class TestMachine:
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
         await wait_for_tasks_to_finish(task_mgr)
@@ -1011,6 +1027,7 @@ class TestMachine:
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
         await wait_for_tasks_to_finish(task_mgr)
@@ -1059,6 +1076,7 @@ class TestMachine:
         workpiece, source = create_test_workpiece_and_source()
         doc.add_asset(source)
         doc.active_layer.add_child(workpiece)
+        assign_all_layer_parts_to_workflow(doc)
 
         await doc_editor.wait_until_settled()
         await wait_for_tasks_to_finish(task_mgr)

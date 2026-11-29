@@ -15,8 +15,8 @@ _STEP_FALLBACK_ICON = "cut-symbolic"
 def step_parts(step: Step) -> list[WorkPiece]:
     """The parts the step operates on.
 
-    A step without a workpiece filter applies to all parts of its
-    workflow. Geometry-less steps operate on no parts.
+    A step without a workpiece list operates on no parts. Geometry-less
+    steps operate on no parts either.
     """
     workflow = step.workflow
     if workflow is None or not step.needs_workpieces:
@@ -83,6 +83,7 @@ class StepNode(NodeRow):
                     depth + 1,
                     selected,
                     callbacks,
+                    step=step,
                 )
             )
         return rows

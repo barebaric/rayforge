@@ -32,7 +32,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 from rayforge.ui_gtk.canvas2d.elements.workpiece import WorkPieceElement
 from rayforge.ui_gtk.doceditor.property_providers.transform import (
@@ -283,7 +283,7 @@ def test_drop_part_on_scoped_workflow_assigns_it(app_and_window):
 
 
 @pytest.mark.ui
-def test_drop_part_on_all_parts_workflow_is_noop(app_and_window):
+def test_drop_part_on_empty_workflow_assigns_it(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
     layer = doc.active_layer
@@ -301,8 +301,8 @@ def test_drop_part_on_all_parts_workflow_is_noop(app_and_window):
         None, part_row, 0, 0, workflow_row
     )
 
-    assert dropped is False
-    assert workflow.workpiece_uids == []
+    assert dropped is True
+    assert workflow.workpiece_uids == [part.uid]
 
 
 @pytest.mark.ui
@@ -328,6 +328,60 @@ def test_drop_duplicate_part_on_workflow_is_noop(app_and_window):
 
     assert dropped is False
     assert workflow.workpiece_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_delete_on_operations_part_removes_step_assignment(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    layer = doc.active_layer
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+    part = WorkPiece("Part")
+    layer.add_child(part)
+    win.doc_editor.workflow.set_workflow_workpieces(
+        workflow, [part.uid], coalesce=False
+    )
+    win.doc_editor.step.set_step_workpieces(step, [part.uid])
+    win.sidebar.operations_tree.expand(workflow.uid)
+    win.sidebar.operations_tree.expand(step.uid)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.operations_tree.find_row(part.uid)
+    assert part_row is not None and part_row.step is step
+    win.sidebar.operations_tree.on_row_activated(part_row.spec)
+    win.on_menu_remove(None, None)
+
+    assert part in layer.children
+    assert workflow.workpiece_uids == [part.uid]
+    assert step.workpiece_uids == []
+
+    win.doc_editor.history_manager.undo()
+    assert step.workpiece_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_part_drag_motion_over_workflow_does_not_crash(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    layer = doc.active_layer
+    workflow = layer.workflows[0]
+    part = WorkPiece("Part")
+    layer.add_child(part)
+    workflow.set_workpiece_uids([part.uid])
+    process_events_for_duration(0.3)
+
+    row = win.sidebar.operations_tree.find_row(workflow.uid)
+    assert row is not None
+    try:
+        action = win.sidebar.operations_tree._on_workpiece_motion(
+            None, 0, 1, row
+        )
+        assert action == Gdk.DragAction.COPY
+        assert row.has_css_class("drop-into")
+    finally:
+        win.sidebar.operations_tree.clear_drop_markers()
 
 
 @pytest.mark.ui

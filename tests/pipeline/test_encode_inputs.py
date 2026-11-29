@@ -125,6 +125,7 @@ def _make_layer(name: str, workflow_count: int = 1) -> Layer:
             Workflow(f"{name} Workflow {len(layer.workflows) + 1}")
         )
     for workflow in layer.workflows:
+        workflow.set_workpiece_uids([wp.uid for wp in layer.all_workpieces])
         workflow.add_step(Step("Do it"))
     return layer
 

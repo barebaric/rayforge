@@ -71,9 +71,9 @@ Die linke Seitenleiste zeigt die Teile der aktiven Ebene über den Workflows des
   denen jeder Schritt arbeitet.
 
 Ziehe ein Teil aus dem Teile-Bereich auf einen Workflow, um es dem Workflow hinzuzufügen, oder auf
-einen Schritt, um es den Teilen des Schritts hinzuzufügen. Gehört der Schritt zu einem Workflow mit
-expliziter Teileliste, wird der Workflow ebenfalls aktualisiert. Wenn ein Workflow oder Schritt
-bereits für alle Teile läuft, hat das Ablegen keine Wirkung, da das Teil bereits enthalten ist.
+einen Schritt, um es den Teilen des Schritts hinzuzufügen. Enthält der Workflow das Teil noch nicht,
+wird es dort ebenfalls hinzugefügt. Wird das letzte Teil entfernt, bleiben Workflow oder Schritt
+ohne Teile zurück; sie fallen nicht auf „alle Teile“ zurück.
 
 ### 5. Elementeigenschaften
 

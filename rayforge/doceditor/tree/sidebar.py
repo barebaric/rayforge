@@ -153,6 +153,8 @@ class Sidebar(Gtk.Box):
         self._syncing_parts_visibility = False
         self._syncing_split = False
         self._parts_position_timeout_id: int | None = None
+        self._selected_ops_part: tuple[Workflow, Step | None, WorkPiece] | None
+        self._selected_ops_part = None
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         header.set_margin_start(8)
@@ -249,6 +251,9 @@ class Sidebar(Gtk.Box):
         )
         self.operations_tree.workflow_parts_changed.connect(
             self._on_workflow_parts_changed
+        )
+        self.operations_tree.step_parts_changed.connect(
+            self._on_step_parts_changed
         )
         self.operations_tree.workflow_reorder_requested.connect(
             self._on_workflow_reorder_requested
@@ -621,6 +626,11 @@ class Sidebar(Gtk.Box):
 
     def set_selected_items(self, items: list[DocItem]):
         """Highlights the given items in both trees."""
+        selected_uids = {item.uid for item in items}
+        if self._selected_ops_part is not None and selected_uids != {
+            self._selected_ops_part[2].uid
+        }:
+            self._selected_ops_part = None
         self.parts_tree.set_selected_items(items)
         self.operations_tree.set_selected_items(items)
 
@@ -659,6 +669,11 @@ class Sidebar(Gtk.Box):
         item = self._doc.find_descendant_by_uid(spec.uid)
         if item is None:
             return
+        self._selected_ops_part = None
+        if sender is self.operations_tree and spec.kind == "part":
+            self._selected_ops_part = self.operations_tree.part_assignment(
+                spec.uid
+            )
         layer = self._layer_of(item)
         if (
             layer is not None
@@ -742,6 +757,37 @@ class Sidebar(Gtk.Box):
     ):
         self.editor.workflow.set_workflow_workpieces(workflow, workpiece_uids)
 
+    def _on_step_parts_changed(
+        self, sender, step: Step, workpiece_uids: list[str]
+    ):
+        self.editor.step.set_step_workpieces(step, workpiece_uids)
+
+    def remove_selected_part_assignment(self) -> bool:
+        """Removes the selected Operations part from its step/workflow.
+
+        Returns True when the selection represented an assignment and
+        was handled; returns False for ordinary item selections.
+        """
+        if self._selected_ops_part is None:
+            return False
+        workflow, step, workpiece = self._selected_ops_part
+        if step is not None:
+            uids = [uid for uid in step.workpiece_uids if uid != workpiece.uid]
+            if uids == step.workpiece_uids:
+                return False
+            self.editor.step.set_step_workpieces(step, uids)
+        else:
+            uids = [
+                uid for uid in workflow.workpiece_uids if uid != workpiece.uid
+            ]
+            if uids == workflow.workpiece_uids:
+                return False
+            self.editor.workflow.set_workflow_workpieces(
+                workflow, uids, coalesce=False
+            )
+        self._selected_ops_part = None
+        return True
+
     def _on_parts_drag_ended(self, sender):
         self.operations_tree.clear_drop_markers()
 
@@ -764,14 +810,8 @@ class Sidebar(Gtk.Box):
 
         workflow_uids = list(workflow.workpiece_uids)
         step_uids = list(step.workpiece_uids) if step is not None else []
-        workflow_missing = (
-            bool(workflow_uids) and workpiece_uid not in workflow_uids
-        )
-        step_missing = (
-            step is not None
-            and bool(step_uids)
-            and workpiece_uid not in step_uids
-        )
+        workflow_missing = workpiece_uid not in workflow_uids
+        step_missing = step is not None and workpiece_uid not in step_uids
         if not workflow_missing and not step_missing:
             return
 

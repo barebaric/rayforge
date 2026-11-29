@@ -2837,6 +2837,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.item_props_widget.begin_rename()
 
     def on_menu_remove(self, action, param):
+        if self.sidebar.remove_selected_part_assignment():
+            return
         items = self._action_items()
         if items:
             self.doc_editor.edit.remove_items(list(items))

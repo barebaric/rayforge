@@ -81,11 +81,9 @@ dans Puissance vs Passes) te permettent également de définir cette constante i
 
 ## La Pièce Liée
 
-Normalement, une opération traite toutes les pièces de son calque, et l'onglet **Pièces** de sa
-boîte de dialogue de paramètres les liste toutes comme incluses. La Grille de Test de Matériau fait
-exception : son opération est liée à la pièce qu'elle a générée et ne traite que celle-ci. Dans
-l'onglet Pièces, la grille générée apparaît comme la seule pièce incluse, et tout ce que tu ajoutes
-ensuite au calque du test est marqué comme exclu.
+L'onglet **Pièces** liste les pièces affectées à l'étape. Pour la Grille de Test de Matériau,
+l'opération est liée à la pièce de la grille générée et ne traite que celle-ci. Tout ce que tu
+ajoutes ensuite au calque du test est marqué comme exclu.
 
 ![Onglet Pièces des paramètres de la Grille de Test de Matériau](/screenshots/step-settings-material-test-grid-workpieces.webp)
 

@@ -70,9 +70,9 @@ The left sidebar shows the active layer's parts above the document's workflows.
 - **Operations**: every workflow in run order, with its steps and the parts each step operates on.
 
 Drag a part from the Parts pane onto a workflow to add it to that workflow, or onto a step to add it
-to that step's parts. If the step belongs to a workflow with an explicit part list, the workflow is
-updated too. Dropping onto a workflow or step that already runs for all parts does nothing because
-the part is already included.
+to that step's parts. If the workflow does not contain the part yet, it is added there too. Removing
+the last part leaves the workflow or step with no parts; it does not fall back to running for all
+parts.
 
 ### 5. Item Properties Panel
 

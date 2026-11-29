@@ -132,6 +132,7 @@ async def test_import_svg_export_gcode(
 
     assert len(doc_editor.doc.all_workpieces) == 1
     assert doc_editor.doc.all_workpieces[0].name == "10x10_square"
+    step.set_workpiece_uids(list(workflow.workpiece_uids))
 
     # Wait for all background tasks to complete before proceeding
     await doc_editor.wait_until_settled()
@@ -217,6 +218,7 @@ async def test_import_svg_export_gcode_with_air_assist(
         svg_path, mime_type="image/svg+xml", vectorization_spec=TraceSpec()
     )
     await doc_editor.wait_until_settled()
+    step.set_workpiece_uids(list(workflow.workpiece_uids))
     await doc_editor.export_gcode_to_path(output_gcode_path)
 
     # --- 3. ASSERT ---
@@ -487,6 +489,7 @@ async def test_frame_job_rotary_svg_drives_a_axis(
         svg_path, mime_type="image/svg+xml", vectorization_spec=TraceSpec()
     )
     await doc_editor.wait_until_settled()
+    step.set_workpiece_uids(list(workflow.workpiece_uids))
 
     run_spy = mocker.spy(machine.driver, "run")
     machine_cmd = MachineCmd(doc_editor)

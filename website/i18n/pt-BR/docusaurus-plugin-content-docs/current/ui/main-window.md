@@ -69,9 +69,9 @@ A barra lateral esquerda mostra as peças da camada ativa acima dos fluxos de tr
   as quais cada etapa atua.
 
 Arraste uma peça do painel Peças para um fluxo de trabalho para adicioná-la a esse fluxo, ou para
-uma etapa para adicioná-la às peças dessa etapa. Se a etapa pertence a um fluxo com uma lista
-explícita de peças, o fluxo também é atualizado. Se o fluxo ou a etapa já roda para todas as peças,
-soltar não faz nada porque a peça já está incluída.
+uma etapa para adicioná-la às peças dessa etapa. Se o fluxo ainda não contiver a peça, ela também é
+adicionada lá. Remover a última peça deixa o fluxo ou a etapa sem peças; ele não volta a rodar para
+todas as peças.
 
 ### 5. Propriedades do Item
 

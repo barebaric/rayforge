@@ -93,9 +93,10 @@ def _make_doc(step: _TestStep, *workpieces: WorkPiece) -> Doc:
     layer = doc.active_layer
     wf = layer.workflows[0]
     assert wf is not None
-    wf.add_child(step)
     for wp in workpieces:
         layer.add_child(wp)
+    wf.set_workpiece_uids([wp.uid for wp in workpieces])
+    wf.add_step(step)
     return doc
 
 
@@ -2229,6 +2230,9 @@ def test_existing_node_count_unchanged_with_stock(isolated_machine):
     wp2b = _wp_with_geometry("wp2")
     doc_with_stock, _item = _make_doc_with_stock_and_wp(step2, wp1b)
     doc_with_stock.active_layer.add_child(wp2b)
+    workflow = doc_with_stock.active_layer.workflows[0]
+    workflow.set_workpiece_uids([wp1b.uid, wp2b.uid])
+    step2.set_workpiece_uids([wp1b.uid, wp2b.uid])
 
     no_stock = IntentBuilder(machine=isolated_machine).build(doc_no_stock)
     with_stock = IntentBuilder(machine=isolated_machine).build(doc_with_stock)

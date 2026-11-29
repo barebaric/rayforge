@@ -2,6 +2,7 @@
 
 from collections.abc import Set as AbstractSet
 
+from ...core.step import Step
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .node import NodeRow
@@ -20,12 +21,14 @@ class PartNode(NodeRow):
         depth: int = 2,
         selected: AbstractSet[str] = frozenset(),
         callbacks=None,
+        step: Step | None = None,
     ):
         super().__init__(
             self.build_spec(workpiece, depth, selected),
             callbacks,
         )
         self.workflow = workflow
+        self.step = step
 
     @staticmethod
     def build_spec(

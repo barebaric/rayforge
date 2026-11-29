@@ -423,13 +423,13 @@ def test_workpiece_uids_key_wins_over_legacy_key():
     assert step.workpiece_uids == ["new-wp-uid"]
 
 
-def test_selected_workpieces_empty_filter_matches_all():
-    """An empty filter matches every given workpiece, in order."""
+def test_selected_workpieces_empty_filter_matches_none():
+    """An empty filter selects no workpieces."""
     step = Step(typelabel="Test")
     wp_a = WorkPiece(name="a")
     wp_b = WorkPiece(name="b")
 
-    assert step.selected_workpieces([wp_a, wp_b]) == [wp_a, wp_b]
+    assert step.selected_workpieces([wp_a, wp_b]) == []
 
 
 def test_selected_workpieces_filter_matches_listed_uids():

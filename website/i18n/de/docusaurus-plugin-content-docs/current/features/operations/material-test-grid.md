@@ -80,11 +80,9 @@ die Geschwindigkeit bei Leistung vs. Durchgänge), lassen diese Konstante hier e
 
 ## Das verknüpfte Werkstück
 
-Normalerweise verarbeitet eine Operation alle Werkstücke ihrer Ebene, und der **Werkstücke**-Reiter
-ihres Einstellungs-Dialogs listet alle als einbezogen auf. Das Materialtest-Raster ist die Ausnahme:
-Seine Operation ist mit dem Werkstück verknüpft, das sie erzeugt hat, und verarbeitet ausschließlich
-dieses. Im Werkstücke-Reiter erscheint das erzeugte Raster als einziges einbezogenes Werkstück, und
-alles, was du später auf der Ebene des Tests hinzufügst, als ausgeschlossen.
+Der **Werkstücke**-Reiter listet die dem Schritt zugewiesenen Werkstücke. Beim Materialtest-Raster
+ist die Operation mit dem erzeugten Raster-Werkstück verknüpft und verarbeitet ausschließlich
+dieses. Alles, was du später auf der Ebene des Tests hinzufügst, gilt als ausgeschlossen.
 
 ![Werkstücke-Reiter der Materialtest-Raster-Einstellungen](/screenshots/step-settings-material-test-grid-workpieces.webp)
 

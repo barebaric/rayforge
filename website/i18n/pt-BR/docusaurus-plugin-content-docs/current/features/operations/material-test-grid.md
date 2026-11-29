@@ -78,11 +78,9 @@ velocidade em Potência vs Passagens) permitem definir essa constante aqui tamb�
 
 ## A Peça de Trabalho Vinculada
 
-Normalmente uma operação processa todas as peças de trabalho da sua camada, e a aba **Peças de
-trabalho** do seu diálogo de configurações as lista todas como incluídas. A Grade de Teste de
-Material é a exceção: a operação dela está vinculada à peça de trabalho que ela gerou e processa
-somente essa. Na aba Peças de trabalho, a grade gerada aparece como a única peça incluída, e tudo o
-que você adicionar depois à camada do teste é marcado como excluído.
+A aba **Peças de trabalho** lista as peças atribuídas à etapa. Na Grade de Teste de Material, a
+operação está vinculada à peça da grade gerada e processa somente essa. Tudo o que você adicionar
+depois à camada do teste é marcado como excluído.
 
 ![Aba Peças de trabalho da Grade de Teste de Material](/screenshots/step-settings-material-test-grid-workpieces.webp)
 

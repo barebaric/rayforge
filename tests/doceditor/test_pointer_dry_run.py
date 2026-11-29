@@ -28,7 +28,6 @@ def _add_rect_doc_items(doc_editor, contour_step_class, context):
     step.set_power(0.8)
     workflow = doc_editor.doc.active_layer.workflows[0]
     assert workflow is not None
-    workflow.add_child(step)
 
     geo = Geometry()
     geo.move_to(0.0, 0.0)
@@ -40,6 +39,8 @@ def _add_rect_doc_items(doc_editor, contour_step_class, context):
     wp._edited_boundaries = geo
     wp.set_size(50.0, 30.0)
     doc_editor.doc.active_layer.add_child(wp)
+    workflow.set_workpiece_uids([wp.uid])
+    workflow.add_step(step)
 
 
 @pytest.mark.asyncio

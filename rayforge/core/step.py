@@ -825,19 +825,17 @@ class Step(DocItem, VisibleMixin):
         """
         The given workpieces this step applies to, in input order.
 
-        An empty ``workpiece_uids`` filter matches every workpiece; a
-        set filter matches only the workpieces whose uid it lists, and
-        silently skips uids that are not present.
+        The explicit ``workpiece_uids`` list selects the workpieces and
+        silently skips uids that are not present. An empty list means
+        the step applies to no workpieces.
         """
-        if not self.workpiece_uids:
-            return list(workpieces)
         uids = set(self.workpiece_uids)
         return [wp for wp in workpieces if wp.uid in uids]
 
     def set_workpiece_uids(self, uids: list[str]):
         """
-        Sets the workpieces this step applies to (empty means all of
-        the layer's workpieces) and notifies listeners of the change.
+        Sets the workpieces this step applies to (empty means none) and
+        notifies listeners of the change.
         """
         normalized = list(dict.fromkeys(uids))
         if self.workpiece_uids == normalized:

@@ -616,6 +616,7 @@ def _old_style_grid(editor, grid_params):
     width, height = wp.size
     wp.pos = (200 - width / 2, 200 - height / 2)
     layer = editor.doc.active_layer
+    layer.workflows[0].set_workpiece_uids([wp.uid])
     layer.workflows[0].add_step(step)
     layer.add_child(wp)
 

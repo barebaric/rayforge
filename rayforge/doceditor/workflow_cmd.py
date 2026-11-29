@@ -137,7 +137,7 @@ class WorkflowCmd:
     ):
         """Sets the parts a workflow runs for, undoably.
 
-        An empty list means every part of the workflow's layer.
+        An empty list means the workflow runs for no parts.
         """
         uids = list(workpiece_uids)
         if uids == workflow.workpiece_uids:

@@ -32,10 +32,10 @@ class Workflow(DocItem, VisibleMixin):
     A Layer holds its workflows in run order. A Workflow carries the
     operation-level concerns of the layer's parts it runs for: its
     color (used to identify it across the UI), the workpieces it
-    operates on (empty means all parts of the layer), its visibility
-    on the canvas, its enabled flag for the generated job, and post
-    processors applied to its merged machine-space toolpath. It
-    automatically bubbles signals from its child steps.
+    operates on, its visibility on the canvas, its enabled flag for the
+    generated job, and post processors applied to its merged
+    machine-space toolpath. It automatically bubbles signals from its
+    child steps.
     """
 
     DEFAULT_COLOR = COLOR_PALETTE[0]
@@ -51,7 +51,7 @@ class Workflow(DocItem, VisibleMixin):
         self.per_step_transformer_changed = Signal()
         self.color: str = self.DEFAULT_COLOR
         # The workpieces this workflow runs for, by uid. An empty list
-        # means all workpieces of the layer.
+        # means the workflow runs for no parts.
         self.workpiece_uids: list[str] = []
         self.enabled: bool = True
         # Workflow-level post processors, applied to the workflow's
@@ -131,6 +131,10 @@ class Workflow(DocItem, VisibleMixin):
         self.updated.send(self)
 
     def set_workpiece_uids(self, uids: list[str]):
+        """Sets the parts this workflow runs for.
+
+        An empty list means the workflow runs for no parts.
+        """
         if self.workpiece_uids == uids:
             return
         self.workpiece_uids = list(uids)
@@ -142,14 +146,10 @@ class Workflow(DocItem, VisibleMixin):
         """
         The given workpieces this workflow runs for, in input order.
 
-        An empty ``workpiece_uids`` filter matches every workpiece of
-        the layer, in input order. An explicit filter also defines the
-        order the parts run in, and silently skips uids that are not
-        present.
+        The explicit ``workpiece_uids`` list defines the order the
+        parts run in and silently skips uids that are not present. An
+        empty list means no parts.
         """
-
-        if not self.workpiece_uids:
-            return list(workpieces)
         by_uid = {wp.uid: wp for wp in workpieces}
         return [by_uid[uid] for uid in self.workpiece_uids if uid in by_uid]
 
@@ -258,7 +258,12 @@ class Workflow(DocItem, VisibleMixin):
         super().set_children(new_children)
 
     def add_step(self, step: Step):
-        """Adds a step to the end of the work plan."""
+        """Adds a step to the end of the work plan.
+
+        A new step defaults to every part the workflow runs for.
+        """
+        if step.needs_workpieces and not step.workpiece_uids:
+            step.set_workpiece_uids(list(self.workpiece_uids))
         self.add_child(step)
 
     def remove_step(self, step: Step):

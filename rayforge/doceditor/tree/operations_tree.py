@@ -9,6 +9,7 @@ from gi.repository import Gdk, Gtk
 from ...core.doc import Doc
 from ...core.step import Step
 from ...core.workflow import Workflow
+from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
 from .layer_separator_node import LayerSeparatorNode
 from .node import show_row_menu
@@ -40,6 +41,7 @@ class OperationsTree(Gtk.Box):
         self.step_settings_requested = Signal()
         self.step_delete_requested = Signal()
         self.workflow_parts_changed = Signal()
+        self.step_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
         self.workpiece_assignment_requested = Signal()
 
@@ -246,32 +248,26 @@ class OperationsTree(Gtk.Box):
         workflow = row.workflow
         if workflow is None:
             return
-        parts = workflow.workpieces
-        remaining = [wp for wp in parts if wp.uid != spec.uid]
         items: list[tuple[str, Callable[[], object]]] = [
             (_("Rename"), lambda: self.start_rename(spec.uid))
         ]
-        if remaining:
-            if workflow.workpiece_uids:
-                uids = [
-                    uid for uid in workflow.workpiece_uids if uid != spec.uid
-                ]
-            else:
-                uids = [wp.uid for wp in remaining]
+        if row.step is not None:
+            uids = [uid for uid in row.step.workpiece_uids if uid != spec.uid]
+            items.append(
+                (
+                    _("Remove from Step"),
+                    lambda: self.step_parts_changed.send(
+                        self, step=row.step, workpiece_uids=uids
+                    ),
+                )
+            )
+        else:
+            uids = [uid for uid in workflow.workpiece_uids if uid != spec.uid]
             items.append(
                 (
                     _("Remove from Workflow"),
                     lambda: self.workflow_parts_changed.send(
                         self, workflow=workflow, workpiece_uids=uids
-                    ),
-                )
-            )
-        if workflow.workpiece_uids:
-            items.append(
-                (
-                    _("Run for All Parts"),
-                    lambda: self.workflow_parts_changed.send(
-                        self, workflow=workflow, workpiece_uids=[]
                     ),
                 )
             )
@@ -295,6 +291,18 @@ class OperationsTree(Gtk.Box):
                     if step.uid == uid:
                         return step
         return None
+
+    def part_assignment(self, uid: str):
+        """The workflow/step/part represented by a visible part row."""
+        from .part_node import PartNode
+
+        row = self._tree.find_row(uid)
+        if not isinstance(row, PartNode) or self._doc is None:
+            return None
+        workpiece = self._doc.find_descendant_by_uid(uid)
+        if not isinstance(workpiece, WorkPiece):
+            return None
+        return row.workflow, row.step, workpiece
 
     # ── Drag and drop ─────────────────────────────────────────────
 
@@ -377,9 +385,7 @@ class OperationsTree(Gtk.Box):
 
     def _autoscroll(self, row, y):
         """Scrolls Operations while a drag approaches its top or bottom."""
-        success, _x, tree_y = row.translate_coordinates(self._tree, 0, y)
-        if not success:
-            return
+        _x, tree_y = row.translate_coordinates(self._tree, 0, y)
         adjustment = self._tree.get_vadjustment()
         if adjustment is None:
             return
@@ -498,14 +504,9 @@ class OperationsTree(Gtk.Box):
             step.workflow is not workflow or not step.needs_workpieces
         ):
             return False
-        workflow_missing = (
-            bool(workflow.workpiece_uids)
-            and workpiece.uid not in workflow.workpiece_uids
-        )
+        workflow_missing = workpiece.uid not in workflow.workpiece_uids
         step_missing = (
-            step is not None
-            and bool(step.workpiece_uids)
-            and workpiece.uid not in step.workpiece_uids
+            step is not None and workpiece.uid not in step.workpiece_uids
         )
         if not workflow_missing and not step_missing:
             return False

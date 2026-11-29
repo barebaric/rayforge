@@ -5,6 +5,7 @@ from raygeo.geo import Matrix
 
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
+from rayforge.core.workpiece import WorkPiece
 
 
 @pytest.fixture
@@ -22,6 +23,22 @@ def test_add_step_to_workflow(workflow):
     assert len(workflow.steps) == 1
     assert workflow.steps[0] is step
     assert step.parent is workflow
+
+
+def test_add_step_inherits_workflow_parts(workflow):
+    """A new step starts with the workflow's explicit part list."""
+    workflow.set_workpiece_uids(["wp-a", "wp-b"])
+    step = Step("Test Step")
+
+    workflow.add_step(step)
+
+    assert step.workpiece_uids == ["wp-a", "wp-b"]
+
+
+def test_empty_workpiece_list_selects_no_parts(workflow):
+    wp = WorkPiece("Part")
+
+    assert workflow.selected_workpieces([wp]) == []
 
 
 def test_add_step_fires_descendant_added_signal(workflow):

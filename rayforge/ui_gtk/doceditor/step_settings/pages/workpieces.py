@@ -78,7 +78,7 @@ class WorkpiecesPage(StepSettingsPage):
         workpieces = self._layer.all_workpieces
         uids = set(self.step.workpiece_uids)
         if not uids:
-            summary = _("All workpieces on this layer")
+            summary = _("No workpieces")
         else:
             included = sum(1 for wp in workpieces if wp.uid in uids)
             summary = _("Processes {count} of {total} workpieces").format(
@@ -96,7 +96,7 @@ class WorkpiecesPage(StepSettingsPage):
     def _workpiece_row(wp, uids: set[str]) -> Adw.ActionRow:
         """One non-interactive row per workpiece of the layer."""
         row = Adw.ActionRow(title=wp.name)
-        if uids and wp.uid not in uids:
+        if wp.uid not in uids:
             row.set_sensitive(False)
             icon = get_icon("action-unavailable-symbolic")
         else:

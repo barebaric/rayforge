@@ -69,6 +69,10 @@ class TestPipelineGeneration:
         workpiece.set_size(50, 30)
         workpiece.pos = 10, 20
         doc.active_layer.add_workpiece(workpiece)
+        workflow = doc.active_layer.workflows[0]
+        workflow.set_workpiece_uids(
+            [wp.uid for wp in doc.active_layer.all_workpieces]
+        )
         return doc.active_layer
 
     @pytest.mark.asyncio

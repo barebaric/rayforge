@@ -74,9 +74,9 @@ document.
   pièces sur lesquelles chaque étape agit.
 
 Faites glisser une pièce du panneau Pièces vers un flux de travail pour l'ajouter à ce flux, ou vers
-une étape pour l'ajouter aux pièces de cette étape. Si l'étape appartient à un flux de travail avec
-une liste explicite de pièces, le flux est également mis à jour. Si le flux ou l'étape s'exécute
-déjà pour toutes les pièces, le dépôt ne fait rien car la pièce est déjà incluse.
+une étape pour l'ajouter aux pièces de cette étape. Si le flux de travail ne contient pas encore la
+pièce, elle y est également ajoutée. Supprimer la dernière pièce laisse le flux ou l'étape sans
+pièces ; il ne revient pas à toutes les pièces.
 
 ### 5. Propriétés de l'élément
 

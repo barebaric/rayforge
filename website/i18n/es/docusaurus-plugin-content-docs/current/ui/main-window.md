@@ -72,9 +72,9 @@ documento.
   sobre las que actúa cada paso.
 
 Arrastra una pieza desde el panel de Piezas a un flujo de trabajo para añadirla a ese flujo, o a un
-paso para añadirla a las piezas de ese paso. Si el paso pertenece a un flujo de trabajo con una
-lista explícita de piezas, el flujo también se actualiza. Si el flujo de trabajo o el paso ya se
-ejecuta para todas las piezas, soltar no hace nada porque la pieza ya está incluida.
+paso para añadirla a las piezas de ese paso. Si el flujo de trabajo aún no contiene la pieza,
+también se añade allí. Al eliminar la última pieza, el flujo o el paso queda sin piezas; no vuelve a
+ejecutarse para todas las piezas.
 
 ### 5. Propiedades del elemento
 
