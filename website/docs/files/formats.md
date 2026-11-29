@@ -117,15 +117,14 @@ DXF is an AutoCAD drawing format, widely used for CAD interchange.
 - ✓ Splines (SPLINE) - converted to polylines
 - ✓ Ellipses (ELLIPSE)
 - ✓ Blocks and INSERTs (each insertion imports as a group)
+- ✓ Text and MTEXT (converted to outlines)
 - ✓ Layers
 
 **Unsupported/Limited Features:**
 
 - ✗ 3D entities (use 2D projection)
 - ✗ Dimensions and annotations (ignored)
-- ✗ Blocks/inserts (may not instance correctly)
 - ✗ Complex line types (simplified to solid)
-- ✗ Text (ignored, convert to outlines first)
 - ✗ Hatches (may be simplified or ignored)
 
 **Export Notes:**
