@@ -55,6 +55,32 @@ def test_delete_step(step_cmd, doc_editor):
     assert step not in workflow.steps
 
 
+def test_set_step_workpieces_is_undoable(step_cmd, doc_editor):
+    workflow = doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+
+    step_cmd.set_step_workpieces(step, ["part-a", "part-b"])
+
+    assert step.workpiece_uids == ["part-a", "part-b"]
+
+    doc_editor.history_manager.undo()
+    assert step.workpiece_uids == []
+
+    doc_editor.history_manager.redo()
+    assert step.workpiece_uids == ["part-a", "part-b"]
+
+
+def test_set_step_workpieces_deduplicates(step_cmd, doc_editor):
+    workflow = doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+
+    step_cmd.set_step_workpieces(step, ["part-a", "part-a"])
+
+    assert step.workpiece_uids == ["part-a"]
+
+
 def test_set_step_param_no_change(step_cmd):
     """Test that setting the same value does nothing."""
     target_dict = {"test_key": "test_value"}

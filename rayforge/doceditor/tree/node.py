@@ -71,6 +71,12 @@ _CSS = """
 .rf-tree-list > row.drop-below {
     box-shadow: inset 0 -2px 0 @accent_bg_color;
 }
+.rf-tree-list > row.drop-into {
+    background-color: alpha(@accent_bg_color, 0.25);
+}
+.rf-tree-list > row.drop-into .rf-row {
+    background-color: alpha(@accent_bg_color, 0.25);
+}
 .rf-duration {
     font-size: 93%;
     opacity: 0.6;

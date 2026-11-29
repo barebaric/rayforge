@@ -208,6 +208,189 @@ def test_sidebar_shows_only_the_active_layer_parts(app_and_window):
 
 
 @pytest.mark.ui
+def test_sidebar_shows_parts_and_operations_together(app_and_window):
+    _app, win = app_and_window
+    assert win.sidebar.parts_tree.get_visible()
+    assert win.sidebar.operations_tree.get_visible()
+
+
+@pytest.mark.ui
+def test_parts_pane_folds_and_restores(app_and_window):
+    _app, win = app_and_window
+    sidebar = win.sidebar
+    config = get_context().config
+    process_events_for_duration(0.3)
+    expanded_position = sidebar._split.get_position()
+
+    sidebar.set_parts_pane_visible(False)
+    process_events_for_duration(0.3)
+
+    assert not sidebar.parts_tree.get_visible()
+    assert config.sidebar_parts_visible is False
+    assert sidebar._split.get_position() <= (
+        sidebar._parts_header_height() + 2
+    )
+
+    sidebar.set_parts_pane_visible(True)
+    process_events_for_duration(0.3)
+
+    assert sidebar.parts_tree.get_visible()
+    assert config.sidebar_parts_visible is True
+    assert sidebar._split.get_position() == pytest.approx(
+        expanded_position, abs=2
+    )
+
+
+@pytest.mark.ui
+def test_parts_pane_height_is_persisted(app_and_window):
+    _app, win = app_and_window
+    sidebar = win.sidebar
+    config = get_context().config
+    process_events_for_duration(0.3)
+
+    sidebar._split.set_position(260)
+    process_events_for_duration(0.6)
+
+    assert config.sidebar_parts_height == sidebar._split.get_position()
+
+
+@pytest.mark.ui
+def test_drop_part_on_scoped_workflow_assigns_it(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    layer = doc.active_layer
+    workflow = layer.workflows[0]
+    part_a = WorkPiece("Part A")
+    part_b = WorkPiece("Part B")
+    layer.add_child(part_a)
+    layer.add_child(part_b)
+    win.doc_editor.workflow.set_workflow_workpieces(workflow, [part_a.uid])
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.parts_tree.find_row(part_b.uid)
+    workflow_row = win.sidebar.operations_tree.find_row(workflow.uid)
+    assert part_row is not None and workflow_row is not None
+
+    dropped = win.sidebar.operations_tree._on_workpiece_workflow_drop(
+        None, part_row, 0, 0, workflow_row
+    )
+
+    assert dropped is True
+    assert workflow.workpiece_uids == [part_a.uid, part_b.uid]
+
+    win.doc_editor.history_manager.undo()
+    assert workflow.workpiece_uids == [part_a.uid]
+
+
+@pytest.mark.ui
+def test_drop_part_on_all_parts_workflow_is_noop(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    layer = doc.active_layer
+    workflow = layer.workflows[0]
+    part = WorkPiece("Part")
+    layer.add_child(part)
+    workflow.set_workpiece_uids([])
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.parts_tree.find_row(part.uid)
+    workflow_row = win.sidebar.operations_tree.find_row(workflow.uid)
+    assert part_row is not None and workflow_row is not None
+
+    dropped = win.sidebar.operations_tree._on_workpiece_workflow_drop(
+        None, part_row, 0, 0, workflow_row
+    )
+
+    assert dropped is False
+    assert workflow.workpiece_uids == []
+
+
+@pytest.mark.ui
+def test_drop_duplicate_part_on_workflow_is_noop(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    layer = doc.active_layer
+    workflow = layer.workflows[0]
+    part = WorkPiece("Part")
+    layer.add_child(part)
+    win.doc_editor.workflow.set_workflow_workpieces(
+        workflow, [part.uid], coalesce=False
+    )
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.parts_tree.find_row(part.uid)
+    workflow_row = win.sidebar.operations_tree.find_row(workflow.uid)
+    assert part_row is not None and workflow_row is not None
+
+    dropped = win.sidebar.operations_tree._on_workpiece_workflow_drop(
+        None, part_row, 0, 0, workflow_row
+    )
+
+    assert dropped is False
+    assert workflow.workpiece_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_drop_part_on_step_assigns_workflow_and_step(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    layer = doc.active_layer
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+    part_a = WorkPiece("Part A")
+    part_b = WorkPiece("Part B")
+    layer.add_child(part_a)
+    layer.add_child(part_b)
+    win.doc_editor.workflow.set_workflow_workpieces(workflow, [part_a.uid])
+    win.doc_editor.step.set_step_workpieces(step, [part_a.uid])
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.parts_tree.find_row(part_b.uid)
+    step_row = win.sidebar.operations_tree.find_row(step.uid)
+    assert part_row is not None and step_row is not None
+
+    dropped = win.sidebar.operations_tree._on_workpiece_step_drop(
+        None, part_row, 0, 0, step_row
+    )
+
+    assert dropped is True
+    assert workflow.workpiece_uids == [part_a.uid, part_b.uid]
+    assert step.workpiece_uids == [part_a.uid, part_b.uid]
+
+    win.doc_editor.history_manager.undo()
+    assert workflow.workpiece_uids == [part_a.uid]
+    assert step.workpiece_uids == [part_a.uid]
+
+
+@pytest.mark.ui
+def test_drop_part_on_workflow_in_other_layer_is_rejected(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    first_layer = doc.active_layer
+    part = WorkPiece("Part")
+    first_layer.add_child(part)
+
+    second_layer = Layer("Second")
+    doc.add_layer(second_layer)
+    target_workflow = second_layer.workflows[0]
+    target_workflow.set_workpiece_uids([])
+    win.doc_editor.layer.set_active_layer(first_layer)
+    process_events_for_duration(0.3)
+
+    part_row = win.sidebar.parts_tree.find_row(part.uid)
+    workflow_row = win.sidebar.operations_tree.find_row(target_workflow.uid)
+    assert part_row is not None and workflow_row is not None
+
+    dropped = win.sidebar.operations_tree._on_workpiece_workflow_drop(
+        None, part_row, 0, 0, workflow_row
+    )
+
+    assert dropped is False
+    assert target_workflow.workpiece_uids == []
+
+
+@pytest.mark.ui
 def test_sidebar_selection_drives_the_canvas_selection(app_and_window):
     _app, win = app_and_window
     wp = WorkPiece("Pick me")

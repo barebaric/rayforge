@@ -8,7 +8,7 @@ from gettext import ngettext
 from typing import TYPE_CHECKING
 
 from blinker import Signal
-from gi.repository import Gio, GObject, Gtk, Pango
+from gi.repository import Gio, GLib, GObject, Gtk, Pango
 
 from ...core.doc import Doc
 from ...core.item import DocItem
@@ -16,6 +16,7 @@ from ...core.layer import Layer
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
+from ...core.workpiece import WorkPiece
 from ...ui_gtk.doceditor.layer_settings_dialog import (
     LayerSettingsDialog,
 )
@@ -121,11 +122,13 @@ class LayerDropdown(Gtk.DropDown):
 
 
 class Sidebar(Gtk.Box):
-    """The document sidebar with Parts and Operations tabs.
+    """The document sidebar with stacked Parts and Operations panes.
 
-    The layer selector at the top drives the active layer; the Parts
-    tab shows that layer's stock, groups and parts, while the
-    Operations tab shows every workflow in run order. Model edits go
+    The layer selector at the top drives the active layer. The Parts
+    pane shows that layer's stock, groups and parts above the
+    Operations pane, which shows every workflow in run order. The
+    Parts pane can be folded and resized; both panes stay visible so
+    parts can be dragged onto workflows and steps. Model edits go
     through the editor's undoable commands; the current selection is
     reported via :attr:`item_selected`.
     """
@@ -135,6 +138,7 @@ class Sidebar(Gtk.Box):
         self.editor = editor
         self.item_selected = Signal()
 
+        config = self.editor.context.config
         self._doc: Doc | None = None
         self._layer_signature: tuple[tuple[str, str, str], ...] | None = None
         self._machine = None
@@ -145,6 +149,10 @@ class Sidebar(Gtk.Box):
         self._workflow_settings_dialog: WorkflowSettingsDialog | None = None
         self._workflow_settings_workflow: Workflow | None = None
         self._layer_dropdown: Gtk.DropDown | None = None
+        self._parts_visible = config.sidebar_parts_visible
+        self._syncing_parts_visibility = False
+        self._syncing_split = False
+        self._parts_position_timeout_id: int | None = None
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         header.set_margin_start(8)
@@ -174,22 +182,40 @@ class Sidebar(Gtk.Box):
         header.append(self._layer_settings_button)
         self.append(header)
 
-        self._stack = Gtk.Stack()
-        self._stack.set_vexpand(True)
-        switcher = Gtk.StackSwitcher()
-        switcher.set_stack(self._stack)
-        switcher.set_halign(Gtk.Align.CENTER)
-        switcher.set_margin_top(4)
-        switcher.set_margin_bottom(4)
-        self.append(switcher)
-
         self.parts_tree = PartsTree()
         self.operations_tree = OperationsTree()
-        self._stack.add_titled(self.parts_tree, "parts", _("Parts"))
-        self._stack.add_titled(
-            self.operations_tree, "operations", _("Operations")
+        self.parts_tree.set_vexpand(True)
+        self.operations_tree.set_vexpand(True)
+        self.parts_tree.set_size_request(-1, 80)
+        self.operations_tree.set_size_request(-1, 120)
+
+        self._parts_toggle = Gtk.ToggleButton()
+        self._parts_toggle.add_css_class("flat")
+        self._parts_toggle.set_hexpand(True)
+        self._parts_toggle.set_margin_start(4)
+        self._parts_toggle.set_margin_end(4)
+        self._parts_toggle.set_margin_top(2)
+        self._parts_toggle.set_margin_bottom(2)
+        self._parts_toggle.set_tooltip_text(_("Show or hide the parts list"))
+        self._parts_toggle.set_child(self._build_parts_header())
+        self._parts_toggle.connect("toggled", self._on_parts_toggled)
+
+        self._parts_pane = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self._parts_pane.append(self._parts_toggle)
+        self._parts_pane.append(self.parts_tree)
+
+        self._split = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
+        self._split.set_start_child(self._parts_pane)
+        self._split.set_end_child(self.operations_tree)
+        self._split.set_resize_start_child(False)
+        self._split.set_resize_end_child(True)
+        self._split.set_shrink_start_child(False)
+        self._split.set_shrink_end_child(False)
+        self._split.set_wide_handle(True)
+        self._split.connect(
+            "notify::position", self._on_parts_position_changed
         )
-        self.append(self._stack)
+        self.append(self._split)
 
         self.parts_tree.selection_changed.connect(self._on_selection_changed)
         self.operations_tree.selection_changed.connect(
@@ -227,13 +253,138 @@ class Sidebar(Gtk.Box):
         self.operations_tree.workflow_reorder_requested.connect(
             self._on_workflow_reorder_requested
         )
+        self.operations_tree.workpiece_assignment_requested.connect(
+            self._on_workpiece_assignment_requested
+        )
+        self.parts_tree.drag_ended.connect(
+            self._on_parts_drag_ended, weak=False
+        )
 
         self.set_size_request(220, -1)
         self._connect_machine()
-        config = self.editor.context.config
         self._config_changed_handler = config.changed.connect(
             self._on_config_changed
         )
+        self._apply_parts_visibility(
+            config.sidebar_parts_visible, persist=False
+        )
+        GLib.idle_add(self._restore_parts_split)
+
+    def _build_parts_header(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        box.set_hexpand(True)
+        self._parts_chevron_box = Gtk.Box()
+        self._parts_chevron_box.set_valign(Gtk.Align.CENTER)
+        box.append(self._parts_chevron_box)
+        title = Gtk.Label(label=_("Parts"), xalign=0)
+        title.add_css_class("heading")
+        title.set_hexpand(True)
+        box.append(title)
+        self._parts_count_label = Gtk.Label(xalign=1)
+        self._parts_count_label.add_css_class("caption")
+        self._parts_count_label.add_css_class("dim-label")
+        box.append(self._parts_count_label)
+        self._update_parts_chevron(self._parts_visible)
+        return box
+
+    def _update_parts_chevron(self, expanded: bool):
+        old = self._parts_chevron_box.get_first_child()
+        if old is not None:
+            self._parts_chevron_box.remove(old)
+        icon = get_icon(
+            "go-down-symbolic" if expanded else "chevron-right-symbolic"
+        )
+        icon.set_pixel_size(12)
+        self._parts_chevron_box.append(icon)
+
+    def _parts_header_height(self) -> int:
+        _minimum, natural, _min_base, _nat_base = self._parts_toggle.measure(
+            Gtk.Orientation.VERTICAL, -1
+        )
+        return int(natural) + 4
+
+    def _on_parts_toggled(self, button: Gtk.ToggleButton):
+        if self._syncing_parts_visibility:
+            return
+        self._apply_parts_visibility(button.get_active(), persist=True)
+
+    def set_parts_pane_visible(self, visible: bool):
+        """Expands or folds the Parts pane and persists the choice."""
+        self._apply_parts_visibility(visible, persist=True)
+
+    def _apply_parts_visibility(self, visible: bool, persist: bool):
+        if self._syncing_parts_visibility:
+            return
+        self._syncing_parts_visibility = True
+        try:
+            self._parts_visible = visible
+            self._parts_toggle.set_active(visible)
+            self._update_parts_chevron(visible)
+            if visible:
+                self.parts_tree.set_visible(True)
+                GLib.idle_add(self._restore_parts_split)
+            else:
+                self._save_parts_height_now()
+                self.parts_tree.set_visible(False)
+                GLib.idle_add(self._collapse_parts_split)
+            if persist:
+                config = self.editor.context.config
+                config.set_sidebar_parts_visible(visible)
+        finally:
+            self._syncing_parts_visibility = False
+
+    def _restore_parts_split(self) -> bool:
+        if not self._parts_visible:
+            return GLib.SOURCE_REMOVE
+        config = self.editor.context.config
+        header = self._parts_header_height()
+        height = max(int(config.sidebar_parts_height), header + 48)
+        available = self._split.get_height() - 120
+        if available > header:
+            height = min(height, available)
+        self._syncing_split = True
+        try:
+            self._split.set_position(height)
+        finally:
+            self._syncing_split = False
+        return GLib.SOURCE_REMOVE
+
+    def _collapse_parts_split(self) -> bool:
+        self._syncing_split = True
+        try:
+            self._split.set_position(self._parts_header_height())
+        finally:
+            self._syncing_split = False
+        return GLib.SOURCE_REMOVE
+
+    def _save_parts_height_now(self):
+        if not self.parts_tree.get_visible():
+            return
+        position = self._split.get_position()
+        header = self._parts_header_height()
+        if position > header:
+            self.editor.context.config.set_sidebar_parts_height(position)
+
+    def _on_parts_position_changed(self, paned, _pspec):
+        if self._syncing_split:
+            return
+        if not self._parts_visible:
+            if paned.get_position() != self._parts_header_height():
+                GLib.idle_add(self._collapse_parts_split)
+            return
+        if self._parts_position_timeout_id is not None:
+            GLib.source_remove(self._parts_position_timeout_id)
+        self._parts_position_timeout_id = GLib.timeout_add(
+            400, self._save_parts_position
+        )
+
+    def _save_parts_position(self) -> bool:
+        self._parts_position_timeout_id = None
+        if self._parts_visible:
+            position = self._split.get_position()
+            if position > self._parts_header_height():
+                self.editor.context.config.set_sidebar_parts_height(position)
+        return GLib.SOURCE_REMOVE
 
     def _connect_machine(self):
         machine = self.editor.context.machine
@@ -251,6 +402,11 @@ class Sidebar(Gtk.Box):
     def _on_config_changed(self, config):
         self._connect_machine()
         self._sync_layers()
+        current = self.editor.context.config
+        if current.sidebar_parts_visible != self._parts_visible:
+            self._apply_parts_visibility(
+                current.sidebar_parts_visible, persist=False
+            )
 
     def _on_machine_changed(self, machine):
         self._sync_layers()
@@ -285,6 +441,9 @@ class Sidebar(Gtk.Box):
     def do_destroy(self):
         self._close_layer_settings()
         self._close_workflow_settings()
+        if self._parts_position_timeout_id is not None:
+            GLib.source_remove(self._parts_position_timeout_id)
+            self._parts_position_timeout_id = None
         if self._machine is not None and self._machine_changed_handler:
             self._machine.changed.disconnect(self._machine_changed_handler)
             self._machine_changed_handler = None
@@ -336,6 +495,10 @@ class Sidebar(Gtk.Box):
         self._syncing_layers = False
         self.parts_tree.set_layer(
             doc.active_layer if doc is not None and doc.layers else None
+        )
+        count = len(active.all_workpieces) if active is not None else 0
+        self._parts_count_label.set_text(
+            ngettext("{n} part", "{n} parts", count).format(n=count)
         )
         self.operations_tree.refresh_quick_colors()
 
@@ -467,7 +630,6 @@ class Sidebar(Gtk.Box):
         if layer is not None and self._doc is not None:
             self.editor.layer.set_active_layer(layer)
         if isinstance(item, Workflow):
-            self.show_page("operations")
             self.operations_tree.expand(item.uid)
         elif isinstance(item, Step) and isinstance(item.parent, Workflow):
             self.operations_tree.expand(item.parent.uid)
@@ -475,14 +637,19 @@ class Sidebar(Gtk.Box):
         self.item_selected.send(self, item=item)
 
     def start_rename(self, uid: str) -> bool:
-        """Starts inline renaming of a row in either tab."""
+        """Starts inline renaming of a row in either pane."""
         return self.parts_tree.start_rename(
             uid
         ) or self.operations_tree.start_rename(uid)
 
     def show_page(self, name: str):
-        """Switches the sidebar to the "parts" or "operations" tab."""
-        self._stack.set_visible_child_name(name)
+        """Keeps the legacy page API; both panes are always visible.
+
+        ``"parts"`` expands the Parts pane. ``"operations"`` leaves the
+        layout unchanged because the Operations pane is always shown.
+        """
+        if name == "parts":
+            self.set_parts_pane_visible(True)
 
     # ── Tree callbacks ────────────────────────────────────────────
 
@@ -574,6 +741,56 @@ class Sidebar(Gtk.Box):
         self, sender, workflow: Workflow, workpiece_uids: list[str]
     ):
         self.editor.workflow.set_workflow_workpieces(workflow, workpiece_uids)
+
+    def _on_parts_drag_ended(self, sender):
+        self.operations_tree.clear_drop_markers()
+
+    def _on_workpiece_assignment_requested(
+        self,
+        sender,
+        workflow: Workflow,
+        step: Step | None,
+        workpiece_uid: str,
+    ):
+        """Adds a dragged part to a workflow and/or step, undoably."""
+        if self._doc is None:
+            return
+        workpiece = self._doc.find_descendant_by_uid(workpiece_uid)
+        if not isinstance(workpiece, WorkPiece):
+            return
+        layer = workflow.layer
+        if layer is None or workpiece.layer is not layer:
+            return
+
+        workflow_uids = list(workflow.workpiece_uids)
+        step_uids = list(step.workpiece_uids) if step is not None else []
+        workflow_missing = (
+            bool(workflow_uids) and workpiece_uid not in workflow_uids
+        )
+        step_missing = (
+            step is not None
+            and bool(step_uids)
+            and workpiece_uid not in step_uids
+        )
+        if not workflow_missing and not step_missing:
+            return
+
+        label = (
+            _("Assign part to step")
+            if step is not None
+            else _("Assign part to workflow")
+        )
+        with self.editor.doc.history_manager.transaction(label):
+            if workflow_missing:
+                self.editor.workflow.set_workflow_workpieces(
+                    workflow,
+                    [*workflow_uids, workpiece_uid],
+                    coalesce=False,
+                )
+            if step is not None and step_missing:
+                self.editor.step.set_step_workpieces(
+                    step, [*step_uids, workpiece_uid]
+                )
 
     def _on_workflow_reorder_requested(
         self, sender, layer: Layer, workflows: list[Workflow]

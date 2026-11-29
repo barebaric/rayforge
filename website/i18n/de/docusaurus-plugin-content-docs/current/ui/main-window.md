@@ -60,10 +60,25 @@ Der Hauptarbeitsbereich, in dem du:
 - **Zoom**: Mausrad oder <kbd>Strg+"+"</kbd> / <kbd>Strg+"-"</kbd>
 - **Ansicht zurücksetzen**: <kbd>Strg+0</kbd> oder Ansicht → Zoom zurücksetzen
 
-### 4. Elementeigenschaften
+### 4. Teile- und Operations-Seitenleiste
+
+Die linke Seitenleiste zeigt die Teile der aktiven Ebene über den Workflows des Dokuments.
+
+- **Teile**: Material, Gruppen und Teile der aktiven Ebene. Klicke auf die Überschrift **Teile**, um
+  die Liste ein- oder auszuklappen, und ziehe den Trenner darunter, um die beiden Bereiche zu
+  skalieren.
+- **Operationen**: Alle Workflows in Ausführungsreihenfolge mit ihren Schritten und den Teilen, auf
+  denen jeder Schritt arbeitet.
+
+Ziehe ein Teil aus dem Teile-Bereich auf einen Workflow, um es dem Workflow hinzuzufügen, oder auf
+einen Schritt, um es den Teilen des Schritts hinzuzufügen. Gehört der Schritt zu einem Workflow mit
+expliziter Teileliste, wird der Workflow ebenfalls aktualisiert. Wenn ein Workflow oder Schritt
+bereits für alle Teile läuft, hat das Ablegen keine Wirkung, da das Teil bereits enthalten ist.
+
+### 5. Elementeigenschaften
 
 Das Panel auf der rechten Seite der Canvas zeigt die Eigenschaften des in der Seitenleiste
-ausgewählten Elements. Wenn du im Tab **Operationen** einen Workflow auswählst, listet das Panel
+ausgewählten Elements. Wenn du im Bereich **Operationen** einen Workflow auswählst, listet das Panel
 dessen Schritte auf. Jeder Schritt zeigt seinen Namen, eine Zusammenfassung (z.B. Leistung und
 Geschwindigkeit) und Schaltflächen für Sichtbarkeit, Einstellungen und Löschung. Verwende die
 **+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt hinzuzufügen. Schritte können per
@@ -78,7 +93,7 @@ Wenn du stattdessen ein Werkstück, Material oder eine Gruppe auswählst, werden
 angezeigt, etwa Name und Position. Das Panel kann beiseitegeschoben werden, wenn es nicht benötigt
 wird.
 
-### 5. Unteres Panel
+### 6. Unteres Panel
 
 Das untere Panel bietet andockbare Tabs, die durch Ziehen neu angeordnet und in mehrere Spalten
 aufgeteilt werden können. Die verfügbaren Tabs sind:

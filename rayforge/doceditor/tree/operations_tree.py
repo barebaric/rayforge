@@ -14,6 +14,7 @@ from .layer_separator_node import LayerSeparatorNode
 from .node import show_row_menu
 from .tree import TreeWidget
 from .workflow_node import WorkflowNode
+from .workpiece_node import WorkPieceNode
 
 
 class OperationsTree(Gtk.Box):
@@ -40,6 +41,7 @@ class OperationsTree(Gtk.Box):
         self.step_delete_requested = Signal()
         self.workflow_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
+        self.workpiece_assignment_requested = Signal()
 
         self._doc: Doc | None = None
         self._expanded_steps: set[str] = set()
@@ -298,10 +300,18 @@ class OperationsTree(Gtk.Box):
 
     def _install_drag_and_drop(self, rows):
         from .part_node import PartNode
+        from .step_node import StepNode
 
         for row in rows:
             if isinstance(row, WorkflowNode):
                 self._make_workflow_draggable(row)
+                self._add_workpiece_drop_target(
+                    row, self._on_workpiece_workflow_drop
+                )
+            elif isinstance(row, StepNode):
+                self._add_workpiece_drop_target(
+                    row, self._on_workpiece_step_drop
+                )
             elif isinstance(row, PartNode):
                 self._make_part_draggable(row)
 
@@ -311,22 +321,31 @@ class OperationsTree(Gtk.Box):
         source.connect("drag-end", self._on_drag_end)
         row.add_controller(source)
 
-        target = Gtk.DropTarget.new(Gtk.ListBoxRow, Gdk.DragAction.MOVE)
+        target = Gtk.DropTarget.new(WorkflowNode, Gdk.DragAction.MOVE)
         target.connect("motion", self._on_workflow_motion, row)
         target.connect("leave", self._on_drag_leave, row)
         target.connect("drop", self._on_workflow_drop, row)
         row.add_controller(target)
 
     def _make_part_draggable(self, row):
+        from .part_node import PartNode
+
         source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
         source.connect("prepare", self._on_drag_prepare, row)
         source.connect("drag-end", self._on_drag_end)
         row.add_controller(source)
 
-        target = Gtk.DropTarget.new(Gtk.ListBoxRow, Gdk.DragAction.MOVE)
+        target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
         target.connect("motion", self._on_part_motion, row)
         target.connect("leave", self._on_drag_leave, row)
         target.connect("drop", self._on_part_drop, row)
+        row.add_controller(target)
+
+    def _add_workpiece_drop_target(self, row, drop_handler):
+        target = Gtk.DropTarget.new(WorkPieceNode, Gdk.DragAction.COPY)
+        target.connect("motion", self._on_workpiece_motion, row)
+        target.connect("leave", self._on_drag_leave, row)
+        target.connect("drop", drop_handler, row)
         row.add_controller(target)
 
     def _on_drag_prepare(self, source, x, y, row):
@@ -339,21 +358,56 @@ class OperationsTree(Gtk.Box):
         for row in self._tree.rows():
             row.remove_css_class("drop-above")
             row.remove_css_class("drop-below")
+            row.remove_css_class("drop-into")
+
+    def clear_drop_markers(self):
+        """Removes workflow and step drop highlights."""
+        self._clear_drop_markers()
 
     def _mark_drop(self, row, above: bool):
         self._clear_drop_markers()
         row.add_css_class("drop-above" if above else "drop-below")
 
+    def _mark_drop_into(self, row):
+        self._clear_drop_markers()
+        row.add_css_class("drop-into")
+
     def _on_drag_leave(self, target, row):
         self._clear_drop_markers()
 
+    def _autoscroll(self, row, y):
+        """Scrolls Operations while a drag approaches its top or bottom."""
+        success, _x, tree_y = row.translate_coordinates(self._tree, 0, y)
+        if not success:
+            return
+        adjustment = self._tree.get_vadjustment()
+        if adjustment is None:
+            return
+        height = self._tree.get_height()
+        margin = 28
+        step = 12
+        value = adjustment.get_value()
+        lower = adjustment.get_lower()
+        upper = adjustment.get_upper() - adjustment.get_page_size()
+        if tree_y < margin:
+            adjustment.set_value(max(lower, value - step))
+        elif tree_y > height - margin:
+            adjustment.set_value(min(upper, value + step))
+
     def _on_workflow_motion(self, target, x, y, row):
         self._mark_drop(row, y < row.get_height() / 2)
+        self._autoscroll(row, y)
         return Gdk.DragAction.MOVE
 
     def _on_part_motion(self, target, x, y, row):
         self._mark_drop(row, y < row.get_height() / 2)
+        self._autoscroll(row, y)
         return Gdk.DragAction.MOVE
+
+    def _on_workpiece_motion(self, target, x, y, row):
+        self._mark_drop_into(row)
+        self._autoscroll(row, y)
+        return Gdk.DragAction.COPY
 
     def _on_workflow_drop(self, target, value, x, y, row):
         self._clear_drop_markers()
@@ -409,6 +463,57 @@ class OperationsTree(Gtk.Box):
         uids = [wp.uid for wp in parts]
         self.workflow_parts_changed.send(
             self, workflow=workflow, workpiece_uids=uids
+        )
+        return True
+
+    def _on_workpiece_workflow_drop(self, target, value, x, y, row):
+        self._clear_drop_markers()
+        if not isinstance(value, WorkPieceNode):
+            return False
+        workflow = self._workflow_by_uid(row.spec.uid)
+        if workflow is None:
+            return False
+        return self._request_workpiece_assignment(value.workpiece, workflow)
+
+    def _on_workpiece_step_drop(self, target, value, x, y, row):
+        self._clear_drop_markers()
+        if not isinstance(value, WorkPieceNode):
+            return False
+        step = self._step_by_uid(row.spec.uid)
+        if step is None:
+            return False
+        return self._request_workpiece_assignment(
+            value.workpiece, step.workflow, step
+        )
+
+    def _request_workpiece_assignment(
+        self, workpiece, workflow, step=None
+    ) -> bool:
+        if workflow is None:
+            return False
+        layer = workflow.layer
+        if layer is None or workpiece.layer is not layer:
+            return False
+        if step is not None and (
+            step.workflow is not workflow or not step.needs_workpieces
+        ):
+            return False
+        workflow_missing = (
+            bool(workflow.workpiece_uids)
+            and workpiece.uid not in workflow.workpiece_uids
+        )
+        step_missing = (
+            step is not None
+            and bool(step.workpiece_uids)
+            and workpiece.uid not in step.workpiece_uids
+        )
+        if not workflow_missing and not step_missing:
+            return False
+        self.workpiece_assignment_requested.send(
+            self,
+            workflow=workflow,
+            step=step,
+            workpiece_uid=workpiece.uid,
         )
         return True
 

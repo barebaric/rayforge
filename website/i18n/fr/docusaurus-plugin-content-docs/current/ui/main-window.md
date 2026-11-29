@@ -62,10 +62,26 @@ L'espace de travail principal où tu peux :
 - **Zoom** : Molette de souris ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Réinitialiser la vue** : <kbd>ctrl+0</kbd> ou Affichage → Réinitialiser le zoom
 
-### 4. Propriétés de l'élément
+### 4. Barre latérale des pièces et opérations
+
+La barre latérale gauche affiche les pièces du calque actif au-dessus des flux de travail du
+document.
+
+- **Pièces** : le brut, les groupes et les pièces du calque actif. Cliquez sur l'en-tête **Pièces**
+  pour plier ou déplier la liste, et faites glisser le séparateur en dessous pour redimensionner les
+  deux panneaux.
+- **Opérations** : tous les flux de travail dans l'ordre d'exécution, avec leurs étapes et les
+  pièces sur lesquelles chaque étape agit.
+
+Faites glisser une pièce du panneau Pièces vers un flux de travail pour l'ajouter à ce flux, ou vers
+une étape pour l'ajouter aux pièces de cette étape. Si l'étape appartient à un flux de travail avec
+une liste explicite de pièces, le flux est également mis à jour. Si le flux ou l'étape s'exécute
+déjà pour toutes les pièces, le dépôt ne fait rien car la pièce est déjà incluse.
+
+### 5. Propriétés de l'élément
 
 Le panneau à droite du canevas affiche les propriétés de l'élément sélectionné dans la barre
-latérale. Lorsque vous sélectionnez un flux de travail dans l'onglet **Opérations**, le panneau
+latérale. Lorsque vous sélectionnez un flux de travail dans le panneau **Opérations**, le panneau
 liste ses étapes. Chaque étape affiche son nom, un résumé (p. ex. puissance et vitesse), et des
 boutons pour la visibilité, les paramètres et la suppression. Utilisez le bouton **+** dans le titre
 du panneau pour ajouter une étape. Les étapes peuvent être réorganisées par glisser-déposer et
@@ -79,7 +95,7 @@ la largeur du faisceau et les options de post-traitement. Les valeurs des curseu
 La sélection d'une pièce, d'un brut ou d'un groupe affiche ses propres propriétés, comme son nom et
 sa position. Le panneau peut être déplacé lorsqu'il n'est pas nécessaire.
 
-### 5. Panneau inférieur
+### 6. Panneau inférieur
 
 Le panneau inférieur fournit des onglets ancrables qui peuvent être réorganisés par glisser-déposer
 et divisés en plusieurs colonnes. Les onglets disponibles sont :

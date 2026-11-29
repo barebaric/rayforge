@@ -61,10 +61,25 @@ El espacio de trabajo principal donde:
 - **Zoom**: Rueda del ratón o <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Restablecer Vista**: <kbd>ctrl+0</kbd> o Ver → Restablecer Zoom
 
-### 4. Propiedades del elemento
+### 4. Barra lateral de piezas y operaciones
+
+La barra lateral izquierda muestra las piezas de la capa activa encima de los flujos de trabajo del
+documento.
+
+- **Piezas**: material, grupos y piezas de la capa activa. Haz clic en el encabezado **Piezas** para
+  plegar o desplegar la lista, y arrastra el divisor inferior para cambiar el tamaño de los paneles.
+- **Operaciones**: todos los flujos de trabajo en orden de ejecución, con sus pasos y las piezas
+  sobre las que actúa cada paso.
+
+Arrastra una pieza desde el panel de Piezas a un flujo de trabajo para añadirla a ese flujo, o a un
+paso para añadirla a las piezas de ese paso. Si el paso pertenece a un flujo de trabajo con una
+lista explícita de piezas, el flujo también se actualiza. Si el flujo de trabajo o el paso ya se
+ejecuta para todas las piezas, soltar no hace nada porque la pieza ya está incluida.
+
+### 5. Propiedades del elemento
 
 El panel a la derecha del lienzo muestra las propiedades del elemento seleccionado en la barra
-lateral. Cuando seleccionas un flujo de trabajo en la pestaña **Operaciones**, el panel muestra sus
+lateral. Cuando seleccionas un flujo de trabajo en el panel **Operaciones**, el panel muestra sus
 pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y botones para
 visibilidad, ajustes y eliminación. Usa el botón **+** en el título del panel para añadir un paso.
 Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba abajo.
@@ -77,7 +92,7 @@ junto a un control deslizante y escribe el número exacto que deseas.
 Al seleccionar una pieza de trabajo, material o grupo, se muestran sus propias propiedades, como el
 nombre y la posición. El panel se puede mover cuando no se necesita.
 
-### 5. Panel Inferior
+### 6. Panel Inferior
 
 El Panel Inferior proporciona pestañas acoplables que se pueden reorganizar arrastrando y dividir en
 múltiples columnas. Las pestañas disponibles son:

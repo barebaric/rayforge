@@ -174,6 +174,26 @@ class StepCmd:
         )
         self._editor.history_manager.execute(cmd)
 
+    def set_step_workpieces(
+        self, step: Step, workpiece_uids: list[str]
+    ) -> None:
+        """Sets the parts this step operates on, undoably.
+
+        An empty list means every part of the step's workflow.
+        """
+        uids = list(dict.fromkeys(workpiece_uids))
+        if step.workpiece_uids == uids:
+            return
+        cmd = ChangePropertyCommand(
+            target=step,
+            property_name="workpiece_uids",
+            new_value=uids,
+            setter_method_name="set_workpiece_uids",
+            name=_("Change step parts"),
+            coalesce=False,
+        )
+        self._editor.history_manager.execute(cmd)
+
     def initialize_default_steps(self):
         """
         Adds a default Contour step to the first layer's first workflow

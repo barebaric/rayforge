@@ -59,10 +59,24 @@ A área de trabalho principal onde você:
 - **Zoom**: Roda do mouse ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Resetar Visualização**: <kbd>ctrl+0</kbd> ou Visualizar → Resetar Zoom
 
-### 4. Propriedades do Item
+### 4. Barra lateral de peças e operações
+
+A barra lateral esquerda mostra as peças da camada ativa acima dos fluxos de trabalho do documento.
+
+- **Peças**: o material, os grupos e as peças da camada ativa. Clique no cabeçalho **Peças** para
+  recolher ou expandir a lista, e arraste o divisor abaixo para redimensionar os dois painéis.
+- **Operações**: todos os fluxos de trabalho na ordem de execução, com suas etapas e as peças sobre
+  as quais cada etapa atua.
+
+Arraste uma peça do painel Peças para um fluxo de trabalho para adicioná-la a esse fluxo, ou para
+uma etapa para adicioná-la às peças dessa etapa. Se a etapa pertence a um fluxo com uma lista
+explícita de peças, o fluxo também é atualizado. Se o fluxo ou a etapa já roda para todas as peças,
+soltar não faz nada porque a peça já está incluída.
+
+### 5. Propriedades do Item
 
 O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você
-seleciona um fluxo de trabalho na aba **Operações**, o painel lista suas etapas. Cada etapa exibe
+seleciona um fluxo de trabalho no painel **Operações**, o painel lista suas etapas. Cada etapa exibe
 seu nome, um resumo (ex: potência e velocidade), e botões para visibilidade, configurações e
 exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas podem ser
 reordenadas arrastando e soltando e são executadas de cima para baixo.
@@ -75,7 +89,7 @@ um controle deslizante e digite o número exato que deseja.
 Selecionar uma peça de trabalho, material ou grupo mostra suas próprias propriedades, como nome e
 posição. O painel pode ser movido quando não for necessário.
 
-### 5. Painel Inferior
+### 6. Painel Inferior
 
 O Painel Inferior fornece abas acopláveis que podem ser reorganizadas arrastando e divididas em
 múltiplas colunas. As abas disponíveis incluem:

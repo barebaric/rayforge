@@ -129,7 +129,11 @@ class WorkflowCmd:
         self._editor.history_manager.execute(cmd)
 
     def set_workflow_workpieces(
-        self, workflow: Workflow, workpiece_uids: list[str]
+        self,
+        workflow: Workflow,
+        workpiece_uids: list[str],
+        *,
+        coalesce: bool = True,
     ):
         """Sets the parts a workflow runs for, undoably.
 
@@ -144,6 +148,7 @@ class WorkflowCmd:
             new_value=uids,
             setter_method_name="set_workpiece_uids",
             name=_("Change workflow parts"),
+            coalesce=coalesce,
         )
         self._editor.history_manager.execute(cmd)
 

@@ -372,6 +372,8 @@ class TestSidebar:
         config = Config()
         assert config.sidebar_visible is True
         assert config.sidebar_width == 300
+        assert config.sidebar_parts_visible is True
+        assert config.sidebar_parts_height == 220
 
     def test_setters_emit_changed_once(self):
         config = Config()
@@ -386,25 +388,40 @@ class TestSidebar:
         config.set_sidebar_visible(False)
         config.set_sidebar_width(280)
         config.set_sidebar_width(280)
+        config.set_sidebar_parts_visible(False)
+        config.set_sidebar_parts_visible(False)
+        config.set_sidebar_parts_height(240)
+        config.set_sidebar_parts_height(240)
 
-        assert len(calls) == 2
+        assert len(calls) == 4
 
     def test_width_is_sanitized(self):
         config = Config()
         config.set_sidebar_width(-10)
         assert config.sidebar_width == 0
 
+    def test_parts_height_is_sanitized(self):
+        config = Config()
+        config.set_sidebar_parts_height(-10)
+        assert config.sidebar_parts_height == 0
+
     def test_round_trip(self):
         config = Config()
         config.set_sidebar_visible(False)
         config.set_sidebar_width(260)
+        config.set_sidebar_parts_visible(False)
+        config.set_sidebar_parts_height(180)
         data = config.to_dict()
 
         restored = Config.from_dict(data, get_machine_by_id=lambda mid: None)
         assert restored.sidebar_visible is False
         assert restored.sidebar_width == 260
+        assert restored.sidebar_parts_visible is False
+        assert restored.sidebar_parts_height == 180
 
     def test_absent_keys_fall_back_to_defaults(self):
         restored = Config.from_dict({}, get_machine_by_id=lambda mid: None)
         assert restored.sidebar_visible is True
         assert restored.sidebar_width == 300
+        assert restored.sidebar_parts_visible is True
+        assert restored.sidebar_parts_height == 220

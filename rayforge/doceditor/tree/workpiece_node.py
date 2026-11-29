@@ -34,6 +34,7 @@ class WorkPieceNode(NodeRow):
         super().__init__(
             self.build_spec(workpiece, depth, expanded, selected), callbacks
         )
+        self.workpiece = workpiece
 
     @staticmethod
     def build_spec(

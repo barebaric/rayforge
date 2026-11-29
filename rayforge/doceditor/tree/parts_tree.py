@@ -3,7 +3,7 @@
 from gettext import gettext as _
 
 from blinker import Signal
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
 from ...core.doc import Doc
 from ...core.group import Group
@@ -31,6 +31,7 @@ class PartsTree(Gtk.Box):
         self.selection_changed = Signal()
         self.rename_requested = Signal()
         self.visibility_toggled = Signal()
+        self.drag_ended = Signal()
 
         self._doc: Doc | None = None
         self._layer: Layer | None = None
@@ -121,6 +122,23 @@ class PartsTree(Gtk.Box):
                         )
                     )
         self._tree.show(rows)
+        self._install_drag_sources()
+
+    def _install_drag_sources(self):
+        """Makes part rows draggable for assignment in Operations."""
+        for row in self._tree.rows():
+            if not isinstance(row, WorkPieceNode):
+                continue
+            source = Gtk.DragSource(actions=Gdk.DragAction.COPY)
+            source.connect("prepare", self._on_drag_prepare, row)
+            source.connect("drag-end", self._on_drag_end)
+            row.add_controller(source)
+
+    def _on_drag_prepare(self, source, x, y, row):
+        return Gdk.ContentProvider.new_for_value(row)
+
+    def _on_drag_end(self, source, drag, delete_data):
+        self.drag_ended.send(self)
 
     def on_row_activated(self, spec):
         self._selected = {spec.uid}

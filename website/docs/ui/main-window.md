@@ -61,10 +61,23 @@ The main workspace where you:
 - **Zoom**: Mouse wheel or <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Reset View**: <kbd>ctrl+0</kbd> or View → Reset Zoom
 
-### 4. Item Properties Panel
+### 4. Parts and Operations Sidebar
+
+The left sidebar shows the active layer's parts above the document's workflows.
+
+- **Parts**: the active layer's stock, groups, and parts. Click the **Parts** header to fold or
+  unfold the list, and drag the divider below it to resize the two panes.
+- **Operations**: every workflow in run order, with its steps and the parts each step operates on.
+
+Drag a part from the Parts pane onto a workflow to add it to that workflow, or onto a step to add it
+to that step's parts. If the step belongs to a workflow with an explicit part list, the workflow is
+updated too. Dropping onto a workflow or step that already runs for all parts does nothing because
+the part is already included.
+
+### 5. Item Properties Panel
 
 The panel on the right side of the canvas shows the properties of the item selected in the sidebar.
-When you select a workflow in the **Operations** tab, the panel lists the workflow's steps. Each
+When you select a workflow in the **Operations** pane, the panel lists the workflow's steps. Each
 step displays its name, a summary (e.g. power and speed), and buttons for visibility, settings, and
 deletion. Use the **+** button in the panel title to add a step. Steps can be reordered by
 drag-and-drop and run from top to bottom.
@@ -76,7 +89,7 @@ click on a value next to a slider and type the exact number you want.
 Selecting a part, stock item, or group shows its own properties instead, such as its name and
 position. The panel can be moved out of the way when not needed.
 
-### 5. Bottom Panel
+### 6. Bottom Panel
 
 The Bottom Panel provides dockable tabs that can be rearranged by dragging and split into multiple
 columns. The available tabs include:
