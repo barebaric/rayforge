@@ -21,12 +21,12 @@ def step():
 def step_in_doc():
     """Provides a Step instance properly parented within a Doc hierarchy."""
     doc = Doc()
-    layer = doc.active_layer
-    workflow = layer.workflow
+    setup = doc.setups[0]
+    workflow = doc.workflows[0]
     step = Step(typelabel="HierarchyTest", name="Nested Step")
     assert workflow is not None
     workflow.add_child(step)
-    return doc, layer, workflow, step
+    return doc, setup, workflow, step
 
 
 def test_step_initialization(step):
@@ -117,10 +117,10 @@ def test_set_name_propagates_to_workflow(step_in_doc):
 
 
 def test_hierarchy_properties(step_in_doc):
-    """Tests the .workflow and .layer properties."""
-    _doc, layer, workflow, step = step_in_doc
+    """Tests the .workflow and .setup properties."""
+    _doc, setup, workflow, step = step_in_doc
     assert step.workflow is workflow
-    assert step.layer is layer
+    assert step.setup is setup
 
 
 def test_hierarchy_properties_when_detached(step):
@@ -128,7 +128,7 @@ def test_hierarchy_properties_when_detached(step):
     Tests that hierarchy properties return None when the step is detached.
     """
     assert step.workflow is None
-    assert step.layer is None
+    assert step.setup is None
 
 
 def test_get_selected_head(step):
@@ -423,13 +423,13 @@ def test_workpiece_uids_key_wins_over_legacy_key():
     assert step.workpiece_uids == ["new-wp-uid"]
 
 
-def test_selected_workpieces_empty_filter_matches_all():
-    """An empty filter matches every given workpiece, in order."""
+def test_selected_workpieces_empty_filter_matches_none():
+    """An empty filter selects no workpieces."""
     step = Step(typelabel="Test")
     wp_a = WorkPiece(name="a")
     wp_b = WorkPiece(name="b")
 
-    assert step.selected_workpieces([wp_a, wp_b]) == [wp_a, wp_b]
+    assert step.selected_workpieces([wp_a, wp_b]) == []
 
 
 def test_selected_workpieces_filter_matches_listed_uids():

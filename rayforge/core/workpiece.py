@@ -5,7 +5,7 @@ import math
 import warnings
 from collections.abc import Generator, Iterable
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from enum import Enum, auto
 from gettext import gettext as _
 from pathlib import Path
@@ -23,7 +23,7 @@ with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)
     import pyvips
 
-from raygeo.geo import Geometry, Matrix
+from raygeo.geo import Geometry, Matrix, Move
 from raygeo.geo.types import Point, Rect
 from raygeo.ops.part import Part
 
@@ -33,7 +33,7 @@ from .asset_registry import asset_type_registry
 from .geometry_provider import IGeometryProvider
 from .image_cache import new_image_cache
 from .image_edit import ImageEditStep, apply_image_edits
-from .item import DocItem
+from .item import DocItem, VisibleMixin
 from .source_asset_segment import SourceAssetSegment
 from .tab import Tab
 from .vectorization_spec import TraceSpec
@@ -42,7 +42,6 @@ if TYPE_CHECKING:
     from ..image.base_renderer import Renderer, RenderSpecification
     from ..image.structures import FillRenderData
     from .asset import IAsset
-    from .layer import Layer
     from .source_asset import SourceAsset
 
 
@@ -104,7 +103,24 @@ class AnchorMode(Enum):
         return labels[self]
 
 
-class WorkPiece(DocItem):
+class WorkpieceFeatureKind(Enum):
+    """The kinds of features detected in a workpiece's geometry."""
+
+    OUTER_PATHS = "outer"
+    INNER_PATHS = "inner"
+    OPEN_PATHS = "open"
+    FILLS = "fills"
+
+
+@dataclass(frozen=True)
+class WorkpieceFeature:
+    """One detected feature group of a workpiece."""
+
+    kind: WorkpieceFeatureKind
+    count: int
+
+
+class WorkPiece(DocItem, VisibleMixin):
     """
     Represents a real-world workpiece. It is a lightweight data container,
     holding its transformation matrix and a link to its source and shape
@@ -696,6 +712,48 @@ class WorkPiece(DocItem):
         _ = self.boundaries  # trigger boundary computation
         return self._fills_cache
 
+    def detect_features(self) -> list[WorkpieceFeature]:
+        """
+        Returns the feature groups present in this workpiece.
+
+        The result is intentionally a typed list so more feature kinds
+        (for example CNC machining features) can be added later without
+        changing consumers.
+        """
+        features: list[WorkpieceFeature] = []
+        boundaries = self.boundaries
+        if boundaries is not None and not boundaries.is_empty():
+            inner, outer = boundaries.split_inner_and_outer_contours()
+            closed = len(inner) + len(outer)
+            contour_count = sum(
+                1 for command in boundaries.data if isinstance(command, Move)
+            )
+            open_paths = max(0, contour_count - closed)
+            if outer:
+                features.append(
+                    WorkpieceFeature(
+                        WorkpieceFeatureKind.OUTER_PATHS, len(outer)
+                    )
+                )
+            if inner:
+                features.append(
+                    WorkpieceFeature(
+                        WorkpieceFeatureKind.INNER_PATHS, len(inner)
+                    )
+                )
+            if open_paths:
+                features.append(
+                    WorkpieceFeature(
+                        WorkpieceFeatureKind.OPEN_PATHS, open_paths
+                    )
+                )
+        fills = self.fills
+        if fills:
+            features.append(
+                WorkpieceFeature(WorkpieceFeatureKind.FILLS, len(fills))
+            )
+        return features
+
     @property
     def world_space_boundaries(self) -> Geometry | None:
         """
@@ -778,14 +836,6 @@ class WorkPiece(DocItem):
         if self._tabs_enabled != new_value:
             self._tabs_enabled = new_value
             self.updated.send(self)
-
-    @property
-    def layer(self) -> Layer | None:
-        """Traverses the hierarchy to find the parent Layer."""
-        from .layer import Layer  # Local import to avoid circular dependency
-
-        ancestor = self.get_ancestor_by_type(Layer)
-        return ancestor if isinstance(ancestor, Layer) else None
 
     def in_world(self) -> WorkPiece:
         """
@@ -1140,6 +1190,7 @@ class WorkPiece(DocItem):
             "matrix": self._matrix.to_list(),
             "width_mm": self.natural_width_mm,
             "height_mm": self.natural_height_mm,
+            "visible": self.visible,
             "anchor_mode": self._anchor_mode.name,
             "tabs": [asdict(t) for t in self._tabs],
             "tabs_enabled": self._tabs_enabled,
@@ -1194,6 +1245,7 @@ class WorkPiece(DocItem):
             "matrix",
             "width_mm",
             "height_mm",
+            "visible",
             "anchor_mode",
             "tabs",
             "tabs_enabled",
@@ -1232,6 +1284,7 @@ class WorkPiece(DocItem):
         wp.matrix = Matrix.from_list(data["matrix"])
         wp.natural_width_mm = data.get("width_mm", 0.0)
         wp.natural_height_mm = data.get("height_mm", 0.0)
+        wp.visible = data.get("visible", True)
         try:
             wp._anchor_mode = AnchorMode[data.get("anchor_mode", "CORNER")]
         except KeyError:

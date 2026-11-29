@@ -23,8 +23,8 @@ from raygeo.ops.material.spec import (
 )
 
 from rayforge.core.doc import Doc
-from rayforge.core.layer import Layer
 from rayforge.core.material import Material
+from rayforge.core.setup import Setup
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workpiece import WorkPiece
@@ -128,7 +128,7 @@ def test_update_scene_from_doc_skips_when_not_initialized(
 @pytest.mark.ui
 def test_update_scene_from_doc_schedules_compilation(ui_context_initializer):
     doc_editor = MagicMock()
-    doc_editor.doc.layers = []
+    doc_editor.doc.setups = []
     presenter, _, _ = _make_presenter(doc_editor=doc_editor)
     presenter._schedule_scene_preparation = MagicMock()
 
@@ -198,7 +198,7 @@ def test_on_scene_prepared_null_artifact_clears(ui_context_initializer):
 
 
 @pytest.mark.ui
-def test_on_playback_layer_changed_builds_assembly(ui_context_initializer):
+def test_on_playback_setup_changed_builds_assembly(ui_context_initializer):
     machine = Machine(MagicMock())
     rm = RotaryModule()
     rm.set_mode(RotaryMode.TRUE_4TH_AXIS)
@@ -209,7 +209,7 @@ def test_on_playback_layer_changed_builds_assembly(ui_context_initializer):
     layer = MagicMock()
     layer.rotary_enabled = True
     layer.rotary_module_uid = rm.uid
-    doc.layers = [layer]
+    doc.setups = [layer]
 
     scene = MagicMock()
     presenter, _, calls = _make_presenter(
@@ -218,9 +218,9 @@ def test_on_playback_layer_changed_builds_assembly(ui_context_initializer):
         doc_editor=MagicMock(doc=doc),
     )
     player = MagicMock()
-    player.get_effective_layer.return_value = layer
+    player.get_effective_setup.return_value = layer
 
-    presenter._on_playback_layer_changed(player, layer_uid=layer.uid)
+    presenter._on_playback_setup_changed(player, setup_uid=layer.uid)
 
     assert presenter.playback_assembly is not None
     assert calls["rendered"] == [True]
@@ -228,12 +228,12 @@ def test_on_playback_layer_changed_builds_assembly(ui_context_initializer):
 
 
 @pytest.mark.ui
-def test_on_playback_layer_changed_no_machine(ui_context_initializer):
+def test_on_playback_setup_changed_no_machine(ui_context_initializer):
     scene = MagicMock()
     presenter, _, calls = _make_presenter(scene=scene)
     player = MagicMock()
 
-    presenter._on_playback_layer_changed(player)
+    presenter._on_playback_setup_changed(player)
 
     assert presenter.playback_assembly is None
     assert calls["rendered"] == []
@@ -506,18 +506,23 @@ def test_update_workpiece_images_rotary_layer_gets_cylinder_spec(
     wp._source_segment = MagicMock()
     wp.set_size(60, 40)
 
-    layer = Layer(name="rot")
+    layer = Setup(name="rot")
     layer.set_rotary_enabled(True)
     layer.set_rotary_diameter(50.0)
-    wp.parent = layer
+    step = MagicMock()
+    step.workpiece_uids = [wp.uid]
+    workflow = MagicMock()
+    workflow.steps = [step]
+    workflow.setup = layer
 
     machine = MagicMock()
     rm = RotaryModule()
     rm.set_mode(RotaryMode.TRUE_4TH_AXIS)
     rm.set_axis(Axis.A)
-    machine.get_rotary_module_for_layer.return_value = rm
+    machine.get_rotary_module_for_setup.return_value = rm
 
     doc_editor = MagicMock()
+    doc_editor.doc.workflows = [workflow]
     doc_editor.doc.get_descendants.return_value = [wp]
     doc_editor.doc.get_asset_by_uid.return_value = None
     scene = MagicMock()
@@ -876,7 +881,7 @@ def _rotary_doc_editor(layer):
     doc_editor = MagicMock()
     doc = MagicMock()
     doc.stock_items = []
-    doc.layers = [layer]
+    doc.setups = [layer]
     doc_editor.doc = doc
     return doc_editor
 
@@ -885,7 +890,7 @@ def _rotary_doc_editor(layer):
 def test_build_rotary_stock_specs_attaches_burn(ui_context_initializer):
     """A rotary layer whose uid has a stored material state gets a
     burn entry in its spec."""
-    layer = Layer(name="rot")
+    layer = Setup(name="rot")
     layer.set_rotary_enabled(True)
     layer.set_rotary_diameter(50.0)
     material = Material(uid="m1", name="cherry")
@@ -897,7 +902,7 @@ def test_build_rotary_stock_specs_attaches_burn(ui_context_initializer):
     rm.max_workpiece_length = 300.0
     machine.get_default_rotary_module.return_value = rm
 
-    with patch.object(Layer, "stock_material", material):
+    with patch.object(Setup, "stock_material", material):
         presenter, _, _ = _make_presenter(doc_editor=doc_editor)
         viewport = MagicMock()
         viewport.width_mm = 400.0
@@ -924,7 +929,7 @@ def test_refresh_material_states_includes_rotary_layers(
 ):
     """Handles keyed by a rotary layer's uid are picked up on
     refresh, not just flat stock item handles."""
-    layer = Layer(name="rot")
+    layer = Setup(name="rot")
     layer.set_rotary_enabled(True)
     layer.set_rotary_diameter(50.0)
 
@@ -937,7 +942,7 @@ def test_refresh_material_states_includes_rotary_layers(
     doc_editor.pipeline = pipeline
 
     material = Material(uid="m1", name="cherry")
-    with patch.object(Layer, "stock_material", material):
+    with patch.object(Setup, "stock_material", material):
         presenter, defaults, _ = _make_presenter(doc_editor=doc_editor)
         defaults[
             "context"

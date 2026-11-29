@@ -3,7 +3,6 @@ import os
 from dataclasses import dataclass, fields
 from datetime import datetime, timezone
 from enum import Enum
-from gettext import gettext as _
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +11,7 @@ from blinker import Signal
 
 from ..machine.models.machine import Machine
 from ..shared.util.atomic import atomic_write_yaml, load_yaml_with_backup
+from . import config_schema
 from .vectorization_spec import LayerSource
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ class OpsColorMode(Enum):
     """Enum for ops color source options."""
 
     LASER = "laser"
-    LAYER = "layer"
+    WORKFLOW = "workflow"
 
 
 class StartupBehavior(Enum):
@@ -32,30 +32,10 @@ class StartupBehavior(Enum):
     SPECIFIC_PROJECT = "specific_project"
 
 
-class RightPanelMode(Enum):
-    """Enum for right panel display modes."""
-
-    HIDDEN = "hidden"
-    ACTIVE_LAYER = "active_layer"
-    NON_EMPTY_LAYERS = "non_empty_layers"
-    ALL_LAYERS = "all_layers"
-
-    def label(self) -> str:
-        """Return a translatable label for this panel mode."""
-        labels = {
-            self.HIDDEN: _("Hidden"),
-            self.ACTIVE_LAYER: _("Active Layer Workflow"),
-            self.NON_EMPTY_LAYERS: _("All Non-Empty Layers"),
-            self.ALL_LAYERS: _("All Layers"),
-        }
-        return labels[self]
-
-
 @dataclass
 class CanvasViewState:
     """Persistent view toggle states for the 2D/3D canvases."""
 
-    show_workpieces: bool = True
     show_workpiece_image: bool = True
     show_camera: bool = True
     show_travel_lines: bool = False
@@ -63,7 +43,6 @@ class CanvasViewState:
     show_grid: bool = True
     show_models: bool = True
     show_tabs: bool = True
-    show_stock: bool = True
     perspective_mode: bool = False
 
     def to_dict(self) -> dict[str, bool]:
@@ -97,13 +76,14 @@ class Config:
         # UI visibility states
         self.bottom_panel: dict[str, Any] | None = None
         self.right_panel_visible: bool = True
-        self.right_panel_mode: RightPanelMode = RightPanelMode.NON_EMPTY_LAYERS
+        self.sidebar_visible: bool = True
+        self.sidebar_width: int = 300
         self.canvas_view: CanvasViewState = CanvasViewState()
         # Shop mode: large, high-contrast position readouts for
         # working at the machine. Off by default.
         self.shop_mode: bool = False
         self.auto_pipeline: bool = True
-        self.ops_color_mode: OpsColorMode = OpsColorMode.LASER
+        self.ops_color_mode: OpsColorMode = OpsColorMode.WORKFLOW
         self.check_for_app_updates: bool = True
         # Whether to download new Windows packages in the background when
         # an update is available.
@@ -204,11 +184,19 @@ class Config:
         self.right_panel_visible = visible
         self.changed.send(self)
 
-    def set_right_panel_mode(self, mode: RightPanelMode):
-        """Sets the right panel display mode."""
-        if self.right_panel_mode == mode:
+    def set_sidebar_visible(self, visible: bool):
+        """Sets the sidebar visibility state."""
+        if self.sidebar_visible == visible:
             return
-        self.right_panel_mode = mode
+        self.sidebar_visible = visible
+        self.changed.send(self)
+
+    def set_sidebar_width(self, width: int):
+        """Sets the sidebar width in pixels."""
+        width = max(0, int(width))
+        if self.sidebar_width == width:
+            return
+        self.sidebar_width = width
         self.changed.send(self)
 
     def set_shop_mode(self, enabled: bool):
@@ -389,6 +377,7 @@ class Config:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "schema_version": config_schema.CURRENT_CONFIG_SCHEMA_VERSION,
             "machine": self.machine.id if self.machine else None,
             "theme": self.theme,
             "unit_preferences": self.unit_preferences,
@@ -405,7 +394,8 @@ class Config:
             ),
             "bottom_panel": self.bottom_panel,
             "right_panel_visible": self.right_panel_visible,
-            "right_panel_mode": self.right_panel_mode.value,
+            "sidebar_visible": self.sidebar_visible,
+            "sidebar_width": self.sidebar_width,
             "canvas_view": self.canvas_view.to_dict(),
             "shop_mode": self.shop_mode,
             "auto_pipeline": self.auto_pipeline,
@@ -435,6 +425,7 @@ class Config:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], get_machine_by_id) -> "Config":
+        data = config_schema.migrate(data)
         config = cls()
         config.theme = data.get("theme", "system")
 
@@ -475,12 +466,8 @@ class Config:
         # Load UI visibility states
         config.bottom_panel = data.get("bottom_panel", None)
         config.right_panel_visible = data.get("right_panel_visible", True)
-        default_panel_mode = RightPanelMode.NON_EMPTY_LAYERS.value
-        panel_mode_str = data.get("right_panel_mode", default_panel_mode)
-        try:
-            config.right_panel_mode = RightPanelMode(panel_mode_str)
-        except ValueError:
-            config.right_panel_mode = RightPanelMode.NON_EMPTY_LAYERS
+        config.sidebar_visible = data.get("sidebar_visible", True)
+        config.sidebar_width = data.get("sidebar_width", 300)
         config.canvas_view = CanvasViewState.from_dict(
             data.get("canvas_view", {})
         )
@@ -502,12 +489,12 @@ class Config:
         )
 
         ops_color_mode_str = data.get(
-            "ops_color_mode", OpsColorMode.LASER.value
+            "ops_color_mode", OpsColorMode.WORKFLOW.value
         )
         try:
             config.ops_color_mode = OpsColorMode(ops_color_mode_str)
         except ValueError:
-            config.ops_color_mode = OpsColorMode.LASER
+            config.ops_color_mode = OpsColorMode.WORKFLOW
 
         # Load usage tracking consent date
         config.usage_consent_date = data.get("usage_consent_date", None)

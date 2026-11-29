@@ -92,14 +92,11 @@ class AddTabsPopover(Gtk.Popover):
         with self.editor.history_manager.transaction(
             _("Adjust Equidistant Tabs")
         ):
+            if not any(
+                workflow.steps for workflow in self.editor.doc.workflows
+            ):
+                return
             for workpiece in self.workpieces:
-                if (
-                    not workpiece.layer
-                    or not workpiece.layer.workflow
-                    or not workpiece.layer.workflow.steps
-                ):
-                    continue
-
                 self.editor.tab.add_tabs(
                     workpiece=workpiece,
                     count=count,

@@ -2,14 +2,13 @@ import logging
 from collections.abc import Callable
 from gettext import gettext as _
 from gettext import ngettext
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from ..context import get_context
 from ..core.group import Group
 from ..core.item import DocItem
-from ..core.layer import Layer
 from ..core.source_asset import SourceAsset
 from ..core.stock import StockItem
 from ..core.workpiece import WorkPiece
@@ -56,7 +55,6 @@ SHORTCUTS = {
     "win.clear": f"{PRIMARY_ACCEL}<Shift>Delete",
     "win.settings": f"{PRIMARY_ACCEL}comma",
     # View
-    "win.show_workpieces": "h",
     "win.show_tabs": "t",
     "win.toggle_camera_view": "<Ctrl><Alt>c",
     "win.toggle_bottom_panel": f"{PRIMARY_ACCEL}l",
@@ -78,8 +76,6 @@ SHORTCUTS = {
     "win.group": f"{PRIMARY_ACCEL}g",
     "win.ungroup": f"{PRIMARY_ACCEL}u",
     "win.split": "<Ctrl><Alt>w",
-    "win.layer-move-up": f"{PRIMARY_ACCEL}Page_Up",
-    "win.layer-move-down": f"{PRIMARY_ACCEL}Page_Down",
     "win.align-left": f"{PRIMARY_ACCEL}<Shift>Left",
     "win.align-right": f"{PRIMARY_ACCEL}<Shift>Right",
     "win.align-top": f"{PRIMARY_ACCEL}<Shift>Up",
@@ -116,7 +112,7 @@ class ActionExtensionRegistry:
         self._state_update_addon_map: dict[int, str] = {}
 
     def register_setup(self, handler: ActionSetupHandler, addon_name: str):
-        """Register a handler to be called during action setup."""
+        """Register a handler to be called during action layer."""
         if handler in self._setup_handlers:
             return
         self._setup_handlers.append(handler)
@@ -297,11 +293,6 @@ class ActionManager:
             GLib.Variant.new_boolean(False),
         )
         self._add_stateful_action(
-            "show_workpieces",
-            self.win.on_show_workpieces_state_change,
-            GLib.Variant.new_boolean(cv.show_workpieces),
-        )
-        self._add_stateful_action(
             "toggle_camera_view",
             self.win.on_toggle_camera_view_state_change,
             GLib.Variant.new_boolean(cv.show_camera),
@@ -331,11 +322,6 @@ class ActionManager:
             self.win.on_show_workpiece_image_state_change,
             GLib.Variant.new_boolean(cv.show_workpiece_image),
         )
-        self._add_stateful_action(
-            "show_stock",
-            self.win.on_show_stock_state_change,
-            GLib.Variant.new_boolean(cv.show_stock),
-        )
         config = get_context().config
         self._add_stateful_action(
             "toggle_bottom_panel",
@@ -350,6 +336,11 @@ class ActionManager:
             "toggle_right_panel",
             self.win.on_toggle_right_panel_state_change,
             GLib.Variant.new_boolean(config.right_panel_visible),
+        )
+        self._add_stateful_action(
+            "toggle_sidebar",
+            self.win.on_toggle_sidebar_state_change,
+            GLib.Variant.new_boolean(config.sidebar_visible),
         )
 
         # 3D View Control Actions
@@ -427,9 +418,7 @@ class ActionManager:
         self._add_action("reload-source", self.on_reload_source)
         self._add_action("relink-source", self.on_relink_source)
 
-        # Layer Management Actions
-        self._add_action("layer-move-up", self.on_layer_move_up)
-        self._add_action("layer-move-down", self.on_layer_move_down)
+        # Setup Actions
 
         # Grouping Actions
         self._add_action("group", self.on_group_action)
@@ -579,14 +568,7 @@ class ActionManager:
         self.actions["tab-remove"].set_enabled(bool(can_remove_single_tab))
 
         selected_wps = self.win.surface.get_selected_workpieces()
-        if selected_wps:
-            has_workpieces = True
-        else:
-            current_layer = self.doc.active_layer
-            has_workpieces = (
-                current_layer
-                and len(current_layer.get_descendants(WorkPiece)) > 0
-            )
+        has_workpieces = bool(selected_wps or self.doc.all_workpieces)
         layout_info = action_registry.get("layout-pixel-perfect")
         if layout_info and layout_info.action:
             layout_info.action.set_enabled(has_workpieces)
@@ -740,10 +722,7 @@ class ActionManager:
         valid_workpieces = [
             wp
             for wp in workpieces_to_process
-            if wp.boundaries
-            and wp.layer
-            and wp.layer.workflow
-            and wp.layer.workflow.has_steps()
+            if _has_assigned_step(self.doc, wp)
         ]
 
         if not valid_workpieces:
@@ -765,11 +744,7 @@ class ActionManager:
 
         # 1. Execute the command to update the data model.
         for workpiece in workpieces_to_process:
-            if not (
-                workpiece.layer
-                and workpiece.layer.workflow
-                and workpiece.layer.workflow.has_steps()
-            ):
+            if not _has_assigned_step(self.doc, workpiece):
                 continue
 
             self.editor.tab.add_cardinal_tabs(
@@ -849,18 +824,6 @@ class ActionManager:
         """Retrieves a registered action by its name."""
         return self.actions[name]
 
-    def on_layer_move_up(self, action, param):
-        """Handler for the 'layer-move-up' action."""
-        self.editor.layer.move_selected_to_adjacent_layer(
-            self.win.surface, direction=-1
-        )
-
-    def on_layer_move_down(self, action, param):
-        """Handler for the 'layer-move-down' action."""
-        self.editor.layer.move_selected_to_adjacent_layer(
-            self.win.surface, direction=1
-        )
-
     def on_group_action(self, action, param):
         """Handler for the 'group' action."""
         selected_elements = self.win.surface.get_selected_elements()
@@ -872,14 +835,14 @@ class ActionManager:
             for elem in selected_elements
             if isinstance(elem.data, DocItem)
         ]
-        # All items must belong to the same layer to be grouped
-        parent_layer = cast(Layer, items_to_group[0].parent)
-        if not parent_layer or not all(
-            item.parent is parent_layer for item in items_to_group
+        # All items must share the same parent to be grouped
+        parent = items_to_group[0].parent
+        if parent is None or not all(
+            item.parent is parent for item in items_to_group
         ):
             return
 
-        new_group = self.editor.group.group_items(parent_layer, items_to_group)
+        new_group = self.editor.group.group_items(items_to_group)
         if new_group:
             self.win.surface.select_items([new_group])
 
@@ -1115,3 +1078,12 @@ class ActionManager:
         action.connect("change-state", callback)
         self.win.add_action(action)
         self.actions[name] = action
+
+
+def _has_assigned_step(doc, workpiece: WorkPiece) -> bool:
+    """Whether any step in the document operates on *workpiece*."""
+    for workflow in doc.workflows:
+        for step in workflow.steps:
+            if workpiece.uid in step.workpiece_uids:
+                return True
+    return False

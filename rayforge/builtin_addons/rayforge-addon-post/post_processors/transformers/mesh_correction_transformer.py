@@ -7,7 +7,10 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from raygeo.ops.transform.mesh_correction import MeshCorrectionSpec
 
-from rayforge.pipeline.transformer.base import OpsTransformer
+from rayforge.pipeline.transformer.base import (
+    OpsTransformer,
+    TransformerUnavailableError,
+)
 
 if TYPE_CHECKING:
     from raygeo.geo import Geometry
@@ -38,7 +41,7 @@ class MeshCorrectionTransformer(OpsTransformer):
     SPEC_NAME = "mesh_correction"
 
     #: Applies to a layer's merged toolpath in machine space.
-    LAYER_APPLICABLE = True
+    WORKFLOW_APPLICABLE = True
 
     def __init__(
         self,
@@ -89,7 +92,7 @@ class MeshCorrectionTransformer(OpsTransformer):
         settings=None,
     ) -> MeshCorrectionSpec:
         if machine is None or machine.bed_mesh is None:
-            raise ValueError(
+            raise TransformerUnavailableError(
                 "machine has no probed bed mesh; probe the bed in the "
                 "machine settings first"
             )

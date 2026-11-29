@@ -62,7 +62,7 @@ def _setup_doc(doc: Doc) -> None:
     )
     workpiece.set_size(50, 30)
     workpiece.pos = 10, 20
-    doc.active_layer.add_workpiece(workpiece)
+    doc.add_workpiece(workpiece)
 
 
 @pytest_asyncio.fixture
@@ -96,7 +96,7 @@ class TestEpilogEncoding:
         self, task_mgr, context_initializer, contour_step_class, epilog_machine
     ):
         doc = Doc()
-        workflow = doc.active_layer.workflow
+        workflow = doc.workflows[0]
         assert workflow is not None
         workflow.set_steps([])
         _setup_doc(doc)
@@ -161,7 +161,7 @@ class TestEncoderRouting:
     async def test_rotary_layer_is_flagged(self, machine, task_mgr):
         await self._epilog_machine(machine, task_mgr)
         doc = Doc()
-        doc.active_layer.set_rotary_enabled(True)
+        doc.setups[0].set_rotary_enabled(True)
         assert build_epilog_context(machine, doc)["rotary"] is True
 
     @pytest.mark.asyncio

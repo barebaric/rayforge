@@ -2,7 +2,6 @@ import pytest
 
 from rayforge.core.group import Group
 from rayforge.core.item import DocItem
-from rayforge.core.layer import Layer
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.edit_cmd import EditCmd
 from rayforge.doceditor.editor import DocEditor
@@ -28,7 +27,7 @@ def items_on_layer(doc_editor):
       - wp4 (WorkPiece)
     Returns a dictionary of these items.
     """
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
     wp1 = WorkPiece(name="wp1")
     wp1.pos = (10, 10)
     group1 = Group(name="group1")
@@ -109,12 +108,12 @@ def test_get_top_level_items(edit_cmd: EditCmd, items_on_layer):
 
 
 def test_copy_paste(edit_cmd: EditCmd, doc_editor: DocEditor):
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
     wp1 = WorkPiece(name="wp1")
     wp1.pos = (10, 20)
     edit_cmd.add_items([wp1])
 
-    assert len(layer.get_content_items()) == 1
+    assert len(layer.content_items) == 1
 
     # 1. Copy
     edit_cmd.copy_items([wp1])
@@ -125,8 +124,8 @@ def test_copy_paste(edit_cmd: EditCmd, doc_editor: DocEditor):
     pasted1_list = edit_cmd.paste_items()
     assert len(pasted1_list) == 1
     pasted1 = pasted1_list[0]
-    assert len(layer.get_content_items()) == 2
-    assert pasted1 in layer.get_content_items()
+    assert len(layer.content_items) == 2
+    assert pasted1 in layer.content_items
     assert pasted1.uid != wp1.uid
     assert pasted1.name == wp1.name
     # Check offset position
@@ -139,7 +138,7 @@ def test_copy_paste(edit_cmd: EditCmd, doc_editor: DocEditor):
     pasted2_list = edit_cmd.paste_items()
     assert len(pasted2_list) == 1
     pasted2 = pasted2_list[0]
-    assert len(layer.get_content_items()) == 3
+    assert len(layer.content_items) == 3
     # Check offset position (cumulative)
     assert pasted2.pos[0] == pytest.approx(wp1.pos[0] + 2 * dx)
     assert pasted2.pos[1] == pytest.approx(wp1.pos[1] + 2 * dy)
@@ -180,17 +179,17 @@ def test_copy_paste_nested(edit_cmd: EditCmd, items_on_layer):
 
 
 def test_cut_paste_with_undo(edit_cmd: EditCmd, doc_editor: DocEditor):
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
     wp1 = WorkPiece(name="wp1")
     wp1.pos = (100, 200)
     edit_cmd.add_items([wp1])
 
-    original_count = len(layer.get_content_items())
+    original_count = len(layer.content_items)
     original_item_uid = wp1.uid
 
     # 1. Cut
     edit_cmd.cut_items([wp1])
-    assert len(layer.get_content_items()) == original_count - 1
+    assert len(layer.content_items) == original_count - 1
     assert wp1 not in layer.children
     assert edit_cmd.can_paste()
     assert edit_cmd._paste_counter == 0  # Counter reset for in-place paste
@@ -199,35 +198,35 @@ def test_cut_paste_with_undo(edit_cmd: EditCmd, doc_editor: DocEditor):
     pasted1_list = edit_cmd.paste_items()
     assert len(pasted1_list) == 1
     pasted1 = pasted1_list[0]
-    assert len(layer.get_content_items()) == original_count
+    assert len(layer.content_items) == original_count
     assert pasted1.pos == pytest.approx((100, 200))
     assert edit_cmd._paste_counter == 1  # Incremented for next paste
 
     doc_editor.history_manager.undo()
-    assert len(layer.get_content_items()) == original_count - 1
+    assert len(layer.content_items) == original_count - 1
     assert pasted1 not in layer.children
 
     doc_editor.history_manager.undo()
-    assert len(layer.get_content_items()) == original_count
-    restored_item = layer.children[-1]
+    assert len(layer.content_items) == original_count
+    restored_item = layer.content_items[-1]
     assert restored_item.uid == original_item_uid
     assert restored_item.pos == pytest.approx((100, 200))
 
 
 def test_duplicate(edit_cmd: EditCmd, doc_editor: DocEditor):
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
     wp1 = WorkPiece(name="wp1")
     wp1.pos = (50, -50)
     edit_cmd.add_items([wp1])
 
-    assert len(layer.get_content_items()) == 1
+    assert len(layer.content_items) == 1
 
     duplicated_list = edit_cmd.duplicate_items([wp1])
 
     assert len(duplicated_list) == 1
     duplicated_wp = duplicated_list[0]
 
-    assert len(layer.get_content_items()) == 2
+    assert len(layer.content_items) == 2
     assert duplicated_wp in layer.children
     assert duplicated_wp.uid != wp1.uid
     assert duplicated_wp.name == wp1.name
@@ -244,13 +243,13 @@ def test_remove_items_with_undo(
     group1 = items_on_layer["group1"]
     wp2 = items_on_layer["wp2"]  # Child of group1
 
-    initial_content = list(layer.get_content_items())
+    initial_content = list(layer.content_items)
     initial_count = len(initial_content)
 
     # Remove group1 and wp1, which are siblings at the top level of the layer
     edit_cmd.remove_items([group1, wp1])
 
-    assert len(layer.get_content_items()) == initial_count - 2
+    assert len(layer.content_items) == initial_count - 2
     assert group1 not in layer.children
     assert wp1 not in layer.children
     # The removed items' parent pointers are now None.
@@ -260,8 +259,8 @@ def test_remove_items_with_undo(
     assert wp2.parent == group1
 
     doc_editor.history_manager.undo()
-    assert len(layer.get_content_items()) == initial_count
-    assert set(layer.get_content_items()) == set(initial_content)
+    assert len(layer.content_items) == initial_count
+    assert set(layer.content_items) == set(initial_content)
     # The parent pointers are correctly restored.
     assert group1.parent == layer
     assert wp1.parent == layer
@@ -269,39 +268,26 @@ def test_remove_items_with_undo(
 
 
 def test_clear_all_items(edit_cmd: EditCmd, doc_editor: DocEditor):
-    layer1 = doc_editor.doc.layers[0]
-    layer2 = Layer(name="Layer 2")
-    doc_editor.doc.add_layer(layer2)
+    doc = doc_editor.doc
+    wp1 = WorkPiece(name="WP1")
+    g1 = Group(name="Group 1")
+    wp2 = WorkPiece(name="WP2")
+    doc.add_child(wp1)
+    doc.add_child(g1)
+    doc.add_child(wp2)
 
-    wp1 = WorkPiece(name="L1 WP1")
-    g1 = Group(name="L1 G1")
-    layer1.add_child(wp1)
-    layer1.add_child(g1)
+    assert len(doc.content_items) == 3
 
-    wp2 = WorkPiece(name="L2 WP2")
-    layer2.add_child(wp2)
-
-    assert len(layer1.get_content_items()) == 2
-    assert len(layer2.get_content_items()) == 1
-
-    # Action
     edit_cmd.clear_all_items()
 
-    # Assert
-    assert len(layer1.get_content_items()) == 0
-    assert len(layer2.get_content_items()) == 0
-    # Make sure workflows are preserved
-    assert layer1.workflow is not None
-    assert len(layer1.children) == 1
-    assert layer2.workflow is not None
-    assert len(layer2.children) == 1
+    assert len(doc.content_items) == 0
+    assert len(doc.workflows) == 1
 
     doc_editor.history_manager.undo()
-    assert len(layer1.get_content_items()) == 2
-    assert len(layer2.get_content_items()) == 1
-    assert wp1 in layer1.children
-    assert g1 in layer1.children
-    assert wp2 in layer2.children
+    assert len(doc.content_items) == 3
+    assert wp1 in doc.children
+    assert g1 in doc.children
+    assert wp2 in doc.children
 
 
 def test_reset_paste_counter(edit_cmd: EditCmd):
@@ -324,7 +310,7 @@ def test_reset_paste_counter(edit_cmd: EditCmd):
 
 def test_rename_item(edit_cmd: EditCmd, doc_editor: DocEditor):
     """Test renaming a workpiece with an undoable command."""
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
     wp = WorkPiece(name="logo.svg")
     layer.add_child(wp)
 
@@ -341,7 +327,7 @@ def test_rename_item_ignores_empty_and_unchanged(
     edit_cmd: EditCmd, doc_editor: DocEditor
 ):
     """Test that empty or identical names are ignored."""
-    layer = doc_editor.doc.active_layer
+    layer = doc_editor.doc
     wp = WorkPiece(name="logo.svg")
     layer.add_child(wp)
 

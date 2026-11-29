@@ -334,6 +334,17 @@ Leave **Join Gap** at its minimum to have Rayforge pick a tolerance that suits t
 Raise it if outlines are still open after import — the import dialog reports how many remained. Set
 it too high and unrelated outlines may be joined into one.
 
+### Blocks
+
+CAD files often wrap repeated or logically related parts in blocks and place them with INSERT
+entities. Rayforge imports each INSERT as a group, so a part that is used several times arrives as a
+group you can move, scale or delete as a unit. Content that is not part of a block stays a separate
+workpiece.
+
+All parts of a block stay in one group, even when the block's content is spread across several
+source layers. Each part is assigned to the workflow of the layer it came from, so the block can
+still be moved, scaled or deleted as a unit.
+
 ### DXF Import Tips
 
 **Before exporting from CAD:**

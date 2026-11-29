@@ -56,8 +56,8 @@ class _CommandLikeStep(Step):
 
 def _make_doc(*items) -> Doc:
     doc = Doc()
-    layer = doc.active_layer
-    wf = layer.workflow
+    layer = doc.setups[0]
+    wf = layer.workflows[0]
     assert wf is not None
     for item in items:
         if isinstance(item, Step):

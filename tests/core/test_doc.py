@@ -6,12 +6,14 @@ import pytest
 from raygeo.geo import Matrix
 
 from rayforge.core.doc import Doc
-from rayforge.core.layer import Layer
+from rayforge.core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
+from rayforge.core.setup import Setup
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.step import Step
 from rayforge.core.step_registry import step_registry
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
+from rayforge.core.workflow import Workflow
 from rayforge.image.registry import renderer_registry
 from rayforge.image.svg.renderer import SvgRenderer
 
@@ -23,13 +25,13 @@ def doc():
 
 
 def test_doc_initialization(doc):
-    """Verify a new Doc starts with three Layers."""
-    assert len(doc.children) == 3
-    assert isinstance(doc.children[0], Layer)
-    assert len(doc.layers) == 3
-
-    # Check that the first layer is active
-    assert doc.active_layer.name == "Layer 1"
+    """Verify a new Doc starts with one Setup and one Workflow."""
+    assert len(doc.children) == 2
+    assert isinstance(doc.children[0], Setup)
+    assert len(doc.setups) == 1
+    assert len(doc.workflows) == 1
+    assert doc.workflows[0].setup is doc.setups[0]
+    assert doc.setups[0].name == "Setup 1"
     assert doc.history_manager is not None
     assert doc.source_assets == {}
     assert doc.stock_assets == {}
@@ -37,26 +39,75 @@ def test_doc_initialization(doc):
     assert doc.get_assets_by_type("sketch") == {}
 
 
-def test_has_rotary_layer_reflects_layer_flags(doc):
-    """has_rotary_layer tracks whether any layer enables rotary."""
-    assert doc.has_rotary_layer is False
+def test_has_rotary_setup_reflects_setup_flags(doc):
+    """has_rotary_setup tracks whether any setup enables rotary."""
+    assert doc.has_rotary_setup is False
 
-    doc.active_layer.set_rotary_enabled(True)
-    assert doc.has_rotary_layer is True
+    doc.setups[0].set_rotary_enabled(True)
+    assert doc.has_rotary_setup is True
 
-    doc.active_layer.set_rotary_enabled(False)
-    assert doc.has_rotary_layer is False
+    doc.setups[0].set_rotary_enabled(False)
+    assert doc.has_rotary_setup is False
 
 
-def test_is_default_layer_name():
-    """Auto-generated names match the doc's layer naming scheme."""
-    assert Doc.is_default_layer_name("Layer")
-    assert Doc.is_default_layer_name("Layer 1")
-    assert Doc.is_default_layer_name("Layer 42")
+def test_active_setup_defaults_to_first(doc):
+    """A new document follows its first setup."""
+    assert doc.active_setup is doc.setups[0]
+    assert doc.frame_setup is doc.setups[0]
 
-    assert not Doc.is_default_layer_name("My Layer")
-    assert not Doc.is_default_layer_name("Layer Alpha")
-    assert not Doc.is_default_layer_name("Layer-1")
+
+def test_set_active_setup(doc):
+    """Switching the active setup updates canvas framing and notifies."""
+    second = Setup("Second")
+    doc.add_setup(second)
+    changes = []
+
+    def on_doc_updated(sender):
+        changes.append(sender)
+
+    doc.updated.connect(on_doc_updated, weak=False)
+
+    doc.set_active_setup(second)
+
+    assert doc.active_setup is second
+    assert doc.frame_setup is second
+    assert changes == [doc]
+
+
+def test_active_setup_survives_serialization(doc):
+    """The active setup is stored in the document dictionary."""
+    second = Setup("Second")
+    doc.add_setup(second)
+    doc.set_active_setup(second)
+
+    data = doc.to_dict()
+    assert data["active_setup_uid"] == second.uid
+
+    restored = Doc.from_dict(data)
+    assert restored.active_setup is not None
+    assert restored.active_setup.uid == second.uid
+
+
+def test_removing_the_active_setup_falls_back_to_the_first(doc):
+    """Removing the active setup makes the first remaining one active."""
+    second = Setup("Second")
+    doc.add_setup(second)
+    doc.set_active_setup(second)
+
+    doc.remove_child(second)
+
+    assert doc.active_setup is doc.setups[0]
+
+
+def test_is_default_setup_name():
+    """Auto-generated names match the doc's setup naming scheme."""
+    assert Doc.is_default_setup_name("Setup")
+    assert Doc.is_default_setup_name("Setup 1")
+    assert Doc.is_default_setup_name("Setup 42")
+
+    assert not Doc.is_default_setup_name("My Setup")
+    assert not Doc.is_default_setup_name("Setup Alpha")
+    assert not Doc.is_default_setup_name("Setup-1")
 
 
 @pytest.mark.parametrize(
@@ -139,6 +190,7 @@ def test_doc_stock_items_management(doc):
     stock2 = StockItem(stock_asset_uid=asset1.uid, name="Stock 2")
 
     doc.add_child(stock1)
+    doc.setups[0].add_stock_uid(stock1.uid)
     assert len(doc.stock_items) == 1
     assert stock1 in doc.stock_items
     assert stock1.parent is doc
@@ -157,34 +209,32 @@ def test_doc_stock_items_management(doc):
     assert stock1.parent is None
 
 
-def test_add_layer_fires_descendant_added(doc):
-    """Test adding a layer fires descendant_added with the layer as origin."""
-    initial_layer_count = len(doc.layers)
+def test_add_setup_fires_descendant_added(doc):
+    """Test adding a setup fires descendant_added with the setup as origin."""
+    initial_setup_count = len(doc.setups)
     handler = MagicMock()
     doc.descendant_added.connect(handler)
 
-    new_layer = Layer("Layer 2")
-    doc.add_layer(new_layer)
+    new_setup = Setup("Setup 2")
+    doc.add_setup(new_setup)
 
-    assert len(doc.layers) == initial_layer_count + 1
+    assert len(doc.setups) == initial_setup_count + 1
     handler.assert_called_once_with(
-        doc, origin=new_layer, parent_of_origin=doc
+        doc, origin=new_setup, parent_of_origin=doc
     )
 
 
-def test_remove_layer_fires_descendant_removed(doc):
-    """
-    Test removing a layer fires descendant_removed with the layer as origin.
-    """
-    layer_to_remove = Layer("Layer 2")
-    doc.add_layer(layer_to_remove)
+def test_remove_setup_fires_descendant_removed(doc):
+    """Removing a setup fires descendant_removed with the setup as origin."""
+    setup_to_remove = Setup("Setup 2")
+    doc.add_setup(setup_to_remove)
 
     handler = MagicMock()
     doc.descendant_removed.connect(handler)
-    doc.remove_layer(layer_to_remove)
+    doc.remove_setup(setup_to_remove)
 
     handler.assert_called_once_with(
-        doc, origin=layer_to_remove, parent_of_origin=doc
+        doc, origin=setup_to_remove, parent_of_origin=doc
     )
 
 
@@ -206,7 +256,7 @@ def test_missing_step_types_reports_original_type(doc):
         "children": [],
     }
 
-    workflow = doc.active_layer.workflow
+    workflow = doc.workflows[0]
     workflow.add_step(Step.from_dict(step_dict))
 
     assert doc.missing_step_types == {"NonExistentStepClass"}
@@ -229,7 +279,7 @@ def test_missing_step_types_falls_back_to_typelabel(doc):
         "children": [],
     }
 
-    workflow = doc.active_layer.workflow
+    workflow = doc.workflows[0]
     workflow.add_step(Step.from_dict(step_dict))
 
     assert doc.missing_step_types == {"SomeCustomStep"}
@@ -247,7 +297,7 @@ def test_missing_step_types_empty_for_registered_steps(doc):
 
     step_registry.register(RegisteredStep)
     try:
-        workflow = doc.active_layer.workflow
+        workflow = doc.workflows[0]
         workflow.add_step(RegisteredStep(typelabel="Registered"))
 
         assert doc.missing_step_types == set()
@@ -260,10 +310,7 @@ def test_descendant_updated_bubbles_up_to_doc(doc):
     handler = MagicMock()
     doc.descendant_updated.connect(handler)
 
-    layer = (
-        doc.active_layer
-    )  # Use the active layer, which is guaranteed to be a regular one
-    workflow = layer.workflow
+    workflow = doc.workflows[0]
     assert workflow is not None
     step = Step("Test Step")
     workflow.add_step(step)
@@ -283,8 +330,7 @@ def test_descendant_added_bubbles_up_to_doc(doc):
     handler = MagicMock()
     doc.descendant_added.connect(handler)
 
-    layer = doc.active_layer
-    workflow = layer.workflow
+    workflow = doc.workflows[0]
     assert workflow is not None
     step = Step("Test Step")
 
@@ -299,8 +345,7 @@ def test_descendant_added_bubbles_up_to_doc(doc):
 
 def test_descendant_removed_bubbles_up_to_doc(doc):
     """A descendant_removed signal for a step should bubble up to the Doc."""
-    layer = doc.active_layer
-    workflow = layer.workflow
+    workflow = doc.workflows[0]
     assert workflow is not None
     step = Step("Test Step")
     workflow.add_step(step)
@@ -370,8 +415,7 @@ def test_doc_serialization_with_stock(doc):
     assert asset1_dict["type"] == "stock"
 
     assert "children" in data_dict
-    # Find the stock item among the children (it's the second child after
-    # the default layer)
+    # Find the stock item among the children.
     item1_dict = next(
         (c for c in data_dict["children"] if c.get("type") == "stockitem"),
         None,
@@ -406,32 +450,39 @@ def test_doc_from_dict_deserialization(doc):
     doc_dict = {
         "uid": "test-doc-uid",
         "type": "doc",
-        "active_layer_index": 0,
+        "schema_version": CURRENT_DOC_SCHEMA_VERSION,
         "children": [
             {
-                "uid": "layer1-uid",
-                "type": "layer",
+                "uid": "setup1-uid",
+                "type": "setup",
+                "name": "Setup 1",
+                "stock_uids": [],
             }
         ],
         "assets": [],
     }
 
-    with patch("rayforge.core.layer.Layer.from_dict") as mock_layer_from_dict:
-        mock_layer = MagicMock()
-        mock_layer.get_local_bbox.return_value = None
-        mock_layer_from_dict.return_value = mock_layer
+    real_from_dict = Setup.from_dict
 
+    def fake_from_dict(data):
+        seen.append(data)
+        return real_from_dict(data)
+
+    seen = []
+    with patch.object(Setup, "from_dict", side_effect=fake_from_dict):
         new_doc = Doc.from_dict(doc_dict)
 
-        assert isinstance(new_doc, Doc)
-        assert len(new_doc.children) == 1
-        assert new_doc.get_assets_by_type("sketch") == {}
-        mock_layer_from_dict.assert_called_once_with(
-            {
-                "uid": "layer1-uid",
-                "type": "layer",
-            }
-        )
+    assert isinstance(new_doc, Doc)
+    assert len(new_doc.setups) == 1
+    assert new_doc.get_assets_by_type("sketch") == {}
+    assert seen == [
+        {
+            "uid": "setup1-uid",
+            "type": "setup",
+            "name": "Setup 1",
+            "stock_uids": [],
+        }
+    ]
 
 
 def test_doc_from_dict_deserialization_modern_assets():
@@ -543,14 +594,12 @@ def test_doc_deserialization_with_sketches():
 
 def test_doc_roundtrip_serialization():
     """Tests that to_dict() and from_dict() produce equivalent objects."""
-    # Create a document with layers
+    # Create a document with setups
     original = Doc()
     original.uid = "test-doc-uid"
 
-    # Add a fourth layer
-    layer4 = Layer("Layer 4")
-    original.add_layer(layer4)
-    original.active_layer = layer4
+    setup4 = Setup("Setup 4")
+    original.add_setup(setup4)
 
     # Add a stock asset
     stock = StockAsset(name="My Test Stock")
@@ -563,9 +612,9 @@ def test_doc_roundtrip_serialization():
 
     # Check that the restored object has the same properties
     assert restored.uid == original.uid
-    assert len(restored.layers) == len(original.layers)
+    assert len(restored.setups) == len(original.setups)
     assert restored.uid == "test-doc-uid"
-    assert len(restored.layers) == 4
+    assert len(restored.setups) == 2
 
     # Check that stock assets were restored
     assert len(restored.stock_assets) == 1
@@ -577,15 +626,18 @@ def test_doc_roundtrip_serialization():
     assert restored_stock.thickness == 10.0
 
 
-def test_doc_from_dict_with_default_active_layer_index():
-    """Tests that from_dict uses default active_layer_index when missing."""
+def test_doc_from_dict_without_active_layer_index():
+    """A flat document loads without active-setup state."""
     doc_dict = {
         "uid": "test-doc-uid",
         "type": "doc",
+        "schema_version": CURRENT_DOC_SCHEMA_VERSION,
         "children": [
             {
-                "uid": "layer1-uid",
-                "type": "layer",
+                "uid": "setup1-uid",
+                "type": "setup",
+                "name": "Setup 1",
+                "stock_uids": [],
             }
         ],
         "stock_items": [],
@@ -593,20 +645,12 @@ def test_doc_from_dict_with_default_active_layer_index():
         "stock_assets": {},
     }
 
-    with patch("rayforge.core.layer.Layer.from_dict") as mock_layer_from_dict:
-        mock_layer = MagicMock()
-        mock_layer.get_local_bbox.return_value = None
-        mock_layer_from_dict.return_value = mock_layer
+    doc = Doc.from_dict(doc_dict)
 
-        doc = Doc.from_dict(doc_dict)
-
-        assert doc._active_layer_index == 0  # Explicitly test the default
-        mock_layer_from_dict.assert_called_once_with(
-            {
-                "uid": "layer1-uid",
-                "type": "layer",
-            }
-        )
+    assert len(doc.setups) == 1
+    assert doc.setups[0].uid == "setup1-uid"
+    assert len(doc.workflows) == 1
+    assert doc.workflows[0].setup is doc.setups[0]
 
 
 def test_has_result_logic(doc):
@@ -623,10 +667,10 @@ def test_has_result_logic(doc):
         assert not doc.has_result()
 
         # 3. Add an invisible step. Still no result.
-        layer = doc.active_layer
+        workflow = doc.workflows[0]
         step = Step(typelabel="test")
         step.visible = False
-        layer.workflow.add_step(step)
+        workflow.add_step(step)
         assert not doc.has_result()
 
         # 4. Make the step visible. Now there is a result.
@@ -637,7 +681,7 @@ def test_has_result_logic(doc):
         # visible.
         step2 = Step(typelabel="test2")
         step2.visible = False
-        layer.workflow.add_step(step2)
+        workflow.add_step(step2)
         assert doc.has_result()
 
         # 6. Make the first step invisible. No result, as the only other step
@@ -650,142 +694,15 @@ def test_has_result_logic(doc):
         assert doc.has_result()
 
 
-def test_remove_layer_adjusts_active_index(doc):
-    """
-    Tests that removing a layer correctly adjusts the active layer index.
-    """
-    layer1 = doc.layers[0]
-    layer1.name = "Layer 1"
-    layer2 = doc.layers[1]
-    layer2.name = "Layer 2"
-    layer3 = doc.layers[2]
-    layer3.name = "Layer 3"
-    doc.active_layer = layer2
-    assert doc.active_layer is layer2
-    assert doc._active_layer_index == 1
-
-    # Case 1: Remove a layer before the active one
-    doc.remove_layer(layer1)
-    assert doc.layers == [layer2, layer3]
-    assert doc._active_layer_index == 0  # Index shifts down
-    assert doc.active_layer is layer2  # Instance remains the same
-
-    # Reset for Case 2
-    doc_case2 = Doc()
-    l1 = doc_case2.layers[0]
-    l1.name = "L1"
-    l2 = doc_case2.layers[1]
-    l2.name = "L2"
-    l3 = doc_case2.layers[2]
-    l3.name = "L3"
-    doc_case2.active_layer = l2
-    assert doc_case2._active_layer_index == 1
-
-    # Case 2: Remove the active layer
-    active_layer_changed_handler = MagicMock()
-    doc_case2.active_layer_changed.connect(active_layer_changed_handler)
-    doc_case2.remove_layer(l2)
-    assert doc_case2.layers == [l1, l3]
-    assert doc_case2._active_layer_index == 0  # Falls back to previous index
-    assert doc_case2.active_layer is l1
-    active_layer_changed_handler.assert_called_once()
-
-    # Reset for Case 3
-    doc_case3 = Doc()
-    ly1 = doc_case3.layers[0]
-    ly1.name = "LY1"
-    ly2 = doc_case3.layers[1]
-    ly2.name = "LY2"
-    ly3 = doc_case3.layers[2]
-    ly3.name = "LY3"
-    doc_case3.active_layer = ly2
-    assert doc_case3._active_layer_index == 1
-
-    # Case 3: Remove a layer after the active one
-    active_layer_changed_handler.reset_mock()
-    doc_case3.active_layer_changed.connect(active_layer_changed_handler)
-    doc_case3.remove_layer(ly3)
-    assert doc_case3.layers == [ly1, ly2]
-    assert doc_case3._active_layer_index == 1  # Index is unaffected
-    assert doc_case3.active_layer is ly2
-    active_layer_changed_handler.assert_not_called()
-
-
-def test_remove_last_layer_is_noop(doc):
-    """
-    Tests that an attempt to remove the last layer from a document does
-    nothing.
-    """
-    while len(doc.layers) > 1:
-        doc.remove_layer(doc.layers[-1])
-    assert len(doc.layers) == 1
-    last_layer = doc.layers[0]
-    doc.remove_layer(last_layer)
-    assert len(doc.layers) == 1
-    assert doc.layers[0] is last_layer
-
-
-def test_set_layers_preserves_stock_items(doc):
-    """
-    Tests that set_layers replaces layers but preserves other children like
-    StockItems.
-    """
-    asset = StockAsset(name="My Asset")
-    doc.add_asset(asset)
-    stock_item = StockItem(stock_asset_uid=asset.uid, name="My Stock")
-    doc.add_child(stock_item)
-
-    assert set(doc.children) == set(doc.layers) | {stock_item}
-
-    new_layer1 = Layer("New Layer 1")
-    new_layer2 = Layer("New Layer 2")
-
-    # Act
-    doc.set_layers([new_layer1, new_layer2])
-
-    # Assert
-    assert doc.layers == [new_layer1, new_layer2]  # Layers are replaced
-    assert doc.stock_items == [stock_item]  # Stock item is preserved
-    assert set(doc.children) == {new_layer1, new_layer2, stock_item}
-
-
-def test_set_layers_raises_error_on_empty_list(doc):
-    """
-    Tests that set_layers raises a ValueError if called with an empty list.
-    """
-    with pytest.raises(ValueError):
-        doc.set_layers([])
-
-
-def test_set_layers_active_layer_logic(doc):
-    """Tests how set_layers preserves or resets the active layer."""
-    layer1 = doc.layers[0]
-    layer1.name = "Layer 1"
-    layer2 = Layer("Layer 2")
-    layer3 = Layer("Layer 3")
-    doc.add_layer(layer2)
-    doc.add_layer(layer3)
-
-    # Case 1: Active layer is preserved in the new list
-    doc.active_layer = layer2
-    doc.set_layers([layer3, layer1, layer2])
-    assert doc.active_layer is layer2
-    assert doc._active_layer_index == 2
-
-    # Case 2: Active layer is removed from the new list
-    doc.active_layer = layer2
-    doc.set_layers([layer1, layer3])
-    assert doc.active_layer is layer1  # Defaults to index 0
-    assert doc._active_layer_index == 0
-
-
 def test_from_dict_clears_default_layer():
     """
-    Tests that Doc.from_dict removes the default layer created by __init__
-    before populating from the dictionary.
+    Tests that Doc.from_dict removes the default setup created by
+    __init__ before populating from the dictionary, and that v0 layer
+    dicts are migrated to the flat model.
     """
     doc_dict = {
         "uid": "test-doc-uid",
+        "schema_version": 0,
         "children": [
             {
                 "uid": "layer1-uid",
@@ -793,13 +710,6 @@ def test_from_dict_clears_default_layer():
                 "name": "Loaded Layer 1",
                 "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
                 "children": [],
-                "workflow": {
-                    "uid": "wf1",
-                    "type": "workflow",
-                    "name": "WF",
-                    "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-                    "children": [],
-                },
             },
             {
                 "uid": "layer2-uid",
@@ -807,13 +717,6 @@ def test_from_dict_clears_default_layer():
                 "name": "Loaded Layer 2",
                 "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
                 "children": [],
-                "workflow": {
-                    "uid": "wf2",
-                    "type": "workflow",
-                    "name": "WF",
-                    "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-                    "children": [],
-                },
             },
         ],
     }
@@ -821,18 +724,24 @@ def test_from_dict_clears_default_layer():
     # Use real objects instead of mocks for a more robust test
     restored_doc = Doc.from_dict(doc_dict)
 
-    assert len(restored_doc.layers) == 2
-    layer_names = [layer.name for layer in restored_doc.layers]
-    assert "Layer 1" not in layer_names  # Default name from __init__
-    assert "Loaded Layer 1" in layer_names
-    assert "Loaded Layer 2" in layer_names
+    assert len(restored_doc.setups) == 1
+    assert restored_doc.setups[0].name == "Layer 1"
+    assert "Setup 1" not in [setup.name for setup in restored_doc.setups]
+    assert [workflow.name for workflow in restored_doc.workflows] == [
+        "Loaded Layer 1",
+        "Loaded Layer 2",
+    ]
+    assert all(
+        workflow.setup_uid == restored_doc.setups[0].uid
+        for workflow in restored_doc.workflows
+    )
 
 
 def test_from_dict_legacy_layer_stock_item_uid():
     """
-    Tests that legacy documents with layer-level stock_item_uid load correctly.
-    The stock_item_uid is preserved in layer.extra for forward compatibility,
-    but stocks are now document-level.
+    Tests that legacy documents with document-level stock items load
+    correctly: the stock moves into the first layer and the layer's
+    legacy fields survive in extra for forward compatibility.
     """
     legacy_doc_dict = {
         "uid": "legacy-doc-uid",
@@ -877,36 +786,37 @@ def test_from_dict_legacy_layer_stock_item_uid():
 
     doc = Doc.from_dict(legacy_doc_dict)
 
-    # Verify document loaded correctly
-    assert len(doc.layers) == 1
+    # Verify document loaded correctly: the stock is owned by the setup.
+    assert len(doc.setups) == 1
     assert len(doc.stock_items) == 1
 
-    # Verify stock is at document level
     stock_item = doc.stock_items[0]
     assert stock_item.uid == "stock-item-1"
     assert stock_item.name == "Wood Stock"
+    assert doc.setups[0].stock_uids == ["stock-item-1"]
 
-    # Verify layer loaded correctly
-    layer = doc.layers[0]
-    assert layer.name == "Layer with Stock"
+    # The old layer became a workflow with the layer's name.
+    workflow = doc.workflows[0]
+    assert workflow.uid == "layer-1"
+    assert workflow.name == "Layer with Stock"
+    assert workflow.setup_uid == doc.setups[0].uid
 
     # Verify legacy stock_item_uid is preserved in extra for forward
     # compatibility
-    assert "stock_item_uid" in layer.extra
-    assert layer.extra["stock_item_uid"] == "stock-item-1"
+    assert "stock_item_uid" in workflow.extra
+    assert workflow.extra["stock_item_uid"] == "stock-item-1"
 
     # Verify round-trip serialization preserves the legacy field
     re_serialized = doc.to_dict()
-    layer_dict = next(
-        c for c in re_serialized["children"] if c["type"] == "layer"
+    workflow_dict = next(
+        c for c in re_serialized["children"] if c["type"] == "workflow"
     )
-    assert "stock_item_uid" in layer_dict
-    assert layer_dict["stock_item_uid"] == "stock-item-1"
+    assert "stock_item_uid" in workflow_dict
+    assert workflow_dict["stock_item_uid"] == "stock-item-1"
 
 
 def test_get_laser_uid_for_step_returns_laser_uid(doc):
-    layer = doc.active_layer
-    workflow = layer.workflow
+    workflow = doc.workflows[0]
     step = Step(typelabel="test")
     step.selected_head_uid = "laser-42"
     workflow.add_step(step)
@@ -915,8 +825,7 @@ def test_get_laser_uid_for_step_returns_laser_uid(doc):
 
 
 def test_get_laser_uid_for_step_returns_none_when_no_laser(doc):
-    layer = doc.active_layer
-    workflow = layer.workflow
+    workflow = doc.workflows[0]
     step = Step(typelabel="test")
     workflow.add_step(step)
 
@@ -927,47 +836,46 @@ def test_get_laser_uid_for_step_returns_none_for_unknown_uid(doc):
     assert doc.get_laser_uid_for_step("non-existent-uid") is None
 
 
-def test_get_laser_uid_for_step_finds_step_in_second_layer(doc):
-    layer1 = doc.layers[0]
-    layer2 = Layer("Layer 2")
-    doc.add_layer(layer2)
+def test_get_laser_uid_for_step_finds_step_in_second_workflow(doc):
+    workflow1 = doc.workflows[0]
+    workflow2 = Workflow("Workflow 2")
+    workflow2.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow2)
 
     step1 = Step(typelabel="step1")
     step1.selected_head_uid = "laser-a"
-    layer1.workflow.add_step(step1)
+    workflow1.add_step(step1)
 
-    assert layer2.workflow is not None
     step2 = Step(typelabel="step2")
     step2.selected_head_uid = "laser-b"
-    layer2.workflow.add_step(step2)
+    workflow2.add_step(step2)
 
     assert doc.get_laser_uid_for_step(step2.uid) == "laser-b"
 
 
-def test_get_layer_uid_for_step_returns_layer_uid(doc):
-    layer = doc.active_layer
-    workflow = layer.workflow
+def test_get_workflow_uid_for_step_returns_workflow_uid(doc):
+    workflow = doc.workflows[0]
     step = Step(typelabel="test")
     workflow.add_step(step)
 
-    assert doc.get_layer_uid_for_step(step.uid) == layer.uid
+    assert doc.get_workflow_uid_for_step(step.uid) == workflow.uid
 
 
-def test_get_layer_uid_for_step_returns_none_for_unknown_uid(doc):
-    assert doc.get_layer_uid_for_step("non-existent-uid") is None
+def test_get_workflow_uid_for_step_returns_none_for_unknown_uid(doc):
+    assert doc.get_workflow_uid_for_step("non-existent-uid") is None
 
 
-def test_get_layer_uid_for_step_distinguishes_layers(doc):
-    layer1 = doc.layers[0]
-    layer2 = Layer("Layer 2")
-    doc.add_layer(layer2)
+def test_get_workflow_uid_for_step_distinguishes_workflows(doc):
+    workflow1 = doc.workflows[0]
+    workflow2 = Workflow("Workflow 2")
+    workflow2.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow2)
 
     step1 = Step(typelabel="step1")
-    layer1.workflow.add_step(step1)
+    workflow1.add_step(step1)
 
-    assert layer2.workflow is not None
     step2 = Step(typelabel="step2")
-    layer2.workflow.add_step(step2)
+    workflow2.add_step(step2)
 
-    assert doc.get_layer_uid_for_step(step1.uid) == layer1.uid
-    assert doc.get_layer_uid_for_step(step2.uid) == layer2.uid
+    assert doc.get_workflow_uid_for_step(step1.uid) == workflow1.uid
+    assert doc.get_workflow_uid_for_step(step2.uid) == workflow2.uid

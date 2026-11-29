@@ -68,9 +68,7 @@ def build_epilog_context(
             driver_args.get("speed_reference") or DEFAULT_SPEED_REFERENCE
         ),
         "origin_top_left": machine.origin.value == SUPPORTED_ORIGIN,
-        "rotary": bool(
-            doc and any(layer.rotary_enabled for layer in doc.layers)
-        ),
+        "rotary": bool(doc and doc.has_rotary_setup),
     }
 
 

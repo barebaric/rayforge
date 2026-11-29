@@ -59,21 +59,54 @@ A área de trabalho principal onde você:
 - **Zoom**: Roda do mouse ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Resetar Visualização**: <kbd>ctrl+0</kbd> ou Visualizar → Resetar Zoom
 
-### 4. Painel Lateral
+### 4. Barra lateral do documento
 
-O painel lateral é um overlay flutuante no lado direito da tela. Ele mostra o fluxo de trabalho da
-camada ativa como uma lista vertical de etapas. Cada etapa exibe seu nome, um resumo (ex: potência e
-velocidade), e botões para visibilidade, configurações e exclusão. Use o botão **+** para adicionar
-novas etapas. As etapas podem ser reordenadas arrastando e soltando.
+A barra lateral esquerda mostra uma única árvore para todo o documento, com quatro seções
+principais:
+
+- **Material**: todos os itens de material do documento.
+- **Peças**: todas as peças e grupos do documento. As peças são globais e não pertencem a uma
+  configuração.
+- **Configurações**: configurações da máquina. Cada configuração guarda seu WCS, ajustes de rotação
+  e o material que pode processar. Os fluxos de trabalho referenciam uma configuração; as
+  configurações não afetam a ordem de execução. O botão de marcação em uma linha de configuração
+  torna essa configuração ativa; a tela e o enquadramento seguem seu modo e WCS.
+- **Operações**: todos os fluxos de trabalho na ordem global de execução, com suas etapas e as peças
+  sobre as quais cada etapa opera.
+
+Cada cabeçalho de seção mostra a quantidade de itens que ela contém e um botão **+** que adiciona
+esse tipo de item diretamente: material, peças importadas, uma configuração ou um fluxo de trabalho.
+Clique duas vezes em um item de material para editar suas propriedades; adicionar uma configuração
+abre sua janela de ajustes, e adicionar um fluxo de trabalho também abre a dele. Uma configuração
+usada por um fluxo de trabalho não pode ser excluída; exclua primeiro esse fluxo de trabalho. Seções
+vazias mostram uma breve indicação em vez de linhas filhas. Clique no cabeçalho de uma seção para
+recolhê-la ou expandi-la. Arraste uma peça para um fluxo de trabalho para adicioná-la a todas as
+etapas desse fluxo, ou para uma etapa para adicioná-la apenas ali. Clique com o botão direito em uma
+peça para removê-la da etapa ou excluí-la do documento. Cada etapa armazena sua própria lista de
+peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças e
+materiais do documento.
+
+### 5. Propriedades do Item
+
+O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você
+seleciona um fluxo de trabalho na seção **Operações**, o painel lista suas etapas. Cada etapa exibe
+seu nome, um resumo (ex: potência e velocidade), e botões para visibilidade, configurações e
+exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas podem ser
+reordenadas arrastando e soltando e são executadas de cima para baixo. O botão de configurações do
+fluxo de trabalho abre um diálogo com abas para nome, cor, configuração, estado de ativação, etapas
+e pós-processamento do fluxo.
+
+![Configurações do fluxo de trabalho](/screenshots/workflow-settings.webp)
 
 Clicar no botão de configurações de uma etapa abre um diálogo onde você configura o tipo de
 operação, potência do laser, velocidade de corte, assistência de ar, largura do feixe e opções de
 pós-processamento. Valores dos controles deslizantes são editáveis — clique em um valor ao lado de
 um controle deslizante e digite o número exato que deseja.
 
-O painel pode ser movido quando não é necessário.
+Selecionar uma peça de trabalho, material ou grupo mostra suas próprias propriedades, como nome e
+posição. O painel pode ser movido quando não for necessário.
 
-### 5. Painel Inferior
+### 6. Painel Inferior
 
 O Painel Inferior fornece abas acopláveis que podem ser reorganizadas arrastando e divididas em
 múltiplas colunas. As abas disponíveis incluem:

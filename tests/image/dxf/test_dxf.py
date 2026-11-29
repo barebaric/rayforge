@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 from raygeo.geo import Arc, Bezier, Geometry, Matrix
 
-from rayforge.core.layer import Layer
+from rayforge.core.group import Group
 from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.base_importer import ImporterFeature
@@ -114,13 +114,8 @@ def _setup_workpiece_with_context(
         return None
 
     payload = import_result.payload
-    # Handle both bare WorkPiece and Layer-wrapped WorkPiece for flexibility
     item = payload.items[0]
-    wp: WorkPiece | None = None
-    if isinstance(item, WorkPiece):
-        wp = item
-    elif isinstance(item, Layer) and item.workpieces:
-        wp = item.workpieces[0]
+    wp: WorkPiece | None = item if isinstance(item, WorkPiece) else None
 
     if not wp:
         return None
@@ -258,7 +253,7 @@ class TestDXFImporterContract:
 
         spec = PassthroughSpec(
             active_layer_ids=["Layer1", "Layer3"],
-            layer_import_mode=LayerImportMode.NEW_LAYERS,
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
         vec_result = multi_layer_dxf_importer.vectorize(parse_result, spec)
 
@@ -415,9 +410,8 @@ class TestDXFImporter:
         assert len(payload.items) == 1
         item = payload.items[0]
         assert isinstance(item, WorkPiece)
-        wp: WorkPiece | Layer = item
 
-        boundaries = wp.boundaries
+        boundaries = item.boundaries
         assert boundaries is not None
         assert not boundaries.is_empty()
         data = boundaries.data
@@ -489,9 +483,8 @@ class TestDXFImporter:
         assert len(payload.items) == 1
         item = payload.items[0]
         assert isinstance(item, WorkPiece)
-        wp: WorkPiece | Layer = item
 
-        boundaries = wp.boundaries
+        boundaries = item.boundaries
         assert boundaries is not None
         assert not boundaries.is_empty()
         data = boundaries.data
@@ -527,7 +520,7 @@ class TestDXFImporter:
         # Import only Layer1 and Layer3, creating separate layers
         spec = PassthroughSpec(
             active_layer_ids=["Layer1", "Layer3"],
-            layer_import_mode=LayerImportMode.NEW_LAYERS,
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
         import_result = multi_layer_dxf_importer.get_doc_items(
             vectorization_spec=spec
@@ -539,12 +532,16 @@ class TestDXFImporter:
         assert len(payload.items) == 2
 
         # Verify only Layer1 and Layer3 are imported
-        layer_names = set()
-        for item in payload.items:
-            if isinstance(item, Layer):
-                layer_names.add(item.name)
-
-        assert layer_names == {"Layer1", "Layer3"}
+        layer_ids = {
+            item.source_segment.layer_id
+            for item in payload.items
+            if isinstance(item, WorkPiece) and item.source_segment is not None
+        }
+        assert layer_ids == {"Layer1", "Layer3"}
+        assert {info.layer_id for info in payload.source_layers} == {
+            "Layer1",
+            "Layer3",
+        }
 
 
 def _z_values(geo: Geometry) -> set[float]:
@@ -657,7 +654,7 @@ class TestDXFBlockLayers:
         assert parse_result is not None
         spec = PassthroughSpec(
             active_layer_ids=["LAYER_B"],
-            layer_import_mode=LayerImportMode.NEW_LAYERS,
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
         vec_result = block_layer_dxf_importer.vectorize(parse_result, spec)
         geo = vec_result.geometries_by_layer["LAYER_B"]
@@ -676,7 +673,7 @@ class TestDXFBlockLayers:
         assert parse_result is not None
         spec = PassthroughSpec(
             active_layer_ids=["LAYER_A"],
-            layer_import_mode=LayerImportMode.NEW_LAYERS,
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
         vec_result = block_layer0_dxf_importer.vectorize(parse_result, spec)
         assert not vec_result.geometries_by_layer["LAYER_A"].is_empty()
@@ -689,7 +686,7 @@ class TestDXFBlockTransforms:
     ):
         parse_result = block_arc_dxf_importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_LAYERS)
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
         vec_result = block_arc_dxf_importer.vectorize(parse_result, spec)
 
         outside = vec_result.geometries_by_layer["Outside"]
@@ -708,7 +705,7 @@ class TestDXFBlockTransforms:
 
         parse_result = nested_block_dxf_importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_LAYERS)
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
         vec_result = nested_block_dxf_importer.vectorize(parse_result, spec)
 
         geometry = vec_result.geometries_by_layer["LAYER_A"]
@@ -717,3 +714,139 @@ class TestDXFBlockTransforms:
         assert (min_x, min_y, max_x, max_y) == pytest.approx(
             (100.0, 5.0, 110.0, 15.0)
         )
+
+
+def _world_rect(wp: WorkPiece) -> tuple[float, float, float, float]:
+    """The workpiece's geometry bounds in world millimetres."""
+    assert wp.boundaries is not None
+    geometry = wp.boundaries.copy()
+    geometry.transform(wp.get_world_transform())
+    return geometry.rect()
+
+
+def _groups_of(items) -> list[Group]:
+    return [item for item in items if isinstance(item, Group)]
+
+
+def _workpieces_of(item) -> list[WorkPiece]:
+    return [
+        c for c in getattr(item, "children", []) if isinstance(c, WorkPiece)
+    ]
+
+
+class TestDXFBlockGroups:
+    """Each INSERT imports as a group instead of being merged into its
+    layers, so repeated blocks stay together as one unit."""
+
+    def test_new_workflows_keep_blocks_as_groups(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        standalone, group = items
+        assert isinstance(standalone, WorkPiece)
+        assert standalone.name == "LAYER_A"
+        assert _world_rect(standalone) == pytest.approx((0.0, 0.0, 5.0, 5.0))
+
+        assert isinstance(group, Group)
+        assert group.name == "TestBlock"
+        piece_a, piece_b = _workpieces_of(group)
+        assert _world_rect(piece_a) == pytest.approx((50.0, 50.0, 60.0, 60.0))
+        assert _world_rect(piece_b) == pytest.approx((65.0, 50.0, 75.0, 60.0))
+
+    def test_standalone_content_stays_outside_the_group(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        standalone = [
+            item
+            for item in result.payload.items
+            if isinstance(item, WorkPiece) and item.name == "LAYER_A"
+        ]
+        assert len(standalone) == 1
+        assert _world_rect(standalone[0]) == pytest.approx(
+            (0.0, 0.0, 5.0, 5.0)
+        )
+
+    def test_flatten_mode_keeps_blocks_as_groups(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        groups = _groups_of(items)
+        assert len(groups) == 1
+        assert groups[0].name == "TestBlock"
+        assert _world_rect(_workpieces_of(groups[0])[0]) == pytest.approx(
+            (50.0, 50.0, 75.0, 60.0)
+        )
+
+        standalone = [item for item in items if isinstance(item, WorkPiece)]
+        assert len(standalone) == 1
+        assert _world_rect(standalone[0]) == pytest.approx(
+            (0.0, 0.0, 5.0, 5.0)
+        )
+
+    def test_layer_zero_block_lands_in_the_insert_layer(
+        self, block_layer0_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer0_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        groups = _groups_of(items)
+        assert len(groups) == 1
+        assert groups[0].name == "TestBlock"
+
+    def test_nested_block_is_one_group(
+        self, nested_block_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = nested_block_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        groups = _groups_of(items)
+        assert [group.name for group in groups] == ["OUTER"]
+        assert _world_rect(_workpieces_of(groups[0])[0]) == pytest.approx(
+            (100.0, 5.0, 110.0, 15.0)
+        )
+
+    def test_block_with_curves_stays_analytic(
+        self, block_arc_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_arc_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+
+        groups = _groups_of(result.payload.items)
+        assert len(groups) == 1
+        wp = next(
+            wp
+            for wp in _workpieces_of(groups[0])
+            if wp.source_segment and wp.source_segment.layer_id == "Outside"
+        )
+        assert wp.boundaries is not None
+        assert _has_curves(wp.boundaries.data)
+
+    def test_layer_selection_keeps_only_selected_group_pieces(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(
+            active_layer_ids=["LAYER_B"],
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        )
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        assert len(_groups_of(items)) == 1
+        assert not [item for item in items if isinstance(item, WorkPiece)]

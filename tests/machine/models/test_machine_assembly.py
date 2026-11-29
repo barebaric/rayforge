@@ -4,7 +4,7 @@ from pathlib import Path
 from raygeo.ops.axis import Axis
 
 from rayforge.context import RayforgeContext
-from rayforge.core.layer import Layer
+from rayforge.core.setup import Setup
 from rayforge.machine.assembly import LinkRole
 from rayforge.machine.models.laser import Laser, LaserHead
 from rayforge.machine.models.machine import Machine
@@ -17,14 +17,14 @@ def _make_machine():
     return Machine(ctx)
 
 
-def _make_layer(
+def _make_setup(
     rotary_enabled=False, rotary_module_uid=None, rotary_diameter=25.0
 ):
-    layer = Layer("Test")
-    layer.rotary_enabled = rotary_enabled
-    layer.rotary_module_uid = rotary_module_uid
-    layer.rotary_diameter = rotary_diameter
-    return layer
+    setup = Setup("Test")
+    setup.rotary_enabled = rotary_enabled
+    setup.rotary_module_uid = rotary_module_uid
+    setup.rotary_diameter = rotary_diameter
+    return setup
 
 
 class TestAssemblyCaching:
@@ -51,7 +51,7 @@ class TestConfigureForLayer:
         machine = _make_machine()
         module = RotaryModule()
         machine.add_rotary_module(module)
-        machine.configure_for_layer(None)
+        machine.configure_for_setup(None)
         assert not machine.assembly.has_rotary
 
     def test_configure_layer_with_rotary(self):
@@ -59,12 +59,12 @@ class TestConfigureForLayer:
         module = RotaryModule()
         module.default_diameter = 40.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=40.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         asm = machine.assembly
         assert asm.has_rotary
         chucks = asm.get_links_by_role(LinkRole.CHUCK)
@@ -75,8 +75,8 @@ class TestConfigureForLayer:
         machine = _make_machine()
         module = RotaryModule()
         machine.add_rotary_module(module)
-        layer = _make_layer(rotary_enabled=False)
-        machine.configure_for_layer(layer)
+        setup = _make_setup(rotary_enabled=False)
+        machine.configure_for_setup(setup)
         assert not machine.assembly.has_rotary
 
     def test_configure_switches_between_layers(self):
@@ -84,35 +84,35 @@ class TestConfigureForLayer:
         module = RotaryModule()
         module.default_diameter = 30.0
         machine.add_rotary_module(module)
-        rotary_layer = _make_layer(
+        rotary_layer = _make_setup(
             rotary_enabled=True, rotary_module_uid=module.uid
         )
-        flat_layer = _make_layer(rotary_enabled=False)
+        flat_layer = _make_setup(rotary_enabled=False)
 
-        machine.configure_for_layer(rotary_layer)
+        machine.configure_for_setup(rotary_layer)
         assert machine.assembly.has_rotary
 
-        machine.configure_for_layer(flat_layer)
+        machine.configure_for_setup(flat_layer)
         assert not machine.assembly.has_rotary
 
     def test_same_layer_no_rebuild(self):
         machine = _make_machine()
         module = RotaryModule()
         machine.add_rotary_module(module)
-        layer = _make_layer(rotary_enabled=True, rotary_module_uid=module.uid)
-        machine.configure_for_layer(layer)
+        setup = _make_setup(rotary_enabled=True, rotary_module_uid=module.uid)
+        machine.configure_for_setup(setup)
         asm1 = machine.assembly
 
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         asm2 = machine.assembly
         assert asm1 is asm2
 
     def test_unknown_module_uid_no_rotary(self):
         machine = _make_machine()
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True, rotary_module_uid="nonexistent"
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         assert not machine.assembly.has_rotary
 
 
@@ -185,17 +185,17 @@ class TestAssemblyInvalidation:
         module = RotaryModule()
         module.default_diameter = 30.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=30.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         asm_before = machine.assembly
         assert asm_before.has_rotary
 
-        layer.rotary_diameter = 50.0
-        machine.configure_for_layer(layer)
+        setup.rotary_diameter = 50.0
+        machine.configure_for_setup(setup)
         asm_after = machine.assembly
         assert asm_after is asm_before
 
@@ -203,7 +203,7 @@ class TestAssemblyInvalidation:
         machine = _make_machine()
         module = RotaryModule()
         machine.add_rotary_module(module)
-        machine.configure_for_layer(None)
+        machine.configure_for_setup(None)
         asm_before = machine.assembly
         module.set_default_diameter(50.0)
         asm_after = machine.assembly
@@ -239,12 +239,12 @@ class TestAssemblyRotarySpecs:
         module.axis = Axis.A
         module.default_diameter = 25.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=25.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         chucks = machine.assembly.get_links_by_role(LinkRole.CHUCK)
         assert chucks[0].driver_axis == Axis.A
 
@@ -254,12 +254,12 @@ class TestAssemblyRotarySpecs:
         module.model_path = "chuck.glb"
         module.default_diameter = 25.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=25.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         chucks = machine.assembly.get_links_by_role(LinkRole.CHUCK)
         assert chucks[0].model is not None
         assert chucks[0].model.path == Path("chuck.glb")
@@ -272,12 +272,12 @@ class TestAssemblyRotarySpecs:
         module.set_position(10.0, 20.0, 0.0)
         module.default_diameter = 25.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=25.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         bases = [
             link
             for link in machine.assembly._links
@@ -293,12 +293,12 @@ class TestAssemblyRotarySpecs:
         module = RotaryModule()
         module.default_diameter = 42.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=42.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         state = MachineState()
         state.axes[Axis.A] = 360.0
         angles = machine.assembly.chuck_angles(state)
@@ -311,12 +311,12 @@ class TestAssemblyRotarySpecs:
         module = RotaryModule()
         module.default_diameter = 30.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=50.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         assert machine.assembly.has_rotary
 
     def test_diameter_change_does_not_rebuild(self):
@@ -324,16 +324,16 @@ class TestAssemblyRotarySpecs:
         module = RotaryModule()
         module.default_diameter = 30.0
         machine.add_rotary_module(module)
-        layer = _make_layer(
+        setup = _make_setup(
             rotary_enabled=True,
             rotary_module_uid=module.uid,
             rotary_diameter=30.0,
         )
-        machine.configure_for_layer(layer)
+        machine.configure_for_setup(setup)
         asm1 = machine.assembly
         assert asm1.has_rotary
 
-        layer.rotary_diameter = 40.0
-        machine.configure_for_layer(layer)
+        setup.rotary_diameter = 40.0
+        machine.configure_for_setup(setup)
         asm2 = machine.assembly
         assert asm2 is asm1

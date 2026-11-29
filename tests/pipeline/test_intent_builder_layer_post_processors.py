@@ -5,10 +5,12 @@ defaults + per-layer overrides), and the cache-token sensitivity of
 the new inputs.
 """
 
+import logging
+
 import pytest
 
 from rayforge.core.doc import Doc
-from rayforge.core.layer import Layer
+from rayforge.core.workflow import Workflow
 from rayforge.pipeline.intent_builder import (
     IntentBuilder,
     _canonical,
@@ -127,11 +129,19 @@ def test_machine_defaults_become_default_transformers(isolated_machine):
     assert spec.layer_transformers == []
 
 
-def test_mesh_correction_skipped_without_mesh(isolated_machine):
+def test_mesh_correction_skipped_without_mesh(isolated_machine, caplog):
     """No probed mesh: the default is dropped instead of failing."""
     isolated_machine.default_post_processors_dicts = [dict(MESH_DICT)]
-    spec = _builder(isolated_machine)._build_machine_transform_stage(Doc())
+    with caplog.at_level(logging.WARNING):
+        spec = _builder(isolated_machine)._build_machine_transform_stage(Doc())
     assert spec.default_transformers == []
+    records = [
+        record
+        for record in caplog.records
+        if "MeshCorrectionTransformer" in record.getMessage()
+    ]
+    assert records
+    assert records[0].exc_info is None
 
 
 def test_layer_override_builds_layer_transformers(isolated_machine):
@@ -139,7 +149,7 @@ def test_layer_override_builds_layer_transformers(isolated_machine):
     isolated_machine.set_bed_mesh(_make_bed_mesh())
 
     doc = Doc()
-    doc.active_layer.post_processors_dicts = [
+    doc.workflows[0].post_processors_dicts = [
         {"name": "MeshCorrectionTransformer", "enabled": False}
     ]
     spec = _builder(isolated_machine)._build_machine_transform_stage(doc)
@@ -155,17 +165,17 @@ def test_layer_entry_without_machine_default(isolated_machine):
     isolated_machine.set_bed_mesh(_make_bed_mesh())
 
     doc = Doc()
-    doc.active_layer.post_processors_dicts = [dict(MESH_DICT)]
+    doc.workflows[0].post_processors_dicts = [dict(MESH_DICT)]
     spec = _builder(isolated_machine)._build_machine_transform_stage(doc)
     assert spec.default_transformers == []
     assert len(spec.layer_transformers) == 1
 
 
-def test_post_processor_layer_round_trip(isolated_machine):
-    """Layer.post_processors_dicts survive to_dict/from_dict."""
-    layer = Layer(name="l")
-    layer.post_processors_dicts = [dict(MESH_DICT)]
-    restored = Layer.from_dict(layer.to_dict())
+def test_post_processor_workflow_round_trip(isolated_machine):
+    """Workflow.post_processors_dicts survive to_dict/from_dict."""
+    workflow = Workflow("Workflow")
+    workflow.post_processors_dicts = [dict(MESH_DICT)]
+    restored = Workflow.from_dict(workflow.to_dict())
     assert restored.post_processors_dicts == [dict(MESH_DICT)]
 
 
@@ -199,7 +209,7 @@ def test_machine_transform_token_changes_with_layer_override(isolated_machine):
     builder = _builder(isolated_machine)
     token_before = builder._machine_transform_token(doc, {})
 
-    doc.active_layer.post_processors_dicts = [dict(MESH_DICT)]
+    doc.workflows[0].post_processors_dicts = [dict(MESH_DICT)]
     token_after = builder._machine_transform_token(doc, {})
     assert token_before != token_after
 

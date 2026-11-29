@@ -916,13 +916,15 @@ def take_region_screenshot(
     win: "MainWindow",
     region: tuple[int, int, int, int],
     output_name: str | None = None,
+    *,
+    decorations: bool = True,
 ) -> bool:
     """
     Take a screenshot of part of the main window's content.
 
     Captures the full screen and crops to ``region``, a
     ``(x0, y0, x1, y1)`` rectangle in main-window content
-    coordinates, then frames the result like a window capture.
+    coordinates, optionally framing the result like a window capture.
 
     Args:
         win: The main window.
@@ -970,7 +972,9 @@ def take_region_screenshot(
             min(ox + x1, img.width),
             min(oy + y1, img.height),
         )
-        cropped = _add_window_decorations(img.crop(crop_box))
+        cropped = img.crop(crop_box)
+        if decorations:
+            cropped = _add_window_decorations(cropped)
         _save_webp_deterministic(cropped, output_path)
         logger.info(f"Region screenshot saved to {output_path}")
         return True
@@ -1029,6 +1033,24 @@ def take_cropped_screenshot(
     except (OSError, ValueError, TypeError) as e:
         logger.error(f"Failed to crop screenshot: {e}")
         return False
+
+
+def wait_for_widget_mapped(widget: Gtk.Widget, timeout: float = 10.0) -> bool:
+    """Wait until *widget* is mapped without polling."""
+    mapped = Event()
+
+    def on_map(_widget):
+        mapped.set()
+        return False
+
+    def prepare():
+        if widget.get_mapped():
+            mapped.set()
+        else:
+            widget.connect("map", on_map)
+
+    run_on_main_thread(prepare)
+    return mapped.wait(timeout)
 
 
 def wait_for_settled(win: "MainWindow", timeout: float = 30.0) -> bool:

@@ -54,16 +54,9 @@ def _machine():
 
 def _doc():
     doc = MagicMock()
-    doc.active_layer_changed = Signal()
-    doc.active_layer = None
+    doc.descendant_updated = Signal()
+    doc.frame_setup = None
     return doc
-
-
-def _layer():
-    layer = MagicMock()
-    layer.updated = Signal()
-    layer.wcs = None
-    return layer
 
 
 @pytest.mark.ui
@@ -76,15 +69,13 @@ def test_connect_subscribes_machine_signals(ui_context_initializer):
     )
     hub.connect()
     machine.wcs_updated.send(machine)
-    assert hub._active_layer_wcs_conn is None
+    assert not hasattr(hub, "_active_layer_wcs_conn")
 
 
 @pytest.mark.ui
-def test_connect_active_layer_wcs(ui_context_initializer):
+def test_connect_follows_setup_updates(ui_context_initializer):
     machine = _machine()
     doc = _doc()
-    layer = _layer()
-    doc.active_layer = layer
     doc_editor = MagicMock()
     doc_editor.doc = doc
 
@@ -93,15 +84,14 @@ def test_connect_active_layer_wcs(ui_context_initializer):
     )
     hub.connect()
 
-    assert hub._active_layer_wcs_conn is not None
     rendered.clear()
-    layer.updated.send(layer)
+    doc.descendant_updated.send(doc)
     assert rendered == [True]
     assert len(viewports) >= 1
 
 
 @pytest.mark.ui
-def test_rotary_enabled_false_without_layer(ui_context_initializer):
+def test_rotary_enabled_false_without_setup(ui_context_initializer):
     doc = _doc()
     doc_editor = MagicMock()
     doc_editor.doc = doc

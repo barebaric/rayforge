@@ -60,22 +60,55 @@ Der Hauptarbeitsbereich, in dem du:
 - **Zoom**: Mausrad oder <kbd>Strg+"+"</kbd> / <kbd>Strg+"-"</kbd>
 - **Ansicht zurücksetzen**: <kbd>Strg+0</kbd> oder Ansicht → Zoom zurücksetzen
 
-### 4. Seitenpanel
+### 4. Dokument-Seitenleiste
 
-Das Seitenpanel ist ein schwebendes Overlay auf der rechten Seite der Canvas. Es zeigt den Workflow
-der aktiven Ebene als vertikale Liste von Schritten an. Jeder Schritt zeigt seinen Namen, eine
-Zusammenfassung (z.B. Leistung und Geschwindigkeit) und Schaltflächen für Sichtbarkeit,
-Einstellungen und Löschung. Verwende die **+**- Schaltfläche, um neue Schritte hinzuzufügen.
-Schritte können per Drag-and-Drop neu angeordnet werden.
+Die linke Seitenleiste zeigt einen Baum für das gesamte Dokument mit vier obersten Bereichen:
+
+- **Material**: Alle Materialstücke im Dokument.
+- **Teile**: Alle Teile und Gruppen im Dokument. Teile sind global und gehören zu keinem Setup.
+- **Setups**: Maschinenkonfigurationen. Jedes Setup speichert sein WCS, die Rotations-Einstellungen
+  und das Material, das es verarbeiten kann. Workflows verweisen auf ein Setup; Setups beeinflussen
+  die Ausführungsreihenfolge nicht. Die Häkchen-Schaltfläche in einer Setup-Zeile macht dieses Setup
+  zum aktiven Setup; Canvas und Rahmen folgen dessen Modus und WCS.
+- **Operationen**: Alle Workflows in globaler Ausführungsreihenfolge, mit ihren Schritten und den
+  Teilen, auf denen jeder Schritt arbeitet.
+
+Jede Bereichsüberschrift zeigt die Anzahl der enthaltenen Elemente und eine **+**-Schaltfläche, die
+die passende Art von Element direkt hinzufügt: Material, importierte Teile, ein Setup oder einen
+Workflow. Doppelklicke auf ein Materialstück, um seine Eigenschaften zu bearbeiten; das Hinzufügen
+eines Setups öffnet dessen Einstellungsdialog, und das Hinzufügen eines Workflows öffnet ebenfalls
+dessen Einstellungsdialog. Ein Setup, das von einem Workflow verwendet wird, kann nicht gelöscht
+werden; lösche zuerst den Workflow. Leere Bereiche zeigen statt untergeordneter Zeilen einen kurzen
+Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Ziehe ein Teil auf
+einen Workflow, um es allen Schritten dieses Workflows hinzuzufügen, oder auf einen Schritt, um es
+nur dort hinzuzufügen. Klicke mit der rechten Maustaste auf ein Teil, um es aus seinem Schritt zu
+entfernen oder aus dem Dokument zu löschen. Jeder Schritt speichert seine eigene Teileliste; ein
+Schritt ohne Teile läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des
+Dokuments.
+
+### 5. Elementeigenschaften
+
+Das Panel auf der rechten Seite der Canvas zeigt die Eigenschaften des in der Seitenleiste
+ausgewählten Elements. Wenn du im Bereich **Operationen** einen Workflow auswählst, listet das Panel
+dessen Schritte auf. Jeder Schritt zeigt seinen Namen, eine Zusammenfassung (z.B. Leistung und
+Geschwindigkeit) und Schaltflächen für Sichtbarkeit, Einstellungen und Löschung. Verwende die
+**+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt hinzuzufügen. Schritte können per
+Drag-and-Drop neu angeordnet werden und werden von oben nach unten ausgeführt. Die
+Workflow-Einstellungen-Schaltfläche öffnet einen Dialog mit Tabs für Name, Farbe, Setup,
+Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
+
+![Workflow-Einstellungen](/screenshots/workflow-settings.webp)
 
 Ein Klick auf die Einstellungen-Schaltfläche eines Schritts öffnet einen Dialog, in dem du den
 Operationstyp, Laserleistung, Schnittgeschwindigkeit, Air Assist, Strahlbreite und
 Nachbearbeitungsoptionen konfigurierst. Schieberegler-Werte sind bearbeitbar — klicke auf einen Wert
 neben einem Schieberegler und gib die genaue Zahl ein, die du möchtest.
 
-Das Panel kann beiseitegeschoben werden, wenn es nicht benötigt wird.
+Wenn du stattdessen ein Werkstück, Material oder eine Gruppe auswählst, werden deren Eigenschaften
+angezeigt, etwa Name und Position. Das Panel kann beiseitegeschoben werden, wenn es nicht benötigt
+wird.
 
-### 5. Unteres Panel
+### 6. Unteres Panel
 
 Das untere Panel bietet andockbare Tabs, die durch Ziehen neu angeordnet und in mehrere Spalten
 aufgeteilt werden können. Die verfügbaren Tabs sind:

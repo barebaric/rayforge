@@ -34,7 +34,7 @@ class MachineState:
             }
         self.laser_on = False
         self.reached_textures: set = set()
-        self.current_layer_uid: str | None = None
+        self.current_setup_uid: str | None = None
 
     @classmethod
     def from_axis_set(cls, axis_set: AxisSet) -> MachineState:
@@ -74,7 +74,7 @@ class MachineState:
                 self.reached_textures.add(idx)
             self.laser_on = ct != CommandType.MOVE_TO
         elif ct == CommandType.LAYER_START:
-            self.current_layer_uid = ops.layer_uid(idx)
+            self.current_setup_uid = ops.layer_uid(idx)
 
     def copy(self) -> MachineState:
         new = MachineState.__new__(MachineState)
@@ -88,5 +88,5 @@ class MachineState:
         new.axes = dict(self.axes)
         new.laser_on = self.laser_on
         new.reached_textures = set(self.reached_textures)
-        new.current_layer_uid = self.current_layer_uid
+        new.current_setup_uid = self.current_setup_uid
         return new

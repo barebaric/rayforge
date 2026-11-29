@@ -103,9 +103,8 @@ def test_readded_copy_keeps_its_offset():
     doc.job_counter.counter = CounterSettings(current=5)
     first, _provider = place(doc, "{counter}")
     second, _provider = place(doc, "{counter}")
-    layer = doc.active_layer
-    layer.remove_child(first)
-    layer.add_child(first)
+    doc.remove_child(first)
+    doc.add_child(first)
     assert first.variable_offset == 0
     assert second.variable_offset == 1
     assert _resolved(first) == "5"

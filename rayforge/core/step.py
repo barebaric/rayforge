@@ -1,5 +1,4 @@
 import logging
-from abc import ABC
 from collections.abc import Sequence
 from gettext import gettext as _
 from typing import (
@@ -26,14 +25,14 @@ from ..pipeline.transformer.registry import transformer_registry
 from ..shared.units.formatter import format_value
 from .capability import MachineCapability
 from .image_edit import ImageEditStep
-from .item import DocItem
+from .item import DocItem, VisibleMixin
 from .step_registry import step_registry
 from .varset import SpeedVar, VarSet
 
 if TYPE_CHECKING:
     from ..context import RayforgeContext
     from ..machine.models.machine import Machine
-    from .layer import Layer
+    from .setup import Setup
     from .workflow import Workflow
     from .workpiece import WorkPiece
 
@@ -63,7 +62,7 @@ def legacy_producer_params(data: dict[str, Any]) -> dict[str, Any]:
     return {}
 
 
-class Step(DocItem, ABC):
+class Step(DocItem, VisibleMixin):
     """
     An OpsProducer configuration that operates on WorkPieces.
 
@@ -79,11 +78,11 @@ class Step(DocItem, ABC):
     ASSEMBLER_NAME: ClassVar[str] = ""
     uses_global_state: ClassVar[bool] = False
 
-    #: Whether this step kind operates on the layer's workpieces.
-    #: Geometry-less steps (e.g. the Command step) run once per layer
-    #: at their workflow position instead of once per workpiece; the
-    #: intent builder gives them a single compute node with no
-    #: workpiece markers.
+    #: Whether this step kind operates on workpieces.
+    #: Geometry-less steps (e.g. the Command step) run once at their
+    #: workflow position instead of once per workpiece; the intent
+    #: builder gives them a single compute node with no workpiece
+    #: markers.
     needs_workpieces: ClassVar[bool] = True
 
     def __init__(
@@ -93,7 +92,6 @@ class Step(DocItem, ABC):
     ):
         super().__init__(name=name or typelabel)
         self.typelabel = typelabel
-        self.visible = True
         self.selected_head_uid: str | None = None
         self.workpiece_uids: list[str] = []
         self.applied_recipe_uid: str | None = None
@@ -110,9 +108,9 @@ class Step(DocItem, ABC):
 
         self.pixels_per_mm = 50, 50
 
-        # Signals for notifying of model changes
+        # Signals for notifying of model changes. visibility_changed
+        # is provided by the @visible decorator.
         self.per_step_transformer_changed = Signal()
-        self.visibility_changed = Signal()
 
         # Default machine-dependent values.
         self.cut_speed: int = 500
@@ -414,8 +412,8 @@ class Step(DocItem, ABC):
         for the single compute node of a geometry-less step
         (``needs_workpieces == False``).
 
-        Such steps run once per layer at their workflow position and
-        have no workpiece context; the default returns an empty part
+        Such steps run once at their workflow position and have no
+        workpiece context; the default returns an empty part
         and a bare :class:`ContourSpec` payload. Geometry-less step
         kinds override this with their own assembler (see
         :class:`CommandStep`).
@@ -553,7 +551,7 @@ class Step(DocItem, ABC):
         """
         Image edits that an older file stored as a setting of this step.
         They are handed over once, after the document is loaded, to the
-        workpieces of the step's layer; later calls return nothing.
+        document's workpieces; later calls return nothing.
         """
         return []
 
@@ -767,17 +765,10 @@ class Step(DocItem, ABC):
         return self._original_step_type
 
     @property
-    def layer(self) -> Optional["Layer"]:
-        """Returns the parent layer, if it exists."""
-        # Local import to prevent circular dependency at module load time
-        from .layer import Layer
-
+    def setup(self) -> Optional["Setup"]:
+        """Returns the setup of this step's workflow, if any."""
         workflow = self.workflow
-        if not workflow:
-            return None
-
-        layer = workflow.parent
-        return layer if isinstance(layer, Layer) else None
+        return workflow.setup if workflow else None
 
     @property
     def workflow(self) -> Optional["Workflow"]:
@@ -827,19 +818,17 @@ class Step(DocItem, ABC):
         """
         The given workpieces this step applies to, in input order.
 
-        An empty ``workpiece_uids`` filter matches every workpiece; a
-        set filter matches only the workpieces whose uid it lists, and
-        silently skips uids that are not present.
+        The explicit ``workpiece_uids`` list selects the workpieces and
+        silently skips uids that are not present. An empty list means
+        the step applies to no workpieces.
         """
-        if not self.workpiece_uids:
-            return list(workpieces)
         uids = set(self.workpiece_uids)
         return [wp for wp in workpieces if wp.uid in uids]
 
     def set_workpiece_uids(self, uids: list[str]):
         """
-        Sets the workpieces this step applies to (empty means all of
-        the layer's workpieces) and notifies listeners of the change.
+        Sets the workpieces this step applies to (empty means none) and
+        notifies listeners of the change.
         """
         normalized = list(dict.fromkeys(uids))
         if self.workpiece_uids == normalized:
@@ -854,12 +843,6 @@ class Step(DocItem, ABC):
         content change, so ``updated`` stays untouched.
         """
         self.name = name
-
-    def set_visible(self, visible: bool):
-        if self.visible != visible:
-            self.visible = visible
-            self.visibility_changed.send(self)
-            self.updated.send(self)
 
     def set_cut_speed(self, speed: int):
         if self.cut_speed != speed:

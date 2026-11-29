@@ -1,18 +1,23 @@
 import logging
 from gettext import gettext as _
-from typing import TYPE_CHECKING, Optional
+from gettext import ngettext
+from typing import TYPE_CHECKING
 
-from gi.repository import GLib, Gtk
-from raygeo.geo import Matrix
+from blinker import Signal
+from gi.repository import Adw, GLib, Gtk
 
 from ...context import get_context
 from ...core.group import Group
 from ...core.item import DocItem
+from ...core.step import Step
 from ...core.stock import StockItem
+from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
+from ..icons import get_icon
 from ..shared.expander import Expander
 from .property_providers import (
     PropertyProvider,
+    WorkflowPropertyProvider,
     property_provider_registry,
 )
 
@@ -48,15 +53,44 @@ class DocItemPropertiesWidget(Gtk.Box):
 
         self.editor = editor
         self.items: list[DocItem] = []
+        self.workflow_settings_requested = Signal()
 
         self._main_expander = Expander()
         self._main_expander.set_expanded(True)
         self._main_expander.set_title(_("Item Properties"))
         self.append(self._main_expander)
 
+        self._workflow_add_button = Gtk.Button(child=get_icon("add-symbolic"))
+        self._workflow_add_button.add_css_class("flat")
+        self._workflow_add_button.set_tooltip_text(_("Add New Step…"))
+        self._workflow_add_button.set_visible(False)
+        self._workflow_add_button.connect(
+            "clicked", self._on_workflow_add_step
+        )
+        self._main_expander.add_suffix(self._workflow_add_button)
+
+        self._workflow_settings_button = Gtk.Button(
+            child=get_icon("settings-symbolic")
+        )
+        self._workflow_settings_button.add_css_class("flat")
+        self._workflow_settings_button.set_tooltip_text(
+            _("Workflow Settings…")
+        )
+        self._workflow_settings_button.set_visible(False)
+        self._workflow_settings_button.connect(
+            "clicked", self._on_workflow_settings_clicked
+        )
+        self._main_expander.add_suffix(self._workflow_settings_button)
+
         self._rows_container = Gtk.ListBox()
         self._rows_container.set_selection_mode(Gtk.SelectionMode.NONE)
         self._main_expander.set_child(self._rows_container)
+
+        self._name_row = Adw.EntryRow(title=_("Name"))
+        self._name_row.set_show_apply_button(False)
+        self._name_row.connect("apply", self._on_name_applied)
+        self._name_row.set_visible(False)
+        self._rows_container.append(self._name_row)
 
         self.providers: list[PropertyProvider] = (
             property_provider_registry.create_instances()
@@ -89,6 +123,31 @@ class DocItemPropertiesWidget(Gtk.Box):
                 self._machine.changed.disconnect(self._on_machine_changed)
             self._machine = machine
             machine.changed.connect(self._on_machine_changed)
+
+    def begin_rename(self):
+        """Focuses the inline name entry for the selected item."""
+        if self._name_row.get_visible():
+            self._name_row.grab_focus()
+
+    def _sync_name_row(self):
+        """Shows the inline name entry while exactly one item is selected."""
+        single = self.items[0] if len(self.items) == 1 else None
+        # Workflows have their own name row in their property provider.
+        if single is None or isinstance(single, Workflow):
+            self._name_row.set_visible(False)
+            return
+        self._name_row.set_visible(True)
+        if self._name_row.get_text() != single.name:
+            self._name_row.set_text(single.name)
+
+    def _on_name_applied(self, row):
+        """Commits an inline rename of the selected item."""
+        if len(self.items) != 1:
+            return
+        item = self.items[0]
+        new_name = row.get_text().strip()
+        if new_name and new_name != item.name:
+            self.editor.edit.rename_item(item, new_name)
 
     def _on_config_changed(self, config):
         """Handle config changes (including machine switching)."""
@@ -135,6 +194,8 @@ class DocItemPropertiesWidget(Gtk.Box):
             item.updated.disconnect(self._on_item_data_changed)
             item.transform_changed.disconnect(self._on_item_data_changed)
             item.renamed.disconnect(self._on_item_data_changed)
+            item.descendant_added.disconnect(self._on_item_data_changed)
+            item.descendant_removed.disconnect(self._on_item_data_changed)
 
         self.items = items or []
 
@@ -152,12 +213,12 @@ class DocItemPropertiesWidget(Gtk.Box):
             item.updated.connect(self._on_item_data_changed)
             item.transform_changed.connect(self._on_item_data_changed)
             item.renamed.connect(self._on_item_data_changed)
+            item.descendant_added.connect(self._on_item_data_changed)
+            item.descendant_removed.connect(self._on_item_data_changed)
 
         self._update_ui()
 
-    def _on_item_data_changed(
-        self, item, *, old_matrix: Optional["Matrix"] = None
-    ):
+    def _on_item_data_changed(self, item, **kwargs):
         """
         Handles data changes from the DocItem model by scheduling a UI
         update on idle.
@@ -192,6 +253,7 @@ class DocItemPropertiesWidget(Gtk.Box):
         Updates the UI by querying all registered property providers and
         managing the visibility and content of their persistent widgets.
         """
+        self._sync_name_row()
         if not self.items:
             self._main_expander.set_sensitive(False)
             self._main_expander.set_title(_("Item Properties"))
@@ -202,10 +264,17 @@ class DocItemPropertiesWidget(Gtk.Box):
                 for widget in widgets:
                     widget.set_visible(False)
                 expander.set_visible(False)
+            self._workflow_add_button.set_visible(False)
+            self._workflow_settings_button.set_visible(False)
             return
 
         self._main_expander.set_sensitive(True)
         self._update_title(self.items[0])
+        is_workflow = len(self.items) == 1 and isinstance(
+            self.items[0], Workflow
+        )
+        self._workflow_add_button.set_visible(is_workflow)
+        self._workflow_settings_button.set_visible(is_workflow)
 
         for provider, widgets in self._provider_widget_map:
             can_handle = provider.can_handle(self.items)
@@ -225,6 +294,16 @@ class DocItemPropertiesWidget(Gtk.Box):
                 provider.update_widgets(self.editor, self.items)
                 expander.set_subtitle(provider.group_subtitle)
 
+    def _on_workflow_settings_clicked(self, _button: Gtk.Button):
+        if len(self.items) == 1 and isinstance(self.items[0], Workflow):
+            self.workflow_settings_requested.send(self, workflow=self.items[0])
+
+    def _on_workflow_add_step(self, button: Gtk.Button):
+        for provider in self.providers:
+            if isinstance(provider, WorkflowPropertyProvider):
+                provider.add_step(button)
+                return
+
     def _update_title(self, item: DocItem):
         """Sets the main title of the expander based on selection."""
         if len(self.items) > 1:
@@ -235,5 +314,13 @@ class DocItemPropertiesWidget(Gtk.Box):
             self._main_expander.set_title(_("Workpiece Properties"))
         elif isinstance(item, Group):
             self._main_expander.set_title(_("Group Properties"))
+        elif isinstance(item, Step):
+            self._main_expander.set_title(_("Step Properties"))
+        elif isinstance(item, Workflow):
+            self._main_expander.set_title(item.name)
+            count = len(item.steps)
+            self._main_expander.set_subtitle(
+                ngettext("{n} step", "{n} steps", count).format(n=count)
+            )
         else:
             self._main_expander.set_title(_("Item Properties"))

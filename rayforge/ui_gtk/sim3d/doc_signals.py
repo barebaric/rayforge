@@ -2,8 +2,8 @@
 Document/model signal hub for the 3D canvas.
 
 Owns the machine and document signal subscriptions, the viewport (re)build
-on WCS/layer changes, and the active-layer WCS tracking.  The canvas asks
-the hub to refresh the viewport through callbacks and keeps scene
+on WCS/setup changes, and the framing setup's WCS tracking.  The canvas
+asks the hub to refresh the viewport through callbacks and keeps scene
 compilation out of this module.
 """
 
@@ -44,7 +44,6 @@ class DocSignalHub:
         self._refresh_scene = refresh_scene
         self._get_gl_initialized = get_gl_initialized
 
-        self._active_layer_wcs_conn = None
         self._cached_has_z_axis: bool | None = None
 
     @property
@@ -59,10 +58,9 @@ class DocSignalHub:
 
     @property
     def rotary_enabled(self) -> bool:
-        """Returns True if the active layer has rotary mode enabled."""
-        if self.doc and self.doc.active_layer:
-            return self.doc.active_layer.rotary_enabled
-        return False
+        """Returns True if the framing setup has rotary mode enabled."""
+        setup = self.doc.frame_setup if self.doc else None
+        return bool(setup and setup.rotary_enabled)
 
     def connect(self):
         """Subscribe to the machine and doc signals."""
@@ -72,13 +70,13 @@ class DocSignalHub:
             machine.changed.connect(self._on_wcs_updated)
             self._on_wcs_updated(machine)
 
-        self.doc.active_layer_changed.connect(self._on_active_layer_changed)
-        self._connect_active_layer_wcs()
+        self.doc.descendant_updated.connect(self._on_doc_updated)
+        self.doc.updated.connect(self._on_doc_updated)
 
     def disconnect(self):
         """Unsubscribe from the machine and doc signals."""
-        self._disconnect_active_layer_wcs()
-        self.doc.active_layer_changed.disconnect(self._on_active_layer_changed)
+        self.doc.descendant_updated.disconnect(self._on_doc_updated)
+        self.doc.updated.disconnect(self._on_doc_updated)
 
         machine = self._context.machine
         if machine:
@@ -127,47 +125,23 @@ class DocSignalHub:
         self._mark_scene_dirty()
         self._request_render()
 
-    def _get_active_layer_wcs_offset(self, machine: "Machine"):
-        """Returns the WCS offset for the active layer."""
-        layer = self.doc.active_layer if self.doc else None
-        if layer and layer.wcs:
-            return machine.get_wcs_offset(layer.wcs)
+    def _get_frame_wcs_offset(self, machine: "Machine"):
+        """Returns the WCS offset for the framing setup."""
+        setup = self.doc.frame_setup if self.doc else None
+        if setup and setup.wcs:
+            return machine.get_wcs_offset(setup.wcs)
         return machine.get_active_wcs_offset()
 
     def _build_viewport(self, machine: "Machine") -> "ViewportConfig":
-        """Build a ViewportConfig using the active layer's WCS."""
+        """Build a ViewportConfig using the framing setup's WCS."""
         from .viewport import ViewportConfig
 
         return ViewportConfig.from_machine_with_wcs(
-            machine, self._get_active_layer_wcs_offset(machine)
+            machine, self._get_frame_wcs_offset(machine)
         )
 
-    def _connect_active_layer_wcs(self):
-        """Connect to the active layer's updated signal for WCS changes."""
-        self._disconnect_active_layer_wcs()
-
-        layer = self.doc.active_layer
-        if layer:
-            self._active_layer_wcs_conn = layer.updated.connect(
-                self._on_active_layer_updated
-            )
-
-    def _disconnect_active_layer_wcs(self):
-        """Disconnect the active layer's updated signal."""
-        if self._active_layer_wcs_conn is not None:
-            old_layer = self.doc.active_layer
-            old_layer.updated.disconnect(self._active_layer_wcs_conn)
-            self._active_layer_wcs_conn = None
-
-    def _on_active_layer_changed(self, sender):
-        """Reconnect WCS tracking to the new active layer."""
-        self._connect_active_layer_wcs()
-        machine = self._context.machine
-        if machine:
-            self._on_wcs_updated(machine)
-
-    def _on_active_layer_updated(self, layer):
-        """Handle property changes on the active layer, including WCS."""
+    def _on_doc_updated(self, sender, **kwargs):
+        """Rebuild the viewport when a setup's WCS changes."""
         machine = self._context.machine
         if machine:
             self._on_wcs_updated(machine)

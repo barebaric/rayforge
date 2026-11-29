@@ -61,21 +61,55 @@ El espacio de trabajo principal donde:
 - **Zoom**: Rueda del ratón o <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Restablecer Vista**: <kbd>ctrl+0</kbd> o Ver → Restablecer Zoom
 
-### 4. Panel Lateral
+### 4. Barra lateral del documento
 
-El panel lateral es un overlay flotante en el lado derecho del lienzo. Muestra el flujo de trabajo
-de la capa activa como una lista vertical de pasos. Cada paso muestra su nombre, un resumen (ej.
-potencia y velocidad), y botones para visibilidad, ajustes y eliminación. Usa el botón **+** para
-añadir nuevos pasos. Los pasos se pueden reordenar arrastrando y soltando.
+La barra lateral izquierda muestra un único árbol para todo el documento, con cuatro secciones
+principales:
+
+- **Material**: todos los materiales del documento.
+- **Piezas**: todas las piezas y grupos del documento. Las piezas son globales y no pertenecen a
+  ninguna configuración.
+- **Configuraciones**: configuraciones de máquina. Cada configuración guarda su WCS, los ajustes de
+  rotación y el material que puede procesar. Los flujos de trabajo hacen referencia a una
+  configuración; las configuraciones no afectan el orden de ejecución. El botón de marca de una
+  configuración la convierte en la configuración activa; el lienzo y el encuadre siguen su modo y
+  WCS.
+- **Operaciones**: todos los flujos de trabajo en orden global de ejecución, con sus pasos y las
+  piezas sobre las que opera cada paso.
+
+Cada encabezado de sección muestra el número de elementos que contiene y un botón **+** que añade
+ese tipo de elemento directamente: material, piezas importadas, una configuración o un flujo de
+trabajo. Haz doble clic en un material para editar sus propiedades; al añadir una configuración se
+abre su diálogo de ajustes, y al añadir un flujo de trabajo también se abre el suyo. Una
+configuración usada por un flujo de trabajo no se puede eliminar; elimina primero ese flujo de
+trabajo. Las secciones vacías muestran una breve indicación en lugar de filas secundarias. Haz clic
+en el encabezado de una sección para plegarla o desplegarla. Arrastra una pieza a un flujo de
+trabajo para añadirla a todos sus pasos, o a un paso para añadirla solo allí. Haz clic derecho en
+una pieza para quitarla de su paso o eliminarla del documento. Cada paso guarda su propia lista de
+piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las piezas y
+materiales del documento.
+
+### 5. Propiedades del elemento
+
+El panel a la derecha del lienzo muestra las propiedades del elemento seleccionado en la barra
+lateral. Cuando seleccionas un flujo de trabajo en la sección **Operaciones**, el panel muestra sus
+pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y botones para
+visibilidad, ajustes y eliminación. Usa el botón **+** en el título del panel para añadir un paso.
+Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba abajo. El botón de
+ajustes del flujo de trabajo abre un diálogo con pestañas para el nombre, color, configuración,
+estado de activación, pasos y posprocesamiento del flujo.
+
+![Ajustes del flujo de trabajo](/screenshots/workflow-settings.webp)
 
 Al hacer clic en el botón de ajustes de un paso, se abre un diálogo donde configuras el tipo de
 operación, potencia del láser, velocidad de corte, asistencia de aire, ancho del haz y opciones de
 postprocesamiento. Los valores de los controles deslizantes son editables — haz clic en un valor
 junto a un control deslizante y escribe el número exacto que deseas.
 
-El panel se puede mover cuando no se necesita.
+Al seleccionar una pieza de trabajo, material o grupo, se muestran sus propias propiedades, como el
+nombre y la posición. El panel se puede mover cuando no se necesita.
 
-### 5. Panel Inferior
+### 6. Panel Inferior
 
 El Panel Inferior proporciona pestañas acoplables que se pueden reorganizar arrastrando y dividir en
 múltiples columnas. Las pestañas disponibles son:

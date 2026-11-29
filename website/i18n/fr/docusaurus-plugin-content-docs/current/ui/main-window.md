@@ -62,22 +62,56 @@ L'espace de travail principal où tu peux :
 - **Zoom** : Molette de souris ou <kbd>ctrl+"+"</kbd> / <kbd>ctrl+"-"</kbd>
 - **Réinitialiser la vue** : <kbd>ctrl+0</kbd> ou Affichage → Réinitialiser le zoom
 
-### 4. Panneau latéral
+### 4. Barre latérale du document
 
-Le panneau latéral est un panneau flottant sur le côté droit du canevas. Il affiche le flux de
-travail du calque actif sous forme de liste verticale d'étapes. Chaque étape affiche son nom, un
-résumé (p. ex. puissance et vitesse), et des boutons pour la visibilité, les paramètres et la
-suppression. Utilisez le bouton **+** pour ajouter de nouvelles étapes. Les étapes peuvent être
-réorganisées par glisser-déposer.
+La barre latérale gauche affiche un seul arbre pour tout le document, avec quatre sections
+principales :
+
+- **Matière** : tous les stocks du document.
+- **Pièces** : toutes les pièces et tous les groupes du document. Les pièces sont globales et
+  n’appartiennent à aucune configuration.
+- **Configurations** : configurations de la machine. Chaque configuration stocke son WCS, ses
+  réglages de rotation et la matière qu’elle peut usiner. Les workflows référencent une
+  configuration ; les configurations n’affectent pas l’ordre d’exécution. Le bouton de coche d’une
+  configuration en fait la configuration active ; le canevas et le cadre suivent son mode et son
+  WCS.
+- **Opérations** : tous les workflows dans l’ordre global d’exécution, avec leurs étapes et les
+  pièces sur lesquelles chaque étape agit.
+
+Chaque en-tête de section indique le nombre d’éléments qu’elle contient et un bouton **+** qui
+ajoute directement ce type d’élément : matière, pièces importées, configuration ou workflow.
+Double-cliquez sur une matière pour modifier ses propriétés ; l’ajout d’une configuration ouvre sa
+boîte de dialogue de réglages, et l’ajout d’un workflow ouvre également la sienne. Une configuration
+utilisée par un workflow ne peut pas être supprimée ; supprimez d’abord ce workflow. Les sections
+vides affichent une courte indication au lieu de lignes enfants. Cliquez sur l’en-tête d’une section
+pour la replier ou la déplier. Faites glisser une pièce sur un workflow pour l’ajouter à toutes ses
+étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Cliquez avec le bouton droit sur une
+pièce pour la retirer de son étape ou la supprimer du document. Chaque étape stocke sa propre liste
+de pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche toutes les
+pièces et matières du document.
+
+### 5. Propriétés de l'élément
+
+Le panneau à droite du canevas affiche les propriétés de l'élément sélectionné dans la barre
+latérale. Lorsque vous sélectionnez un flux de travail dans la section **Opérations**, le panneau
+liste ses étapes. Chaque étape affiche son nom, un résumé (p. ex. puissance et vitesse), et des
+boutons pour la visibilité, les paramètres et la suppression. Utilisez le bouton **+** dans le titre
+du panneau pour ajouter une étape. Les étapes peuvent être réorganisées par glisser-déposer et
+s'exécutent de haut en bas. Le bouton des paramètres du workflow ouvre une boîte de dialogue à
+onglets pour le nom, la couleur, la configuration, l’état d’activation, les étapes et le
+post-traitement du workflow.
+
+![Paramètres du workflow](/screenshots/workflow-settings.webp)
 
 En cliquant sur le bouton des paramètres d'une étape, une boîte de dialogue s'ouvre vous permettant
 de configurer le type d'opération, la puissance du laser, la vitesse de coupe, l'assistance par air,
 la largeur du faisceau et les options de post-traitement. Les valeurs des curseurs sont modifiables
 — cliquez sur une valeur à côté d'un curseur et tapez le nombre exact que vous souhaitez.
 
-Le panneau peut être déplacé lorsqu'il n'est pas nécessaire.
+La sélection d'une pièce, d'un brut ou d'un groupe affiche ses propres propriétés, comme son nom et
+sa position. Le panneau peut être déplacé lorsqu'il n'est pas nécessaire.
 
-### 5. Panneau inférieur
+### 6. Panneau inférieur
 
 Le panneau inférieur fournit des onglets ancrables qui peuvent être réorganisés par glisser-déposer
 et divisés en plusieurs colonnes. Les onglets disponibles sont :

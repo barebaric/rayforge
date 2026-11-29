@@ -26,9 +26,8 @@ def _first_coord(text: str) -> tuple[float, float]:
 def _add_rect_doc_items(doc_editor, contour_step_class, context):
     step = contour_step_class.create(context, name="cut")
     step.set_power(0.8)
-    workflow = doc_editor.doc.active_layer.workflow
+    workflow = doc_editor.doc.workflows[0]
     assert workflow is not None
-    workflow.add_child(step)
 
     geo = Geometry()
     geo.move_to(0.0, 0.0)
@@ -39,7 +38,9 @@ def _add_rect_doc_items(doc_editor, contour_step_class, context):
     wp = WorkPiece(name="rect")
     wp._edited_boundaries = geo
     wp.set_size(50.0, 30.0)
-    doc_editor.doc.active_layer.add_child(wp)
+    doc_editor.doc.add_child(wp)
+    step.set_workpiece_uids([wp.uid])
+    workflow.add_step(step)
 
 
 @pytest.mark.asyncio

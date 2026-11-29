@@ -14,8 +14,8 @@ from rayforge.ui_gtk.doceditor.step_settings.pages import (
     StepSettingsPage,
     WorkpiecesPage,
 )
-from rayforge.ui_gtk.icons import get_icon
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
+from rayforge.ui_gtk.shared.tab_switcher import DialogTabSwitcher
 
 if TYPE_CHECKING:
     from rayforge.doceditor.editor import DocEditor
@@ -104,7 +104,7 @@ class StepSettingsDialog(PatchedDialogWindow):
 
         # --- Workpieces (read-only) ---
         self.workpieces_view: WorkpiecesPage | None = None
-        if step.needs_workpieces and step.layer is not None:
+        if step.needs_workpieces and step.doc is not None:
             self.workpieces_view = WorkpiecesPage(self.editor, self.step)
             scrolled_page3 = Gtk.ScrolledWindow(
                 child=self.workpieces_view,
@@ -114,70 +114,42 @@ class StepSettingsDialog(PatchedDialogWindow):
             self.stack.add_named(scrolled_page3, "workpieces")
 
         # --- Build the custom switcher ---
-        switcher_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        switcher_box.add_css_class("linked")
-        header.set_title_widget(switcher_box)
-
-        self.btn_step_settings = Gtk.ToggleButton()
-        self.btn_step_settings.set_child(
-            self._create_tab_title(_("Step Settings"), "laser-path-symbolic")
-        )
-        self.btn_step_settings.connect(
-            "toggled", self._on_tab_toggled, self.stack, "step-settings"
-        )
-        switcher_box.append(self.btn_step_settings)
-
-        self._extra_buttons = []
-        for index, (title, page, icon_name) in enumerate(
-            self._extra_pages, start=1
-        ):
-            button = Gtk.ToggleButton(group=self.btn_step_settings)
-            button.set_child(
-                self._create_tab_title(title, icon_name or "settings-symbolic")
-            )
-            button.connect(
-                "toggled",
-                self._on_tab_toggled,
-                self.stack,
-                f"settings-{index}",
-            )
-            switcher_box.append(button)
-            self._extra_buttons.append(button)
-
-        self.btn_post_processing = Gtk.ToggleButton(
-            group=self.btn_step_settings
-        )
-        self.btn_post_processing.set_child(
-            self._create_tab_title(
-                _("Post Processing"), "post-processor-symbolic"
-            )
-        )
-        self.btn_post_processing.connect(
-            "toggled", self._on_tab_toggled, self.stack, "post-processing"
-        )
-        switcher_box.append(self.btn_post_processing)
-
-        self.btn_workpieces: Gtk.ToggleButton | None = None
-        if self.workpieces_view is not None:
-            self.btn_workpieces = Gtk.ToggleButton(
-                group=self.btn_step_settings
-            )
-            self.btn_workpieces.set_child(
-                self._create_tab_title(_("Workpieces"), "layer-symbolic")
-            )
-            self.btn_workpieces.connect(
-                "toggled", self._on_tab_toggled, self.stack, "workpieces"
-            )
-            switcher_box.append(self.btn_workpieces)
-
         has_post_processors = bool(
             step.per_step_transformers_dicts
             or step.per_workpiece_transformers_dicts
         )
-        self.btn_post_processing.set_visible(has_post_processors)
+        self.tab_switcher = DialogTabSwitcher(self.stack)
+        header.set_title_widget(self.tab_switcher)
+
+        self.btn_step_settings = self.tab_switcher.add_tab(
+            "step-settings", _("Step Settings"), "laser-path-symbolic"
+        )
+        self._extra_buttons = []
+        for index, (title, page, icon_name) in enumerate(
+            self._extra_pages, start=1
+        ):
+            button = self.tab_switcher.add_tab(
+                f"settings-{index}",
+                title,
+                icon_name or "settings-symbolic",
+            )
+            self._extra_buttons.append(button)
+
+        self.btn_post_processing = self.tab_switcher.add_tab(
+            "post-processing",
+            _("Post Processing"),
+            "post-processor-symbolic",
+            visible=has_post_processors,
+        )
+
+        self.btn_workpieces: Gtk.ToggleButton | None = None
+        if self.workpieces_view is not None:
+            self.btn_workpieces = self.tab_switcher.add_tab(
+                "workpieces", _("Workpieces"), "model-symbolic"
+            )
 
         # Default to step-settings page
-        self.btn_step_settings.set_active(True)
+        self.tab_switcher.set_active("step-settings")
         if self.general_view is not None:
             self.general_view._sync_widgets_to_model()
 
@@ -234,20 +206,6 @@ class StepSettingsDialog(PatchedDialogWindow):
                 self._extra_buttons[index].set_active(True)
                 return
         self.btn_step_settings.set_active(True)
-
-    def _on_tab_toggled(self, button, stack, page_name):
-        """Callback to switch the Gtk.Stack page."""
-        if button.get_active():
-            stack.set_visible_child_name(page_name)
-
-    def _create_tab_title(self, title_str: str, icon_name: str) -> Gtk.Widget:
-        """Creates a box with an icon and a label for a tab button."""
-        icon = get_icon(icon_name)
-        label = Gtk.Label(label=title_str)
-        box = Gtk.Box(spacing=6, orientation=Gtk.Orientation.HORIZONTAL)
-        box.append(icon)
-        box.append(label)
-        return box
 
     def _on_close_request(self, window):
         # Clean up debounce timers in all settings pages to prevent GLib

@@ -3,8 +3,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.doc import Doc
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
+from rayforge.core.workpiece import WorkPiece
 
 
 @pytest.fixture
@@ -22,6 +24,35 @@ def test_add_step_to_workflow(workflow):
     assert len(workflow.steps) == 1
     assert workflow.steps[0] is step
     assert step.parent is workflow
+
+
+def test_add_step_inherits_workflow_parts(workflow):
+    """A new step starts with the parts the workflow already uses."""
+    doc = Doc()
+    workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow)
+    wp_a = WorkPiece("A")
+    wp_b = WorkPiece("B")
+    wp_a.uid = "wp-a"
+    wp_b.uid = "wp-b"
+    doc.add_child(wp_a)
+    doc.add_child(wp_b)
+    first = Step("First Step")
+    first.set_workpiece_uids(["wp-a", "wp-b"])
+    workflow.add_step(first)
+    step = Step("Test Step")
+
+    workflow.add_step(step)
+
+    assert step.workpiece_uids == ["wp-a", "wp-b"]
+
+
+def test_empty_workpiece_list_selects_no_parts(workflow):
+    wp = WorkPiece("Part")
+    step = Step("Test Step")
+
+    assert step.selected_workpieces([wp]) == []
+    assert workflow.workpieces == []
 
 
 def test_add_step_fires_descendant_added_signal(workflow):
@@ -85,8 +116,21 @@ def test_workflow_to_dict_serialization():
     assert data["type"] == "workflow"
     assert data["name"] == "Test Workflow"
     assert data["matrix"] == expected_matrix.to_list()
+    assert data["visible"] is True
     assert "children" in data
     assert len(data["children"]) == 2
+
+
+def test_workflow_visibility_roundtrip():
+    """Workflow visibility is independent from its enabled flag."""
+    workflow = Workflow("Hidden Workflow")
+    workflow.set_visible(False)
+    workflow.set_enabled(False)
+
+    restored = Workflow.from_dict(workflow.to_dict())
+
+    assert restored.visible is False
+    assert restored.enabled is False
 
 
 def test_workflow_from_dict_deserialization():
