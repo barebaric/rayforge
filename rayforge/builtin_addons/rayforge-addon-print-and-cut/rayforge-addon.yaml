@@ -14,7 +14,7 @@ long_description: |
 screenshots:
   - website/static/screenshots/addon-print-and-cut-pick.webp
   - website/static/screenshots/addon-print-and-cut-apply.webp
-api_version: 19
+api_version: 25
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"
