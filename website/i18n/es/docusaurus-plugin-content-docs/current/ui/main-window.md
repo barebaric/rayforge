@@ -71,7 +71,7 @@ principales:
   ninguna configuración.
 - **Configuraciones**: configuraciones de máquina. Cada configuración guarda su WCS, los ajustes de
   rotación y el material que puede procesar. Los flujos de trabajo hacen referencia a una
-  configuración; las configuraciones no afectan el orden de ejecución. La casilla de una
+  configuración; las configuraciones no afectan el orden de ejecución. El botón de marca de una
   configuración la convierte en la configuración activa; el lienzo y el encuadre siguen su modo y
   WCS.
 - **Operaciones**: todos los flujos de trabajo en orden global de ejecución, con sus pasos y las

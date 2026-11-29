@@ -69,7 +69,7 @@ principais:
   configuração.
 - **Configurações**: configurações da máquina. Cada configuração guarda seu WCS, ajustes de rotação
   e o material que pode processar. Os fluxos de trabalho referenciam uma configuração; as
-  configurações não afetam a ordem de execução. A caixa de seleção em uma linha de configuração
+  configurações não afetam a ordem de execução. O botão de marcação em uma linha de configuração
   torna essa configuração ativa; a tela e o enquadramento seguem seu modo e WCS.
 - **Operações**: todos os fluxos de trabalho na ordem global de execução, com suas etapas e as peças
   sobre as quais cada etapa opera.

@@ -364,7 +364,7 @@ class NodeRow(Gtk.ListBoxRow):
         box.append(self._build_detail())
         box.append(self._build_duration())
         if spec.kind == "setup":
-            box.append(self._build_active_check())
+            box.append(self._build_active_toggle())
         elif spec.kind != "feature":
             box.append(self._build_eye())
 
@@ -632,15 +632,17 @@ class NodeRow(Gtk.ListBoxRow):
         duration.set_visible(bool(self.spec.duration))
         return duration
 
-    def _build_active_check(self) -> Gtk.Widget:
-        check = Gtk.CheckButton()
-        check.set_valign(Gtk.Align.CENTER)
-        check.set_active(self.spec.active)
-        check.set_tooltip_text(_("Make this the active setup"))
-        check.connect("toggled", self._on_active_toggled)
-        return check
+    def _build_active_toggle(self) -> Gtk.Widget:
+        button = Gtk.ToggleButton()
+        button.add_css_class("flat")
+        button.set_child(get_icon("check-symbolic"))
+        button.set_valign(Gtk.Align.CENTER)
+        button.set_active(self.spec.active)
+        button.set_tooltip_text(_("Make this the active setup"))
+        button.connect("toggled", self._on_active_toggled)
+        return button
 
-    def _on_active_toggled(self, button: Gtk.CheckButton):
+    def _on_active_toggled(self, button: Gtk.ToggleButton):
         if button.get_active():
             self._callbacks.on_setup_activated(self.spec)
         else:

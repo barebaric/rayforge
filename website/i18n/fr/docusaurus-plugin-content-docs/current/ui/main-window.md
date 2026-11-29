@@ -72,7 +72,7 @@ principales :
   n’appartiennent à aucune configuration.
 - **Configurations** : configurations de la machine. Chaque configuration stocke son WCS, ses
   réglages de rotation et la matière qu’elle peut usiner. Les workflows référencent une
-  configuration ; les configurations n’affectent pas l’ordre d’exécution. La case à cocher d’une
+  configuration ; les configurations n’affectent pas l’ordre d’exécution. Le bouton de coche d’une
   configuration en fait la configuration active ; le canevas et le cadre suivent son mode et son
   WCS.
 - **Opérations** : tous les workflows dans l’ordre global d’exécution, avec leurs étapes et les

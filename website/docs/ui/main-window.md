@@ -68,8 +68,8 @@ The left sidebar shows one tree for the whole document, with four top-level sect
 - **Stock**: every stock item in the document.
 - **Parts**: every part and group in the document. Parts are global and do not belong to a setup.
 - **Setups**: machine configurations. Each setup stores its WCS, rotary settings, and the stock it
-  can process. Workflows reference one setup; setups do not affect the run order. The checkbox on a
-  setup row makes it the active setup; the canvas and framing follow its mode and WCS.
+  can process. Workflows reference one setup; setups do not affect the run order. The check button
+  on a setup row makes it the active setup; the canvas and framing follow its mode and WCS.
 - **Operations**: every workflow in global run order, with its steps and the parts each step
   operates on.
 
