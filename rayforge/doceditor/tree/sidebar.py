@@ -266,9 +266,11 @@ class Sidebar(Gtk.Box):
             self.editor.edit.set_item_visibility(item, on)
 
     def _on_workflow_requested(self, sender, color: str):
-        if self._doc is None or not self._doc.setups:
+        if self._doc is None:
             return
-        setup = self._doc.setups[0]
+        setup = self._doc.active_setup
+        if setup is None:
+            return
         workflow = Workflow(
             _("Workflow {number}").format(number=len(self._doc.workflows) + 1)
         )
@@ -283,6 +285,10 @@ class Sidebar(Gtk.Box):
         self.editor.workflow.set_workflow_enabled(workflow, enabled)
 
     def _on_workflow_settings_requested(self, sender, workflow: Workflow):
+        self._open_workflow_settings(workflow)
+
+    def open_workflow_settings(self, workflow: Workflow):
+        """Opens the workflow settings dialog."""
         self._open_workflow_settings(workflow)
 
     def _open_workflow_settings(self, workflow: Workflow):
@@ -300,6 +306,7 @@ class Sidebar(Gtk.Box):
         dialog.connect(
             "close-request", self._on_workflow_settings_close_requested
         )
+        dialog.deleted.connect(self._on_workflow_settings_deleted)
         self._workflow_settings_dialog = dialog
         self._workflow_settings_workflow = workflow
         dialog.present()
@@ -309,6 +316,11 @@ class Sidebar(Gtk.Box):
             self._workflow_settings_dialog = None
             self._workflow_settings_workflow = None
         return False
+
+    def _on_workflow_settings_deleted(self, dialog):
+        if self._workflow_settings_dialog is dialog:
+            self.set_selected_items([])
+            self.item_selected.send(self, item=None)
 
     def _close_workflow_settings(self):
         if self._workflow_settings_dialog is not None:

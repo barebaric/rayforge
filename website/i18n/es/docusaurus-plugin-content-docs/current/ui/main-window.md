@@ -95,7 +95,9 @@ El panel a la derecha del lienzo muestra las propiedades del elemento selecciona
 lateral. Cuando seleccionas un flujo de trabajo en la sección **Operaciones**, el panel muestra sus
 pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y botones para
 visibilidad, ajustes y eliminación. Usa el botón **+** en el título del panel para añadir un paso.
-Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba abajo.
+Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba abajo. El botón de
+ajustes del flujo de trabajo abre un diálogo con pestañas para el nombre, color, configuración,
+estado de activación, pasos y posprocesamiento del flujo.
 
 Al hacer clic en el botón de ajustes de un paso, se abre un diálogo donde configuras el tipo de
 operación, potencia del láser, velocidad de corte, asistencia de aire, ancho del haz y opciones de

@@ -97,7 +97,9 @@ latérale. Lorsque vous sélectionnez un flux de travail dans la section **Opér
 liste ses étapes. Chaque étape affiche son nom, un résumé (p. ex. puissance et vitesse), et des
 boutons pour la visibilité, les paramètres et la suppression. Utilisez le bouton **+** dans le titre
 du panneau pour ajouter une étape. Les étapes peuvent être réorganisées par glisser-déposer et
-s'exécutent de haut en bas.
+s'exécutent de haut en bas. Le bouton des paramètres du workflow ouvre une boîte de dialogue à
+onglets pour le nom, la couleur, la configuration, l’état d’activation, les étapes et le
+post-traitement du workflow.
 
 En cliquant sur le bouton des paramètres d'une étape, une boîte de dialogue s'ouvre vous permettant
 de configurer le type d'opération, la puissance du laser, la vitesse de coupe, l'assistance par air,

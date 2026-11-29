@@ -89,7 +89,8 @@ The panel on the right side of the canvas shows the properties of the item selec
 When you select a workflow in the **Operations** section, the panel lists the workflow's steps. Each
 step displays its name, a summary (e.g. power and speed), and buttons for visibility, settings, and
 deletion. Use the **+** button in the panel title to add a step. Steps can be reordered by
-drag-and-drop and run from top to bottom.
+drag-and-drop and run from top to bottom. The workflow settings button opens a tabbed dialog for the
+workflow's name, color, setup, enabled state, steps, and workflow post-processing.
 
 Clicking the settings button on a step opens a dialog where you configure the operation type, laser
 power, cut speed, air assist, beam width, and post-processing options. Slider values are editable —

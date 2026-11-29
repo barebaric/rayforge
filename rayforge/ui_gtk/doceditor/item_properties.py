@@ -3,6 +3,7 @@ from gettext import gettext as _
 from gettext import ngettext
 from typing import TYPE_CHECKING
 
+from blinker import Signal
 from gi.repository import Adw, GLib, Gtk
 
 from ...context import get_context
@@ -52,6 +53,7 @@ class DocItemPropertiesWidget(Gtk.Box):
 
         self.editor = editor
         self.items: list[DocItem] = []
+        self.workflow_settings_requested = Signal()
 
         self._main_expander = Expander()
         self._main_expander.set_expanded(True)
@@ -66,6 +68,19 @@ class DocItemPropertiesWidget(Gtk.Box):
             "clicked", self._on_workflow_add_step
         )
         self._main_expander.add_suffix(self._workflow_add_button)
+
+        self._workflow_settings_button = Gtk.Button(
+            child=get_icon("settings-symbolic")
+        )
+        self._workflow_settings_button.add_css_class("flat")
+        self._workflow_settings_button.set_tooltip_text(
+            _("Workflow Settings…")
+        )
+        self._workflow_settings_button.set_visible(False)
+        self._workflow_settings_button.connect(
+            "clicked", self._on_workflow_settings_clicked
+        )
+        self._main_expander.add_suffix(self._workflow_settings_button)
 
         self._rows_container = Gtk.ListBox()
         self._rows_container.set_selection_mode(Gtk.SelectionMode.NONE)
@@ -250,13 +265,16 @@ class DocItemPropertiesWidget(Gtk.Box):
                     widget.set_visible(False)
                 expander.set_visible(False)
             self._workflow_add_button.set_visible(False)
+            self._workflow_settings_button.set_visible(False)
             return
 
         self._main_expander.set_sensitive(True)
         self._update_title(self.items[0])
-        self._workflow_add_button.set_visible(
-            len(self.items) == 1 and isinstance(self.items[0], Workflow)
+        is_workflow = len(self.items) == 1 and isinstance(
+            self.items[0], Workflow
         )
+        self._workflow_add_button.set_visible(is_workflow)
+        self._workflow_settings_button.set_visible(is_workflow)
 
         for provider, widgets in self._provider_widget_map:
             can_handle = provider.can_handle(self.items)
@@ -275,6 +293,10 @@ class DocItemPropertiesWidget(Gtk.Box):
             if can_handle:
                 provider.update_widgets(self.editor, self.items)
                 expander.set_subtitle(provider.group_subtitle)
+
+    def _on_workflow_settings_clicked(self, _button: Gtk.Button):
+        if len(self.items) == 1 and isinstance(self.items[0], Workflow):
+            self.workflow_settings_requested.send(self, workflow=self.items[0])
 
     def _on_workflow_add_step(self, button: Gtk.Button):
         for provider in self.providers:

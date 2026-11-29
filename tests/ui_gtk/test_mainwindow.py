@@ -645,7 +645,57 @@ def test_sidebar_adds_a_workflow_from_its_section(app_and_window):
     dialog = win.sidebar._workflow_settings_dialog
     assert dialog is not None
     assert dialog.workflow is doc.workflows[-1]
+    assert dialog.stack.get_visible_child_name() == "workflow"
+    assert dialog.empty_steps_box.get_visible()
+
+    step = Step(typelabel="Contour", name="Cut")
+    dialog.workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    assert not dialog.empty_steps_box.get_visible()
+    assert dialog.step_list is not None
+    assert len(list(dialog.step_list.draglist)) == 1
+
+    dialog.btn_post_processing.set_active(True)
+    process_events_for_duration(0.2)
+    assert dialog.stack.get_visible_child_name() == "post-processing"
+
     win.sidebar._close_workflow_settings()
+
+
+@pytest.mark.ui
+def test_new_workflow_uses_the_active_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    second = Setup("Second")
+    doc.add_setup(second)
+    doc.set_active_setup(second)
+    process_events_for_duration(0.2)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="operations")
+    process_events_for_duration(0.2)
+
+    assert doc.workflows[-1].setup is second
+    win.sidebar._close_workflow_settings()
+
+
+@pytest.mark.ui
+def test_workflow_settings_delete_clears_the_selection(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.workflows[0]
+    win.sidebar.select_item(workflow)
+    win.sidebar.tree.workflow_settings_requested.send(
+        win.sidebar.tree, workflow=workflow
+    )
+    process_events_for_duration(0.2)
+
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    dialog.delete_button.emit("clicked")
+    process_events_for_duration(0.2)
+
+    assert workflow not in win.doc_editor.doc.workflows
+    assert win.sidebar.tree._selected == set()
 
 
 @pytest.mark.ui
@@ -713,12 +763,21 @@ def test_workflow_selection_shows_workflow_properties(app_and_window):
     assert win.item_revealer.get_reveal_child()
     assert provider.steps_row.get_visible()
     assert win.item_props_widget._workflow_add_button.get_visible()
+    settings_button = win.item_props_widget._workflow_settings_button
+    assert settings_button.get_visible()
     assert provider._step_list is not None
     assert provider._step_list.workflow is workflow
     assert (
         win.item_props_widget._main_expander.title_label.get_text()
         == workflow.name
     )
+
+    settings_button.emit("clicked")
+    process_events_for_duration(0.2)
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    assert dialog.workflow is workflow
+    win.sidebar._close_workflow_settings()
     count = len(workflow.steps)
     expected = f"{count} step" if count == 1 else f"{count} steps"
     assert (

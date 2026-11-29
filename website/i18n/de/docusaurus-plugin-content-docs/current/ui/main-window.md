@@ -93,7 +93,9 @@ ausgewählten Elements. Wenn du im Bereich **Operationen** einen Workflow auswä
 dessen Schritte auf. Jeder Schritt zeigt seinen Namen, eine Zusammenfassung (z.B. Leistung und
 Geschwindigkeit) und Schaltflächen für Sichtbarkeit, Einstellungen und Löschung. Verwende die
 **+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt hinzuzufügen. Schritte können per
-Drag-and-Drop neu angeordnet werden und werden von oben nach unten ausgeführt.
+Drag-and-Drop neu angeordnet werden und werden von oben nach unten ausgeführt. Die
+Workflow-Einstellungen-Schaltfläche öffnet einen Dialog mit Tabs für Name, Farbe, Setup,
+Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
 
 Ein Klick auf die Einstellungen-Schaltfläche eines Schritts öffnet einen Dialog, in dem du den
 Operationstyp, Laserleistung, Schnittgeschwindigkeit, Air Assist, Strahlbreite und

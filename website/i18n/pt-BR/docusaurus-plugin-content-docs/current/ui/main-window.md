@@ -92,7 +92,9 @@ O painel à direita da tela mostra as propriedades do item selecionado na barra 
 seleciona um fluxo de trabalho na seção **Operações**, o painel lista suas etapas. Cada etapa exibe
 seu nome, um resumo (ex: potência e velocidade), e botões para visibilidade, configurações e
 exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas podem ser
-reordenadas arrastando e soltando e são executadas de cima para baixo.
+reordenadas arrastando e soltando e são executadas de cima para baixo. O botão de configurações do
+fluxo de trabalho abre um diálogo com abas para nome, cor, configuração, estado de ativação, etapas
+e pós-processamento do fluxo.
 
 Clicar no botão de configurações de uma etapa abre um diálogo onde você configura o tipo de
 operação, potência do laser, velocidade de corte, assistência de ar, largura do feixe e opções de

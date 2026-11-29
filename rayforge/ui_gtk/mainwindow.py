@@ -19,6 +19,7 @@ from ..core.registration import call_registration_hooks
 from ..core.setup import Setup
 from ..core.stock import StockItem
 from ..core.undo import Command, HistoryManager
+from ..core.workflow import Workflow
 from ..core.workpiece import WorkPiece
 from ..doceditor.editor import DocEditor
 from ..doceditor.tree.sidebar import Sidebar
@@ -464,6 +465,9 @@ class MainWindow(Adw.ApplicationWindow):
         # Add the WorkpiecePropertiesWidget
         self.item_props_widget = DocItemPropertiesWidget(
             editor=self.doc_editor
+        )
+        self.item_props_widget.workflow_settings_requested.connect(
+            self._on_workflow_settings_requested
         )
         item_props_container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.item_props_widget.set_margin_top(6)
@@ -1469,6 +1473,9 @@ class MainWindow(Adw.ApplicationWindow):
         # that require a full UI sync (e.g., workpiece visibility).
         self.on_doc_changed(self.doc_editor.doc)
         self._update_macros_menu()
+
+    def _on_workflow_settings_requested(self, sender, workflow: Workflow):
+        self.sidebar.open_workflow_settings(workflow)
 
     def on_doc_changed(self, sender, **kwargs):
         # Synchronize UI elements that depend on the document model
