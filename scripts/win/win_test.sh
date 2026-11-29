@@ -28,6 +28,6 @@ echo "--- Running Stress Tests ---"
 $PYTHON_EXEC -m pytest -v -ra -m "stress" --log-cli-level=DEBUG --log-cli-format='%(asctime)s [%(levelname)8s] %(message)s' --log-cli-date-format='%Y-%m-%d %H:%M:%S' "$@"
 
 echo "--- Running UI Tests ---"
-$PYTHON_EXEC -m pytest -v -ra -m "ui" -n auto --log-cli-level=DEBUG --log-cli-format='%(asctime)s [%(levelname)8s] %(message)s' --log-cli-date-format='%Y-%m-%d %H:%M:%S' "$@"
+$PYTHON_EXEC -m pytest -v -ra -m "ui" -n auto --durations=20 --log-cli-level=DEBUG --log-cli-format='%(asctime)s [%(levelname)8s] %(message)s' --log-cli-date-format='%Y-%m-%d %H:%M:%S' "$@"
 
 echo "✅ All tests passed."

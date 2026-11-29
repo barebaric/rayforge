@@ -202,6 +202,8 @@ def test_rename_focuses_inline_name_entry(app_and_window, assets_path):
 def test_sidebar_shows_all_parts_regardless_of_setup(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
+    setup = Setup("Second")
+    doc.add_setup(setup)
     first = WorkPiece("Sidebar A")
     second = WorkPiece("Sidebar B")
     doc.add_child(first)
@@ -211,6 +213,7 @@ def test_sidebar_shows_all_parts_regardless_of_setup(app_and_window):
     assert win.sidebar.get_visible()
     assert win.sidebar.tree.find_row(first.uid) is not None
     assert win.sidebar.tree.find_row(second.uid) is not None
+    assert win.sidebar.tree.find_row(setup.uid) is not None
 
 
 @pytest.mark.ui
@@ -361,7 +364,7 @@ def test_part_delete_request_removes_the_part(app_and_window):
 
 
 @pytest.mark.ui
-def test_part_drag_motion_over_workflow_does_not_crash(app_and_window):
+def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
     workflow = doc.workflows[0]
@@ -490,23 +493,6 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
 
     assert wp.visible is False
     assert element.visible is False
-
-
-@pytest.mark.ui
-def test_sidebar_shows_all_parts_and_setups(app_and_window):
-    _app, win = app_and_window
-    doc = win.doc_editor.doc
-    setup = Setup("Second")
-    doc.add_setup(setup)
-    first = WorkPiece("One")
-    second = WorkPiece("Two")
-    doc.add_child(first)
-    doc.add_child(second)
-    process_events_for_duration(0.3)
-
-    assert win.sidebar.tree.find_row(first.uid) is not None
-    assert win.sidebar.tree.find_row(second.uid) is not None
-    assert win.sidebar.tree.find_row(setup.uid) is not None
 
 
 @pytest.mark.ui
@@ -872,7 +858,8 @@ def test_layer_settings_reopen_after_being_closed(app_and_window):
 @pytest.mark.ui
 def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
     _app, win = app_and_window
-    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    doc = win.doc_editor.doc
+    workflow = doc.setups[0].workflows[0]
     view_manager = win.surface.editor.view_manager
     assert view_manager.current_view_context is not None
 
@@ -886,23 +873,15 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
         (1.0, 0.0, 0.0)
     )
 
-
-@pytest.mark.ui
-def test_added_workflow_color_is_in_the_canvas_view(app_and_window):
-    _app, win = app_and_window
-    doc = win.doc_editor.doc
-    view_manager = win.surface.editor.view_manager
-    assert view_manager.current_view_context is not None
-
-    workflow = Workflow("Workflow 2")
-    workflow.set_color("#00ff00")
-    win.doc_editor.workflow.add_workflow(doc.active_setup, workflow)
+    added = Workflow("Workflow 2")
+    added.set_color("#00ff00")
+    win.doc_editor.workflow.add_workflow(doc.active_setup, added)
     process_events_for_duration(0.3)
 
     context = view_manager.current_view_context
     assert context is not None
-    assert workflow.uid in context.layer_color_sets
-    color_set = ColorSet.from_dict(context.layer_color_sets[workflow.uid])
+    assert added.uid in context.layer_color_sets
+    color_set = ColorSet.from_dict(context.layer_color_sets[added.uid])
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (0.0, 1.0, 0.0)
     )
@@ -1060,22 +1039,10 @@ def test_click_to_move_shifted_with_alignment(app_and_window, mocker):
     assert args[1] == pytest.approx(90.13)
     assert args[2] == pytest.approx(30.12)
 
-
-@pytest.mark.ui
-def test_click_to_move_shifted_with_alignment_workarea_origin(
-    app_and_window, mocker
-):
-    """Click-to-move keeps the pointer shift when the workarea origin
-    is the active reference."""
-    _app, win = app_and_window
-    machine = get_context().config.machine
-    assert machine is not None
-    _enable_pointer_alignment(machine)
+    # The shift also applies when the workarea origin is the reference.
     machine.set_wcs_origin_is_workarea_origin(True)
     machine.set_work_margins(5.0, 7.0, 0.0, 0.0)
-    machine.set_gcode_precision(2)
-
-    move_to = mocker.patch.object(win.machine_cmd, "move_to")
+    move_to.reset_mock()
 
     win._on_move_head_requested(None, x=100.126, y=50.124)
 
@@ -1084,31 +1051,6 @@ def test_click_to_move_shifted_with_alignment_workarea_origin(
     assert args[0] is machine
     assert args[1] == pytest.approx(85.13)
     assert args[2] == pytest.approx(30.12)
-
-
-@pytest.mark.ui
-def test_move_head_here_shifted_with_alignment_workarea_origin(
-    app_and_window, mocker
-):
-    """Move-Head-Here keeps the pointer shift when the workarea origin
-    is the active reference."""
-    _app, win = app_and_window
-    machine = get_context().config.machine
-    assert machine is not None
-    _enable_pointer_alignment(machine)
-    machine.set_wcs_origin_is_workarea_origin(True)
-    machine.set_work_margins(5.0, 7.0, 0.0, 0.0)
-    win.surface.right_click_machine_pos = (100.0, 50.0)
-
-    move_to = mocker.patch.object(win.machine_cmd, "move_to")
-
-    win.on_move_head_here_clicked(None, None)
-
-    move_to.assert_called_once()
-    args = move_to.call_args.args
-    assert args[0] is machine
-    assert args[1] == pytest.approx(85.0)
-    assert args[2] == pytest.approx(30.0)
 
 
 @pytest.mark.ui
@@ -1151,6 +1093,20 @@ def test_move_head_here_shifted_with_alignment(app_and_window, mocker):
     args = move_to.call_args.args
     assert args[0] is machine
     assert args[1] == pytest.approx(90.0)
+    assert args[2] == pytest.approx(30.0)
+
+    # The shift also applies when the workarea origin is the reference.
+    machine.set_wcs_origin_is_workarea_origin(True)
+    machine.set_work_margins(5.0, 7.0, 0.0, 0.0)
+    win.surface.right_click_machine_pos = (100.0, 50.0)
+    move_to.reset_mock()
+
+    win.on_move_head_here_clicked(None, None)
+
+    move_to.assert_called_once()
+    args = move_to.call_args.args
+    assert args[0] is machine
+    assert args[1] == pytest.approx(85.0)
     assert args[2] == pytest.approx(30.0)
 
 
@@ -1424,40 +1380,6 @@ def test_stock_is_drawn_only_once(app_and_window):
 
 
 @pytest.mark.ui
-def test_workflow_visibility_controls_canvas_ops(app_and_window):
-    from rayforge.ui_gtk.canvas2d.elements.step import StepElement
-    from rayforge.ui_gtk.canvas2d.elements.workpiece import (
-        WorkPieceElement,
-    )
-
-    _app, win = app_and_window
-    doc = win.doc_editor.doc
-    workflow = doc.workflows[0]
-    step = workflow.steps[0]
-    doc.add_child(WorkPiece("Part"))
-    process_events_for_duration(0.3)
-    element = next(
-        elem
-        for elem in win.surface.find_by_type(StepElement)
-        if elem.data is step
-    )
-    assert element.visible
-
-    workflow.set_visible(False)
-    process_events_for_duration(0.2)
-    assert element.visible is False
-    for wp_elem in win.surface.find_by_type(WorkPieceElement):
-        assert wp_elem._ops_visibility.get(step.uid) is False
-
-    workflow.set_visible(True)
-    workflow.set_enabled(False)
-    process_events_for_duration(0.2)
-    assert element.visible is False
-    for wp_elem in win.surface.find_by_type(WorkPieceElement):
-        assert wp_elem._ops_visibility.get(step.uid) is False
-
-
-@pytest.mark.ui
 def test_workflow_eye_toggle_hides_canvas_ops(app_and_window):
     from rayforge.ui_gtk.canvas2d.elements.step import StepElement
     from rayforge.ui_gtk.canvas2d.elements.workpiece import (
@@ -1483,6 +1405,14 @@ def test_workflow_eye_toggle_hides_canvas_ops(app_and_window):
     process_events_for_duration(0.3)
 
     assert workflow.visible is False
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False
+
+    # Disabling a workflow hides its ops just like toggling its eye.
+    workflow.set_visible(True)
+    workflow.set_enabled(False)
+    process_events_for_duration(0.2)
     assert element.visible is False
     for wp_elem in win.surface.find_by_type(WorkPieceElement):
         assert wp_elem._ops_visibility.get(step.uid) is False
