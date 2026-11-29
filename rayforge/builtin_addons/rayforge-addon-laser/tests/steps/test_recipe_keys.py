@@ -35,7 +35,7 @@ class TestRecipeKeys:
         for key in (
             "cut_side",
             "cut_order",
-            "remove_inner_paths",
+            "operates_on",
             "offset_mm",
             "offset_y_mm",
             "overcut",
@@ -118,16 +118,15 @@ class TestRecipeVarsetBehavior:
     """Varset rows mirror the step settings dialog behavior."""
 
     def test_contour_step_rows_match_dialog_order(self):
-        """The contour dialog adds CutSideRow, OffsetRow, CutOrderRow,
-        RemoveInnerPathsRow, OvercutRow, RescanContentRow,
-        ThresholdRow (shown only when rescanning)."""
+        """The contour dialog adds cut side, offsets, cut order,
+        operates-on, overcut, rescan, and threshold rows."""
         keys = [var.key for var in ContourStep.recipe_varset()]
         expected = [
             "cut_side",
             "offset_mm",
             "offset_y_mm",
             "cut_order",
-            "remove_inner_paths",
+            "operates_on",
             "overcut",
             "override_threshold",
             "threshold",

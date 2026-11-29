@@ -1343,7 +1343,7 @@ def get_step_by_index(win: "MainWindow", index: int) -> Optional["Step"]:
 
     def _get() -> Optional["Step"]:
         steps = win.doc_editor.doc.steps
-        if index < len(steps):
+        if 0 <= index < len(steps):
             return steps[index]
         return None
 
@@ -1354,7 +1354,7 @@ def get_all_steps(win: "MainWindow") -> list["Step"]:
     """Get all steps across all workflows."""
 
     def _get() -> list["Step"]:
-        return win.doc_editor.doc.steps
+        return list(win.doc_editor.doc.steps)
 
     return run_on_main_thread(_get)
 

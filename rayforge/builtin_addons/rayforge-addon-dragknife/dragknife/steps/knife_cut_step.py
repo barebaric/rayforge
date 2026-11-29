@@ -9,6 +9,7 @@ from raygeo.ops.assembly.contour import ContourSpec
 from raygeo.ops.part import Part
 
 from rayforge.core.step import Step
+from rayforge.core.step_operates_on import OperatesOnMixin
 from rayforge.core.varset import LengthVar, VarSet
 
 from ..knife_head_var import KnifeHeadVar
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from rayforge.machine.models.machine import Machine
 
 
-class KnifeCutStep(Step):
+class KnifeCutStep(OperatesOnMixin, Step):
     """Base class for knife assembler-driven steps.
 
     Subclasses set ``REQUIRED_MACHINE_CAPS``, ``ASSEMBLER_NAME``,
@@ -192,7 +193,6 @@ class KnifeCutStep(Step):
             cut_side="centerline",
             overcut=0.0,
             cut_order="inside_outside",
-            remove_inner=False,
             arc_tolerance=machine.arc_tolerance,
             allow_arcs=machine.supports_arcs,
             supports_curves=machine.supports_curves,

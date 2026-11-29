@@ -92,16 +92,17 @@ Controla a ordem em que caminhos aninhados são processados:
 
 **Recomendado:** Dentro-Fora (padrão)
 
-#### Remover Caminhos Internos
+#### Opera em
 
-Para designs com furos ou recortes internos, você pode optar por traçar apenas o limite mais
-externo:
+Escolha quais classes de contorno esta etapa traça. As opções se combinam:
 
-- **Remover Caminhos Internos**: Quando habilitado, apenas o contorno mais externo é traçado
-- Furos e recortes internos são ignorados
+- **Contornos externos**: caminhos fechados externos, como contornos de peças
+- **Contornos internos**: caminhos fechados aninhados, como furos e recortes
+- **Caminhos abertos**: caminhos que não são fechados
 
-Isso é útil quando você quer cortar uma forma mas preservar o interior, como criar uma moldura ou
-contorno sem cortar detalhes internos.
+Os três são ativados por padrão. Desative uma classe para ignorá-la. Por exemplo, use duas etapas de
+Contorno na mesma peça: uma apenas com **Contornos externos**, outra apenas com **Contornos
+internos**, e coloque-as em fluxos de trabalho diferentes para controlar a ordem de corte.
 
 #### Recorte Excessivo (Overcut)
 

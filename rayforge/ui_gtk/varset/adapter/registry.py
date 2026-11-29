@@ -14,6 +14,7 @@ from .bluetooth import BluetoothAddressAdapter
 from .code import CodeAreaAdapter
 from .combo import BaudRateAdapter, ComboAdapter, SerialPortAdapter
 from .entry import EntryAdapter, HostnameAdapter
+from .flags import FlagsAdapter
 from .length import LengthRowAdapter
 from .oauth import OAuthFlowAdapter
 from .remote_device import RemoteDeviceAdapter
@@ -32,6 +33,7 @@ _ALL_ADAPTERS = (
     ComboAdapter,
     SerialPortAdapter,
     HostnameAdapter,
+    FlagsAdapter,
     LengthRowAdapter,
     OAuthFlowAdapter,
     RemoteDeviceAdapter,

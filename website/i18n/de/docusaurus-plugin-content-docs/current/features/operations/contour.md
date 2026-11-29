@@ -92,16 +92,18 @@ Steuert die Reihenfolge, in der verschachtelte Pfade verarbeitet werden:
 
 **Empfohlen:** Innen-Außen (Standard)
 
-#### Innere Pfade entfernen
+#### Verarbeitet
 
-Für Designs mit Löchern oder inneren Ausschnitten kannst du wählen, nur die äußerste Begrenzung
-nachzuzeichnen:
+Wähle, welche Konturklassen dieser Schritt nachzeichnet. Die Optionen lassen sich kombinieren:
 
-- **Innere Pfade entfernen**: Wenn aktiviert, wird nur die äußerste Kontur nachgezeichnet
-- Innere Löcher und Ausschnitte werden ignoriert
+- **Äußere Konturen**: äußere geschlossene Pfade, etwa Bauteilumrisse
+- **Innere Konturen**: verschachtelte geschlossene Pfade, etwa Löcher und Ausschnitte
+- **Offene Pfade**: Pfade, die nicht geschlossen sind
 
-Dies ist nützlich, wenn du eine Form ausschneiden, aber das Innere erhalten möchtest, zum Beispiel
-um einen Rahmen oder Umriss zu erstellen, ohne innere Details zu schneiden.
+Alle drei sind standardmäßig aktiviert. Deaktiviere eine Klasse, um sie zu überspringen. Verwende
+zum Beispiel zwei Kontur-Schritte für dasselbe Werkstück: einen nur mit **Äußere Konturen**, einen
+nur mit **Innere Konturen**, und lege sie in verschiedene Workflows, um die Schnittreihenfolge zu
+steuern.
 
 #### Überlappungsschnitt
 

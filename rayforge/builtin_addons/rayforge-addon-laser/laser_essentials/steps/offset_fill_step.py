@@ -11,6 +11,7 @@ from raygeo.ops.part import Part
 
 from rayforge.core.capability import MachineCapability
 from rayforge.core.cut_side import CutOrder
+from rayforge.core.step_operates_on import OperatesOnMixin
 from rayforge.core.varset import LabeledChoiceVar, LengthVar, VarSet
 from rayforge.machine.models.laser import LaserHead
 from rayforge.pipeline.stage.assembler_helpers import (
@@ -42,7 +43,7 @@ def _part_rings(
     return rings
 
 
-class OffsetFillStep(LaserStep):
+class OffsetFillStep(OperatesOnMixin, LaserStep):
     """Fills closed shapes with rings parallel to their outline."""
 
     TYPELABEL = _("Offset Fill")
@@ -144,7 +145,6 @@ class OffsetFillStep(LaserStep):
             cut_side="centerline",
             overcut=0.0,
             cut_order=kwargs["cut_order"],
-            remove_inner=False,
             arc_tolerance=kwargs["arc_tolerance"],
             allow_arcs=kwargs["allow_arcs"],
             supports_curves=kwargs["supports_curves"],
