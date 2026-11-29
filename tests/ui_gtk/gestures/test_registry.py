@@ -5,6 +5,10 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 
+import pytest
+
+pytestmark = pytest.mark.ui
+
 from gi.repository import Gdk
 
 from rayforge.ui_gtk.gestures.model import (
