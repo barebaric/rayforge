@@ -54,7 +54,7 @@ def test_page_lists_all_workpieces_without_filter(editor, attached_step):
     page = WorkpiecesPage(editor, step)
 
     assert _row_titles(page) == [
-        "All workpieces on this layer",
+        "No workpieces",
         "wp-a",
         "wp-b",
     ]
@@ -84,7 +84,7 @@ def test_page_refreshes_when_filter_changes(editor, attached_step):
     assert _row_titles(page)[0] == "Processes 1 of 2 workpieces"
 
     step.set_workpiece_uids([])
-    assert _row_titles(page)[0] == "All workpieces on this layer"
+    assert _row_titles(page)[0] == "No workpieces"
     page._cleanup()
 
 

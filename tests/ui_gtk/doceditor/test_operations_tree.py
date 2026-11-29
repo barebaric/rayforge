@@ -206,7 +206,7 @@ def test_workflow_expands_to_step_rows(ui_context_initializer):
 
 
 @pytest.mark.ui
-def test_unscoped_step_lists_all_parts(ui_context_initializer):
+def test_step_without_parts_lists_none(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
     step = Step(typelabel="Contour")
@@ -216,8 +216,7 @@ def test_unscoped_step_lists_all_parts(ui_context_initializer):
 
     part_rows = [r for r in tree.rows() if r.spec.kind == "part"]
 
-    assert [r.spec.label for r in part_rows] == ["First", "Second"]
-    assert all(r.spec.icon == "model-symbolic" for r in part_rows)
+    assert part_rows == []
 
 
 @pytest.mark.ui
@@ -292,7 +291,8 @@ def test_double_click_opens_step_settings(ui_context_initializer):
 def test_scoped_step_lists_only_its_parts(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
-    first, _second = workflow.workpieces
+    first, _second = layer.workpieces
+    workflow.set_workpiece_uids([first.uid])
     step = Step(typelabel="Contour")
     step.set_workpiece_uids([first.uid])
     workflow.add_step(step)
@@ -309,7 +309,8 @@ def test_scoped_step_lists_only_its_parts(ui_context_initializer):
 def test_part_drop_reorders_parts(ui_context_initializer):
     tree, layer = _make_tree()
     workflow = layer.workflows[0]
-    first, second = workflow.workpieces
+    first, second = layer.workpieces
+    workflow.set_workpiece_uids([first.uid, second.uid])
     step = Step(typelabel="Contour")
     step.set_workpiece_uids([first.uid, second.uid])
     workflow.add_step(step)
