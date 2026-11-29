@@ -65,21 +65,26 @@ The main workspace where you:
 
 The left sidebar shows one tree for the whole document, with four top-level sections:
 
-- **Setups**: machine configurations. Each setup stores its WCS, rotary settings, and the stock it
-  can process. Workflows reference one setup; setups do not affect the run order.
 - **Stock**: every stock item in the document.
 - **Parts**: every part and group in the document. Parts are global and do not belong to a setup.
+- **Setups**: machine configurations. Each setup stores its WCS, rotary settings, and the stock it
+  can process. Workflows reference one setup; setups do not affect the run order.
 - **Operations**: every workflow in global run order, with its steps and the parts each step
   operates on.
 
-Click a section header to fold or unfold it. Drag a part onto a workflow to add it to every step in
-that workflow, or onto a step to add it only there. Each step stores its own part list, so a step
-with no parts runs for no parts. The canvas shows all document parts and stock.
+Each section header shows the number of items it contains and a **+** button that adds that kind of
+item directly: stock, imported parts, a setup, or a workflow. Double-click a stock item to edit its
+properties, adding a setup opens its settings dialog, and adding a workflow opens its settings
+dialog as well. A setup that is used by a workflow cannot be deleted; delete that workflow first.
+Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
+Drag a part onto a workflow to add it to every step in that workflow, or onto a step to add it only
+there. Each step stores its own part list, so a step with no parts runs for no parts. The canvas
+shows all document parts and stock.
 
 ### 5. Item Properties Panel
 
 The panel on the right side of the canvas shows the properties of the item selected in the sidebar.
-When you select a workflow in the **Operations** pane, the panel lists the workflow's steps. Each
+When you select a workflow in the **Operations** section, the panel lists the workflow's steps. Each
 step displays its name, a summary (e.g. power and speed), and buttons for visibility, settings, and
 deletion. Use the **+** button in the panel title to add a step. Steps can be reordered by
 drag-and-drop and run from top to bottom.

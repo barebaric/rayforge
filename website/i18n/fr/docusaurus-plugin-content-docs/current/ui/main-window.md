@@ -67,24 +67,30 @@ L'espace de travail principal où tu peux :
 La barre latérale gauche affiche un seul arbre pour tout le document, avec quatre sections
 principales :
 
-- **Configurations** : configurations de la machine. Chaque configuration stocke son WCS, ses
-  réglages de rotation et la matière qu’elle peut usiner. Les workflows référencent une
-  configuration ; les configurations n’affectent pas l’ordre d’exécution.
 - **Matière** : tous les stocks du document.
 - **Pièces** : toutes les pièces et tous les groupes du document. Les pièces sont globales et
   n’appartiennent à aucune configuration.
+- **Configurations** : configurations de la machine. Chaque configuration stocke son WCS, ses
+  réglages de rotation et la matière qu’elle peut usiner. Les workflows référencent une
+  configuration ; les configurations n’affectent pas l’ordre d’exécution.
 - **Opérations** : tous les workflows dans l’ordre global d’exécution, avec leurs étapes et les
   pièces sur lesquelles chaque étape agit.
 
-Cliquez sur l’en-tête d’une section pour la replier ou la déplier. Faites glisser une pièce sur un
-workflow pour l’ajouter à toutes ses étapes, ou sur une étape pour l’ajouter uniquement à celle-ci.
-Chaque étape stocke sa propre liste de pièces ; une étape sans pièce ne s’exécute pour aucune pièce.
-Le canevas affiche toutes les pièces et matières du document.
+Chaque en-tête de section indique le nombre d’éléments qu’elle contient et un bouton **+** qui
+ajoute directement ce type d’élément : matière, pièces importées, configuration ou workflow.
+Double-cliquez sur une matière pour modifier ses propriétés ; l’ajout d’une configuration ouvre sa
+boîte de dialogue de réglages, et l’ajout d’un workflow ouvre également la sienne. Une configuration
+utilisée par un workflow ne peut pas être supprimée ; supprimez d’abord ce workflow. Les sections
+vides affichent une courte indication au lieu de lignes enfants. Cliquez sur l’en-tête d’une section
+pour la replier ou la déplier. Faites glisser une pièce sur un workflow pour l’ajouter à toutes ses
+étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Chaque étape stocke sa propre liste
+de pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche toutes les
+pièces et matières du document.
 
 ### 5. Propriétés de l'élément
 
 Le panneau à droite du canevas affiche les propriétés de l'élément sélectionné dans la barre
-latérale. Lorsque vous sélectionnez un flux de travail dans le panneau **Opérations**, le panneau
+latérale. Lorsque vous sélectionnez un flux de travail dans la section **Opérations**, le panneau
 liste ses étapes. Chaque étape affiche son nom, un résumé (p. ex. puissance et vitesse), et des
 boutons pour la visibilité, les paramètres et la suppression. Utilisez le bouton **+** dans le titre
 du panneau pour ajouter une étape. Les étapes peuvent être réorganisées par glisser-déposer et

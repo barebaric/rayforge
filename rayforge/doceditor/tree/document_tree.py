@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from gettext import gettext as _
+from gettext import ngettext
 
 from blinker import Signal
 from gi.repository import Gdk, Gtk
@@ -9,11 +10,13 @@ from gi.repository import Gdk, Gtk
 from ...core.doc import Doc
 from ...core.group import Group
 from ...core.step import Step
+from ...core.stock import StockItem
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
 from .group_node import GroupNode
 from .node import show_row_menu
+from .placeholder_node import PlaceholderNode
 from .section_node import SectionNode
 from .setup_node import SetupNode
 from .stock_node import StockNode
@@ -25,7 +28,7 @@ from .workpiece_node import WorkPieceNode
 class DocumentTree(Gtk.Box):
     """Shows the whole document in one tree.
 
-    Sections appear in model order: setups, stock, parts, and operations.
+    Sections appear in order: stock, parts, setups, and operations.
     Sections, groups, workflows, and steps are foldable. Workflows are
     globally ordered; parts and stock are document-global.
     """
@@ -33,6 +36,7 @@ class DocumentTree(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.selection_changed = Signal()
+        self.add_requested = Signal()
         self.rename_requested = Signal()
         self.visibility_toggled = Signal()
         self.workflow_requested = Signal()
@@ -44,6 +48,7 @@ class DocumentTree(Gtk.Box):
         self.step_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
         self.workpiece_assignment_requested = Signal()
+        self.stock_settings_requested = Signal()
         self.setup_settings_requested = Signal()
         self.setup_delete_requested = Signal()
 
@@ -100,6 +105,12 @@ class DocumentTree(Gtk.Box):
         self._expanded.add(uid)
         self.refresh()
 
+    def expand_section(self, name: str):
+        """Expands a top-level section and refreshes."""
+        if name in self._collapsed_sections:
+            self._collapsed_sections.discard(name)
+            self.refresh()
+
     def _section_expanded(self, name: str) -> bool:
         return name not in self._collapsed_sections
 
@@ -138,9 +149,9 @@ class DocumentTree(Gtk.Box):
             return
         expanded = self._expanded_uids()
         rows: list[Gtk.Widget] = []
-        self._append_setups(rows)
         self._append_stock(rows)
         self._append_parts(rows, expanded)
+        self._append_setups(rows)
         self._append_operations(rows, expanded)
         self._tree.show(rows, tail=self._bar)
         self._install_drag_and_drop(rows)
@@ -154,12 +165,18 @@ class DocumentTree(Gtk.Box):
             SectionNode(
                 "setups",
                 _("Setups"),
-                len(doc.setups),
+                ngettext("{n} setup", "{n} setups", len(doc.setups)).format(
+                    n=len(doc.setups)
+                ),
                 expanded,
+                _("Add setup"),
                 self,
             )
         )
         if not expanded:
+            return
+        if not doc.setups:
+            rows.append(PlaceholderNode("setups", _("No setups yet"), self))
             return
         for setup in doc.setups:
             rows.append(
@@ -178,12 +195,20 @@ class DocumentTree(Gtk.Box):
             SectionNode(
                 "stock",
                 _("Stock"),
-                len(doc.stock_items),
+                ngettext(
+                    "{n} stock item",
+                    "{n} stock items",
+                    len(doc.stock_items),
+                ).format(n=len(doc.stock_items)),
                 expanded,
+                _("Add stock"),
                 self,
             )
         )
         if not expanded:
+            return
+        if not doc.stock_items:
+            rows.append(PlaceholderNode("stock", _("No stock yet"), self))
             return
         for stock in doc.stock_items:
             rows.append(StockNode(stock, 0, self._selected, self))
@@ -196,12 +221,18 @@ class DocumentTree(Gtk.Box):
             SectionNode(
                 "parts",
                 _("Parts"),
-                len(doc.all_workpieces),
+                ngettext(
+                    "{n} part", "{n} parts", len(doc.all_workpieces)
+                ).format(n=len(doc.all_workpieces)),
                 parts_expanded,
+                _("Import parts"),
                 self,
             )
         )
         if not parts_expanded:
+            return
+        if not doc.content_items:
+            rows.append(PlaceholderNode("parts", _("No parts yet"), self))
             return
         for item in doc.content_items:
             if isinstance(item, Group):
@@ -225,12 +256,20 @@ class DocumentTree(Gtk.Box):
             SectionNode(
                 "operations",
                 _("Operations"),
-                len(doc.workflows),
+                ngettext(
+                    "{n} workflow", "{n} workflows", len(doc.workflows)
+                ).format(n=len(doc.workflows)),
                 operations_expanded,
+                _("Add workflow"),
                 self,
             )
         )
         if not operations_expanded:
+            return
+        if not doc.workflows:
+            rows.append(
+                PlaceholderNode("operations", _("No workflows yet"), self)
+            )
             return
         for workflow in doc.workflows:
             rows.extend(
@@ -241,6 +280,10 @@ class DocumentTree(Gtk.Box):
 
     def _on_workflow_requested(self, bar, color: str):
         self.workflow_requested.send(self, color=color)
+
+    def on_section_add(self, spec):
+        """Reports a section's add button press."""
+        self.add_requested.send(self, section=spec.uid.split(":", 1)[1])
 
     def refresh_quick_colors(self):
         """Excludes the document's workflow colors from the quick bar."""
@@ -284,6 +327,10 @@ class DocumentTree(Gtk.Box):
             step = self._step_by_uid(spec.uid)
             if step is not None:
                 self.step_settings_requested.send(self, step=step)
+        elif spec.kind == "stock" and self._doc is not None:
+            stock = self._doc.find_descendant_by_uid(spec.uid)
+            if isinstance(stock, StockItem):
+                self.stock_settings_requested.send(self, stock=stock)
 
     def on_row_renamed(self, spec, name: str):
         self.rename_requested.send(self, uid=spec.uid, name=name)
@@ -337,11 +384,16 @@ class DocumentTree(Gtk.Box):
                 _("Rename"),
                 lambda: self.start_rename(setup.uid),
             ),
-            (
-                _("Delete"),
-                lambda: self.setup_delete_requested.send(self, setup=setup),
-            ),
         ]
+        if not setup.workflows:
+            items.append(
+                (
+                    _("Delete"),
+                    lambda: self.setup_delete_requested.send(
+                        self, setup=setup
+                    ),
+                )
+            )
         show_row_menu(row, items, x=x, y=y)
 
     def _show_workflow_menu(self, spec, row, x, y):

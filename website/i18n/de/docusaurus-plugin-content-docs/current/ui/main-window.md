@@ -64,18 +64,24 @@ Der Hauptarbeitsbereich, in dem du:
 
 Die linke Seitenleiste zeigt einen Baum für das gesamte Dokument mit vier obersten Bereichen:
 
+- **Material**: Alle Materialstücke im Dokument.
+- **Teile**: Alle Teile und Gruppen im Dokument. Teile sind global und gehören zu keinem Setup.
 - **Setups**: Maschinenkonfigurationen. Jedes Setup speichert sein WCS, die Rotations-Einstellungen
   und das Material, das es verarbeiten kann. Workflows verweisen auf ein Setup; Setups beeinflussen
   die Ausführungsreihenfolge nicht.
-- **Material**: Alle Materialstücke im Dokument.
-- **Teile**: Alle Teile und Gruppen im Dokument. Teile sind global und gehören zu keinem Setup.
 - **Operationen**: Alle Workflows in globaler Ausführungsreihenfolge, mit ihren Schritten und den
   Teilen, auf denen jeder Schritt arbeitet.
 
-Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Ziehe ein Teil auf einen
-Workflow, um es allen Schritten dieses Workflows hinzuzufügen, oder auf einen Schritt, um es nur
-dort hinzuzufügen. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft für
-keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
+Jede Bereichsüberschrift zeigt die Anzahl der enthaltenen Elemente und eine **+**-Schaltfläche, die
+die passende Art von Element direkt hinzufügt: Material, importierte Teile, ein Setup oder einen
+Workflow. Doppelklicke auf ein Materialstück, um seine Eigenschaften zu bearbeiten; das Hinzufügen
+eines Setups öffnet dessen Einstellungsdialog, und das Hinzufügen eines Workflows öffnet ebenfalls
+dessen Einstellungsdialog. Ein Setup, das von einem Workflow verwendet wird, kann nicht gelöscht
+werden; lösche zuerst den Workflow. Leere Bereiche zeigen statt untergeordneter Zeilen einen kurzen
+Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Ziehe ein Teil auf
+einen Workflow, um es allen Schritten dieses Workflows hinzuzufügen, oder auf einen Schritt, um es
+nur dort hinzuzufügen. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft
+für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
 
 ### 5. Elementeigenschaften
 

@@ -423,7 +423,9 @@ def _layer_children_to_flat(layer: dict[str, Any]) -> list[dict[str, Any]]:
     for child in layer.get("children", []):
         if child.get("type") == "workflow":
             items.append(
-                _workflow_to_flat(child, layer["uid"], layer_uids, layer_matrix)
+                _workflow_to_flat(
+                    child, layer["uid"], layer_uids, layer_matrix
+                )
             )
             continue
         item = copy.deepcopy(child)

@@ -16,6 +16,7 @@ from ..core.asset_registry import asset_type_registry
 from ..core.group import Group
 from ..core.item import DocItem
 from ..core.registration import call_registration_hooks
+from ..core.setup import Setup
 from ..core.stock import StockItem
 from ..core.undo import Command, HistoryManager
 from ..core.workpiece import WorkPiece
@@ -157,6 +158,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._saved_bottom_panel_visible = False
         self._old_doc = None  # Track previous document for signal reconnection
         self._sidebar_item: DocItem | None = None
+        self._sidebar_selecting_canvas = False
         self._canvas_selection_uids: set[str] = set()
         self._3d_scene_update_source_id: int | None = None
         self.canvas3d: Canvas3D | None = None
@@ -477,6 +479,7 @@ class MainWindow(Adw.ApplicationWindow):
         right_pane_box.append(self.item_revealer)
 
         self.sidebar.item_selected.connect(self._on_sidebar_item_selected)
+        self.sidebar.import_requested.connect(self.on_menu_import)
         self.sidebar.set_doc(self.doc_editor.doc)
         self.sidebar.set_visible(get_context().config.sidebar_visible)
         GLib.idle_add(self._restore_sidebar_width)
@@ -1834,7 +1837,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.item_revealer.set_reveal_child(bool(selected_items))
         if selected_items:
             self._sidebar_item = None
-        self.sidebar.set_selected_items(selected_items)
+        if not self._sidebar_selecting_canvas:
+            self.sidebar.set_selected_items(selected_items)
         # Revealing or hiding the item properties changes whether the
         # pane has content and thus whether it allocates space.
         self._apply_right_panel_visibility()
@@ -1852,7 +1856,11 @@ class MainWindow(Adw.ApplicationWindow):
             self._update_actions_and_ui()
             return
         if isinstance(item, (Group, WorkPiece, StockItem)):
-            self.surface.select_items([item])
+            self._sidebar_selecting_canvas = True
+            try:
+                self.surface.select_items([item])
+            finally:
+                self._sidebar_selecting_canvas = False
             return
         self.surface.unselect_all()
         self._sidebar_item = item
@@ -2719,6 +2727,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def on_elements_deleted(self, sender, elements: list[CanvasElement]):
         """Handles the deletion signal from the WorkSurface."""
+        if self.sidebar.remove_selected_part_assignment():
+            return
         items_to_delete = [
             elem.data for elem in elements if isinstance(elem.data, DocItem)
         ]
@@ -2801,6 +2811,10 @@ class MainWindow(Adw.ApplicationWindow):
         if self.sidebar.remove_selected_part_assignment():
             return
         items = self._action_items()
+        if len(items) == 1 and isinstance(items[0], Setup):
+            if self.doc_editor.setup.delete_setup(items[0]):
+                self._sidebar_item = None
+            return
         if items:
             self.doc_editor.edit.remove_items(list(items))
             self._sidebar_item = None

@@ -6,6 +6,7 @@ import pytest
 from raygeo.geo import Matrix
 
 from rayforge.core.doc import Doc
+from rayforge.core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
 from rayforge.core.setup import Setup
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.step import Step
@@ -400,7 +401,7 @@ def test_doc_from_dict_deserialization(doc):
     doc_dict = {
         "uid": "test-doc-uid",
         "type": "doc",
-        "schema_version": 2,
+        "schema_version": CURRENT_DOC_SCHEMA_VERSION,
         "children": [
             {
                 "uid": "setup1-uid",
@@ -581,7 +582,7 @@ def test_doc_from_dict_without_active_layer_index():
     doc_dict = {
         "uid": "test-doc-uid",
         "type": "doc",
-        "schema_version": 2,
+        "schema_version": CURRENT_DOC_SCHEMA_VERSION,
         "children": [
             {
                 "uid": "setup1-uid",
@@ -646,13 +647,13 @@ def test_has_result_logic(doc):
 
 def test_from_dict_clears_default_layer():
     """
-    Tests that Doc.from_dict removes the default layer created by
+    Tests that Doc.from_dict removes the default setup created by
     __init__ before populating from the dictionary, and that v0 layer
-    dicts are migrated to layers.
+    dicts are migrated to the flat model.
     """
     doc_dict = {
         "uid": "test-doc-uid",
-        "schema_version": 1,
+        "schema_version": 0,
         "children": [
             {
                 "uid": "layer1-uid",
@@ -674,12 +675,17 @@ def test_from_dict_clears_default_layer():
     # Use real objects instead of mocks for a more robust test
     restored_doc = Doc.from_dict(doc_dict)
 
-    assert len(restored_doc.setups) == 2
-    setup_names = [setup.name for setup in restored_doc.setups]
-    assert "Setup 1" not in setup_names
-    assert setup_names == ["Loaded Layer 1", "Loaded Layer 2"]
-    assert len(restored_doc.workflows) == 1
-    assert restored_doc.workflows[0].setup_uid == restored_doc.setups[0].uid
+    assert len(restored_doc.setups) == 1
+    assert restored_doc.setups[0].name == "Layer 1"
+    assert "Setup 1" not in [setup.name for setup in restored_doc.setups]
+    assert [workflow.name for workflow in restored_doc.workflows] == [
+        "Loaded Layer 1",
+        "Loaded Layer 2",
+    ]
+    assert all(
+        workflow.setup_uid == restored_doc.setups[0].uid
+        for workflow in restored_doc.workflows
+    )
 
 
 def test_from_dict_legacy_layer_stock_item_uid():

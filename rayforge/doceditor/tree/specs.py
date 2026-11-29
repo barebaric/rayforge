@@ -19,7 +19,8 @@ class NodeSpec:
     most one of the two is shown. ``detail`` is a dimmed summary and
     ``duration`` a right-aligned text column. ``subtitle`` is a dimmed
     second line beneath the label. ``eye`` shows a visibility toggle
-    whose state is ``on``.
+    whose state is ``on``. ``add_tooltip`` labels the add button of a
+    section row.
     """
 
     kind: str
@@ -38,3 +39,4 @@ class NodeSpec:
     selected: bool = False
     has_children: bool = False
     expanded: bool = False
+    add_tooltip: str = ""

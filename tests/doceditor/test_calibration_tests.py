@@ -15,6 +15,7 @@ import pytest_asyncio
 
 from rayforge.context import get_context
 from rayforge.core.group import Group
+from rayforge.core.setup import Setup
 from rayforge.core.undo import ChangePropertyCommand
 from rayforge.core.vectorization_spec import ProceduralSpec
 from rayforge.core.workpiece import WorkPiece
@@ -100,6 +101,14 @@ def _layer(editor, record):
     layer = editor.doc.find_descendant_by_uid(record.layer_uid)
     assert layer is not None
     return layer
+
+
+def _delete_test(editor, record):
+    """Deletes a test's workflow, then its now-unused setup."""
+    setup = _layer(editor, record)
+    for workflow in list(setup.workflows):
+        editor.workflow.delete_workflow(workflow)
+    assert editor.setup.delete_setup(setup)
 
 
 def _bounds(workpieces):
@@ -415,7 +424,7 @@ async def test_deleting_the_layer_removes_the_record(doc_editor, machine):
     owned = {record.uid, *record.state.asset_uids}
     assert owned <= set(doc_editor.doc.assets)
 
-    doc_editor.setup.delete_setup(_layer(doc_editor, record))
+    _delete_test(doc_editor, record)
 
     assert record.uid not in doc_editor.doc.assets
     saved = doc_editor.doc.to_dict()["assets"]
@@ -440,7 +449,7 @@ async def test_deleting_the_layer_keeps_assets_a_moved_cell_uses(
     moved = cmd.workpieces(record)[-1]
     doc_editor.doc.add_child(moved)
 
-    doc_editor.setup.delete_setup(_layer(doc_editor, record))
+    _delete_test(doc_editor, record)
 
     assert moved.source is not None
     assert record.uid not in doc_editor.doc.assets
@@ -469,7 +478,7 @@ async def test_sync_follows_a_new_document(doc_editor, machine):
     old_doc = doc_editor.doc
     doc_editor.set_doc(type(old_doc)())
     record = CalibrationCmd(doc_editor).create("interval_test")
-    doc_editor.setup.delete_setup(_layer(doc_editor, record))
+    _delete_test(doc_editor, record)
     assert record.uid not in doc_editor.doc.assets
     assert sync is not None
 
@@ -483,9 +492,10 @@ async def test_sync_ignores_other_changes(doc_editor, machine):
     record = cmd.create("material_test_grid")
     assets = set(doc_editor.doc.assets)
     (wp,) = cmd.workpieces(record)
-    other = doc_editor.doc.setups[0]
+    other = Setup("Unused")
+    doc_editor.doc.add_setup(other)
 
-    doc_editor.setup.delete_setup(other)
+    assert doc_editor.setup.delete_setup(other)
     doc_editor.doc.remove_child(wp)
     assert set(doc_editor.doc.assets) == assets
 

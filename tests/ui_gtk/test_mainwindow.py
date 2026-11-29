@@ -474,16 +474,144 @@ def test_sidebar_shows_all_parts_and_setups(app_and_window):
 
 
 @pytest.mark.ui
+def test_sidebar_sections_are_in_expected_order(app_and_window):
+    _app, win = app_and_window
+
+    uids = [
+        row.spec.uid
+        for row in win.sidebar.tree.rows()
+        if row.spec.kind == "section"
+    ]
+
+    assert uids == [
+        "section:stock",
+        "section:parts",
+        "section:setups",
+        "section:operations",
+    ]
+
+
+@pytest.mark.ui
+def test_empty_sections_show_a_placeholder(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    tree = win.sidebar.tree
+
+    assert tree.find_row("placeholder:stock") is not None
+    assert tree.find_row("placeholder:parts") is not None
+
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    process_events_for_duration(0.2)
+
+    assert tree.find_row("placeholder:parts") is None
+    assert tree.find_row(part.uid) is not None
+
+
+@pytest.mark.ui
 def test_sidebar_adds_a_setup(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
     count = len(doc.setups)
 
-    win.sidebar._add_setup_button.emit("clicked")
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="setups")
     process_events_for_duration(0.2)
 
     assert len(doc.setups) == count + 1
     assert doc.setups[-1].name == "Setup 2"
+    dialog = win.sidebar._setup_settings_dialog
+    assert dialog is not None
+    assert dialog.setup is doc.setups[-1]
+    win.sidebar._close_setup_settings()
+
+
+@pytest.mark.ui
+def test_sidebar_adds_stock_from_its_section(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    count = len(doc.stock_items)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="stock")
+    process_events_for_duration(0.2)
+
+    assert len(doc.stock_items) == count + 1
+
+
+@pytest.mark.ui
+def test_double_click_stock_opens_properties(app_and_window):
+    _app, win = app_and_window
+    win.doc_editor.stock.add_stock()
+    process_events_for_duration(0.2)
+    stock = win.doc_editor.doc.stock_items[0]
+    row = win.sidebar.tree.find_row(stock.uid)
+    assert row is not None
+
+    win.sidebar.tree.on_row_double_clicked(row.spec)
+    process_events_for_duration(0.2)
+
+    dialog = win.sidebar._stock_properties_dialog
+    assert dialog is not None
+    assert dialog.stock_item is stock
+    win.sidebar._close_stock_properties()
+
+
+@pytest.mark.ui
+def test_sidebar_parts_section_requests_import(app_and_window):
+    _app, win = app_and_window
+    calls = []
+
+    def on_import(sender):
+        calls.append(sender)
+
+    win.sidebar.import_requested.connect(on_import, weak=False)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="parts")
+
+    assert calls == [win.sidebar]
+
+
+@pytest.mark.ui
+def test_sidebar_adds_a_workflow_from_its_section(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    count = len(doc.workflows)
+
+    win.sidebar.tree.add_requested.send(win.sidebar.tree, section="operations")
+    process_events_for_duration(0.2)
+
+    assert len(doc.workflows) == count + 1
+    assert doc.workflows[-1].setup is doc.setups[0]
+    dialog = win.sidebar._workflow_settings_dialog
+    assert dialog is not None
+    assert dialog.workflow is doc.workflows[-1]
+    win.sidebar._close_workflow_settings()
+
+
+@pytest.mark.ui
+def test_sidebar_deletes_an_unused_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    setup = Setup("Unused")
+    doc.add_setup(setup)
+    process_events_for_duration(0.2)
+
+    win.sidebar.tree.setup_delete_requested.send(win.sidebar.tree, setup=setup)
+    process_events_for_duration(0.2)
+
+    assert setup not in doc.setups
+
+
+@pytest.mark.ui
+def test_sidebar_refuses_to_delete_a_used_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    setup = doc.setups[0]
+    assert setup.workflows
+
+    win.sidebar.tree.setup_delete_requested.send(win.sidebar.tree, setup=setup)
+    process_events_for_duration(0.2)
+
+    assert setup in doc.setups
 
 
 @pytest.mark.ui

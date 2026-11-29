@@ -11,19 +11,20 @@ class SectionNode(NodeRow):
         self,
         name: str,
         label: str,
-        count: int,
+        subtitle: str,
         expanded: bool,
+        add_tooltip: str,
         callbacks=None,
     ):
-        detail = f"{count}" if count else ""
         spec = NodeSpec(
             kind="section",
             uid=f"section:{name}",
             label=label,
-            detail=detail,
+            subtitle=subtitle,
             selectable=False,
-            has_children=bool(count),
+            has_children=True,
             expanded=expanded,
+            add_tooltip=add_tooltip,
         )
         super().__init__(spec, callbacks)
         self.set_activatable(False)

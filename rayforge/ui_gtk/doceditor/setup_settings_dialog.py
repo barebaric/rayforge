@@ -47,7 +47,12 @@ class SetupSettingsDialog(PatchedDialogWindow):
 
         self.delete_button = Gtk.Button(label=_("Delete"))
         self.delete_button.add_css_class("destructive-action")
-        self.delete_button.set_sensitive(editor is not None)
+        in_use = bool(setup.workflows)
+        self.delete_button.set_sensitive(editor is not None and not in_use)
+        if in_use:
+            self.delete_button.set_tooltip_text(
+                _("Delete the workflow that uses this setup first.")
+            )
         self.delete_button.connect("clicked", self._on_delete_clicked)
 
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -277,8 +282,10 @@ class SetupSettingsDialog(PatchedDialogWindow):
             self.setup.set_stock_material_uid(material_uid)
 
     def _on_delete_clicked(self, _button):
-        if self.editor is not None:
-            self.editor.setup.delete_setup(self.setup)
+        if self.editor is not None and not self.editor.setup.delete_setup(
+            self.setup
+        ):
+            return
         self.close()
 
     def _on_name_changed(self, row):

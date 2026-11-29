@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from gettext import gettext as _
 
-from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
@@ -29,6 +29,9 @@ _CSS = """
 }
 .rf-tree-list > row.rf-workflow-row .rf-row {
     padding: 3px 4px;
+}
+.rf-tree-list > row.rf-setup .rf-row {
+    padding: 4px 4px;
 }
 .rf-tree-list > row.off .rf-name,
 .rf-tree-list > row.off .rf-detail,
@@ -59,17 +62,36 @@ _CSS = """
     font-size: 90%;
     opacity: 0.6;
 }
-.rf-layer-separator-label {
-    font-size: 85%;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    opacity: 0.55;
+.rf-tree-list > row.rf-section {
+    margin: 8px 4px 2px 4px;
+    min-height: 0;
 }
-.rf-tree-list > row.rf-section .rf-name {
-    font-size: 85%;
+.rf-section-header {
+    background-color: alpha(currentColor, 0.07);
+    border: 1px solid alpha(currentColor, 0.1);
+    border-radius: 11px;
+    padding: 3px 13px;
+    min-height: 38px;
+}
+.rf-section-title {
+    font-size: 105%;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    opacity: 0.55;
+}
+.rf-section-subtitle {
+    font-size: 90%;
+    opacity: 0.6;
+}
+.rf-accent-dark {
+    color: lighter(@accent_bg_color);
+}
+.rf-tree-list > row.rf-placeholder {
+    min-height: 0;
+}
+.rf-placeholder-label {
+    padding: 3px 8px;
+    font-size: 90%;
+    font-style: italic;
+    opacity: 0.5;
 }
 .rf-tree-list > row.drop-above {
     box-shadow: inset 0 2px 0 @accent_bg_color;
@@ -112,6 +134,43 @@ _CSS = """
     box-shadow: 0 0 0 2px @accent_bg_color;
 }
 """
+
+
+_ACCENT_CLASSES: dict[tuple[int, int, int], str] = {}
+
+
+def _accent_class(widget: Gtk.Widget) -> str | None:
+    """A CSS class that colors a widget with the theme's accent color."""
+    dark = Adw.StyleManager.get_default().get_dark()
+    context = widget.get_style_context()
+    found, rgba = context.lookup_color("accent_color")
+    if found:
+        luminance = (
+            0.2126 * rgba.red + 0.7152 * rgba.green + 0.0722 * rgba.blue
+        )
+        if not (dark and luminance < 0.5):
+            return _rgba_class(rgba)
+    if dark:
+        return "rf-accent-dark"
+    found, rgba = context.lookup_color("accent_bg_color")
+    if not found:
+        return None
+    return _rgba_class(rgba)
+
+
+def _rgba_class(rgba: Gdk.RGBA) -> str:
+    """A cached CSS class for the given color."""
+    red, green, blue = (
+        min(max(round(channel * 255), 0), 255)
+        for channel in (rgba.red, rgba.green, rgba.blue)
+    )
+    key = (red, green, blue)
+    class_name = _ACCENT_CLASSES.get(key)
+    if class_name is None:
+        class_name = f"rf-accent-{red}-{green}-{blue}"
+        apply_css(f".{class_name} {{ color: rgb({red}, {green}, {blue}); }}")
+        _ACCENT_CLASSES[key] = class_name
+    return class_name
 
 
 def _hex_to_rgb(color: str) -> tuple[float, float, float]:
@@ -220,8 +279,8 @@ class NodeRow(Gtk.ListBoxRow):
     Subclasses build their :class:`NodeSpec` from a model item and pass
     it, together with the owning tab (``callbacks``), to this base. The
     callbacks object provides ``on_row_activated(spec)``,
-    ``on_eye_toggled(spec)``, ``on_twisty_toggled(spec)`` and
-    ``on_row_renamed(spec, name)``.
+    ``on_eye_toggled(spec)``, ``on_twisty_toggled(spec)``,
+    ``on_row_renamed(spec, name)`` and ``on_section_add(spec)``.
     """
 
     def __init__(self, spec: NodeSpec, callbacks):
@@ -229,6 +288,12 @@ class NodeRow(Gtk.ListBoxRow):
         apply_css(_CSS)
         self.spec = spec
         self._callbacks = callbacks
+        if spec.kind == "section":
+            self._build_section_row(spec)
+            return
+        if spec.kind == "placeholder":
+            self._build_placeholder_row(spec)
+            return
 
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         box.add_css_class("rf-row")
@@ -248,16 +313,18 @@ class NodeRow(Gtk.ListBoxRow):
             self.add_css_class("off")
         if spec.kind == "feature":
             self.add_css_class("rf-feature")
-        elif spec.kind == "section":
-            self.add_css_class("rf-section")
-        elif spec.kind == "layer-separator":
-            self.add_css_class("rf-layer-separator")
+        elif spec.kind == "placeholder":
+            self.add_css_class("rf-placeholder")
+        elif spec.kind == "setup":
+            self.add_css_class("rf-setup")
         elif spec.kind == "workflow":
             self.add_css_class("rf-workflow-row")
         if spec.disabled:
             self.add_css_class("rf-workflow-disabled")
 
-        if spec.kind != "feature":
+        if spec.kind in ("setup", "stock"):
+            box.append(self._build_leaf_icon())
+        elif spec.kind != "feature":
             box.append(self._build_twisty())
             box.append(self._build_lead())
         self._subtitle_label: Gtk.Label | None = None
@@ -287,6 +354,84 @@ class NodeRow(Gtk.ListBoxRow):
         context.set_button(3)
         context.connect("pressed", self._on_context_pressed)
         self.add_controller(context)
+
+    def _build_placeholder_row(self, spec: NodeSpec):
+        """Builds a centered hint for an empty section."""
+        self.add_css_class("rf-placeholder")
+        label = Gtk.Label(label=spec.label, xalign=0.5)
+        label.add_css_class("rf-placeholder-label")
+        label.set_halign(Gtk.Align.CENTER)
+        label.set_valign(Gtk.Align.CENTER)
+        self.set_child(label)
+
+    def _apply_section_accent(self, _row, image: Gtk.Image):
+        """Colors an expanded section's chevron once it is themed."""
+        accent_class = _accent_class(self)
+        if accent_class:
+            image.add_css_class(accent_class)
+
+    def _build_section_row(self, spec: NodeSpec):
+        """Builds an expander-group header for a top-level section."""
+        self.add_css_class("rf-section")
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        box.add_css_class("rf-section-header")
+
+        text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        text_box.set_hexpand(True)
+        text_box.set_valign(Gtk.Align.CENTER)
+        title = Gtk.Label(label=spec.label, xalign=0)
+        title.add_css_class("rf-section-title")
+        title.set_ellipsize(Pango.EllipsizeMode.END)
+        subtitle = Gtk.Label(label=spec.subtitle, xalign=0)
+        subtitle.add_css_class("rf-section-subtitle")
+        subtitle.set_ellipsize(Pango.EllipsizeMode.END)
+        text_box.append(title)
+        text_box.append(subtitle)
+        box.append(text_box)
+
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        actions.set_valign(Gtk.Align.CENTER)
+
+        plus = Gtk.Button(child=get_icon("add-symbolic"))
+        plus.add_css_class("flat")
+        plus.set_valign(Gtk.Align.CENTER)
+        plus.set_size_request(28, 28)
+        plus.set_tooltip_text(spec.add_tooltip)
+        plus.connect(
+            "clicked", lambda button: self._callbacks.on_section_add(spec)
+        )
+        actions.append(plus)
+
+        chevron = Gtk.Button()
+        chevron.add_css_class("flat")
+        chevron.set_valign(Gtk.Align.CENTER)
+        chevron.set_size_request(28, 28)
+        icon = (
+            "go-down-symbolic" if spec.expanded else "chevron-right-symbolic"
+        )
+        image = get_icon(icon)
+        image.set_pixel_size(24 if spec.expanded else 16)
+        image.add_css_class("rf-section-chevron")
+        if spec.expanded:
+            self.connect("map", self._apply_section_accent, image)
+        chevron.set_child(image)
+        chevron.connect(
+            "clicked",
+            lambda button: self._callbacks.on_twisty_toggled(spec),
+        )
+        actions.append(chevron)
+        box.append(actions)
+
+        self.set_child(box)
+        click = Gtk.GestureClick()
+        click.set_button(1)
+        click.connect(
+            "released",
+            lambda gesture, n_press, x, y: self._callbacks.on_twisty_toggled(
+                spec
+            ),
+        )
+        text_box.add_controller(click)
 
     def set_selected(self, selected: bool):
         """Updates the selection highlight without rebuilding the row."""
@@ -329,6 +474,22 @@ class NodeRow(Gtk.ListBoxRow):
             button.set_sensitive(False)
             button.set_opacity(0)
         button.set_size_request(20, 20)
+        return button
+
+    def _build_leaf_icon(self) -> Gtk.Widget:
+        """Shows a leaf node's icon in the expander column."""
+        if not self.spec.icon:
+            return Gtk.Box()
+        image = get_icon(self.spec.icon)
+        image.set_pixel_size(14)
+        image.add_css_class("rf-icon")
+        image.set_opacity(0.8)
+        button = Gtk.Button(child=image)
+        button.add_css_class("flat")
+        button.set_valign(Gtk.Align.CENTER)
+        button.set_can_focus(False)
+        button.set_can_target(False)
+        button.set_focus_on_click(False)
         return button
 
     def _build_lead(self) -> Gtk.Widget:

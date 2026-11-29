@@ -514,8 +514,8 @@ class MachineCmd:
         all laser power is capped at the head's framing power so the
         trace does not burn the material.
 
-        When *setup_uids* is given, only the workflows of those layers
-        are included in the job (multi-layer send flow).
+        When *setup_uids* is given, only the workflows of those setups
+        are included in the job (multi-setup send flow).
         """
         try:
             await self._start_job(

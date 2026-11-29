@@ -64,24 +64,30 @@ A área de trabalho principal onde você:
 A barra lateral esquerda mostra uma única árvore para todo o documento, com quatro seções
 principais:
 
-- **Configurações**: configurações da máquina. Cada configuração guarda seu WCS, ajustes de rotação
-  e o material que pode processar. Os fluxos de trabalho referenciam uma configuração; as
-  configurações não afetam a ordem de execução.
 - **Material**: todos os itens de material do documento.
 - **Peças**: todas as peças e grupos do documento. As peças são globais e não pertencem a uma
   configuração.
+- **Configurações**: configurações da máquina. Cada configuração guarda seu WCS, ajustes de rotação
+  e o material que pode processar. Os fluxos de trabalho referenciam uma configuração; as
+  configurações não afetam a ordem de execução.
 - **Operações**: todos os fluxos de trabalho na ordem global de execução, com suas etapas e as peças
   sobre as quais cada etapa opera.
 
-Clique no cabeçalho de uma seção para recolhê-la ou expandi-la. Arraste uma peça para um fluxo de
-trabalho para adicioná-la a todas as etapas desse fluxo, ou para uma etapa para adicioná-la apenas
-ali. Cada etapa armazena sua própria lista de peças; uma etapa sem peças não é executada para
-nenhuma peça. A tela mostra todas as peças e materiais do documento.
+Cada cabeçalho de seção mostra a quantidade de itens que ela contém e um botão **+** que adiciona
+esse tipo de item diretamente: material, peças importadas, uma configuração ou um fluxo de trabalho.
+Clique duas vezes em um item de material para editar suas propriedades; adicionar uma configuração
+abre sua janela de ajustes, e adicionar um fluxo de trabalho também abre a dele. Uma configuração
+usada por um fluxo de trabalho não pode ser excluída; exclua primeiro esse fluxo de trabalho. Seções
+vazias mostram uma breve indicação em vez de linhas filhas. Clique no cabeçalho de uma seção para
+recolhê-la ou expandi-la. Arraste uma peça para um fluxo de trabalho para adicioná-la a todas as
+etapas desse fluxo, ou para uma etapa para adicioná-la apenas ali. Cada etapa armazena sua própria
+lista de peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças
+e materiais do documento.
 
 ### 5. Propriedades do Item
 
 O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você
-seleciona um fluxo de trabalho no painel **Operações**, o painel lista suas etapas. Cada etapa exibe
+seleciona um fluxo de trabalho na seção **Operações**, o painel lista suas etapas. Cada etapa exibe
 seu nome, um resumo (ex: potência e velocidade), e botões para visibilidade, configurações e
 exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas podem ser
 reordenadas arrastando e soltando e são executadas de cima para baixo.

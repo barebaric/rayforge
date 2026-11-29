@@ -40,35 +40,33 @@ def test_add_default_setup_uses_setup_names(setup_cmd):
     assert setup_cmd._editor.doc.setups[-1].name.startswith("Setup")
 
 
-def test_delete_setup_reassigns_workflows(setup_cmd):
+def test_delete_setup_refuses_when_used_by_workflow(setup_cmd):
     doc = setup_cmd._editor.doc
     setup = Setup("Second")
     doc.add_setup(setup)
     workflow = Workflow("Second workflow")
     workflow.setup_uid = setup.uid
     doc.add_child(workflow)
+    children = list(doc.children)
 
-    setup_cmd.delete_setup(setup)
+    assert setup_cmd.delete_setup(setup) is False
+
+    assert setup in doc.setups
+    assert workflow.setup is setup
+    assert doc.children == children
+
+
+def test_delete_unused_setup(setup_cmd):
+    doc = setup_cmd._editor.doc
+    setup = Setup("Second")
+    doc.add_setup(setup)
+
+    assert setup_cmd.delete_setup(setup) is True
 
     assert setup not in doc.setups
-    assert workflow.setup is doc.setups[0]
 
     setup_cmd._editor.history_manager.undo()
     assert setup in doc.setups
-    assert workflow.setup_uid == setup.uid
-
-
-def test_delete_last_setup_creates_a_replacement(setup_cmd):
-    doc = setup_cmd._editor.doc
-    setup = doc.setups[0]
-
-    setup_cmd.delete_setup(setup)
-
-    assert len(doc.setups) == 1
-    assert doc.setups[0] is not setup
-
-    setup_cmd._editor.history_manager.undo()
-    assert doc.setups == [setup]
 
 
 def test_rename_setup(setup_cmd):

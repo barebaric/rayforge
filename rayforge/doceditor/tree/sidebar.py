@@ -19,10 +19,12 @@ from ...ui_gtk.doceditor.setup_settings_dialog import (
     SetupSettingsDialog,
 )
 from ...ui_gtk.doceditor.step_settings.dialog import StepSettingsDialog
+from ...ui_gtk.doceditor.stock_properties_dialog import (
+    StockPropertiesDialog,
+)
 from ...ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
-from ...ui_gtk.icons import get_icon
 from .document_tree import DocumentTree
 
 if TYPE_CHECKING:
@@ -30,7 +32,7 @@ if TYPE_CHECKING:
 
 
 class Sidebar(Gtk.Box):
-    """The document tree with setups, stock, parts, and operations.
+    """The document tree with stock, parts, setups, and operations.
 
     Model edits go through the editor's undoable commands; the current
     selection is reported via :attr:`item_selected`.
@@ -40,9 +42,11 @@ class Sidebar(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.editor = editor
         self.item_selected = Signal()
+        self.import_requested = Signal()
 
         self._doc: Doc | None = None
         self._setup_settings_dialog: SetupSettingsDialog | None = None
+        self._stock_properties_dialog: StockPropertiesDialog | None = None
         self._workflow_settings_dialog: WorkflowSettingsDialog | None = None
         self._workflow_settings_workflow: Workflow | None = None
         self._selected_ops_part: (
@@ -50,27 +54,10 @@ class Sidebar(Gtk.Box):
         ) = None
         self._selected_ops_part = None
 
-        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        header.set_margin_start(8)
-        header.set_margin_end(8)
-        header.set_margin_top(8)
-        header.set_margin_bottom(8)
-        title = Gtk.Label(label=_("Document"), xalign=0)
-        title.add_css_class("heading")
-        title.set_hexpand(True)
-        header.append(title)
-        self._add_setup_button = Gtk.Button(child=get_icon("add-symbolic"))
-        self._add_setup_button.add_css_class("flat")
-        self._add_setup_button.set_size_request(28, 28)
-        self._add_setup_button.set_valign(Gtk.Align.CENTER)
-        self._add_setup_button.set_tooltip_text(_("Add Setup"))
-        self._add_setup_button.connect("clicked", self._on_add_setup_clicked)
-        header.append(self._add_setup_button)
-        self.append(header)
-
         self.tree = DocumentTree()
         self.append(self.tree)
 
+        self.tree.add_requested.connect(self._on_section_add_requested)
         self.tree.selection_changed.connect(self._on_selection_changed)
         self.tree.rename_requested.connect(self._on_rename_requested)
         self.tree.visibility_toggled.connect(self._on_visibility_toggled)
@@ -95,6 +82,9 @@ class Sidebar(Gtk.Box):
         self.tree.workpiece_assignment_requested.connect(
             self._on_workpiece_assignment_requested
         )
+        self.tree.stock_settings_requested.connect(
+            self._on_stock_settings_requested
+        )
         self.tree.setup_settings_requested.connect(
             self._on_setup_settings_requested
         )
@@ -111,12 +101,14 @@ class Sidebar(Gtk.Box):
             return
         self._close_workflow_settings()
         self._close_setup_settings()
+        self._close_stock_properties()
         self._doc = doc
         self.tree.set_doc(doc)
         self._selected_ops_part = None
 
     def do_destroy(self):
         self._close_setup_settings()
+        self._close_stock_properties()
         self._close_workflow_settings()
         self._doc = None
 
@@ -124,13 +116,25 @@ class Sidebar(Gtk.Box):
         """Rebuilds the tree from the document."""
         self.tree.refresh()
 
-    # ── Setup actions ─────────────────────────────────────────────
+    # ── Section actions ───────────────────────────────────────────
 
-    def _on_add_setup_clicked(self, button):
+    def _on_section_add_requested(self, sender, section: str):
         if self._doc is None:
             return
-        self._close_setup_settings()
-        self.editor.setup.add_setup()
+        self.tree.expand_section(section)
+        if section == "stock":
+            self.editor.stock.add_stock()
+        elif section == "parts":
+            self.import_requested.send(self)
+        elif section == "setups":
+            self._close_setup_settings()
+            setup = self.editor.setup.add_setup()
+            self._open_setup_settings(setup)
+        elif section == "operations":
+            color = self.editor.workflow.next_unused_color()
+            self._on_workflow_requested(sender, color)
+
+    # ── Setup actions ─────────────────────────────────────────────
 
     def _on_setup_settings_requested(self, sender, setup: Setup):
         self._open_setup_settings(setup)
@@ -163,9 +167,42 @@ class Sidebar(Gtk.Box):
             self._setup_settings_dialog = None
 
     def _on_setup_delete_requested(self, sender, setup: Setup):
-        self.editor.setup.delete_setup(setup)
+        if not self.editor.setup.delete_setup(setup):
+            return
         self.set_selected_items([])
         self.item_selected.send(self, item=None)
+
+    # ── Stock actions ─────────────────────────────────────────────
+
+    def _on_stock_settings_requested(self, sender, stock: StockItem):
+        self._open_stock_properties(stock)
+
+    def _open_stock_properties(self, stock: StockItem):
+        if self._stock_properties_dialog is not None:
+            if self._stock_properties_dialog.stock_item is stock:
+                self._stock_properties_dialog.present()
+                return
+            self._close_stock_properties()
+        root = self.get_root()
+        self._stock_properties_dialog = StockPropertiesDialog(
+            root if isinstance(root, Gtk.Window) else None,
+            stock,
+            self.editor,
+        )
+        self._stock_properties_dialog.connect(
+            "close-request", self._on_stock_properties_close_requested
+        )
+        self._stock_properties_dialog.present()
+
+    def _on_stock_properties_close_requested(self, dialog):
+        if self._stock_properties_dialog is dialog:
+            self._stock_properties_dialog = None
+        return False
+
+    def _close_stock_properties(self):
+        if self._stock_properties_dialog is not None:
+            self._stock_properties_dialog.close()
+            self._stock_properties_dialog = None
 
     # ── Selection ─────────────────────────────────────────────────
 
@@ -231,6 +268,7 @@ class Sidebar(Gtk.Box):
         workflow.set_color(color)
         self.editor.workflow.add_workflow(setup, workflow)
         self.select_item(workflow)
+        self._open_workflow_settings(workflow)
 
     def _on_workflow_enabled_toggled(
         self, sender, workflow: Workflow, enabled: bool

@@ -36,7 +36,7 @@ class AddSetupCommand(Command):
 
 
 class RemoveSetupCommand(Command):
-    """Removes a setup and points its workflows at another setup."""
+    """Removes an unused setup from the document."""
 
     def __init__(self, doc: Doc, setup: Setup):
         super().__init__(
@@ -45,32 +45,12 @@ class RemoveSetupCommand(Command):
         self.doc = doc
         self.setup = setup
         self.index = doc.children.index(setup) if setup in doc.children else -1
-        remaining = [item for item in doc.setups if item is not setup]
-        self.created_replacement = not remaining
-        self.replacement = (
-            remaining[0]
-            if remaining
-            else Setup(_("Setup {number}").format(number=1))
-        )
-        self.affected = [
-            (workflow, workflow.setup_uid)
-            for workflow in doc.workflows
-            if workflow.setup_uid == setup.uid
-        ]
 
     def execute(self) -> None:
-        if self.created_replacement:
-            self.doc.add_setup(self.replacement)
-        for workflow, _old_uid in self.affected:
-            workflow.setup_uid = self.replacement.uid
         self.doc.remove_child(self.setup)
 
     def undo(self) -> None:
         self.doc.add_child(self.setup, self.index)
-        for workflow, old_uid in self.affected:
-            workflow.setup_uid = old_uid
-        if self.created_replacement:
-            self.doc.remove_child(self.replacement)
 
 
 class SetupCmd:
@@ -79,7 +59,7 @@ class SetupCmd:
     def __init__(self, editor: DocEditor):
         self._editor = editor
 
-    def add_setup(self, setup: Setup | None = None):
+    def add_setup(self, setup: Setup | None = None) -> Setup:
         """Adds a setup to the document with an undoable command."""
         if setup is None:
             existing_names = {item.name for item in self._editor.doc.setups}
@@ -93,13 +73,26 @@ class SetupCmd:
         name = _("Add setup '{name}'").format(name=setup.name)
         command = AddSetupCommand(self._editor.doc, setup, name=name)
         self._editor.history_manager.execute(command)
+        return setup
 
-    def delete_setup(self, setup: Setup):
-        """Deletes a setup with an undoable command."""
+    def delete_setup(self, setup: Setup) -> bool:
+        """Deletes an unused setup with an undoable command.
+
+        Returns False when a workflow still references the setup or it
+        is the document's only setup.
+        """
         if setup not in self._editor.doc.setups:
-            return
+            return False
+        if len(self._editor.doc.setups) == 1:
+            return False
+        if any(
+            workflow.setup_uid == setup.uid
+            for workflow in self._editor.doc.workflows
+        ):
+            return False
         command = RemoveSetupCommand(self._editor.doc, setup)
         self._editor.history_manager.execute(command)
+        return True
 
     def rename_setup(self, setup: Setup, new_name: str):
         """Renames a setup with an undoable command."""
