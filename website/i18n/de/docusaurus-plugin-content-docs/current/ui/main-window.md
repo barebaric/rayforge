@@ -97,6 +97,8 @@ Drag-and-Drop neu angeordnet werden und werden von oben nach unten ausgeführt. 
 Workflow-Einstellungen-Schaltfläche öffnet einen Dialog mit Tabs für Name, Farbe, Setup,
 Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
 
+![Workflow-Einstellungen](/screenshots/workflow-settings.webp)
+
 Ein Klick auf die Einstellungen-Schaltfläche eines Schritts öffnet einen Dialog, in dem du den
 Operationstyp, Laserleistung, Schnittgeschwindigkeit, Air Assist, Strahlbreite und
 Nachbearbeitungsoptionen konfigurierst. Schieberegler-Werte sind bearbeitbar — klicke auf einen Wert

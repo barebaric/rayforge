@@ -177,6 +177,7 @@ TARGETS = {
     "step-settings:wavefront:general": "step_settings",
     "step-settings:wavefront:laser": "step_settings",
     "step-settings:wavefront:post": "step_settings",
+    "workflow-settings": "workflow_settings",
 }
 
 
@@ -704,7 +705,8 @@ def generate_help_text() -> str:
     lines.append("")
     lines.append("Useful prefixes (match all leaves under):")
     lines.append(
-        "  main, app-settings, machine-settings, step-settings, bottom-panel"
+        "  main, app-settings, machine-settings, step-settings, "
+        "workflow-settings, bottom-panel"
     )
     lines.append(
         "  addon, step-settings:engrave, step-settings:engrave:general"

@@ -96,6 +96,8 @@ reordenadas arrastando e soltando e são executadas de cima para baixo. O botão
 fluxo de trabalho abre um diálogo com abas para nome, cor, configuração, estado de ativação, etapas
 e pós-processamento do fluxo.
 
+![Configurações do fluxo de trabalho](/screenshots/workflow-settings.webp)
+
 Clicar no botão de configurações de uma etapa abre um diálogo onde você configura o tipo de
 operação, potência do laser, velocidade de corte, assistência de ar, largura do feixe e opções de
 pós-processamento. Valores dos controles deslizantes são editáveis — clique em um valor ao lado de

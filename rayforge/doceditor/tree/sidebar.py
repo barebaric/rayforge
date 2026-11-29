@@ -287,15 +287,19 @@ class Sidebar(Gtk.Box):
     def _on_workflow_settings_requested(self, sender, workflow: Workflow):
         self._open_workflow_settings(workflow)
 
-    def open_workflow_settings(self, workflow: Workflow):
-        """Opens the workflow settings dialog."""
-        self._open_workflow_settings(workflow)
+    def open_workflow_settings(
+        self, workflow: Workflow
+    ) -> WorkflowSettingsDialog:
+        """Opens and returns the workflow settings dialog."""
+        return self._open_workflow_settings(workflow)
 
-    def _open_workflow_settings(self, workflow: Workflow):
+    def _open_workflow_settings(
+        self, workflow: Workflow
+    ) -> WorkflowSettingsDialog:
         if self._workflow_settings_dialog is not None:
             if self._workflow_settings_workflow is workflow:
                 self._workflow_settings_dialog.present()
-                return
+                return self._workflow_settings_dialog
             self._close_workflow_settings()
         root = self.get_root()
         dialog = WorkflowSettingsDialog(
@@ -310,6 +314,7 @@ class Sidebar(Gtk.Box):
         self._workflow_settings_dialog = dialog
         self._workflow_settings_workflow = workflow
         dialog.present()
+        return dialog
 
     def _on_workflow_settings_close_requested(self, dialog):
         if self._workflow_settings_dialog is dialog:

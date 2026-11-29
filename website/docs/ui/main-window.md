@@ -92,6 +92,8 @@ deletion. Use the **+** button in the panel title to add a step. Steps can be re
 drag-and-drop and run from top to bottom. The workflow settings button opens a tabbed dialog for the
 workflow's name, color, setup, enabled state, steps, and workflow post-processing.
 
+![Workflow Settings](/screenshots/workflow-settings.webp)
+
 Clicking the settings button on a step opens a dialog where you configure the operation type, laser
 power, cut speed, air assist, beam width, and post-processing options. Slider values are editable —
 click on a value next to a slider and type the exact number you want.

@@ -99,6 +99,8 @@ Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba ab
 ajustes del flujo de trabajo abre un diálogo con pestañas para el nombre, color, configuración,
 estado de activación, pasos y posprocesamiento del flujo.
 
+![Ajustes del flujo de trabajo](/screenshots/workflow-settings.webp)
+
 Al hacer clic en el botón de ajustes de un paso, se abre un diálogo donde configuras el tipo de
 operación, potencia del láser, velocidad de corte, asistencia de aire, ancho del haz y opciones de
 postprocesamiento. Los valores de los controles deslizantes son editables — haz clic en un valor

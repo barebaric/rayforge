@@ -101,6 +101,8 @@ s'exécutent de haut en bas. Le bouton des paramètres du workflow ouvre une bo�
 onglets pour le nom, la couleur, la configuration, l’état d’activation, les étapes et le
 post-traitement du workflow.
 
+![Paramètres du workflow](/screenshots/workflow-settings.webp)
+
 En cliquant sur le bouton des paramètres d'une étape, une boîte de dialogue s'ouvre vous permettant
 de configurer le type d'opération, la puissance du laser, la vitesse de coupe, l'assistance par air,
 la largeur du faisceau et les options de post-traitement. Les valeurs des curseurs sont modifiables

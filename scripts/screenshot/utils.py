@@ -1035,6 +1035,24 @@ def take_cropped_screenshot(
         return False
 
 
+def wait_for_widget_mapped(widget: Gtk.Widget, timeout: float = 10.0) -> bool:
+    """Wait until *widget* is mapped without polling."""
+    mapped = Event()
+
+    def on_map(_widget):
+        mapped.set()
+        return False
+
+    def prepare():
+        if widget.get_mapped():
+            mapped.set()
+        else:
+            widget.connect("map", on_map)
+
+    run_on_main_thread(prepare)
+    return mapped.wait(timeout)
+
+
 def wait_for_settled(win: "MainWindow", timeout: float = 30.0) -> bool:
     """
     Wait for the document to finish processing.
