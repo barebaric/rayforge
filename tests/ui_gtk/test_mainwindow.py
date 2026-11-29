@@ -497,6 +497,31 @@ def test_step_delete_request_removes_the_step(app_and_window):
 
 
 @pytest.mark.ui
+def test_step_settings_open_from_the_tree(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    process_events_for_duration(0.2)
+
+    from rayforge.ui_gtk.doceditor.step_settings.dialog import (
+        StepSettingsDialog,
+    )
+
+    tree = win.sidebar.operations_tree
+    tree.step_settings_requested.send(tree, step=step)
+    process_events_for_duration(0.3)
+
+    dialog = StepSettingsDialog._open_dialogs.get(id(step))
+    assert dialog is not None
+    assert dialog.step is step
+
+    dialog.close()
+    process_events_for_duration(0.2)
+    assert id(step) not in StepSettingsDialog._open_dialogs
+
+
+@pytest.mark.ui
 def test_selecting_a_step_hides_transform_properties(app_and_window):
     _app, win = app_and_window
     workflow = win.doc_editor.doc.active_layer.workflows[0]

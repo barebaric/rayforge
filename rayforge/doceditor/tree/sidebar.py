@@ -19,6 +19,7 @@ from ...core.workflow import Workflow
 from ...ui_gtk.doceditor.layer_settings_dialog import (
     LayerSettingsDialog,
 )
+from ...ui_gtk.doceditor.step_settings.dialog import StepSettingsDialog
 from ...ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
@@ -213,6 +214,9 @@ class Sidebar(Gtk.Box):
         )
         self.operations_tree.workflow_delete_requested.connect(
             self._on_workflow_delete_requested
+        )
+        self.operations_tree.step_settings_requested.connect(
+            self._on_step_settings_requested
         )
         self.operations_tree.step_delete_requested.connect(
             self._on_step_delete_requested
@@ -580,6 +584,14 @@ class Sidebar(Gtk.Box):
         self.editor.workflow.delete_workflow(workflow)
         self.set_selected_items([])
         self.item_selected.send(self, item=None)
+
+    def _on_step_settings_requested(self, sender, step: Step):
+        root = self.get_root()
+        StepSettingsDialog.present_for_step(
+            self.editor,
+            step,
+            root if isinstance(root, Gtk.Window) else None,
+        )
 
     def _on_step_delete_requested(self, sender, step: Step):
         self.editor.step.delete_step(step)

@@ -36,6 +36,7 @@ class OperationsTree(Gtk.Box):
         self.workflow_enabled_toggled = Signal()
         self.workflow_settings_requested = Signal()
         self.workflow_delete_requested = Signal()
+        self.step_settings_requested = Signal()
         self.step_delete_requested = Signal()
         self.workflow_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
@@ -148,11 +149,14 @@ class OperationsTree(Gtk.Box):
 
     def on_row_double_clicked(self, spec):
         self.on_row_activated(spec)
-        if spec.kind != "workflow":
-            return
-        workflow = self._workflow_by_uid(spec.uid)
-        if workflow is not None:
-            self.workflow_settings_requested.send(self, workflow=workflow)
+        if spec.kind == "workflow":
+            workflow = self._workflow_by_uid(spec.uid)
+            if workflow is not None:
+                self.workflow_settings_requested.send(self, workflow=workflow)
+        elif spec.kind == "step":
+            step = self._step_by_uid(spec.uid)
+            if step is not None:
+                self.step_settings_requested.send(self, step=step)
 
     def on_row_renamed(self, spec, name: str):
         self.rename_requested.send(self, uid=spec.uid, name=name)
@@ -181,6 +185,10 @@ class OperationsTree(Gtk.Box):
         self, step: Step
     ) -> list[tuple[str, Callable[[], object]]]:
         return [
+            (
+                _("Step Settings\u2026"),
+                lambda: self.step_settings_requested.send(self, step=step),
+            ),
             (
                 _("Rename"),
                 lambda: self.start_rename(step.uid),
@@ -274,6 +282,16 @@ class OperationsTree(Gtk.Box):
             for workflow in layer.workflows:
                 if workflow.uid == uid:
                     return workflow
+        return None
+
+    def _step_by_uid(self, uid: str):
+        if self._doc is None:
+            return None
+        for layer in self._doc.layers:
+            for workflow in layer.workflows:
+                for step in workflow.steps:
+                    if step.uid == uid:
+                        return step
         return None
 
     # ── Drag and drop ─────────────────────────────────────────────

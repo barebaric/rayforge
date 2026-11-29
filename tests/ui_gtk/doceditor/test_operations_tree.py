@@ -237,8 +237,53 @@ def test_step_menu_deletes_the_step(ui_context_initializer):
     assert row is not None
     items = tree._step_menu_items(step)
 
-    assert [label for label, _callback in items] == ["Rename", "Delete"]
+    assert [label for label, _callback in items] == [
+        "Step Settings…",
+        "Rename",
+        "Delete",
+    ]
     items[-1][1]()
+
+    assert events == [step]
+
+
+@pytest.mark.ui
+def test_step_menu_opens_the_settings(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    events = []
+
+    def on_settings(sender, step):
+        events.append(step)
+
+    tree.step_settings_requested.connect(on_settings, weak=False)
+    items = tree._step_menu_items(step)
+
+    assert items[0][0].startswith("Step Settings")
+    items[0][1]()
+
+    assert events == [step]
+
+
+@pytest.mark.ui
+def test_double_click_opens_step_settings(ui_context_initializer):
+    tree, layer = _make_tree()
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    workflow.add_step(step)
+    events = []
+
+    def on_settings(sender, step):
+        events.append(step)
+
+    tree.step_settings_requested.connect(on_settings, weak=False)
+    row = tree.find_row(step.uid)
+    assert row is not None
+
+    row._on_clicked(None, 1, 0, 0)
+    row._on_clicked(None, 2, 0, 0)
 
     assert events == [step]
 
