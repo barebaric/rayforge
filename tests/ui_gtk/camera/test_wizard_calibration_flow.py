@@ -8,7 +8,7 @@ captured frames were silently discarded without ever solving the lens
 model.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import gi
@@ -61,7 +61,7 @@ def _make_result() -> CalibrationResult:
         rms_error=0.42,
         image_size=(640, 480),
         num_frames_used=9,
-        calibration_date=datetime.now(timezone.utc),
+        calibration_date=datetime.now(UTC),
     )
 
 

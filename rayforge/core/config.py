@@ -1,7 +1,7 @@
 import logging
 import os
 from dataclasses import dataclass, fields
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -323,7 +323,7 @@ class Config:
         """Sets the usage tracking consent preference."""
         new_value = ""
         if consent:
-            new_value = datetime.now(tz=timezone.utc).isoformat()
+            new_value = datetime.now(tz=UTC).isoformat()
         if self.usage_consent_date == new_value:
             return
         self.usage_consent_date = new_value
@@ -365,7 +365,7 @@ class Config:
             return False
         try:
             consent_date = datetime.fromisoformat(self.usage_consent_date)
-            policy_date = datetime(2026, 2, 24, tzinfo=timezone.utc)
+            policy_date = datetime(2026, 2, 24, tzinfo=UTC)
             return consent_date >= policy_date
         except (ValueError, TypeError):
             return False

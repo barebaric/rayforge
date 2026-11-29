@@ -1,4 +1,3 @@
-import asyncio
 import logging
 import tempfile
 import webbrowser
@@ -207,6 +206,6 @@ class AppUpdateChecker:
                     return await response.json()
                 logger.warning(f"GitHub API returned status {response.status}")
                 return None
-        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+        except (TimeoutError, aiohttp.ClientError) as e:
             logger.error(f"Error fetching release info: {e}")
             return None
