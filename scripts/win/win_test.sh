@@ -14,6 +14,13 @@ source .msys2_env
 # Define the Python executable for convenience
 PYTHON_EXEC="$MSYS2_PATH/ucrt64/bin/python"
 
+# GTK's OpenGL renderer and the native IME module crash on some Windows
+# setups. The application applies these safeguards in rayforge/app.py
+# before GTK loads, but the tests import GTK directly and bypass it, so
+# mirror them here. Explicit settings from the caller still win.
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
+export GTK_IM_MODULE="${GTK_IM_MODULE:-simple}"
+
 echo "--- Running Backend Tests ---"
 $PYTHON_EXEC -m pytest -v -ra -m "not ui and not stress" -n auto --log-cli-level=DEBUG --log-cli-format='%(asctime)s [%(levelname)8s] %(message)s' --log-cli-date-format='%Y-%m-%d %H:%M:%S' "$@"
 
