@@ -162,10 +162,12 @@ def app_and_window(ui_context_initializer, request):
     # Teardown
     if win:
         win.doc_editor.cleanup()
-        win.close()
+        # Destroying avoids the unsaved-changes dialog, whose save
+        # response would open a file chooser.
+        win.destroy()
         app.quit()
     process_events_for_duration(0.2)
-    # Close handlers synchronize the canvas from the document, so the
+    # Destroy handlers synchronize the canvas from the document, so the
     # elements are released only after the window is gone.
     if win:
         win.surface.remove_all()
@@ -628,8 +630,11 @@ def test_double_click_stock_opens_properties(app_and_window):
 
 
 @pytest.mark.ui
-def test_sidebar_parts_section_requests_import(app_and_window):
+def test_sidebar_parts_section_requests_import(app_and_window, mocker):
     _app, win = app_and_window
+    start_import = mocker.patch(
+        "rayforge.ui_gtk.mainwindow.start_interactive_import"
+    )
     calls = []
 
     def on_import(sender):
@@ -640,6 +645,7 @@ def test_sidebar_parts_section_requests_import(app_and_window):
     win.sidebar.tree.add_requested.send(win.sidebar.tree, section="parts")
 
     assert calls == [win.sidebar]
+    start_import.assert_called_once_with(win, win.doc_editor)
 
 
 @pytest.mark.ui
