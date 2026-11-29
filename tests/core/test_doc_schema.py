@@ -50,6 +50,7 @@ def test_migrate_v0_to_flat_shape():
     ]
 
     cut_setup, engrave_setup = _children(migrated, "setup")
+    assert migrated["active_setup_uid"] == engrave_setup["uid"]
     assert cut_setup["name"] == "Layer 1"
     assert cut_setup["wcs"] == "G55"
     assert cut_setup["stock_uids"] == ["stock-1"]
@@ -213,6 +214,7 @@ def test_doc_round_trip_stamps_version():
     restored = Doc.from_dict(data)
     assert len(restored.setups) == 1
     assert restored.setups[0].uid == doc.setups[0].uid
+    assert restored.active_setup is restored.setups[0]
     assert restored.workflows[0].uid == doc.workflows[0].uid
 
 
@@ -224,6 +226,8 @@ def test_saving_a_v0_document_writes_the_flat_schema():
         "setup",
         "setup",
     ]
+    assert doc.active_setup is not None
+    assert data["active_setup_uid"] == doc.active_setup.uid
     assert [workflow.name for workflow in doc.workflows] == [
         "Cut",
         "Engrave",

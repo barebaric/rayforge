@@ -69,6 +69,33 @@ def test_delete_unused_setup(setup_cmd):
     assert setup in doc.setups
 
 
+def test_set_active_setup(setup_cmd):
+    doc = setup_cmd._editor.doc
+    first = doc.setups[0]
+    second = Setup("Second")
+    doc.add_setup(second)
+
+    setup_cmd.set_active_setup(second)
+
+    assert doc.active_setup is second
+    setup_cmd._editor.history_manager.undo()
+    assert doc.active_setup is first
+
+
+def test_delete_active_setup_restores_it_on_undo(setup_cmd):
+    doc = setup_cmd._editor.doc
+    first = doc.setups[0]
+    second = Setup("Second")
+    doc.add_setup(second)
+    setup_cmd.set_active_setup(second)
+
+    assert setup_cmd.delete_setup(second) is True
+    assert doc.active_setup is first
+
+    setup_cmd._editor.history_manager.undo()
+    assert doc.active_setup is second
+
+
 def test_rename_setup(setup_cmd):
     setup = setup_cmd._editor.doc.setups[0]
 

@@ -97,6 +97,12 @@ def _migrate_v0_to_v1(data: dict[str, Any]) -> dict[str, Any]:
 
     result = dict(data)
     result["children"] = _migrate_import_modes(new_layers + others)
+    active_index = data.get("active_layer_index")
+    if isinstance(active_index, int):
+        for group_index, group in enumerate(groups):
+            if any(index == active_index for index, _layer in group):
+                result["active_setup_uid"] = new_layers[group_index]["uid"]
+                break
     return _flatten_layers(result)
 
 
@@ -368,6 +374,9 @@ def _flatten_layers(data: dict[str, Any]) -> dict[str, Any]:
             item["setup_uid"] = default_uid
 
     result["children"] = setups + flat + others
+    setup_uids = {setup["uid"] for setup in setups}
+    if result.get("active_setup_uid") not in setup_uids:
+        result["active_setup_uid"] = setups[0]["uid"]
     result.pop("active_layer_index", None)
     return result
 

@@ -508,6 +508,10 @@ class WorkSurface(WorldSurface):
         self.queue_draw()
         self._update_pipeline_view_context()
 
+    def _on_active_setup_changed(self, sender, **kwargs):
+        """Reframes the canvas for the newly active setup."""
+        self.reset_view()
+
     def _on_doc_structure_changed(self, sender, **kwargs):
         """Refreshes render context when items are added/removed."""
         logger.debug(f"_on_doc_structure_changed fired: sender={sender}")
@@ -565,6 +569,7 @@ class WorkSurface(WorldSurface):
         doc.descendant_added.connect(self._on_doc_structure_changed)
         doc.descendant_removed.connect(self._on_doc_structure_changed)
         doc.descendant_updated.connect(self._on_doc_item_updated)
+        doc.active_setup_changed.connect(self._on_active_setup_changed)
         self._workflow_color_signature = self._current_workflow_colors()
         self._connected_doc = doc
 
@@ -575,6 +580,7 @@ class WorkSurface(WorldSurface):
             doc.descendant_added.disconnect(self._on_doc_structure_changed)
             doc.descendant_removed.disconnect(self._on_doc_structure_changed)
             doc.descendant_updated.disconnect(self._on_doc_item_updated)
+            doc.active_setup_changed.disconnect(self._on_active_setup_changed)
             self._connected_doc = None
 
     def _on_any_transform_begin(

@@ -280,7 +280,8 @@ class NodeRow(Gtk.ListBoxRow):
     it, together with the owning tab (``callbacks``), to this base. The
     callbacks object provides ``on_row_activated(spec)``,
     ``on_eye_toggled(spec)``, ``on_twisty_toggled(spec)``,
-    ``on_row_renamed(spec, name)`` and ``on_section_add(spec)``.
+    ``on_row_renamed(spec, name)``, ``on_section_add(spec)`` and
+    ``on_setup_activated(spec)``.
     """
 
     def __init__(self, spec: NodeSpec, callbacks):
@@ -342,7 +343,9 @@ class NodeRow(Gtk.ListBoxRow):
             box.append(self._name_label)
         box.append(self._build_detail())
         box.append(self._build_duration())
-        if spec.kind != "feature":
+        if spec.kind == "setup":
+            box.append(self._build_active_check())
+        elif spec.kind != "feature":
             box.append(self._build_eye())
 
         click = Gtk.GestureClick()
@@ -608,6 +611,20 @@ class NodeRow(Gtk.ListBoxRow):
         duration.add_css_class("rf-duration")
         duration.set_visible(bool(self.spec.duration))
         return duration
+
+    def _build_active_check(self) -> Gtk.Widget:
+        check = Gtk.CheckButton()
+        check.set_valign(Gtk.Align.CENTER)
+        check.set_active(self.spec.active)
+        check.set_tooltip_text(_("Make this the active setup"))
+        check.connect("toggled", self._on_active_toggled)
+        return check
+
+    def _on_active_toggled(self, button: Gtk.CheckButton):
+        if button.get_active():
+            self._callbacks.on_setup_activated(self.spec)
+        else:
+            button.set_active(True)
 
     def _build_eye(self) -> Gtk.Widget:
         button = Gtk.Button()

@@ -71,10 +71,12 @@ class DocSignalHub:
             self._on_wcs_updated(machine)
 
         self.doc.descendant_updated.connect(self._on_doc_updated)
+        self.doc.active_setup_changed.connect(self._on_doc_updated)
 
     def disconnect(self):
         """Unsubscribe from the machine and doc signals."""
         self.doc.descendant_updated.disconnect(self._on_doc_updated)
+        self.doc.active_setup_changed.disconnect(self._on_doc_updated)
 
         machine = self._context.machine
         if machine:

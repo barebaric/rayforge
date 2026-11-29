@@ -19,8 +19,8 @@ class NodeSpec:
     most one of the two is shown. ``detail`` is a dimmed summary and
     ``duration`` a right-aligned text column. ``subtitle`` is a dimmed
     second line beneath the label. ``eye`` shows a visibility toggle
-    whose state is ``on``. ``add_tooltip`` labels the add button of a
-    section row.
+    whose state is ``on``. ``active`` marks a setup as the document's
+    active setup. ``add_tooltip`` labels the add button of a section row.
     """
 
     kind: str
@@ -34,6 +34,7 @@ class NodeSpec:
     duration: str = ""
     eye: bool = False
     on: bool = True
+    active: bool = False
     disabled: bool = False
     selectable: bool = True
     selected: bool = False

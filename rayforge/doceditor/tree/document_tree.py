@@ -49,6 +49,7 @@ class DocumentTree(Gtk.Box):
         self.workflow_reorder_requested = Signal()
         self.workpiece_assignment_requested = Signal()
         self.stock_settings_requested = Signal()
+        self.active_setup_requested = Signal()
         self.setup_settings_requested = Signal()
         self.setup_delete_requested = Signal()
 
@@ -86,6 +87,7 @@ class DocumentTree(Gtk.Box):
         doc.descendant_updated.connect(self._on_doc_changed)
         doc.descendant_renamed.connect(self._on_doc_changed)
         doc.updated.connect(self._on_doc_changed)
+        doc.active_setup_changed.connect(self._on_doc_changed)
 
     def _disconnect(self, doc: Doc):
         doc.descendant_added.disconnect(self._on_doc_changed)
@@ -93,6 +95,7 @@ class DocumentTree(Gtk.Box):
         doc.descendant_updated.disconnect(self._on_doc_changed)
         doc.descendant_renamed.disconnect(self._on_doc_changed)
         doc.updated.disconnect(self._on_doc_changed)
+        doc.active_setup_changed.disconnect(self._on_doc_changed)
 
     def _on_doc_changed(self, sender, **kwargs):
         self.refresh()
@@ -284,6 +287,12 @@ class DocumentTree(Gtk.Box):
     def on_section_add(self, spec):
         """Reports a section's add button press."""
         self.add_requested.send(self, section=spec.uid.split(":", 1)[1])
+
+    def on_setup_activated(self, spec):
+        """Reports a setup row's active checkbox."""
+        setup = self._setup_by_uid(spec.uid)
+        if setup is not None:
+            self.active_setup_requested.send(self, setup=setup)
 
     def refresh_quick_colors(self):
         """Excludes the document's workflow colors from the quick bar."""

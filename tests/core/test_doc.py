@@ -50,6 +50,55 @@ def test_has_rotary_setup_reflects_setup_flags(doc):
     assert doc.has_rotary_setup is False
 
 
+def test_active_setup_defaults_to_first(doc):
+    """A new document follows its first setup."""
+    assert doc.active_setup is doc.setups[0]
+    assert doc.frame_setup is doc.setups[0]
+
+
+def test_set_active_setup(doc):
+    """Switching the active setup updates canvas framing and notifies."""
+    second = Setup("Second")
+    doc.add_setup(second)
+    changes = []
+
+    def on_active_changed(sender):
+        changes.append(sender)
+
+    doc.active_setup_changed.connect(on_active_changed, weak=False)
+
+    doc.set_active_setup(second)
+
+    assert doc.active_setup is second
+    assert doc.frame_setup is second
+    assert changes == [doc]
+
+
+def test_active_setup_survives_serialization(doc):
+    """The active setup is stored in the document dictionary."""
+    second = Setup("Second")
+    doc.add_setup(second)
+    doc.set_active_setup(second)
+
+    data = doc.to_dict()
+    assert data["active_setup_uid"] == second.uid
+
+    restored = Doc.from_dict(data)
+    assert restored.active_setup is not None
+    assert restored.active_setup.uid == second.uid
+
+
+def test_removing_the_active_setup_falls_back_to_the_first(doc):
+    """Removing the active setup makes the first remaining one active."""
+    second = Setup("Second")
+    doc.add_setup(second)
+    doc.set_active_setup(second)
+
+    doc.remove_child(second)
+
+    assert doc.active_setup is doc.setups[0]
+
+
 def test_is_default_setup_name():
     """Auto-generated names match the doc's setup naming scheme."""
     assert Doc.is_default_setup_name("Setup")

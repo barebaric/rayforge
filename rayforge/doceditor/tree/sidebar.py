@@ -85,6 +85,9 @@ class Sidebar(Gtk.Box):
         self.tree.stock_settings_requested.connect(
             self._on_stock_settings_requested
         )
+        self.tree.active_setup_requested.connect(
+            self._on_active_setup_requested
+        )
         self.tree.setup_settings_requested.connect(
             self._on_setup_settings_requested
         )
@@ -138,6 +141,9 @@ class Sidebar(Gtk.Box):
 
     def _on_setup_settings_requested(self, sender, setup: Setup):
         self._open_setup_settings(setup)
+
+    def _on_active_setup_requested(self, sender, setup: Setup):
+        self.editor.setup.set_active_setup(setup)
 
     def _open_setup_settings(self, setup: Setup):
         if self._setup_settings_dialog is not None:

@@ -60,9 +60,15 @@ class Doc(DocItem):
         self._job_counter.changed.connect(self._on_job_counter_changed)
         self.descendant_added.connect(self._on_item_added_for_templates)
 
+        # Fired when the active setup changes. Kept separate from
+        # ``updated`` so switching setups does not invalidate geometry.
+        self.active_setup_changed = Signal()
+        self.active_setup_uid: str | None = None
+
         # A new document starts with one setup and one workflow using it.
         setup = Setup(_("Setup {}").format(1))
         self.add_child(setup)
+        self.active_setup_uid = setup.uid
         workflow = Workflow(_("Workflow 1"))
         workflow.setup_uid = setup.uid
         self.add_child(workflow)
@@ -172,6 +178,9 @@ class Doc(DocItem):
 
         doc.set_children(children)
         doc._ensure_default_setup()
+        active_uid = data.get("active_setup_uid")
+        if any(setup.uid == active_uid for setup in doc.setups):
+            doc.active_setup_uid = active_uid
         doc._assign_orphan_stock()
         doc.adopt_legacy_image_edits()
         doc._loading = False
@@ -189,6 +198,10 @@ class Doc(DocItem):
                 0,
             )
         default_setup = self.setups[0]
+        if not any(
+            setup.uid == self.active_setup_uid for setup in self.setups
+        ):
+            self.active_setup_uid = default_setup.uid
         setup_uids = {setup.uid for setup in self.setups}
         for workflow in self.workflows:
             if workflow.setup_uid not in setup_uids:
@@ -241,6 +254,7 @@ class Doc(DocItem):
             "uid": self.uid,
             "type": "doc",
             "schema_version": CURRENT_DOC_SCHEMA_VERSION,
+            "active_setup_uid": self.active_setup_uid,
             "children": [child.to_dict() for child in self.children],
             "assets": [asset.to_dict() for asset in self.get_all_assets()],
             "job_counter": self._job_counter.to_dict(),
@@ -509,13 +523,26 @@ class Doc(DocItem):
         return any(setup.rotary_enabled for setup in self.setups)
 
     @property
-    def frame_setup(self) -> Setup | None:
-        """The setup to use for framing the machine."""
-        for workflow in self.enabled_workflows:
-            setup = workflow.setup
-            if setup is not None:
+    def active_setup(self) -> Setup | None:
+        """The setup the canvas and framing follow."""
+        for setup in self.setups:
+            if setup.uid == self.active_setup_uid:
                 return setup
         return self.setups[0] if self.setups else None
+
+    def set_active_setup(self, setup: Setup):
+        """Makes *setup* the document's active setup."""
+        if setup not in self.setups:
+            return
+        if self.active_setup_uid == setup.uid:
+            return
+        self.active_setup_uid = setup.uid
+        self.active_setup_changed.send(self)
+
+    @property
+    def frame_setup(self) -> Setup | None:
+        """The setup to use for framing the machine."""
+        return self.active_setup
 
     @property
     def all_workpieces(self) -> list[WorkPiece]:
@@ -556,6 +583,9 @@ class Doc(DocItem):
                 self._on_workflow_per_step_transformer_changed
             )
         super().remove_child(child)
+        if isinstance(child, Setup) and child.uid == self.active_setup_uid:
+            remaining = [setup for setup in self.setups if setup is not child]
+            self.active_setup_uid = remaining[0].uid if remaining else None
 
     def set_children(self, new_children: Iterable[DocItem]):
         new_children_list = list(new_children)
@@ -573,6 +603,10 @@ class Doc(DocItem):
                 self._on_workflow_per_step_transformer_changed
             )
         super().set_children(new_children_list)
+        if not any(
+            setup.uid == self.active_setup_uid for setup in self.setups
+        ):
+            self.active_setup_uid = self.setups[0].uid if self.setups else None
 
     def add_setup(self, setup: Setup):
         """Adds a setup to the document."""
@@ -613,6 +647,8 @@ class Doc(DocItem):
         self.set_children(others[:insert_at] + new_setups + others[insert_at:])
 
         valid = {setup.uid for setup in new_setups}
+        if self.active_setup_uid not in valid:
+            self.active_setup_uid = new_setups[0].uid
         for workflow in self.workflows:
             if workflow.setup_uid not in valid:
                 workflow.setup_uid = new_setups[0].uid

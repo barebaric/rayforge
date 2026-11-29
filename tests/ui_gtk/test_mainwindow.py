@@ -509,6 +509,44 @@ def test_empty_sections_show_a_placeholder(app_and_window):
 
 
 @pytest.mark.ui
+def test_setup_checkbox_activates_its_setup(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    first = doc.setups[0]
+    second = Setup("Second")
+    doc.add_setup(second)
+    process_events_for_duration(0.2)
+
+    row = win.sidebar.tree.find_row(second.uid)
+    assert row is not None
+    win.sidebar.tree.on_setup_activated(row.spec)
+    process_events_for_duration(0.2)
+
+    assert doc.active_setup is second
+    assert win.sidebar.tree.find_row(second.uid).spec.active is True
+    assert win.sidebar.tree.find_row(first.uid).spec.active is False
+
+
+@pytest.mark.ui
+def test_canvas_follows_the_active_setup_mode(app_and_window):
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    rotary = doc.setups[0]
+    win.doc_editor.setup.set_setup_rotary_enabled(rotary, True)
+    flat = Setup("Flat")
+    doc.add_setup(flat)
+    process_events_for_duration(0.2)
+
+    doc.set_active_setup(flat)
+    process_events_for_duration(0.2)
+    assert win.surface._is_rotary_active() is False
+
+    doc.set_active_setup(rotary)
+    process_events_for_duration(0.2)
+    assert win.surface._is_rotary_active() is True
+
+
+@pytest.mark.ui
 def test_sidebar_adds_a_setup(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc

@@ -68,7 +68,8 @@ Die linke Seitenleiste zeigt einen Baum für das gesamte Dokument mit vier obers
 - **Teile**: Alle Teile und Gruppen im Dokument. Teile sind global und gehören zu keinem Setup.
 - **Setups**: Maschinenkonfigurationen. Jedes Setup speichert sein WCS, die Rotations-Einstellungen
   und das Material, das es verarbeiten kann. Workflows verweisen auf ein Setup; Setups beeinflussen
-  die Ausführungsreihenfolge nicht.
+  die Ausführungsreihenfolge nicht. Das Kontrollkästchen in einer Setup-Zeile macht dieses Setup zum
+  aktiven Setup; Canvas und Rahmen folgen dessen Modus und WCS.
 - **Operationen**: Alle Workflows in globaler Ausführungsreihenfolge, mit ihren Schritten und den
   Teilen, auf denen jeder Schritt arbeitet.
 

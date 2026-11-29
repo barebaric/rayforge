@@ -45,12 +45,36 @@ class RemoveSetupCommand(Command):
         self.doc = doc
         self.setup = setup
         self.index = doc.children.index(setup) if setup in doc.children else -1
+        self.was_active = doc.active_setup_uid == setup.uid
 
     def execute(self) -> None:
         self.doc.remove_child(self.setup)
+        if self.was_active:
+            self.doc.active_setup_changed.send(self.doc)
 
     def undo(self) -> None:
         self.doc.add_child(self.setup, self.index)
+        if self.was_active:
+            self.doc.set_active_setup(self.setup)
+
+
+class SetActiveSetupCommand(Command):
+    """Switches the document's active setup."""
+
+    def __init__(self, doc: Doc, setup: Setup):
+        super().__init__(
+            name=_("Activate setup '{name}'").format(name=setup.name)
+        )
+        self.doc = doc
+        self.setup = setup
+        self.previous = doc.active_setup
+
+    def execute(self) -> None:
+        self.doc.set_active_setup(self.setup)
+
+    def undo(self) -> None:
+        if self.previous is not None:
+            self.doc.set_active_setup(self.previous)
 
 
 class SetupCmd:
@@ -93,6 +117,15 @@ class SetupCmd:
         command = RemoveSetupCommand(self._editor.doc, setup)
         self._editor.history_manager.execute(command)
         return True
+
+    def set_active_setup(self, setup: Setup):
+        """Makes a setup the active one with an undoable command."""
+        if setup not in self._editor.doc.setups:
+            return
+        if self._editor.doc.active_setup is setup:
+            return
+        command = SetActiveSetupCommand(self._editor.doc, setup)
+        self._editor.history_manager.execute(command)
 
     def rename_setup(self, setup: Setup, new_name: str):
         """Renames a setup with an undoable command."""
