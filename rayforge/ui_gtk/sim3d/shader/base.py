@@ -7,12 +7,11 @@ Compilation, uniform setting, and the snapshot/restore pair used by
 """
 
 import logging
-from typing import Any
+from typing import Any, Self
 
 import numpy as np
 from OpenGL import GL
 from OpenGL.GL import shaders
-from typing_extensions import Self
 
 logger = logging.getLogger(__name__)
 

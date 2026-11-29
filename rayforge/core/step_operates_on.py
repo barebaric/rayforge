@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from enum import IntFlag
 from gettext import gettext as _
-from typing import TYPE_CHECKING, Any, Protocol, cast
-
-from typing_extensions import Self
+from typing import TYPE_CHECKING, Any, Protocol, Self, cast
 
 if TYPE_CHECKING:
     from blinker import Signal
