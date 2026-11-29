@@ -2,12 +2,14 @@ from unittest.mock import MagicMock
 
 import pytest
 from laser_essentials.steps import ContourStep
+from laser_essentials.steps.laser_step import LaserStep
 from raygeo.cnc.execution.specs import ComputePayload
 from raygeo.geo import Geometry, Matrix
 from raygeo.ops.assembly import Assembler
 from raygeo.ops.assembly.contour import ContourSpec
 
 from rayforge.core.step import Step
+from rayforge.core.step_operates_on import StepOperatesOn
 from rayforge.core.step_registry import step_registry
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.laser import LaserHead
@@ -219,7 +221,7 @@ class TestContourStep:
         expected_keys = {
             "cut_side",
             "cut_order",
-            "remove_inner",
+            "operates_on",
             "offset_mm",
             "offset_y_mm",
             "overcut",
@@ -234,7 +236,7 @@ class TestContourStep:
         step = ContourStep(name="Test")
         step.cut_side = "OUTSIDE"
         step.cut_order = "OUTSIDE_INSIDE"
-        step.remove_inner_paths = True
+        step.operates_on = StepOperatesOn.NESTED | StepOperatesOn.OPEN
         step.offset_mm = 0.5
         step.offset_y_mm = 0.8
         step.overcut = 1.0
@@ -242,6 +244,47 @@ class TestContourStep:
         restored = ContourStep.from_dict(data)
         assert data == restored.to_dict()
         assert restored.offset_y_mm == pytest.approx(0.8)
+
+    def test_summary_includes_non_default_operates_on(self):
+        step = ContourStep(name="Test")
+        assert step.get_summary() == LaserStep.get_summary(step)
+
+        step.operates_on = StepOperatesOn.NESTED
+        assert "inner" in step.get_summary()
+
+    def test_to_dict_writes_operates_on_without_legacy_key(self):
+        step = ContourStep(name="Test")
+        step.operates_on = StepOperatesOn.NESTED
+        data = step.to_dict()
+
+        assert data["operates_on"] == int(StepOperatesOn.NESTED)
+        assert "remove_inner_paths" not in data
+
+    def test_from_dict_migrates_remove_inner_paths(self):
+        step_registry.register(ContourStep)
+        data = ContourStep(name="Legacy").to_dict()
+        data.pop("operates_on", None)
+        data["remove_inner_paths"] = True
+
+        restored = ContourStep.from_dict(data)
+
+        assert restored.operates_on == (
+            StepOperatesOn.OUTERMOST | StepOperatesOn.OPEN
+        )
+
+    def test_build_compute_payload_maps_operates_on(self, machine):
+        from raygeo.ops.assembly.contour import ContourSelection
+
+        step = ContourStep(name="Test")
+        step.operates_on = StepOperatesOn.OUTERMOST | StepOperatesOn.OPEN
+        _part, payload = step.build_compute_payload(
+            machine, WorkPiece(name="wp")
+        )
+
+        spec = payload.assembler.spec
+        assert spec.operates_on == (
+            ContourSelection.OUTERMOST | ContourSelection.OPEN
+        )
 
     def test_from_dict_migrates_legacy_offset_keys(self):
         """Legacy files store path_offset_mm and kerf_mm; the combined
@@ -327,7 +370,9 @@ class TestContourStep:
 
         assert restored.cut_side == "OUTSIDE"
         assert restored.cut_order == "OUTSIDE_INSIDE"
-        assert restored.remove_inner_paths is True
+        assert restored.operates_on == (
+            StepOperatesOn.OUTERMOST | StepOperatesOn.OPEN
+        )
         assert restored.override_threshold is True
         assert restored.threshold == 0.7
         assert restored.overcut == 0.2

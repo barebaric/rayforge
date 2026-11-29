@@ -91,16 +91,18 @@ Controla el orden en que se procesan las trayectorias anidadas:
 
 **Recomendado:** Interior-Exterior (predeterminado)
 
-#### Eliminar Trayectorias Interiores
+#### Opera sobre
 
-Para diseños con agujeros o recortes internos, puedes elegir trazar solo el límite más exterior:
+Elige qué clases de contorno traza este paso. Las opciones se combinan:
 
-- **Eliminar Trayectorias Interiores**: Cuando está habilitado, solo se traza el contorno más
-  exterior
-- Los agujeros y recortes internos se ignoran
+- **Contornos exteriores**: trayectorias cerradas exteriores, como los contornos de las piezas
+- **Contornos interiores**: trayectorias cerradas anidadas, como agujeros y recortes
+- **Trayectorias abiertas**: trayectorias que no están cerradas
 
-Esto es útil cuando quieres cortar una forma pero preservar el interior, como crear un marco o un
-contorno sin cortar detalles internos.
+Las tres están activadas de forma predeterminada. Desactiva una clase para omitirla. Por ejemplo,
+usa dos pasos de Contorno en la misma pieza: uno solo con **Contornos exteriores**, otro solo con
+**Contornos interiores**, y colócalos en flujos de trabajo distintos para controlar el orden de
+corte.
 
 #### Sobrecorte
 

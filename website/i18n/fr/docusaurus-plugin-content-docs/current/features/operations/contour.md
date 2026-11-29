@@ -93,17 +93,18 @@ Contrôle l'ordre dans lequel les parcours imbriqués sont traités :
 
 **Recommandé :** Intérieur-Extérieur (défaut)
 
-#### Supprimer les Parcours Intérieurs
+#### Opère sur
 
-Pour les designs comportant des trous ou des découpes internes, vous pouvez choisir de tracer
-uniquement la limite la plus extérieure :
+Choisissez les classes de contour que cette étape trace. Les options se combinent :
 
-- **Supprimer les Parcours Intérieurs :** lorsqu'il est activé, seul le contour le plus extérieur
-  est tracé
-- Les trous internes et les découpes sont ignorés
+- **Contours extérieurs** : parcours fermés extérieurs, comme les contours de pièces
+- **Contours intérieurs** : parcours fermés imbriqués, comme les trous et les découpes
+- **Parcours ouverts** : parcours qui ne sont pas fermés
 
-Ceci est utile lorsque vous voulez découper une forme tout en préservant l'intérieur, comme pour
-créer un cadre ou un contour sans couper les détails internes.
+Les trois sont activés par défaut. Désactivez une classe pour l'ignorer. Par exemple, utilisez deux
+étapes Contour sur la même pièce : une avec seulement **Contours extérieurs**, une autre avec
+seulement **Contours intérieurs**, et placez-les dans des flux de travail différents pour contrôler
+l'ordre de coupe.
 
 #### Surcoupe
 
