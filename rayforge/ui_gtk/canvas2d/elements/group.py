@@ -61,9 +61,7 @@ class GroupElement(ShrinkWrapGroup):
         super().on_child_transform_changed(child)
 
     def remove(self):
-        """Removes child elements, then disconnects own signals."""
-        for child in list(self.children):
-            child.remove()
+        """Disconnects signals before removing the element."""
         self.data.updated.disconnect(self.sync_with_model)
         self.data.transform_changed.disconnect(self._on_transform_changed)
         self.data.descendant_added.disconnect(self.sync_with_model)

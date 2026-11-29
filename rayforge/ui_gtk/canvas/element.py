@@ -745,7 +745,9 @@ class CanvasElement:
         self.on_child_list_changed()
 
     def remove(self):
-        """Removes this element from its parent."""
+        """Removes child elements, then detaches this element."""
+        for child in list(self.children):
+            child.remove()
         assert self.parent is not None
         # Check parent type to call the correct removal method.
         if isinstance(self.parent, CanvasElement):

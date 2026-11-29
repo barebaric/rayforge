@@ -46,9 +46,7 @@ class DocumentElement(CanvasElement):
         self.sync_with_model(self.data)
 
     def remove(self):
-        """Removes child elements, then disconnects own signals."""
-        for child in list(self.children):
-            child.remove()
+        """Disconnects signals before removing the element."""
         self.data.updated.disconnect(self.sync_with_model)
         self.data.descendant_added.disconnect(self.sync_with_model)
         self.data.descendant_removed.disconnect(self.sync_with_model)
