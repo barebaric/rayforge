@@ -113,17 +113,14 @@ wird.
 Das untere Panel bietet andockbare Tabs, die durch Ziehen neu angeordnet und in mehrere Spalten
 aufgeteilt werden können. Die verfügbaren Tabs sind:
 
-- **Ebenen**: Zeigt alle Ebenen als nebeneinanderliegende Spalten an. Jede Spalte hat eine Kopfzeile
-  mit dem Ebenennamen und Steuerungen, eine kompakte horizontale Pipeline von Schritt-Symbolen, die
-  den Workflow darstellen, und eine Liste von Werkstücken. Ebenen und Werkstücke können per
-  Drag-and-Drop neu angeordnet werden.
 - **Assets**: Listet Rohmaterial und Skizzen in deinem Dokument auf.
 - **Konsole**: Interaktives Terminal zum Senden von G-code und Überwachen der
   Maschinenkommunikation.
 - **G-code-Viewer**: Zeigt den generierten G-code mit Syntaxhervorhebung an.
 - **Steuerungen**: Jog-Steuerungen zur manuellen Positionierung und WCS-Verwaltung.
+- **Laser**: Fokus- und Leistungssteuerung für den aktiven Laserkopf.
 
-Die geschätzte Auftragszeit wird in der Kopfzeile der Ebenenliste angezeigt.
+Die geschätzte Auftragszeit wird als Overlay in der unteren rechten Ecke der Canvas angezeigt.
 
 Siehe [Unteres Panel](bottom-panel) für detaillierte Informationen.
 

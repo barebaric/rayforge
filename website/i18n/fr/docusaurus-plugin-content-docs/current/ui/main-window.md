@@ -116,17 +116,14 @@ sa position. Le panneau peut être déplacé lorsqu'il n'est pas nécessaire.
 Le panneau inférieur fournit des onglets ancrables qui peuvent être réorganisés par glisser-déposer
 et divisés en plusieurs colonnes. Les onglets disponibles sont :
 
-- **Calques** : Affiche tous les calques sous forme de colonnes côte à côte. Chaque colonne possède
-  un en-tête avec le nom du calque et des contrôles, un pipeline horizontal compact d'icônes
-  d'étapes représentant le flux de travail, et une liste de pièces. Les calques et les pièces
-  peuvent être réorganisés par glisser-déposer.
 - **Actifs** : Liste les éléments de stock et les croquis de votre document.
 - **Console** : Terminal interactif pour envoyer du G-code et surveiller la communication de la
   machine.
 - **Visualiseur G-code** : Affiche le G-code généré avec coloration syntaxique.
 - **Contrôles** : Contrôles de déplacement pour le positionnement manuel et la gestion du WCS.
+- **Laser** : Contrôles de mise au point et de puissance pour la tête laser active.
 
-Le temps estimé du travail est affiché dans l'en-tête de la liste des calques.
+Le temps estimé du travail est affiché en superposition dans le coin inférieur droit du canevas.
 
 Voir [Panneau inférieur](bottom-panel) pour des informations détaillées.
 

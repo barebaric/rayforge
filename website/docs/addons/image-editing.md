@@ -53,7 +53,7 @@ Invert Image keep their place.
 ## Older Projects
 
 Before this addon, Invert was a setting of the Engrave operation. When you open an older project
-that used it, Rayforge moves the setting to the workpieces of that layer, so the output stays the
+that used it, Rayforge moves the setting to the parts of that workflow, so the output stays the
 same.
 
 ## When the Addon Is Disabled

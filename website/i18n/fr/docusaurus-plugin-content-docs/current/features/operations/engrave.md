@@ -535,4 +535,4 @@ Voir [Overscan](../overscan.md) pour plus de détails.
 - **[Coupe de Contour](contour)** - Contours et formes de coupe
 - **[Overscan](../overscan.md)** - Améliorer la qualité de gravure
 - **[Grille de Test de Matériau](material-test-grid)** - Trouver les paramètres optimaux
-- **[Flux de Travail Multi-Couches](../multi-layer.md)** - Combiner gravure avec d'autres opérations
+- **[Workflows et configurations](../multi-layer.md)** - Combiner gravure avec d'autres opérations

@@ -74,7 +74,7 @@ compartir proyectos completos o crear respaldos en formatos estándar.
 
 ### Notas de Exportación
 
-- Todas las piezas de todas las capas se combinan en un solo archivo
+- Todas las piezas de todos los flujos de trabajo se combinan en un solo archivo
 - Las posiciones de las piezas se preservan
 - Las piezas vacías se omiten
 - El cuadro delimitador abarca toda la geometría

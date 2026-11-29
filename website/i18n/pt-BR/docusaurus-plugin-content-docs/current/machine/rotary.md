@@ -51,16 +51,16 @@ Acessórios rotativos tipo rolamento (onde o objeto repousa sobre rolos em vez d
 mandril) têm sua própria página de configurações. Se seu rotativo usa rolos em vez de um mandril,
 selecione o tipo de rolo na configuração rotativa e insira os parâmetros do rolo.
 
-## Modo Rotativo por Camada
+## Modo Rotativo por Configuração
 
-Se o seu documento tiver várias camadas, você pode ativar ou desativar o modo rotativo
-independentemente para cada camada. Isso é útil quando você deseja combinar trabalho plano e
-cilíndrico em um único projeto, ou quando tem configurações rotativas diferentes para partes
-diferentes do trabalho.
+Se o seu documento tiver várias configurações, você pode ativar ou desativar o modo rotativo
+independentemente para cada uma. Isso é útil quando você deseja combinar trabalho plano e cilíndrico
+em um único projeto, ou quando tem configurações rotativas diferentes para partes diferentes do
+trabalho.
 
-Quando o modo rotativo está ativo em uma camada, um pequeno ícone rotativo aparece ao lado dessa
-camada na lista de camadas, para que você possa ver rapidamente quais camadas serão executadas no
-modo rotativo.
+Um fluxo de trabalho usa o modo rotativo da sua configuração. Quando o modo rotativo está ativo, a
+linha da configuração na barra lateral mostra **Rotativo** no subtítulo, para que você possa ver
+rapidamente quais fluxos de trabalho serão executados no modo rotativo.
 
 ## Pré-visualização 3D no Modo Rotativo
 
@@ -99,7 +99,7 @@ cilíndricas ao longo de múltiplas passagens.
 
 ## Páginas Relacionadas
 
-- [Fluxo de trabalho multicamadas](../features/multi-layer.md) - Configurações por camada incluindo
-  rotativo
+- [Fluxos de trabalho e configurações](../features/multi-layer.md) - Configurações por configuração
+  incluindo rotativo
 - [Visualização 3D](../ui/3d-preview.md) - Pré-visualizar caminhos de ferramenta em 3D
 - [Configurações da máquina](general) - Configuração geral da máquina

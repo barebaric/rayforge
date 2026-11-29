@@ -209,5 +209,6 @@ producción.
 ## Páginas Relacionadas
 
 - [Corte de Contorno](operations/contour) - Operación principal que usa pestañas
-- [Flujo de Trabajo Multi-Capa](multi-layer) - Gestionar pestañas a través de múltiples capas
+- [Flujos de trabajo y configuraciones](multi-layer) - Gestionar pestañas en varios flujos de
+  trabajo
 - [Previsualización 3D](../ui/3d-preview.md) - Visualizar pestañas en previsualización

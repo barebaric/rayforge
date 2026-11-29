@@ -53,16 +53,16 @@ Rollen-Rotationsvorsätze (bei denen das Objekt auf Rollen anstatt eingespannt r
 eigene Einstellungsseite. Wenn deine Rotation Rollen anstelle eines Futters verwendet, wähle den
 Rollentyp in der Rotationskonfiguration und gib die Rollenparameter ein.
 
-## Rotationsmodus pro Ebene
+## Rotationsmodus pro Setup
 
-Wenn dein Dokument mehrere Ebenen hat, kannst du den Rotationsmodus für jede Ebene unabhängig
+Wenn dein Dokument mehrere Setups hat, kannst du den Rotationsmodus für jedes Setup unabhängig
 aktivieren oder deaktivieren. Das ist nützlich, wenn du flache und zylindrische Bearbeitung in einem
 einzigen Projekt kombinieren möchtest oder unterschiedliche Rotationseinstellungen für verschiedene
 Teile des Auftrags brauchst.
 
-Wenn der Rotationsmodus auf einer Ebene aktiv ist, erscheint ein kleines Rotations- Symbol neben der
-Ebene in der Ebenenliste, damit du auf einen Blick erkennen kannst, welche Ebenen im Rotationsmodus
-ausgeführt werden.
+Ein Workflow verwendet den Rotationsmodus seines Setups. Wenn der Rotationsmodus aktiv ist, zeigt
+die Setup-Zeile in der Seitenleiste **Rotary** in ihrer Unterzeile, damit du auf einen Blick
+erkennst, welche Workflows im Rotationsmodus laufen.
 
 ## 3D-Vorschau im Rotationsmodus
 
@@ -102,6 +102,6 @@ Durchgänge progressiv tiefer schneiden kannst.
 
 ## Verwandte Seiten
 
-- [Mehrebenen-Workflow](../features/multi-layer.md) - Ebenen-Einstellungen inklusive Rotation
+- [Workflows und Setups](../features/multi-layer.md) - Setup-Einstellungen inklusive Rotation
 - [3D-Ansicht](../ui/3d-preview.md) - Werkzeugpfade in 3D vorschauen
 - [Maschineneinstellungen](general) - Allgemeine Maschinenkonfiguration

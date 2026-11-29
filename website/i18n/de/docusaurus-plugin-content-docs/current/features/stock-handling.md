@@ -2,7 +2,8 @@
 
 Rohmaterial in Rayforge repräsentiert das physische Material, das du schneiden oder gravieren wirst.
 Rohmaterial ist ein **dokument-weites** Konzept—dein Dokument kann ein oder mehrere
-Rohmaterial-Elemente haben, die unabhängig von Ebenen existieren.
+Rohmaterial-Elemente haben, die unabhängig von Setups und Workflows existieren. Ein Setup verweist
+auf das Rohmaterial, das es verarbeiten kann.
 
 ## Rohmaterial hinzufügen
 
@@ -100,8 +101,8 @@ Das neue Rohmaterial-Element:
 Die Auto-Layout-Funktion hilft dir, deine Designelemente effizient innerhalb von Rohmaterial-Grenzen
 anzuordnen:
 
-1. Die Elemente auswählen, die du anordnen möchtest (oder nichts auswählen, um alle Elemente in der
-   aktiven Ebene anzuordnen)
+1. Die Elemente auswählen, die du anordnen möchtest (oder nichts auswählen, um alle Elemente im
+   Dokument anzuordnen)
 2. Auf die **Anordnen**-Taste in der Symbolleiste klicken und **Auto-Layout (Werkstücke packen)**
    wählen
 3. Rayforge wird die Elemente automatisch anordnen, um die Materialnutzung zu optimieren

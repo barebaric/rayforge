@@ -80,7 +80,7 @@ complete projects or creating backups in standard formats.
 
 ### Export Notes
 
-- All workpieces from all layers are combined into a single file
+- All parts from all workflows are combined into a single file
 - Workpiece positions are preserved
 - Empty workpieces are skipped
 - The bounding box encompasses all geometry

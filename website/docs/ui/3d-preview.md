@@ -153,12 +153,13 @@ The simulation stays in sync with the G-code viewer in the bottom panel. Steppin
 simulation highlights the corresponding line in the G-code viewer, and clicking a line in the G-code
 viewer jumps the simulation to that point.
 
-### Layer Visibility
+### Workflow Visibility
 
-Toggle visibility of individual layers:
+Toggle the toolpaths of individual workflows with the eye button in the **Operations** section of
+the sidebar:
 
-- Click a layer name to show or hide it
-- Focus on specific layers for inspection
+- Hide a workflow to inspect another one without deselecting it
+- Hiding a workflow only affects the display; the workflow still runs unless it is disabled
 
 ## Verification Checklist
 
@@ -178,7 +179,7 @@ no-go zone collisions.
 For large or complex jobs:
 
 1. Hide rapid moves to focus on work moves only
-2. Reduce the number of visible layers
+2. Reduce the number of visible workflows
 3. Close other applications to free up GPU resources
 
 ## Troubleshooting
@@ -192,7 +193,7 @@ For large or complex jobs:
 
 - Hide rapid moves
 - Hide 3D models
-- Reduce the number of visible layers
+- Reduce the number of visible workflows
 
 ---
 

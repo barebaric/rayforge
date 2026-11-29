@@ -111,16 +111,13 @@ posição. O painel pode ser movido quando não for necessário.
 O Painel Inferior fornece abas acopláveis que podem ser reorganizadas arrastando e divididas em
 múltiplas colunas. As abas disponíveis incluem:
 
-- **Camadas**: Mostra todas as camadas como colunas lado a lado. Cada coluna tem um cabeçalho com o
-  nome da camada e controles, um pipeline horizontal compacto de ícones de etapas representando o
-  fluxo de trabalho, e uma lista de peças de trabalho. Camadas e peças podem ser reordenadas
-  arrastando e soltando.
 - **Ativos**: Lista itens de estoque e esboços no seu documento.
 - **Console**: Terminal interativo para enviar G-code e monitorar a comunicação da máquina.
 - **Visualizador G-code**: Exibe o G-code gerado com destaque de sintaxe.
 - **Controles**: Controles de jog para posicionamento manual e gerenciamento de WCS.
+- **Laser**: Controles de foco e potência para o cabeçote laser ativo.
 
-O tempo estimado do trabalho é mostrado no cabeçalho da lista de camadas.
+O tempo estimado do trabalho é mostrado como uma sobreposição no canto inferior direito do canvas.
 
 Veja [Painel Inferior](bottom-panel) para informação detalhada.
 

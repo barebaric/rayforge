@@ -49,11 +49,12 @@ Medir apenas registra o mapa de altura — aplicá-lo é controlado por trabalho
 
 - **Aplicar aos trabalhos por padrão**: Ative esta opção na página Malha da mesa para compensar o
   eixo Z de todos os trabalhos nesta máquina.
-- **Substituição por camada**: Nas configurações de uma camada (Configurações da camada →
-  Pós-processamento), o padrão da máquina aparece com as ações **Personalizar** e **Desativar**.
-  Personalizar copia a correção para a camada, onde você pode ajustar o **deslocamento de foco** (a
-  que distância acima da superfície medida o ponto de foco deve ficar); desativar desliga a correção
-  apenas para essa camada. Remover a entrada da camada volta ao padrão da máquina.
+- **Substituição por fluxo de trabalho**: Nas configurações de um fluxo de trabalho (**Configurações
+  do fluxo de trabalho…** → Pós-processamento), o padrão da máquina aparece com as ações
+  **Personalizar** e **Desativar**. Personalizar copia a correção para o fluxo de trabalho, onde
+  você pode ajustar o **deslocamento de foco** (a que distância acima da superfície medida o ponto
+  de foco deve ficar); desativar desliga a correção apenas para esse fluxo de trabalho. Remover a
+  entrada do fluxo de trabalho volta ao padrão da máquina.
 - **Subdividir nas linhas da grade**: Ative esta opção para dividir cortes retos nas linhas da
   grade, de modo que Z siga a mesa entre os pontos de medição. Isso gera mais comandos,
   principalmente na gravação raster.

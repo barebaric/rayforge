@@ -208,7 +208,7 @@ Common workflow:
 - First: Cut details in parts (while secured)
 - Last: Shrink wrap cuts group free
 
-See [Multi-Layer Workflow](../multi-layer.md) for details.
+See [Workflows and Setups](../multi-layer.md) for details.
 
 ### Shrink Wrap + Raster
 
@@ -389,7 +389,7 @@ The boundary path is optimized for:
 ## Related Topics
 
 - **[Contour Cutting](contour)** - Cutting individual object outlines
-- **[Multi-Layer Workflow](../multi-layer.md)** - Combining operations effectively
+- **[Workflows and Setups](../multi-layer.md)** - Combining operations effectively
 - **[Holding Tabs](../holding-tabs.md)** - Keeping parts secure during cutting
 - **[3D Preview](../../ui/3d-preview.md)** - Previewing cutting paths
 - **[Material Test Grid](material-test-grid)** - Finding optimal cutting settings

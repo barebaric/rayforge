@@ -57,16 +57,16 @@ Konfigurationsoptionen für alle unterstützten Dateitypen bietet. Der Dialog er
 ### Ebenen-Import-Modus
 
 Beim Importieren von Dateien, die mehrere Ebenen enthalten (wie SVG- oder PDF-Dateien mit benannten
-Ebenen), bietet der Dialog drei Möglichkeiten, diese zu verarbeiten:
+Ebenen), bietet der Dialog drei Möglichkeiten, die Quell-Ebenen den Workflows zuzuordnen:
 
-- **Bestehenden zuordnen**: Importierte Ebenen bestehenden Dokumentebenen zuordnen. Die erste Ebene
-  aus dem Quelldokument wird in die erste Ebene deines Projekts eingefügt, die zweite in die zweite
-  und so weiter. Dies ist die Standardeinstellung und funktioniert gut, wenn dein Dokument bereits
-  Ebenen eingerichtet hat.
-- **Neue Ebenen**: Für jede importierte Ebene eine neue Ebene im Dokument erstellen. Dies hält
-  importierten Inhalt getrennt von bestehender Arbeit.
-- **Abflachen**: Alle importierten Ebenen in eine einzige Ebene zusammenführen. Nützlich, wenn du
-  alles auf einer Ebene haben möchtest, unabhängig von der ursprünglichen Struktur.
+- **Bestehenden zuordnen**: Importierte Ebenen bestehenden Workflows zuordnen. Die erste Quell-Ebene
+  wird in den ersten Workflow deines Projekts eingefügt, die zweite in den zweiten und so weiter.
+  Dies ist die Standardeinstellung und funktioniert gut, wenn dein Dokument bereits Workflows
+  eingerichtet hat.
+- **Neue Workflows**: Für jede importierte Ebene einen neuen Workflow im Dokument erstellen. Dies
+  hält importierten Inhalt getrennt von bestehender Arbeit.
+- **Abflachen**: Alle importierten Ebenen in einen einzigen Workflow zusammenführen. Nützlich, wenn
+  du alles in einem Workflow haben möchtest, unabhängig von der ursprünglichen Struktur.
 
 ### Methode 1: Dateimenü
 
@@ -157,7 +157,7 @@ geändert hat.
 
 Du kannst jederzeit auch manuell neu laden oder neu verknüpfen — über **Datei → Von Festplatte neu
 laden** und **Datei → Quelldatei neu verknüpfen …** oder über das Kontextmenü der Auswahl auf der
-Zeichenfläche, der Ebenenliste oder des Asset-Browsers. **Von Festplatte neu laden** liest die
+Zeichenfläche, der Seitenleiste oder des Asset-Browsers. **Von Festplatte neu laden** liest die
 Dateien hinter den ausgewählten Werkstücken erneut ein. Ist die verknüpfte Datei nicht auffindbar,
 schlägt Rayforge stattdessen das Neuverknüpfen vor.
 
@@ -246,7 +246,7 @@ Deaktiviere "Originalvektoren verwenden", um diese Methode zu nutzen.
 Mit **Originalvektoren verwenden** zeigt die Liste **Ebenen auswählen** einen Eintrag pro benannter
 SVG-Ebene (bzw. pro Farbe bei Gruppierung nach Farben). Formen außerhalb jeder benannten Ebene
 werden als zusätzliche Ebene **Nicht gruppiert** angeboten, standardmäßig aktiviert, damit sie wie
-jede andere Ebene importiert und geschnitten werden. Das Abwählen einer Ebene schließt ihre
+jede andere Quell-Ebene importiert und geschnitten werden. Das Abwählen einer Ebene schließt ihre
 Geometrie sowohl aus der Vorschau als auch aus den erzeugten Werkzeugbahnen aus.
 
 ### Live-Vorschau
@@ -424,9 +424,9 @@ wie SVG- oder DXF-Dateien. Das liefert dir saubere, skalierbare Geometrie ohne Q
 durch Rasterung.
 
 Wenn das PDF Ebenen enthält, erkennt Rayforge diese und du kannst auswählen, welche importiert
-werden sollen. Jede Ebene wird zu einem separaten Werkstück in deinem Dokument. Dies funktioniert
-genauso wie der SVG-Ebenenimport: aktiviere oder deaktiviere einzelne Ebenen im Import-Dialog vor
-dem Importieren.
+werden sollen. Jede Ebene wird zu einem separaten Workflow mit ihren Teilen in deinem Dokument. Dies
+funktioniert genauso wie der SVG-Ebenenimport: aktiviere oder deaktiviere einzelne Ebenen im
+Import-Dialog vor dem Importieren.
 
 Dies ist besonders nützlich für PDFs, die aus Design-Software wie Illustrator oder Inkscape
 exportiert wurden, wo die Vektorpfade sauber und gut organisiert sind.
@@ -464,7 +464,7 @@ Lasereinstellungen, organisiert in Ebenen (Farben).
 **Nach dem Import:**
 
 - **Maßstab prüfen** – Verifizieren, dass Abmessungen der erwarteten Größe entsprechen
-- **Ebenen überprüfen** – Sicherstellen, dass alle Ebenen korrekt importiert wurden
+- **Workflows überprüfen** – Sicherstellen, dass alle Quell-Ebenen korrekt importiert wurden
 - **Pfade validieren** – Bestätigen, dass alle Schneidepfade vorhanden sind
 
 ### Einschränkungen
@@ -484,7 +484,7 @@ farbcodierten Ebenen mit konfigurierbaren Laser-Einstellungen organisiert ist.
 
 **Nach dem Import:**
 
-- **Ebenen überprüfen** — LightBurn-Ebenen werden auf Dokumentebenen mit entsprechenden Namen
+- **Workflows überprüfen** — LightBurn-Ebenen werden auf Workflows mit entsprechenden Namen
   abgebildet
 - **Laser-Einstellungen prüfen** — Leistungs-, Geschwindigkeits- und Durchgangseinstellungen aus
   LightBurn-Ebenen bleiben erhalten
@@ -505,7 +505,7 @@ G-code (`.gcode`, `.ngc`, `.nc`, `.tap`, `.gc`) wird nur als Geometrie importier
 G0/G1/G2/G3-Bewegungen, G20/G21-Einheiten und G90/G91-Entfernungsmodi, einschließlich I/J- und
 R-Bögen. Eilgänge und Vorschubbewegungen mit Spindeldrehzahl null gelten als Verfahrwege, damit
 LightBurn-Füllungen und Overscan keine Schnittlinien werden. Vorschub, Leistung, Spindel und
-Kühlmittel werden ignoriert; die Datei kommt als einzelne Ebene an.
+Kühlmittel werden ignoriert; die Datei kommt als einzelner Workflow an.
 
 **Nach dem Import:**
 

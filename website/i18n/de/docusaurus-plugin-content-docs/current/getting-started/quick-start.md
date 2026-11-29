@@ -144,8 +144,8 @@ Nachdem du deinen ersten Job abgeschlossen hast, erkunde diese Funktionen:
 
 - **[Werkstückpositionierung](../features/workpiece-positioning.md)**: Meistere alle
   Positionierungsmethoden (Fokusmodus, Einrahmen, WKS, Kamera)
-- **[Mehrschicht-Operationen](../features/multi-layer.md)**: Unterschiedliche Operationen Ebenen
-  zuweisen
+- **[Workflows und Setups](../features/multi-layer.md)**: Unterschiedliche Operationen und
+  Maschinenkonfigurationen Workflows zuweisen
 - **[Halte-Laschen](../features/holding-tabs.md)**: Geschnittene Teile während des Schneidens an Ort
   und Stelle halten
 - **[Kamera-Integration](../machine/camera.md)**: Eine Kamera zur präzisen Ausrichtung verwenden

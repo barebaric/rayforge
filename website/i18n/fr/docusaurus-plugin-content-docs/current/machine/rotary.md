@@ -52,16 +52,16 @@ un mandrin) ont leur propre page de paramètres. Si ton rotatif utilise des roul
 mandrin, sélectionne le type de rouleau dans la configuration rotative et entre les paramètres du
 rouleau.
 
-## Mode rotatif par couche
+## Mode rotatif par configuration
 
-Si ton document comporte plusieurs couches, tu peux activer ou désactiver le mode rotatif
-indépendamment pour chaque couche. C'est utile lorsque tu souhaites combiner un travail plat et
+Si ton document comporte plusieurs configurations, tu peux activer ou désactiver le mode rotatif
+indépendamment pour chacune. C'est utile lorsque tu souhaites combiner un travail plat et
 cylindrique dans un seul projet, ou lorsque tu as des paramètres rotatifs différents pour
 différentes parties du travail.
 
-Lorsque le mode rotatif est actif sur une couche, une petite icône rotative apparaît à côté de cette
-couche dans la liste des couches, pour que tu puisses voir d'un coup d'œil quelles couches
-s'exécuteront en mode rotatif.
+Un workflow utilise le mode rotatif de sa configuration. Lorsque le mode rotatif est actif, la ligne
+de la configuration dans la barre latérale affiche **Rotatif** dans son sous-titre, pour que tu
+puisses voir d'un coup d'œil quels workflows s'exécutent en mode rotatif.
 
 ## Aperçu 3D en mode rotatif
 
@@ -100,7 +100,7 @@ profondément sur des pièces cylindriques sur plusieurs passes.
 
 ## Pages associées
 
-- [Flux de travail multicouche](../features/multi-layer.md) - Paramètres par couche incluant le
-  rotatif
+- [Workflows et configurations](../features/multi-layer.md) - Paramètres par configuration incluant
+  le rotatif
 - [Vue 3D](../ui/3d-preview.md) - Aperçu des parcours d'outil en 3D
 - [Paramètres machine](general) - Configuration générale de la machine

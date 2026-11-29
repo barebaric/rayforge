@@ -12,9 +12,9 @@ Kombination das Rätselraten: Es erzeugt ein Muster aus Testzellen, in denen jed
 leicht anderen Einstellung graviert oder geschnitten wird — alles in einem einzigen Job. Nach einem
 Durchlauf siehst du auf einen Blick, welche Kombination das gewünschte Ergebnis liefert.
 
-Erstelle eines über **Werkzeuge → Materialtest-Raster erstellen**. Rayforge fügt das Raster auf
-einer neuen Ebene hinzu, die nach dem Test benannt ist, mit einem Werkstück und einer passenden
-Operation, und wählt es aus. Die Einstellungen des Rasters erscheinen unter **Test Settings** im
+Erstelle eines über **Werkzeuge → Materialtest-Raster erstellen**. Rayforge fügt das Raster in einem
+neuen Setup und Workflow hinzu, die nach dem Test benannt sind, mit einem Teil und passenden
+Schritten, und wählt es aus. Die Einstellungen des Rasters erscheinen unter **Test Settings** im
 Eigenschaften-Panel rechts, sodass Arbeitsfläche und Raster sichtbar bleiben, während du sie
 änderst. Jede Änderung baut das Raster sofort neu auf, als ein Schritt, den du rückgängig machen
 kannst. Wähle das Raster später erneut aus, um seine Einstellungen wieder anzuzeigen. Die
@@ -82,7 +82,7 @@ die Geschwindigkeit bei Leistung vs. Durchgänge), lassen diese Konstante hier e
 
 Der **Werkstücke**-Reiter listet die dem Schritt zugewiesenen Werkstücke. Beim Materialtest-Raster
 ist die Operation mit dem erzeugten Raster-Werkstück verknüpft und verarbeitet ausschließlich
-dieses. Alles, was du später auf der Ebene des Tests hinzufügst, gilt als ausgeschlossen.
+dieses. Alles, was du später im Workflow des Tests hinzufügst, gilt als ausgeschlossen.
 
 ![Werkstücke-Reiter der Materialtest-Raster-Einstellungen](/screenshots/step-settings-material-test-grid-workpieces.webp)
 
@@ -145,7 +145,7 @@ schneidest.
 
 Materialtest-Raster sind gewöhnliche Werkstücke, daher lassen sie sich frei mit anderen Operationen
 kombinieren. Ein häufiges Muster ist, eine Kontur-Operation um das fertige Raster zu legen und das
-Teststück nach Abschluss der Gravur aus dem Rohmaterial zu schneiden. Operationen, die du der Ebene
+Teststück nach Abschluss der Gravur aus dem Rohmaterial zu schneiden. Schritte, die du dem Workflow
 des Tests hinzufügst, bleiben erhalten, wenn das Raster neu aufgebaut wird.
 
 Dieselbe Rasterkonfiguration auf verschiedenen Materialien auszuführen, ist ein schneller Weg, um

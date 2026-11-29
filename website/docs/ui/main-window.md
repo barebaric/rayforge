@@ -106,15 +106,13 @@ position. The panel can be moved out of the way when not needed.
 The Bottom Panel provides dockable tabs that can be rearranged by dragging and split into multiple
 columns. The available tabs include:
 
-- **Layers**: Shows all layers as side-by-side columns. Each column has a header with the layer name
-  and controls, a compact horizontal pipeline of step icons representing the workflow, and a list of
-  workpieces. Layers and workpieces can be reordered by drag-and-drop.
 - **Assets**: Lists stock items and sketches in your document.
 - **Console**: Interactive terminal for sending G-code and monitoring machine communication.
 - **G-code Viewer**: Displays the generated G-code with syntax highlighting.
 - **Controls**: Jog controls for manual positioning and WCS management.
+- **Laser**: Focus and power controls for the active laser head.
 
-The estimated job time is shown in the layer list header.
+The estimated job time is shown as an overlay in the bottom-right corner of the canvas.
 
 See [Bottom Panel](bottom-panel) for detailed information.
 

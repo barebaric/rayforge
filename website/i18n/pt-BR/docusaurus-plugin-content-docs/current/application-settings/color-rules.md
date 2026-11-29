@@ -2,15 +2,15 @@
 
 As regras de cor permitem atribuir um tipo de etapa a uma cor específica para que a operação correta
 seja escolhida automaticamente ao importar um SVG, PDF ou outro arquivo vetorial. Em vez de criar
-etapas manualmente para cada camada importada, o Rayforge lê a cor de cada forma e aplica a regra
-correspondente.
+etapas manualmente para cada camada de origem importada, o Rayforge lê a cor de cada forma e aplica
+a regra correspondente.
 
 ## Como Funciona
 
 Ao importar um arquivo vetorial, o Rayforge pode agrupar as formas recebidas pela sua cor. Cada cor
-distinta se torna uma camada. Se existir uma regra de cor para aquela cor, a camada recebe o tipo de
-etapa da regra automaticamente. Cores sem regra recebem o comportamento padrão (Contorno para
-contornos, além de Gravação se as formas tiverem preenchimentos).
+distinta se torna um fluxo de trabalho. Se existir uma regra de cor para aquela cor, o fluxo de
+trabalho recebe o tipo de etapa da regra automaticamente. Cores sem regra recebem o comportamento
+padrão (Contorno para contornos, além de Gravação se as formas tiverem preenchimentos).
 
 Depois que o tipo de etapa é atribuído, o sistema normal de [correspondência de receitas](recipes)
 atua por cima — então as regras de cor determinam _qual_ operação é executada, e as receitas
@@ -61,7 +61,7 @@ Cada regra na lista mostra uma amostra de cor, o rótulo, o tipo de etapa e bot�
 - **Excluir** — Remove a regra permanentemente.
 - **Tipos de etapa indisponíveis** — Se o addon do tipo de etapa foi desinstalado, um ícone de aviso
   aparece ao lado da regra. A regra é preservada para que você possa corrigi-la ou reinstalar o
-  addon. Durante a importação, camadas que correspondem a uma regra com um tipo de etapa
+  addon. Durante a importação, fluxos de trabalho que correspondem a uma regra com um tipo de etapa
   indisponível voltam ao comportamento padrão.
 
 ## Comportamento de Importação
@@ -70,8 +70,8 @@ Cada regra na lista mostra uma amostra de cor, o rótulo, o tipo de etapa e bot�
 
 Quando existem regras de cor, o diálogo de importação muda automaticamente para **Cores** como a
 fonte de camadas para arquivos que contêm cores distintas. Isso garante que cada cor se torne sua
-própria camada para que as regras possam ser aplicadas. Você ainda pode voltar para **Camadas SVG**
-ou outras fontes no diálogo, se preferir.
+próprio fluxo de trabalho para que as regras possam ser aplicadas. Você ainda pode voltar para
+**Camadas SVG** ou outras fontes no diálogo, se preferir.
 
 ### O Que Aciona uma Regra
 
@@ -123,5 +123,6 @@ tipo de etapa Contorno no seu material atual aplica a velocidade e a potência d
 
 - [Receitas](recipes) - Aplicar predefinições de potência, velocidade e parâmetros
 - [Importando Arquivos](../files/importing.md) - Opções de importação SVG e vetorial
-- [Fluxo de Trabalho Multi-Camadas](../features/multi-layer.md) - Organização de camadas
+- [Fluxos de trabalho e configurações](../features/multi-layer.md) - Organização de fluxos de
+  trabalho
 - [Operações](../features/operations/contour.md) - Referência de tipos de etapa

@@ -76,7 +76,7 @@ retrato es más fácil de editar en paisaje.
 - **Girar a la izquierda**: El espacio de trabajo se rota 90 grados en sentido antihorario
 - **Girar a la derecha**: El espacio de trabajo se rota 90 grados en sentido horario
 
-Las capas rotativas requieren la orientación **Nativo**.
+Las configuraciones rotativas requieren la orientación **Nativo**.
 
 ## Área de Trabajo
 

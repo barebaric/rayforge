@@ -574,8 +574,8 @@ fornecem pontos de partida para novas máquinas.
 
 **Ajustes de potência:**
 
-- **Power scaling** — eleva a potência mínima emitida conforme a velocidade de corte da camada
-  diminui
+- **Power scaling** — eleva a potência mínima emitida conforme a velocidade de corte do fluxo de
+  trabalho diminui
 - **VECTOR power floor** — potência mínima para a compensação de corte vetorial durante aceleração e
   desaceleração, reduzindo a queima excessiva nas extremidades das linhas
 - **IMAGE power bias** — potência adicionada às linhas de varredura raster, pois tubos CO2 não

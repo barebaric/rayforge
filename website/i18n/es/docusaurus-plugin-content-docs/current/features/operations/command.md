@@ -1,16 +1,16 @@
 ---
 description:
   "El paso de comando inyecta código de máquina personalizado, una línea por comando, en una
-  posición exacta del flujo de trabajo de una capa. Úsalo para preposicionamiento, control de
-  accesorios y comandos específicos de la máquina."
+  posición exacta de un flujo de trabajo. Úsalo para preposicionamiento, control de accesorios y
+  comandos específicos de la máquina."
 ---
 
 # Comando
 
 El paso de comando inyecta código de máquina personalizado en el trabajo, exactamente en la posición
-que ocupa el paso en el flujo de trabajo de la capa. Úsalo para enviar comandos que las operaciones
-de geometría no cubren: posicionar el cabezal, activar o desactivar la asistencia de aire u otro
-equipo alrededor de operaciones específicas, o enviar códigos específicos de la máquina.
+que ocupa el paso en el flujo de trabajo. Úsalo para enviar comandos que las operaciones de
+geometría no cubren: posicionar el cabezal, activar o desactivar la asistencia de aire u otro equipo
+alrededor de operaciones específicas, o enviar códigos específicos de la máquina.
 
 ![Configuración del paso de comando](/screenshots/step-settings-command-general.webp)
 
@@ -20,9 +20,9 @@ El paso de comando:
 
 - Contiene un bloque de código de máquina de varias líneas, un comando por línea
 - Emite cada línea textualmente en la posición del paso cuando se codifica el trabajo
-- Se ejecuta una vez por capa, en su posición del flujo de trabajo — no actúa sobre las piezas
-- Funciona sin ninguna pieza en la capa, de modo que una capa que contenga solo un paso de comando
-  aún puede generar un trabajo
+- Se ejecuta una vez por flujo de trabajo, en su posición — no actúa sobre las piezas
+- Funciona sin ninguna pieza asignada al flujo de trabajo, de modo que un flujo de trabajo que
+  contenga solo un paso de comando aún puede generar un trabajo
 - Admite las mismas variables de ruta que las macros (ver más abajo)
 
 El texto se guarda sin expandir en el proyecto, por lo que viaja con el archivo `.ryp` y documenta
@@ -39,7 +39,7 @@ Usa el paso de comando para:
 
 **No uses el paso de comando para:**
 
-- Repetir código G en los límites de capa o de pieza — las
+- Repetir código G en los límites de configuración, flujo de trabajo o pieza — las
   [Macros y Hooks](../../machine/hooks-macros.md) se activan automáticamente y también funcionan en
   máquinas sin código G
 - Ejecutar programas en la computadora (eso no es compatible en esta fase)
@@ -51,25 +51,26 @@ Usa el paso de comando para:
 3. Ingresa el código de máquina en el cuadro de texto, un comando por línea. Las líneas vacías se
    omiten.
 
-El paso puede colocarse antes, entre o después de otros pasos, y puede usarse varias veces en una
-capa. Su posición en el flujo de trabajo es la posición que ocupan sus líneas en el código de
-máquina generado.
+El paso puede colocarse antes, entre o después de otros pasos, y puede usarse varias veces en un
+flujo de trabajo. Su posición en el flujo de trabajo es la posición que ocupan sus líneas en el
+código de máquina generado.
 
 ## Variables de ruta
 
 Como las macros, las líneas pueden contener variables de ruta que se resuelven cuando se codifica el
-trabajo. Las variables desconocidas se dejan intactas, y las variables `layer.*` se resuelven
-incluso cuando el paso se ejecuta a mitad de una capa.
+trabajo. Las variables desconocidas se dejan intactas, y las variables de configuración y flujo de
+trabajo se resuelven incluso cuando el paso se ejecuta a mitad de un flujo de trabajo.
 
-| Variable           | Ejemplo    | Descripción                                                   |
-| ------------------ | ---------- | ------------------------------------------------------------- |
-| `{machine.name}`   | `My Laser` | Nombre de la máquina activa                                   |
-| `{layer.name}`     | `Layer 1`  | Nombre de la capa que se está procesando                      |
-| `{job.extents[0]}` | `210.0`    | Extensión del trabajo en el eje X (mm)                        |
-| `{wcs_offset[0]}`  | `5.0`      | Desplazamiento X del sistema de coordenadas de trabajo activo |
+| Variable           | Ejemplo         | Descripción                                                      |
+| ------------------ | --------------- | ---------------------------------------------------------------- |
+| `{machine.name}`   | `My Laser`      | Nombre de la máquina activa                                      |
+| `{layer.name}`     | `Config. corte` | Nombre de la configuración que se está procesando                |
+| `{workflow.name}`  | `Corte`         | Nombre del flujo de trabajo que se está procesando               |
+| `{job.extents[0]}` | `210.0`         | Extensión del trabajo en el eje X (mm)                           |
+| `{wcs_offset[0]}`  | `5.0`           | Desplazamiento X del sistema de coordenadas de trabajo del flujo |
 
-Por ejemplo, un comentario como `; cortando {layer.name} en {machine.name}` se codifica con los
-nombres sustituidos.
+Por ejemplo, un comentario como `; {workflow.name} en {machine.name}` se codifica con los nombres
+sustituidos.
 
 ## Compatibilidad de máquinas
 

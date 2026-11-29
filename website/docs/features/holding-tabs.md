@@ -206,5 +206,5 @@ Toggle tabs on/off without deleting them:
 ## Related Pages
 
 - [Contour Cutting](operations/contour) - Primary operation that uses tabs
-- [Multi-Layer Workflow](multi-layer) - Managing tabs across multiple layers
+- [Workflows and Setups](multi-layer) - Managing tabs across workflows
 - [3D Preview](../ui/3d-preview.md) - Visualizing tabs in preview

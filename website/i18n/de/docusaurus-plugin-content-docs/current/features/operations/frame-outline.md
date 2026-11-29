@@ -192,17 +192,17 @@ Rahmen-Umriss-Operationen unterstützen mehrere Nachbearbeitungsoptionen:
 1. Alle Teile auf der Arbeitsfläche anordnen
 2. Individuelle Kontur-Operationen für Teile hinzufügen
 3. Rahmen-Umriss um alles hinzufügen
-4. Rahmen schneidet zuletzt (in separater Ebene)
+4. Rahmen schneidet zuletzt (in einem separaten Workflow)
 
 **Reihenfolge:** Gravieren → Teil-Konturen → Rahmen-Umriss
 
 ## Tipps & Best Practices
 
-### Ebenen-Reihenfolge
+### Workflow-Reihenfolge
 
 **Beste Praxis:**
 
-- Rahmen-Umriss in eine eigene Ebene platzieren
+- Rahmen-Umriss in einen eigenen Workflow platzieren
 - Rahmen als **letzte** Operation ausführen
 - Dies stellt sicher, dass alle anderen Arbeiten zuerst abgeschlossen werden
 
@@ -241,9 +241,9 @@ Rahmen-Umriss-Operationen unterstützen mehrere Nachbearbeitungsoptionen:
 
 Typischer Workflow für ein fertiges Teil:
 
-1. **Ebene 1:** Details gravieren (Text, Bilder)
-2. **Ebene 2:** Einzelne Teile mit Kontur schneiden
-3. **Ebene 3:** Rahmen-Umriss (frei schneiden)
+1. **Workflow 1:** Details gravieren (Text, Bilder)
+2. **Workflow 2:** Einzelne Teile mit Kontur schneiden
+3. **Workflow 3:** Rahmen-Umriss (frei schneiden)
 
 **Die Ausführungsreihenfolge stellt sicher:**
 
@@ -333,5 +333,5 @@ M5                 ; Laser aus
 - **[Kontur-Schneiden](contour)** - Einzelne Objektumrisse schneiden
 - **[Schrumpfumhüllung](shrink-wrap)** - Effiziente unregelmäßige Grenzen
 - **[Halte-Laschen](../holding-tabs.md)** - Teile während des Schneidens sichern
-- **[Mehrschicht-Workflow](../multi-layer.md)** - Operationen effektiv organisieren
+- **[Workflows und Setups](../multi-layer.md)** - Operationen effektiv organisieren
 - **[Schnittbreiten-Kompensation](../kerf.md)** - Dimensionsgenauigkeit verbessern

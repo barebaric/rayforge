@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:50+0100\n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
 "PO-Revision-Date: 2025-10-15 07:10+0200\n"
 "Last-Translator: Samuel <knipknap@gmail.com>\n"
 "Language-Team: French\n"
@@ -876,12 +876,24 @@ msgid "Processing order for nested paths"
 msgstr "Ordre de traitement des chemins imbriqués"
 
 #: laser_essentials/steps/contour_step.py
-msgid "Remove Inner Paths"
-msgstr "Supprimer les chemins intérieurs"
+msgid "Operates on"
+msgstr "Agit sur"
 
 #: laser_essentials/steps/contour_step.py
-msgid "If enabled, only trace the outer outline of shapes"
-msgstr "Si activé, ne tracer que le contour extérieur des formes"
+msgid "Contour classes this step traces"
+msgstr "Classes de contour tracées par cette étape"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr "Contours extérieurs"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr "Contours intérieurs"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
+msgstr "Trajets ouverts"
 
 #: laser_essentials/steps/contour_step.py
 msgid "Overcut"
@@ -905,6 +917,11 @@ msgstr "Ignorer la géométrie source et retracer à l'intérieur de la pièce"
 #: laser_essentials/steps/contour_step.py
 msgid "Brightness level (0.0-1.0) to define edges"
 msgstr "Niveau de luminosité (0.0-1.0) pour définir les bords"
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
+msgstr "{summary} · {selection}"
 
 #: laser_essentials/steps/material_test.py
 msgid "Test Type"
@@ -1106,8 +1123,8 @@ msgid "Add {test}"
 msgstr "Ajouter {test}"
 
 #: laser_essentials/commands/calibration_cmd.py
-msgid "The layer of this test no longer exists."
-msgstr "Le calque de ce test n'existe plus."
+msgid "The setup of this test no longer exists."
+msgstr "La configuration de ce test n’existe plus."
 
 #: laser_essentials/commands/calibration_cmd.py
 #, python-brace-format

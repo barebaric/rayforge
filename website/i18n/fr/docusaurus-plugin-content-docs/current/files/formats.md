@@ -210,7 +210,7 @@ passant de LightBurn à Rayforge.
 - ✓ Plusieurs calques colorés avec noms
 - ✓ Paramètres laser des calques (puissance, vitesse, passes, ordre de coupe)
 - ✓ Visibilité des calques et état verrouillé
-- ✓ Couleurs des lignes des calques mappées aux calques du document
+- ✓ Couleurs des lignes des calques mappées aux workflows
 - ✓ Images matricielles intégrées (vectorisées à l'importation)
 
 **Limitations :**
@@ -237,7 +237,8 @@ prise en charge des calques) ou rendu et tracé **Exportation :** Non pris en ch
 
 Les fichiers PDF peuvent contenir des chemins vectoriels réels, et Rayforge les importe directement
 lorsqu'ils sont disponibles — vous offrant la même géométrie propre que celle obtenue à partir d'un
-SVG. Si le PDF contient des calques, chaque calque peut être importé comme une pièce distincte.
+SVG. Si le PDF contient des calques, chaque calque peut être importé comme un workflow distinct avec
+ses pièces.
 
 Pour les PDF sans contenu vectoriel exploitable (documents numérisés, photos), Rayforge a recours au
 rendu et au tracé.
@@ -318,8 +319,8 @@ pouvez choisir dans la boîte de dialogue d'importation.
 :** Analyse vectorielle directe **Exportation :** Sortie G-code principale
 
 Le G-code est le langage des machines CNC et des lasers, et le format produit par LightBurn et les
-logiciels de FAO. Rayforge importe uniquement la géométrie : le résultat est un calque unique, sans
-réglages d'avance, de puissance ni d'outil.
+logiciels de FAO. Rayforge importe uniquement la géométrie : le résultat est un workflow unique,
+sans réglages d'avance, de puissance ni d'outil.
 
 **Fonctions prises en charge :**
 

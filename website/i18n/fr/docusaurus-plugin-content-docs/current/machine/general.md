@@ -45,7 +45,7 @@ USB propose un menu déroulant des appareils connectés avec correspondance VID:
 réglage Power Mode de chaque étape — Dynamic active la mise à l'échelle de puissance du contrôleur,
 Constant la désactive. Le comportement de la puissance se règle avec les options du pilote **Power
 Scaling**, **VECTOR power floor** et **IMAGE power bias** : la mise à l'échelle de puissance relève
-le minimum émis lorsque la vitesse de coupe de la couche diminue, le plancher de puissance vector
+le minimum émis lorsque la vitesse de coupe du workflow diminue, le plancher de puissance vector
 compense la sur-combustion aux extrémités des lignes, et le biais d'image compense les tubes CO2 qui
 ne s'allument pas à très faible puissance.
 

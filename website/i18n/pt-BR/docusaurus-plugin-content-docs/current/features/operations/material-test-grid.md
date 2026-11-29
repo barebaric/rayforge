@@ -13,11 +13,11 @@ cortada com uma configuração ligeiramente diferente, tudo em um único trabalh
 execução, você pode ver de relance qual combinação produz o resultado desejado.
 
 Crie uma via **Ferramentas → Criar Grade de Teste de Material**. O Rayforge adiciona a grade em uma
-nova camada com o nome do teste, com uma peça e uma operação correspondente, e a seleciona. As
-configurações da grade aparecem em **Test Settings** no painel de propriedades à direita, de modo
-que a tela e a grade continuam visíveis enquanto você as altera. Cada alteração reconstrói a grade
-na hora, como um único passo que você pode desfazer. Selecione a grade novamente mais tarde para
-trazer as configurações dela de volta. Os
+nova configuração e um novo fluxo de trabalho com o nome do teste, com uma peça e passos
+correspondentes, e os seleciona. As configurações da grade aparecem em **Test Settings** no painel
+de propriedades à direita, de modo que a tela e a grade continuam visíveis enquanto você as altera.
+Cada alteração reconstrói a grade na hora, como um único passo que você pode desfazer. Selecione a
+grade novamente mais tarde para trazer as configurações dela de volta. Os
 [testes de intervalo e de foco](interval-and-focus-tests.md) funcionam da mesma forma.
 
 ![Configurações da Grade de Teste de Material](/screenshots/material-test.webp)
@@ -80,7 +80,7 @@ velocidade em Potência vs Passagens) permitem definir essa constante aqui tamb�
 
 A aba **Peças de trabalho** lista as peças atribuídas à etapa. Na Grade de Teste de Material, a
 operação está vinculada à peça da grade gerada e processa somente essa. Tudo o que você adicionar
-depois à camada do teste é marcado como excluído.
+depois ao fluxo de trabalho do teste é marcado como excluído.
 
 ![Aba Peças de trabalho da Grade de Teste de Material](/screenshots/step-settings-material-test-grid-workpieces.webp)
 
@@ -140,8 +140,8 @@ sugerirá exatamente essas configurações na próxima vez que você cortar o me
 
 Grades de teste de material são peças comuns, por isso se combinam livremente com outras operações.
 Um padrão comum é adicionar uma operação de contorno ao redor da grade pronta e recortar a peça de
-teste do material de estoque depois que a gravação terminar. As operações que você adicionar à
-camada do teste permanecem quando a grade é reconstruída.
+teste do material de estoque depois que a gravação terminar. As operações que você adicionar à fluxo
+de trabalho do teste permanecem quando a grade é reconstruída.
 
 Executar a mesma configuração de grade em materiais diferentes é uma maneira rápida de construir uma
 biblioteca de configurações comprovadamente boas — e as receitas tornam essa biblioteca pesquisável

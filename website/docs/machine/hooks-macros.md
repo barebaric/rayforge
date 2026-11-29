@@ -18,7 +18,7 @@ Rayforge provides two powerful automation features for customizing your workflow
 | Feature    | Purpose                    | Trigger              | Use Case                                       |
 | ---------- | -------------------------- | -------------------- | ---------------------------------------------- |
 | **Macros** | Reusable G-code snippets   | Manual execution     | Quick commands, test patterns, custom routines |
-| **Hooks**  | Automatic G-code injection | Job lifecycle events | Startup sequences, layer changes, cleanup      |
+| **Hooks**  | Automatic G-code injection | Job lifecycle events | Startup sequences, workflow changes, cleanup   |
 
 ---
 
@@ -125,18 +125,18 @@ Hooks are **automatic G-code injections** triggered by specific events during jo
 
 Rayforge supports these hook triggers:
 
-| Trigger             | When It Runs                            | Common Uses                      |
-| ------------------- | --------------------------------------- | -------------------------------- |
-| **Layer Start**     | Before the first workflow of each layer | Tool change, WCS check, comments |
-| **Layer End**       | After the last workflow of each layer   | Progress notification, pause     |
-| **Workflow Start**  | Before processing each workflow         | Power adjust, comments           |
-| **Workflow End**    | After processing each workflow          | Progress notification, pause     |
-| **Workpiece Start** | Before processing each workpiece        | Part numbering, alignment marks  |
-| **Workpiece End**   | After processing each workpiece         | Cooldown, inspection pause       |
+| Trigger             | When It Runs                             | Common Uses                      |
+| ------------------- | ---------------------------------------- | -------------------------------- |
+| **Layer Start**     | Before the first workflow of a setup run | Tool change, WCS check, comments |
+| **Layer End**       | After the last workflow of a setup run   | Progress notification, pause     |
+| **Workflow Start**  | Before processing each workflow          | Power adjust, comments           |
+| **Workflow End**    | After processing each workflow           | Progress notification, pause     |
+| **Workpiece Start** | Before processing each workpiece         | Part numbering, alignment marks  |
+| **Workpiece End**   | After processing each workpiece          | Cooldown, inspection pause       |
 
-A layer groups the workflows that share one physical setup (stock, workpiece placement, WCS,
-rotary). Layer hooks run once around all of a layer's workflows; workflow hooks run for every
-workflow.
+A **layer** is a contiguous run of workflows that share one setup (stock, workpiece placement, WCS,
+rotary). Layer hooks run once around that run; workflow hooks run for every workflow. See
+[Workflows and Setups](../features/multi-layer.md) for how setups group workflows.
 
 <!-- prettier-ignore-start -->
 :::note[Job-Level G-code]
@@ -167,8 +167,7 @@ postscript settings, not hooks. See [G-code Settings](gcode) for details.
 **Trigger:** Layer Start **Code:**
 
 ```gcode
-; Starting layer: {layer_name}
-; Layer index: {layer_index}
+; Starting setup run: {layer.name}
 ```
 
 **Purpose:** Makes G-code more readable for debugging.
@@ -180,10 +179,10 @@ postscript settings, not hooks. See [G-code Settings](gcode) for details.
 **Trigger:** Workflow Start **Code:**
 
 ```gcode
-; Layer {layer_name}: workflow start
+; Setup {layer.name}: workflow {workflow.name}
 ```
 
-**Purpose:** Separates the workflows of one layer in the G-code.
+**Purpose:** Separates the workflows of one setup run in the G-code.
 
 ---
 
@@ -192,17 +191,17 @@ postscript settings, not hooks. See [G-code Settings](gcode) for details.
 **Trigger:** Workpiece Start **Code:**
 
 ```gcode
-; Part: {workpiece_name}
-; Part {workpiece_index} of {total_workpieces}
+; Part: {workpiece.name}
+; Counter: {workpiece.counter}
 ```
 
-**Purpose:** Track progress in multi-part jobs.
+**Purpose:** Track progress and numbered parts in multi-part jobs.
 
 ---
 
 ### Hook Execution Order
 
-For a job with 2 layers; the first contains two workflows, the second contains one:
+For a job with two setup runs (layers); the first contains two workflows, the second contains one:
 
 ```
   [Layer Start Hook] (Layer 1)
@@ -221,11 +220,11 @@ For a job with 2 layers; the first contains two workflows, the second contains o
     [Workflow End Hook] (Engraving)
   [Layer End Hook] (Layer 1)
   [Layer Start Hook] (Layer 2)
-    [Workflow Start Hook] (Layer 2 Workflow)
+    [Workflow Start Hook] (Cutting)
       [Workpiece Start Hook] (Workpiece 3)
         ... workpiece 3 G-code ...
       [Workpiece End Hook] (Workpiece 3)
-    [Workflow End Hook] (Layer 2 Workflow)
+    [Workflow End Hook] (Cutting)
   [Layer End Hook] (Layer 2)
 ```
 
@@ -237,55 +236,63 @@ Both macros and hooks support **variable substitution** to inject dynamic values
 
 ### Available Variables
 
-Variables use `{variable_name}` syntax and are replaced during G-code generation.
+Variables use `{name}` syntax with dotted paths and are replaced during G-code generation. Names
+that Rayforge does not know are left in the output unchanged, so a typo is visible in the generated
+G-code.
 
 **Job-level variables:**
 
-| Variable     | Description                      | Example Value |
-| ------------ | -------------------------------- | ------------- |
-| `{job_name}` | Name of the current job/document | "test-job"    |
-| `{date}`     | Current date                     | "2025-10-03"  |
-| `{time}`     | Current time                     | "14:30:25"    |
-| `{counter}`  | Job counter value for this job   | 7             |
+| Variable           | Description                    | Example Value |
+| ------------------ | ------------------------------ | ------------- |
+| `{doc.name}`       | Name of the current document   | "test-job"    |
+| `{counter}`        | Job counter value for this job | 7             |
+| `{job.counter}`    | Alias for `{counter}`          | 7             |
+| `{job.extents[0]}` | Minimum X of the whole job     | -50.0         |
+| `{job.extents[1]}` | Minimum Y of the whole job     | -30.0         |
+| `{job.extents[2]}` | Maximum X of the whole job     | 50.0          |
+| `{job.extents[3]}` | Maximum Y of the whole job     | 30.0          |
 
-**Layer-level variables:**
+**Setup and workflow variables:**
 
-| Variable         | Description                       | Example Value |
-| ---------------- | --------------------------------- | ------------- |
-| `{layer_name}`   | Name of the current layer         | "Cut Layer"   |
-| `{layer_index}`  | Zero-based index of current layer | 0, 1, 2...    |
-| `{total_layers}` | Total number of layers in job     | 3             |
+| Variable          | Description                                    | Example Value  |
+| ----------------- | ---------------------------------------------- | -------------- |
+| `{layer.name}`    | Name of the setup whose run is being processed | "Rotary setup" |
+| `{workflow.name}` | Name of the current workflow                   | "Cutting"      |
+| `{wcs_offset[0]}` | X offset of the workflow's effective WCS       | 10.0           |
+| `{wcs_offset[1]}` | Y offset of the workflow's effective WCS       | 0.0            |
+| `{wcs_offset[2]}` | Z offset of the workflow's effective WCS       | 0.0            |
 
 **Workpiece-level variables:**
 
-| Variable              | Description                           | Example Value |
-| --------------------- | ------------------------------------- | ------------- |
-| `{workpiece_name}`    | Name of the workpiece                 | "Circle 1"    |
-| `{workpiece_index}`   | Zero-based index of current workpiece | 0, 1, 2...    |
-| `{total_workpieces}`  | Total number of workpieces            | 5             |
-| `{workpiece.counter}` | Job counter value for this workpiece  | 7             |
+| Variable              | Description                          | Example Value |
+| --------------------- | ------------------------------------ | ------------- |
+| `{workpiece.name}`    | Name of the workpiece                | "Circle 1"    |
+| `{workpiece.counter}` | Job counter value for this workpiece | 7             |
+| `{workpiece.pos[0]}`  | X position of the workpiece          | 10.0          |
+| `{workpiece.pos[1]}`  | Y position of the workpiece          | 20.0          |
+| `{workpiece.size[0]}` | Width of the workpiece               | 40.0          |
+| `{workpiece.size[1]}` | Height of the workpiece              | 25.0          |
 
 The job counter also accepts a Python format spec, for example `{counter:04d}` for `0007`. See
 [Job Counter](../features/job-counter.md) for the counter settings and how copies are numbered.
 
 **Machine variables:**
 
-| Variable         | Description                    | Example Value |
-| ---------------- | ------------------------------ | ------------- |
-| `{machine_name}` | Name of the machine profile    | "My K40"      |
-| `{max_speed}`    | Maximum cutting speed (mm/min) | 1000          |
-| `{work_width}`   | Work area width (mm)           | 300           |
-| `{work_height}`  | Work area height (mm)          | 200           |
+| Variable                    | Description                   | Example Value |
+| --------------------------- | ----------------------------- | ------------- |
+| `{machine.name}`            | Name of the machine profile   | "My K40"      |
+| `{machine.active_wcs}`      | Active work coordinate system | "G54"         |
+| `{machine.axis_extents[0]}` | Work area width (mm)          | 300           |
+| `{machine.axis_extents[1]}` | Work area height (mm)         | 200           |
 
 ### Example: Progress Notification
 
-**Hook:** Layer Start **Code:**
+**Hook:** Workflow Start **Code:**
 
 ```gcode
 ; ========================================
-; Layer {layer_index} of {total_layers}: {layer_name}
-; Job: {job_name}
-; Time: {time}
+; Setup {layer.name}: {workflow.name}
+; Job: {doc.name}
 ; ========================================
 ```
 
@@ -293,9 +300,8 @@ The job counter also accepts a Python format spec, for example `{counter:04d}` f
 
 ```gcode
 ; ========================================
-; Layer 0 of 3: Cut Layer
+; Setup Cut setup: Cutting
 ; Job: test-project
-; Time: 14:30:25
 ; ========================================
 ```
 
@@ -310,7 +316,7 @@ For machines with multiple lasers or tools:
 **Hook:** Workpiece Start **Code:**
 
 ```gcode
-; Select tool for workpiece {workpiece_name}
+; Select tool for workpiece {workpiece.name}
 T{tool_number}  ; Tool change command (if supported)
 G4 P1           ; Wait for tool change
 ```
@@ -325,26 +331,29 @@ Add optional pauses for inspection:
 ; M0  ; Uncomment to pause after each layer for inspection
 ```
 
-### Air Assist Per Layer
+### Air Assist at Workflow Boundaries
 
-Control air assist on a per-layer basis:
+Workflow Start and Workflow End run for every workflow, while Layer Start and Layer End run once
+around a setup run. Use Workflow Start and Workflow End when air assist should follow each workflow,
+for example:
 
-**Hook:** Layer Start (for cutting layers) **Code:**
+**Hook:** Workflow Start **Code:**
 
 ```gcode
-M8  ; Air assist ON
+M8  ; Air assist ON for this workflow
 ```
 
-**Hook:** Layer Start (for engraving layers) **Code:**
+**Hook:** Workflow End **Code:**
 
 ```gcode
-M9  ; Air assist OFF (prevents dust scattering for engraving)
+M9  ; Air assist OFF after this workflow
 ```
 
 <!-- prettier-ignore-start -->
-:::note[Layer-Specific Hooks]
-Rayforge doesn't currently support per-layer hook customization. To
-achieve this, use conditional G-code or separate machine profiles.
+:::note[One Code Block per Trigger]
+A hook trigger has one code block per machine profile, so the same Workflow Start code runs for
+every workflow. Use your firmware's conditional G-code, or a separate machine profile, when the
+code must differ between workflows.
 :::
 <!-- prettier-ignore-end -->
 
@@ -376,4 +385,4 @@ laser **disabled** before running on real jobs. Incorrectly configured G-code ca
 - [Device Settings](device) - GRBL command reference
 - [G-code Dialects](../reference/gcode-dialects.md) - G-code compatibility
 - [General Settings](general) - Machine configuration
-- [Multi-Layer Workflow](../features/multi-layer.md) - Using hooks with layers
+- [Workflows and Setups](../features/multi-layer.md) - Using hooks with workflows

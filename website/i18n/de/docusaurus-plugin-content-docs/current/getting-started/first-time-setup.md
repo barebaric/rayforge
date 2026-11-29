@@ -148,7 +148,7 @@ Konfiguriere das physische Setup der Maschine:
   vorhanden, werden keine Z-Bewegungen generiert und die 3D-Ansicht schichtet den Inhalt auf der
   Gravurebene
 - **Panel-Ausrichtung** — drehe die flache Arbeitsfläche, wie sie auf dem Bildschirm dargestellt
-  wird (Native, Nach links drehen, Nach rechts drehen); Rotationsschichten erfordern Native
+  wird (Native, Nach links drehen, Nach rechts drehen); Rotations-Setups erfordern Native
 - **Arbeitsbereich** — Ränder um den unbenutzbaren Raum der Arbeitsfläche
 - **Software-Limits** — optionale Sicherheitsgrenzen für das Verfahren
 - **Geschwindigkeiten** — maximale Eilganggeschwindigkeit, maximale Schnittgeschwindigkeit und

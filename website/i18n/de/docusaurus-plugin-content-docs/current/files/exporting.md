@@ -74,7 +74,7 @@ nützlich zum Teilen kompletter Projekte oder Erstellen von Backups in Standardf
 
 ### Export-Hinweise
 
-- Alle Werkstücke aus allen Ebenen werden in einer einzigen Datei kombiniert
+- Alle Teile aus allen Workflows werden in einer einzigen Datei kombiniert
 - Werkstückpositionen werden bewahrt
 - Leere Werkstücke werden übersprungen
 - Der Begrenzungsrahmen umfasst die gesamte Geometrie

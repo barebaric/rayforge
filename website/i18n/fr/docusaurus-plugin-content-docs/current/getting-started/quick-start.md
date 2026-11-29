@@ -145,8 +145,8 @@ Maintenant que vous avez terminé votre premier travail, explorez ces fonctionna
 
 - **[Positionnement de Pièce](../features/workpiece-positioning.md)** : Maîtrise toutes les méthodes
   de positionnement (mode focus, cadrage, WCS, caméra)
-- **[Opérations Multi-Couches](../features/multi-layer.md)** : Assigner différentes opérations aux
-  calques
+- **[Workflows et configurations](../features/multi-layer.md)** : Assigner différentes opérations et
+  configurations de machine aux workflows
 - **[Ponts de Maintien](../features/holding-tabs.md)** : Maintenir les pièces coupées en place
   pendant la coupe
 - **[Intégration Caméra](../machine/camera.md)** : Utiliser une caméra pour un alignement précis

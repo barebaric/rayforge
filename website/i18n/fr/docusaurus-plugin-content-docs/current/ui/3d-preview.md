@@ -154,12 +154,13 @@ La simulation reste synchronisée avec le visualiseur G-code dans le panneau inf
 la simulation met en surbrillance la ligne correspondante dans le visualiseur G-code, et cliquer sur
 une ligne dans le visualiseur G-code fait sauter la simulation à ce point.
 
-### Visibilité des calques
+### Visibilité des workflows
 
-Bascule la visibilité des calques individuels :
+Bascule les parcours d’outil de workflows individuels avec le bouton en forme d’œil dans la section
+**Opérations** de la barre latérale :
 
-- Clique sur le nom d'un calque pour l'afficher ou le masquer
-- Concentre-toi sur des calques spécifiques pour l'inspection
+- Masque un workflow pour en inspecter un autre sans changer la sélection
+- Masquer n’affecte que l’affichage ; le workflow s’exécute quand même sauf s’il est désactivé
 
 ## Liste de vérification
 
@@ -180,7 +181,7 @@ les contours de la zone de travail et les collisions avec les zones interdites.
 Pour les travaux volumineux ou complexes :
 
 1. Masque les déplacements rapides pour te concentrer sur les déplacements de travail uniquement
-2. Réduis le nombre de calques visibles
+2. Réduis le nombre de workflows visibles
 3. Ferme les autres applications pour libérer des ressources GPU
 
 ## Dépannage
@@ -194,7 +195,7 @@ Pour les travaux volumineux ou complexes :
 
 - Masque les déplacements rapides
 - Masque les modèles 3D
-- Réduis le nombre de calques visibles
+- Réduis le nombre de workflows visibles
 
 ---
 

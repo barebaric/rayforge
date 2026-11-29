@@ -8,7 +8,7 @@ description:
 
 Stock in Rayforge represents the physical material you'll be cutting or engraving. Stock is a
 **document-global** concept—your document can have one or more stock items, and they exist
-independently of layers.
+independently of setups and workflows. A setup references the stock it can process.
 
 ## Adding Stock
 
@@ -97,7 +97,7 @@ The new stock item:
 The auto-layout feature helps you efficiently arrange your design elements within stock boundaries:
 
 1. Select the items you want to arrange (or leave nothing selected to arrange all items in the
-   active layer)
+   document)
 2. Click the **Arrange** button in the toolbar and select **Auto Layout (pack workpieces)**
 3. Rayforge will automatically arrange the items to optimize material usage
 

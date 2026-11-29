@@ -123,19 +123,20 @@ trabalho.
 
 O Rayforge suporta estes gatilhos de hook:
 
-| Gatilho                         | Quando Executa                                     | Usos Comuns                                          |
-| ------------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
-| **Início da Camada**            | Antes do primeiro fluxo de trabalho de cada camada | Troca de ferramenta, verificação de WCS, comentários |
-| **Fim da Camada**               | Após o último fluxo de trabalho de cada camada     | Notificação de progresso, pausa                      |
-| **Início do Fluxo de Trabalho** | Antes de processar cada fluxo de trabalho          | Ajuste de potência, comentários                      |
-| **Fim do Fluxo de Trabalho**    | Após processar cada fluxo de trabalho              | Notificação de progresso, pausa                      |
-| **Início da Peça**              | Antes de processar cada peça                       | Numeração de peças, marcas de alinhamento            |
-| **Fim da Peça**                 | Após processar cada peça                           | Resfriamento, pausa de inspeção                      |
+| Gatilho                         | Quando Executa                                                       | Usos Comuns                                          |
+| ------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------- |
+| **Início da Camada**            | Antes do primeiro fluxo de trabalho de uma sequência de configuração | Troca de ferramenta, verificação de WCS, comentários |
+| **Fim da Camada**               | Após o último fluxo de trabalho de uma sequência de configuração     | Notificação de progresso, pausa                      |
+| **Início do Fluxo de Trabalho** | Antes de processar cada fluxo de trabalho                            | Ajuste de potência, comentários                      |
+| **Fim do Fluxo de Trabalho**    | Após processar cada fluxo de trabalho                                | Notificação de progresso, pausa                      |
+| **Início da Peça**              | Antes de processar cada peça                                         | Numeração de peças, marcas de alinhamento            |
+| **Fim da Peça**                 | Após processar cada peça                                             | Resfriamento, pausa de inspeção                      |
 
-Uma camada agrupa os fluxos de trabalho que compartilham a mesma configuração física (material,
-posicionamento das peças, WCS, rotativo). Os hooks de camada são executados uma vez ao redor de
-todos os fluxos de trabalho de uma camada; os hooks de fluxo de trabalho são executados para cada
-fluxo de trabalho.
+Uma **camada** é uma sequência contígua de fluxos de trabalho que compartilham uma configuração
+(material, posicionamento das peças, WCS, rotativo). Os hooks de camada são executados uma vez ao
+redor dessa sequência; os hooks de fluxo de trabalho são executados para cada fluxo de trabalho.
+Veja [Fluxos de trabalho e configurações](../features/multi-layer.md) para o agrupamento por
+configuração.
 
 <!-- prettier-ignore-start -->
 :::note[G-code a Nível de Trabalho]
@@ -167,8 +168,7 @@ configurações de preâmbulo e postscript do dialeto, não através de hooks. V
 **Gatilho:** Início da Camada **Código:**
 
 ```gcode
-; Iniciando camada: {layer_name}
-; Índice da camada: {layer_index}
+; Iniciando sequência de configuração: {layer.name}
 ```
 
 **Propósito:** Torna o G-code mais legível para depuração.
@@ -180,10 +180,10 @@ configurações de preâmbulo e postscript do dialeto, não através de hooks. V
 **Gatilho:** Início do Fluxo de Trabalho **Código:**
 
 ```gcode
-; Camada {layer_name}: início do fluxo de trabalho
+; Configuração {layer.name}: fluxo de trabalho {workflow.name}
 ```
 
-**Propósito:** Separa os fluxos de trabalho de uma camada no G-code.
+**Propósito:** Separa os fluxos de trabalho de uma sequência de configuração no G-code.
 
 ---
 
@@ -192,8 +192,8 @@ configurações de preâmbulo e postscript do dialeto, não através de hooks. V
 **Gatilho:** Início da Peça **Código:**
 
 ```gcode
-; Peça: {workpiece_name}
-; Peça {workpiece_index} de {total_workpieces}
+; Peça: {workpiece.name}
+; Contador: {workpiece.counter}
 ```
 
 **Propósito:** Rastreia o progresso em trabalhos com múltiplas peças.
@@ -202,7 +202,8 @@ configurações de preâmbulo e postscript do dialeto, não através de hooks. V
 
 ### Ordem de Execução dos Hooks
 
-Para um trabalho com 2 camadas; a primeira contém dois fluxos de trabalho e a segunda um:
+Para um trabalho com duas sequências de configuração (camadas); a primeira contém dois fluxos de
+trabalho e a segunda um:
 
 ```
   [Hook Início da Camada] (Camada 1)
@@ -237,50 +238,60 @@ Tanto macros quanto hooks suportam **substituição de variáveis** para injetar
 
 ### Variáveis Disponíveis
 
-Variáveis usam a sintaxe `{variable_name}` e são substituídas durante a geração do G-code.
+Variáveis usam a sintaxe `{nome}` com caminhos pontuados e são substituídas durante a geração do
+G-code. Nomes que o Rayforge não conhece permanecem inalterados na saída, então um erro de digitação
+fica visível no G-code gerado.
 
 **Variáveis de nível de trabalho:**
 
-| Variável     | Descrição                        | Valor de Exemplo |
-| ------------ | -------------------------------- | ---------------- |
-| `{job_name}` | Nome do trabalho/documento atual | "test-job"       |
-| `{date}`     | Data atual                       | "2025-10-03"     |
-| `{time}`     | Hora atual                       | "14:30:25"       |
+| Variável           | Descrição                            | Valor de Exemplo |
+| ------------------ | ------------------------------------ | ---------------- |
+| `{doc.name}`       | Nome do documento atual              | "test-job"       |
+| `{counter}`        | Valor do contador para este trabalho | 7                |
+| `{job.counter}`    | Alias de `{counter}`                 | 7                |
+| `{job.extents[0]}` | X mínimo de todo o trabalho          | -50.0            |
+| `{job.extents[1]}` | Y mínimo de todo o trabalho          | -30.0            |
+| `{job.extents[2]}` | X máximo de todo o trabalho          | 50.0             |
+| `{job.extents[3]}` | Y máximo de todo o trabalho          | 30.0             |
 
-**Variáveis de nível de camada:**
+**Variáveis de configuração e fluxo de trabalho:**
 
-| Variável         | Descrição                              | Valor de Exemplo |
-| ---------------- | -------------------------------------- | ---------------- |
-| `{layer_name}`   | Nome da camada atual                   | "Cut Layer"      |
-| `{layer_index}`  | Índice baseado em zero da camada atual | 0, 1, 2...       |
-| `{total_layers}` | Número total de camadas no trabalho    | 3                |
+| Variável          | Descrição                                          | Valor de Exemplo   |
+| ----------------- | -------------------------------------------------- | ------------------ |
+| `{layer.name}`    | Nome da configuração cuja sequência é processada   | "Config. rotativa" |
+| `{workflow.name}` | Nome do fluxo de trabalho atual                    | "Corte"            |
+| `{wcs_offset[0]}` | Deslocamento X do WCS efetivo do fluxo de trabalho | 10.0               |
+| `{wcs_offset[1]}` | Deslocamento Y do WCS efetivo do fluxo de trabalho | 0.0                |
+| `{wcs_offset[2]}` | Deslocamento Z do WCS efetivo do fluxo de trabalho | 0.0                |
 
 **Variáveis de nível de peça:**
 
-| Variável             | Descrição                            | Valor de Exemplo |
-| -------------------- | ------------------------------------ | ---------------- |
-| `{workpiece_name}`   | Nome da peça                         | "Circle 1"       |
-| `{workpiece_index}`  | Índice baseado em zero da peça atual | 0, 1, 2...       |
-| `{total_workpieces}` | Número total de peças                | 5                |
+| Variável              | Descrição                        | Valor de Exemplo |
+| --------------------- | -------------------------------- | ---------------- |
+| `{workpiece.name}`    | Nome da peça                     | "Círculo 1"      |
+| `{workpiece.counter}` | Valor do contador para esta peça | 7                |
+| `{workpiece.pos[0]}`  | Posição X da peça                | 10.0             |
+| `{workpiece.pos[1]}`  | Posição Y da peça                | 20.0             |
+| `{workpiece.size[0]}` | Largura da peça                  | 40.0             |
+| `{workpiece.size[1]}` | Altura da peça                   | 25.0             |
 
 **Variáveis da máquina:**
 
-| Variável         | Descrição                           | Valor de Exemplo |
-| ---------------- | ----------------------------------- | ---------------- |
-| `{machine_name}` | Nome do perfil da máquina           | "My K40"         |
-| `{max_speed}`    | Velocidade máxima de corte (mm/min) | 1000             |
-| `{work_width}`   | Largura da área de trabalho (mm)    | 300              |
-| `{work_height}`  | Altura da área de trabalho (mm)     | 200              |
+| Variável                    | Descrição                        | Valor de Exemplo |
+| --------------------------- | -------------------------------- | ---------------- |
+| `{machine.name}`            | Nome do perfil da máquina        | "Minha K40"      |
+| `{machine.active_wcs}`      | Sistema de coordenadas ativo     | "G54"            |
+| `{machine.axis_extents[0]}` | Largura da área de trabalho (mm) | 300              |
+| `{machine.axis_extents[1]}` | Altura da área de trabalho (mm)  | 200              |
 
 ### Exemplo: Notificação de Progresso
 
-**Hook:** Início da Camada **Código:**
+**Hook:** Início do Fluxo de Trabalho **Código:**
 
 ```gcode
 ; ========================================
-; Camada {layer_index} de {total_layers}: {layer_name}
-; Trabalho: {job_name}
-; Hora: {time}
+; Configuração {layer.name}: {workflow.name}
+; Trabalho: {doc.name}
 ; ========================================
 ```
 
@@ -288,9 +299,8 @@ Variáveis usam a sintaxe `{variable_name}` e são substituídas durante a gera�
 
 ```gcode
 ; ========================================
-; Camada 0 de 3: Cut Layer
+; Configuração Config. de corte: Corte
 ; Trabalho: test-project
-; Hora: 14:30:25
 ; ========================================
 ```
 
@@ -305,7 +315,7 @@ Para máquinas com múltiplos lasers ou ferramentas:
 **Hook:** Início da Peça **Código:**
 
 ```gcode
-; Selecionar ferramenta para peça {workpiece_name}
+; Selecionar ferramenta para peça {workpiece.name}
 T{tool_number}  ; Comando de troca de ferramenta (se suportado)
 G4 P1           ; Esperar pela troca de ferramenta
 ```
@@ -320,26 +330,29 @@ Adicione pausas opcionais para inspeção:
 ; M0  ; Descomente para pausar após cada camada para inspeção
 ```
 
-### Assistência de Ar Por Camada
+### Assistência de ar nos limites do fluxo de trabalho
 
-Controle a assistência de ar em uma base por camada:
+Início e Fim do Fluxo de Trabalho são executados para cada fluxo de trabalho, enquanto Início e Fim
+da Camada são executados uma vez ao redor de uma sequência de configuração. Use Início e Fim do
+Fluxo de Trabalho quando a assistência de ar deve acompanhar cada fluxo de trabalho, por exemplo:
 
-**Hook:** Início da Camada (para camadas de corte) **Código:**
+**Hook:** Início do Fluxo de Trabalho **Código:**
 
 ```gcode
-M8  ; Assistência de ar LIGADA
+M8  ; Assistência de ar LIGADA para este fluxo de trabalho
 ```
 
-**Hook:** Início da Camada (para camadas de gravação) **Código:**
+**Hook:** Fim do Fluxo de Trabalho **Código:**
 
 ```gcode
-M9  ; Assistência de ar DESLIGADA (previne dispersão de poeira para gravação)
+M9  ; Assistência de ar DESLIGADA após este fluxo de trabalho
 ```
 
 <!-- prettier-ignore-start -->
-:::note[Hooks Específicos por Camada]
-O Rayforge atualmente não suporta personalização de hooks por
-camada. Para conseguir isso, use G-code condicional ou perfis de máquina separados.
+:::note[Um bloco de código por gatilho]
+Um gatilho de hook tem um bloco de código por perfil de máquina, então o mesmo código de Início do
+Fluxo de Trabalho é executado para todos os fluxos de trabalho. Use o G-code condicional do seu
+firmware ou um perfil de máquina separado quando o código precisar diferir entre fluxos de trabalho.
 :::
 <!-- prettier-ignore-end -->
 
@@ -371,7 +384,8 @@ laser **desabilitado** antes de executar em trabalhos reais. G-code configurado 
 - [Configurações do Dispositivo](device) - Referência de comandos GRBL
 - [Dialetos de G-code](../reference/gcode-dialects.md) - Compatibilidade de G-code
 - [Configurações Gerais](general) - Configuração da máquina
-- [Fluxo de Trabalho Multi-Camadas](../features/multi-layer.md) - Usando hooks com camadas
+- [Fluxos de trabalho e configurações](../features/multi-layer.md) - Usando hooks com fluxos de
+  trabalho
 
 ## Variáveis do contador de trabalhos
 

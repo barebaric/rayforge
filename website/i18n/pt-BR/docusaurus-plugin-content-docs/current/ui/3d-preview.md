@@ -152,12 +152,14 @@ A simulação permanece sincronizada com o visualizador G-code no painel inferio
 simulação destaca a linha correspondente no visualizador G-code, e clicar em uma linha no
 visualizador G-code pula a simulação para aquele ponto.
 
-### Visibilidade de Camada
+### Visibilidade de Fluxo de Trabalho
 
-Alterne a visibilidade de camadas individuais:
+Alterne as trajetórias de fluxos de trabalho individuais com o botão de olho na seção **Operações**
+da barra lateral:
 
-- Clique no nome de uma camada para mostrar ou ocultá-la
-- Foque em camadas específicas para inspeção
+- Oculte um fluxo de trabalho para inspecionar outro sem alterar a seleção
+- Ocultar afeta apenas a exibição; o fluxo de trabalho ainda é executado a menos que esteja
+  desativado
 
 ## Lista de Verificação
 
@@ -177,7 +179,7 @@ limites da máquina, fronteiras da área de trabalho e colisões com zonas de re
 Para trabalhos grandes ou complexos:
 
 1. Oculte movimentos rápidos para focar apenas nos movimentos de trabalho
-2. Reduza o número de camadas visíveis
+2. Reduza o número de fluxos de trabalho visíveis
 3. Feche outras aplicações para liberar recursos da GPU
 
 ## Solução de Problemas
@@ -191,7 +193,7 @@ Para trabalhos grandes ou complexos:
 
 - Oculte movimentos rápidos
 - Oculte modelos 3D
-- Reduza o número de camadas visíveis
+- Reduza o número de fluxos de trabalho visíveis
 
 ---
 

@@ -2,7 +2,8 @@
 
 El material base en Rayforge representa el material físico que cortarás o grabarás. El material base
 es un concepto **global del documento**—tu documento puede tener uno o más elementos de material
-base, y existen independientemente de las capas.
+base, y existen independientemente de las configuraciones y los flujos de trabajo. Una configuración
+hace referencia al material que puede procesar.
 
 ## Añadir Material Base
 
@@ -103,7 +104,7 @@ La función de auto-layout te ayuda a organizar eficientemente tus elementos de 
 límites del material base:
 
 1. Selecciona los elementos que quieres organizar (o no selecciones nada para organizar todos los
-   elementos en la capa activa)
+   elementos en el documento)
 2. Haz clic en el botón **Organizar** en la barra de herramientas y selecciona **Auto Layout
    (empaquetar piezas)**
 3. Rayforge organizará automáticamente los elementos para optimizar el uso del material

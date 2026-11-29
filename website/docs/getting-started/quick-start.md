@@ -147,7 +147,8 @@ Now that you've completed your first job, explore these features:
 
 - **[Workpiece Positioning](../features/workpiece-positioning.md)**: Master all positioning methods
   (focus mode, framing, WCS, camera)
-- **[Multi-Layer Operations](../features/multi-layer.md)**: Assign different operations to layers
+- **[Workflows and Setups](../features/multi-layer.md)**: Assign different operations and machine
+  configurations to workflows
 - **[Holding Tabs](../features/holding-tabs.md)**: Keep cut pieces in place during cutting
 - **[Camera Integration](../machine/camera.md)**: Use a camera for precise alignment
 - **[Hooks & Macros](../machine/hooks-macros.md)**: Automate repetitive tasks

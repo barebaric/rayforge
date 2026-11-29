@@ -51,14 +51,15 @@ sujeto por un mandril) tienen su propia página de ajustes. Si tu rotativo usa r
 un mandril, selecciona el tipo de rodillo en la configuración rotativa e introduce los parámetros
 del rodillo.
 
-## Modo rotativo por capa
+## Modo rotativo por configuración
 
-Si tu documento tiene varias capas, puedes activar o desactivar el modo rotativo independientemente
-para cada capa. Esto es útil cuando deseas combinar trabajo plano y cilíndrico en un solo proyecto,
-o cuando tienes diferentes ajustes rotativos para diferentes partes del trabajo.
+Si tu documento tiene varias configuraciones, puedes activar o desactivar el modo rotativo
+independientemente para cada una. Esto es útil cuando deseas combinar trabajo plano y cilíndrico en
+un solo proyecto, o cuando tienes diferentes ajustes rotativos para diferentes partes del trabajo.
 
-Cuando el modo rotativo está activo en una capa, aparece un pequeño icono rotativo junto a esa capa
-en la lista de capas, para que puedas ver de un vistazo qué capas se ejecutarán en modo rotativo.
+Un flujo de trabajo usa el modo rotativo de su configuración. Cuando el modo rotativo está activo,
+la fila de la configuración en la barra lateral muestra **Rotativo** en su subtítulo, para que
+puedas ver de un vistazo qué flujos de trabajo se ejecutan en modo rotativo.
 
 ## Vista previa 3D en modo rotativo
 
@@ -98,6 +99,7 @@ de trabajo cilíndricas a través de múltiples pasadas.
 
 ## Páginas relacionadas
 
-- [Flujo de trabajo multicapa](../features/multi-layer.md) - Ajustes por capa incluyendo rotativo
+- [Flujos de trabajo y configuraciones](../features/multi-layer.md) - Ajustes por configuración
+  incluyendo rotativo
 - [Vista 3D](../ui/3d-preview.md) - Vista previa de trayectorias en 3D
 - [Ajustes de máquina](general) - Configuración general de máquina

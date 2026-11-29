@@ -2,7 +2,8 @@
 
 Le matériau dans Rayforge représente le matériel physique que vous allez couper ou graver. Le
 matériau est un concept **global au document**—votre document peut avoir un ou plusieurs éléments de
-matériau, et ils existent indépendamment des calques.
+matériau, et ils existent indépendamment des configurations et des workflows. Une configuration
+référence la matière qu’elle peut usiner.
 
 ## Ajouter du Matériau
 
@@ -103,7 +104,7 @@ La fonction de disposition automatique vous aide à organiser efficacement vos �
 dans les limites du matériau :
 
 1. Sélectionnez les éléments que vous voulez organiser (ou ne sélectionnez rien pour organiser tous
-   les éléments du calque actif)
+   les éléments du document)
 2. Cliquez sur le bouton **Organiser** dans la barre d'outils et sélectionnez **Disposition
    Automatique (empaqueter les pièces)**
 3. Rayforge organisera automatiquement les éléments pour optimiser l'utilisation du matériau

@@ -2,15 +2,16 @@
 
 Las reglas de color te permiten asignar un tipo de paso a un color específico para que se elija
 automáticamente la operación correcta al importar un SVG, PDF u otro archivo vectorial. En lugar de
-crear pasos manualmente para cada capa importada, Rayforge lee el color de cada forma y aplica la
+crear pasos manualmente para cada capa de origen importada, Rayforge lee el color de cada forma y la
 regla que coincida.
 
 ## Cómo funciona
 
 Cuando importas un archivo vectorial, Rayforge puede agrupar las formas entrantes por su color. Cada
-color distinto se convierte en una capa. Si existe una regla de color para ese color, la capa recibe
-automáticamente el tipo de paso de la regla. Los colores sin una regla reciben el comportamiento
-predeterminado (Contorno para los contornos, más Grabado si las formas tienen rellenos).
+color distinto se convierte en un flujo de trabajo. Si existe una regla de color para ese color, el
+flujo de trabajo recibe automáticamente el tipo de paso de la regla. Los colores sin una regla
+reciben el comportamiento predeterminado (Contorno para los contornos, más Grabado si las formas
+tienen rellenos).
 
 Después de asignar el tipo de paso, se ejecuta encima el sistema normal de
 [coincidencia de recetas](recipes) — así que las reglas de color determinan _qué_ operación se
@@ -62,8 +63,8 @@ editar/eliminar.
 - **Eliminar** — Elimina la regla de forma permanente.
 - **Tipos de paso no disponibles** — Si se ha desinstalado el complemento del tipo de paso, aparece
   un icono de advertencia junto a la regla. La regla se conserva para que puedas arreglarla o
-  reinstalar el complemento. Durante la importación, las capas que coinciden con una regla con un
-  tipo de paso no disponible recurren al comportamiento predeterminado.
+  reinstalar el complemento. Durante la importación, los flujos de trabajo que coinciden con una
+  regla con un tipo de paso no disponible recurren al comportamiento predeterminado.
 
 ## Comportamiento de importación
 
@@ -71,8 +72,8 @@ editar/eliminar.
 
 Cuando existen reglas de color, el diálogo de importación cambia automáticamente a **Colores** como
 origen de capas para los archivos que contienen colores distintos. Esto garantiza que cada color se
-convierta en su propia capa para que puedan aplicarse las reglas. Todavía puedes volver a **Capas
-SVG** u otros orígenes en el diálogo si lo prefieres.
+convierta en su propio flujo de trabajo para que puedan aplicarse las reglas. Todavía puedes volver
+a **Capas SVG** u otros orígenes en el diálogo si lo prefieres.
 
 ### Qué activa una regla
 
@@ -125,5 +126,6 @@ adecuadas.
 
 - [Recetas](recipes) - Aplicar ajustes preestablecidos de potencia, velocidad y parámetros
 - [Importar archivos](../files/importing.md) - Opciones de importación de SVG y vectores
-- [Flujo de trabajo multicapa](../features/multi-layer.md) - Organización de capas
+- [Flujos de trabajo y configuraciones](../features/multi-layer.md) - Organización de flujos de
+  trabajo
 - [Operaciones](../features/operations/contour.md) - Referencia de tipos de paso

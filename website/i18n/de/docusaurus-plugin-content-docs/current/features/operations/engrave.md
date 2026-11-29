@@ -532,4 +532,4 @@ Siehe [Overscan](../overscan.md) für Details.
 - **[Kontur-Schneiden](contour)** - Umrisse und Formen schneiden
 - **[Overscan](../overscan.md)** - Gravurqualität verbessern
 - **[Materialtest-Raster](material-test-grid)** - Optimale Einstellungen finden
-- **[Mehrschicht-Workflow](../multi-layer.md)** - Gravur mit anderen Operationen kombinieren
+- **[Workflows und Setups](../multi-layer.md)** - Gravur mit anderen Operationen kombinieren

@@ -29,18 +29,18 @@ Référence complète des raccourcis clavier dans Rayforge.
 
 ## Édition et presse-papiers
 
-| Raccourci          | Action                | Description                                    |
-| ------------------ | --------------------- | ---------------------------------------------- |
-| `Ctrl+Z`           | Annuler               | Annuler la dernière action                     |
-| `Ctrl+Y`           | Rétablir              | Rétablir la dernière action annulée            |
-| `Ctrl+Shift+Z`     | Rétablir (alternatif) | Raccourci de rétablissement alternatif         |
-| `Ctrl+X`           | Couper                | Couper la sélection vers le presse-papiers     |
-| `Ctrl+C`           | Copier                | Copier la sélection vers le presse-papiers     |
-| `Ctrl+V`           | Coller                | Coller depuis le presse-papiers                |
-| `Ctrl+A`           | Tout sélectionner     | Sélectionner tous les éléments du calque actif |
-| `Ctrl+D`           | Dupliquer             | Dupliquer les éléments sélectionnés            |
-| `Suppr`            | Supprimer             | Supprimer les éléments sélectionnés            |
-| `Ctrl+Shift+Suppr` | Effacer               | Effacer tous les éléments du document          |
+| Raccourci          | Action                | Description                                |
+| ------------------ | --------------------- | ------------------------------------------ |
+| `Ctrl+Z`           | Annuler               | Annuler la dernière action                 |
+| `Ctrl+Y`           | Rétablir              | Rétablir la dernière action annulée        |
+| `Ctrl+Shift+Z`     | Rétablir (alternatif) | Raccourci de rétablissement alternatif     |
+| `Ctrl+X`           | Couper                | Couper la sélection vers le presse-papiers |
+| `Ctrl+C`           | Copier                | Copier la sélection vers le presse-papiers |
+| `Ctrl+V`           | Coller                | Coller depuis le presse-papiers            |
+| `Ctrl+A`           | Tout sélectionner     | Sélectionner tous les éléments du canevas  |
+| `Ctrl+D`           | Dupliquer             | Dupliquer les éléments sélectionnés        |
+| `Suppr`            | Supprimer             | Supprimer les éléments sélectionnés        |
+| `Ctrl+Shift+Suppr` | Effacer               | Effacer tous les éléments du document      |
 
 ---
 
@@ -70,15 +70,15 @@ Référence complète des raccourcis clavier dans Rayforge.
 
 ---
 
-## Calques et organisation
+## Pièces et organisation
 
-| Raccourci        | Action                | Description                                  |
-| ---------------- | --------------------- | -------------------------------------------- |
-| `Ctrl+G`         | Grouper               | Grouper les éléments sélectionnés            |
-| `Ctrl+U`         | Dissocier             | Dissocier le groupe sélectionné              |
-| `Ctrl+Page Up`   | Déplacer vers le haut | Déplacer le calque vers le haut dans la pile |
-| `Ctrl+Page Down` | Déplacer vers le bas  | Déplacer le calque vers le bas dans la pile  |
-| `Ctrl+Alt+S`     | Ajouter du matériel   | Ajouter un élément de stock/matériau         |
+| Raccourci    | Action              | Description                          |
+| ------------ | ------------------- | ------------------------------------ |
+| `Ctrl+G`     | Grouper             | Grouper les éléments sélectionnés    |
+| `Ctrl+U`     | Dissocier           | Dissocier le groupe sélectionné      |
+| `Ctrl+Alt+S` | Ajouter du matériel | Ajouter un élément de stock/matériau |
+
+Les workflows et les pièces se réorganisent par glisser-déposer dans la barre latérale.
 
 ---
 

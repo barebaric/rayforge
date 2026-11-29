@@ -114,16 +114,14 @@ nombre y la posición. El panel se puede mover cuando no se necesita.
 El Panel Inferior proporciona pestañas acoplables que se pueden reorganizar arrastrando y dividir en
 múltiples columnas. Las pestañas disponibles son:
 
-- **Capas**: Muestra todas las capas como columnas lado a lado. Cada columna tiene un encabezado con
-  el nombre de la capa y controles, una canalización horizontal compacta de iconos de pasos que
-  representan el flujo de trabajo, y una lista de piezas de trabajo. Las capas y piezas de trabajo
-  se pueden reordenar arrastrando y soltando.
 - **Activos**: Lista elementos de material y bosquejos en tu documento.
 - **Consola**: Terminal interactiva para enviar G-code y monitorear la comunicación de la máquina.
 - **Visor de G-code**: Muestra el G-code generado con resaltado de sintaxis.
 - **Controles**: Controles de desplazamiento para posicionamiento manual y gestión de WCS.
+- **Láser**: Controles de enfoque y potencia para el cabezal láser activo.
 
-El tiempo estimado del trabajo se muestra en el encabezado de la lista de capas.
+El tiempo estimado del trabajo se muestra como una superposición en la esquina inferior derecha del
+lienzo.
 
 Ver [Panel Inferior](bottom-panel) para información detallada.
 

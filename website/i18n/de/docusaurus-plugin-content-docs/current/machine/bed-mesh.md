@@ -49,11 +49,12 @@ Das Aufnehmen des Netzes ändert nur die Höhenkarte — die Anwendung wird pro 
 
 - **Aufträge standardmäßig anwenden**: Aktiviere diese Option auf der Bettnetz-Seite, um die Z-Achse
   jedes Auftrags auf dieser Maschine zu kompensieren.
-- **Pro-Ebene-Überschreibung**: In den Ebenen-Einstellungen (Ebeneneinstellungen → Nachbearbeitung)
-  erscheint der Maschinenstandard mit den Aktionen **Anpassen** und **Deaktivieren**. Anpassen
-  kopiert die Korrektur in die Ebene, wo du den **Fokusversatz** ändern kannst (wie weit über der
-  abgetasteten Oberfläche der Fokuspunkt liegen soll); Deaktivieren schaltet die Korrektur nur für
-  diese Ebene aus. Entfernt man den Eintrag der Ebene, greift wieder der Maschinenstandard.
+- **Überschreibung pro Workflow**: In den Einstellungen eines Workflows (**Workflow-Einstellungen…**
+  → Nachbearbeitung) erscheint der Maschinenstandard mit den Aktionen **Anpassen** und
+  **Deaktivieren**. Anpassen kopiert die Korrektur in den Workflow, wo du den **Fokusversatz**
+  ändern kannst (wie weit über der abgetasteten Oberfläche der Fokuspunkt liegen soll); Deaktivieren
+  schaltet die Korrektur nur für diesen Workflow aus. Entfernt man den Eintrag des Workflows, greift
+  wieder der Maschinenstandard.
 - **Unterteilung an Rasterlinien**: Aktiviere diese Option, um gerade Schnitte an den Rasterlinien
   des Netzes zu teilen, damit die Z-Achse auch zwischen den Abtastpunkten der Bettform folgt. Das
   erzeugt mehr Befehle, besonders beim Rastergravieren.

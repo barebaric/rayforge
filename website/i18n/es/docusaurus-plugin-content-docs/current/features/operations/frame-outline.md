@@ -189,17 +189,17 @@ Las operaciones de Perfilado de Marco soportan varias opciones de post-procesami
 1. Organiza todas las piezas en el lienzo
 2. Añade operaciones de contorno individuales para las piezas
 3. Añade Perfilado de Marco alrededor de todo
-4. El marco corta al final (en una capa separada)
+4. El marco corta al final (en un flujo de trabajo separado)
 
 **Orden:** Grabado → Contornos de piezas → Perfilado de marco
 
 ## Consejos y Mejores Prácticas
 
-### Orden de Capas
+### Orden de flujos de trabajo
 
 **Mejor práctica:**
 
-- Coloca el Perfilado de Marco en su propia capa
+- Coloca el Perfilado de Marco en su propio flujo de trabajo
 - Ejecuta el marco como la **última** operación
 - Esto asegura que todo el otro trabajo se complete primero
 
@@ -238,9 +238,9 @@ Las operaciones de Perfilado de Marco soportan varias opciones de post-procesami
 
 Flujo de trabajo típico para una pieza terminada:
 
-1. **Capa 1:** Grabar detalles (texto, imágenes)
-2. **Capa 2:** Cortar el contorno de piezas individuales
-3. **Capa 3:** Perfilado de marco (liberar)
+1. **Flujo de trabajo 1:** Grabar detalles (texto, imágenes)
+2. **Flujo de trabajo 2:** Cortar el contorno de piezas individuales
+3. **Flujo de trabajo 3:** Perfilado de marco (liberar)
 
 **El orden de ejecución asegura:**
 
@@ -330,5 +330,5 @@ M5                 ; Láser apagado
 - **[Corte de Contorno](contour)** - Cortar contornos de objetos individuales
 - **[Envoltura Ajustada](shrink-wrap)** - Límites irregulares eficientes
 - **[Pestañas de Sujeción](../holding-tabs.md)** - Mantener piezas seguras durante el corte
-- **[Flujo de Trabajo Multi-Capa](../multi-layer.md)** - Organizar operaciones efectivamente
+- **[Flujos de trabajo y configuraciones](../multi-layer.md)** - Organizar operaciones efectivamente
 - **[Compensación de Kerf](../kerf.md)** - Mejorar la precisión dimensional

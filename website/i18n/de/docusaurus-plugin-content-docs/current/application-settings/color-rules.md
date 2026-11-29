@@ -2,13 +2,13 @@
 
 Mit Farbregeln kannst du einem bestimmten Schritt-Typ eine Farbe zuweisen, sodass die passende
 Operation beim Import einer SVG-, PDF- oder anderen Vektordatei automatisch ausgewählt wird. Statt
-für jede importierte Ebene manuell Schritte zu erstellen, liest Rayforge die Farbe jeder Form und
-wendet die passende Regel an.
+für jede importierte Quell-Ebene manuell Schritte zu erstellen, liest Rayforge die Farbe jeder Form
+und wendet die passende Regel an.
 
 ## So funktioniert es
 
 Beim Import einer Vektordatei kann Rayforge die eingehenden Formen nach ihrer Farbe gruppieren. Jede
-eindeutige Farbe wird zu einer Ebene. Existiert für diese Farbe eine Farbregel, wird der Ebene
+eindeutige Farbe wird zu einem Workflow. Existiert für diese Farbe eine Farbregel, wird dem Workflow
 automatisch der Schritt-Typ der Regel zugewiesen. Farben ohne Regel erhalten das Standardverhalten
 (Kontur für Konturlinien, plus Gravur, wenn die Formen Füllungen haben).
 
@@ -62,7 +62,7 @@ Bearbeiten-/Löschen-Schaltflächen.
 - **Löschen** — Die Regel dauerhaft entfernen.
 - **Nicht verfügbare Schritt-Typen** — Wenn das Addon des Schritt-Typs deinstalliert wurde,
   erscheint neben der Regel ein Warnsymbol. Die Regel wird aufbewahrt, damit du sie beheben oder das
-  Addon neu installieren kannst. Ebenen, die während des Imports mit einer Regel mit nicht
+  Addon neu installieren kannst. Workflows, die während des Imports mit einer Regel mit nicht
   verfügbarem Schritt-Typ übereinstimmen, fallen auf das Standardverhalten zurück.
 
 ## Importverhalten
@@ -70,9 +70,9 @@ Bearbeiten-/Löschen-Schaltflächen.
 ### Automatische Farbgruppierung
 
 Wenn Farbregeln existieren, wechselt der Import-Dialog automatisch auf **Farben** als Ebenenquelle
-für Dateien, die eindeutige Farben enthalten. So stellt Rayforge sicher, dass jede Farbe eine eigene
-Ebene wird, damit die Regeln angewendet werden können. Du kannst im Dialog bei Bedarf weiterhin auf
-**SVG-Ebenen** oder andere Quellen umschalten.
+für Dateien, die eindeutige Farben enthalten. So stellt Rayforge sicher, dass jede Farbe ein eigener
+Workflow wird, damit die Regeln angewendet werden können. Du kannst im Dialog bei Bedarf weiterhin
+auf **SVG-Ebenen** oder andere Quellen umschalten.
 
 ### Was eine Regel auslöst
 
@@ -125,5 +125,5 @@ richtige Schnittgeschwindigkeit und Leistung an.
 
 - [Rezepte](recipes) - Leistungs-, Geschwindigkeits- und Parameter-Presets anwenden
 - [Dateien importieren](../files/importing.md) - SVG- und Vektor-Importoptionen
-- [Mehr-Ebenen-Workflow](../features/multi-layer.md) - Ebenenorganisation
+- [Workflows und Setups](../features/multi-layer.md) - Workflow-Organisation
 - [Operationen](../features/operations/contour.md) - Schritt-Typ-Referenz
