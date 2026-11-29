@@ -78,7 +78,7 @@ landscape.
 - **Rotate Left**: The workspace is rotated 90 degrees counter-clockwise
 - **Rotate Right**: The workspace is rotated 90 degrees clockwise
 
-Rotary layers require the **Native** orientation.
+Rotary setups require the **Native** orientation.
 
 ## Work Area
 

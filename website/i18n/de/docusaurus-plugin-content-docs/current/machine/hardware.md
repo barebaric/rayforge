@@ -75,7 +75,7 @@ hochformatige Arbeitsfläche einfacher im Querformat zu bearbeiten ist.
 - **Nach links drehen**: Die Arbeitsfläche wird um 90 Grad gegen den Uhrzeigersinn gedreht
 - **Nach rechts drehen**: Die Arbeitsfläche wird um 90 Grad im Uhrzeigersinn gedreht
 
-Rotationsschichten erfordern die Ausrichtung **Native**.
+Rotations-Setups erfordern die Ausrichtung **Native**.
 
 ## Arbeitsbereich
 

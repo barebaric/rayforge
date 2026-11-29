@@ -8,12 +8,12 @@ description:
 
 Junto a la [cuadrícula de prueba de material](material-test-grid.md), el menú Herramientas ofrece
 dos trabajos de calibración más. Los tres funcionan igual: **Herramientas → Crear …** añade la
-prueba con los ajustes predeterminados en una capa nueva y la selecciona, y sus ajustes aparecen en
-**Test Settings** en el panel de propiedades a la derecha. Cada cambio allí reconstruye la prueba al
-instante, como un solo paso que puedes deshacer, así que ves el resultado mientras la ajustas. La
-prueba es contenido normal: puedes moverla, encuadrarla y previsualizarla como cualquier otra cosa.
-Cada celda o línea tiene su propia operación, que también puedes afinar a mano, pero un cambio
-posterior en Test Settings reconstruye esas operaciones.
+prueba con los ajustes predeterminados en una configuración y un flujo de trabajo nuevos y lo
+selecciona, y sus ajustes aparecen en **Test Settings** en el panel de propiedades a la derecha.
+Cada cambio allí reconstruye la prueba al instante, como un solo paso que puedes deshacer, así que
+ves el resultado mientras la ajustas. La prueba es contenido normal: puedes moverla, encuadrarla y
+previsualizarla como cualquier otra cosa. Cada celda o línea tiene su propia operación, que también
+puedes afinar a mano, pero un cambio posterior en Test Settings reconstruye esas operaciones.
 
 ## Prueba de intervalo
 

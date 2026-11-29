@@ -51,7 +51,7 @@ Bearbeitungen wie Invert Image behalten ihren Platz.
 ## Ältere Projekte
 
 Vor diesem Addon war Invertieren eine Einstellung der Gravur-Operation. Wenn du ein älteres Projekt
-öffnest, das sie verwendet hat, verschiebt Rayforge die Einstellung auf die Werkstücke dieser Ebene,
+öffnest, das sie verwendet hat, verschiebt Rayforge die Einstellung auf die Teile dieses Workflows,
 sodass das Ergebnis gleich bleibt.
 
 ## Wenn das Addon deaktiviert ist

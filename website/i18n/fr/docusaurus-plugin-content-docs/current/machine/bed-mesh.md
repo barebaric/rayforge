@@ -51,12 +51,12 @@ Le sondage ne fait qu'enregistrer la carte de hauteur — son application se con
 
 - **Appliquer aux travaux par défaut** : Activez cet interrupteur sur la page Maillage du plateau
   pour compenser l'axe Z de chaque travail sur cette machine.
-- **Dérogation par calque** : Dans les paramètres d'un calque (Paramètres du calque →
+- **Dérogation par workflow** : Dans les paramètres d'un workflow (**Paramètres du workflow…** →
   Post-traitement), la valeur par défaut de la machine apparaît avec les actions **Personnaliser**
-  et **Désactiver**. Personnaliser copie la correction dans le calque, où vous pouvez ajuster le
+  et **Désactiver**. Personnaliser copie la correction dans le workflow, où vous pouvez ajuster le
   **décalage de mise au point** (la distance au-dessus de la surface sondée à laquelle doit se
-  trouver le point de mise au point) ; Désactiver coupe la correction pour ce calque uniquement.
-  Supprimer l'entrée du calque ramène au réglage par défaut de la machine.
+  trouver le point de mise au point) ; Désactiver coupe la correction pour ce workflow uniquement.
+  Supprimer l'entrée du workflow ramène au réglage par défaut de la machine.
 - **Subdiviser aux lignes de la grille** : Activez cette option pour couper les traits rectilignes
   aux lignes de la grille afin que Z suive le plateau entre les points de sondage. Cela génère plus
   de commandes, surtout en gravure raster.

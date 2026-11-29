@@ -211,7 +211,7 @@ directly, providing a migration path for users switching from LightBurn to Rayfo
 - ✓ Multiple colored layers with names
 - ✓ Layer laser settings (power, speed, passes, cut order)
 - ✓ Layer visibility and locked state
-- ✓ Layer line colors mapped to document layers
+- ✓ Layer line colors mapped to workflows
 - ✓ Embedded raster images (traced on import)
 
 **Limitations:**
@@ -314,7 +314,7 @@ rectangles (EA, ER, RA, RR). Each pen becomes a layer that you can pick in the i
 Direct vector parsing **Export:** Primary G-code output
 
 G-code is the language of CNC machines and lasers, and the format LightBurn and CAM programs write.
-Rayforge imports the geometry only: the result is a single layer without feed, power or tool
+Rayforge imports the geometry only: the result is a single workflow without feed, power or tool
 settings.
 
 **Supported Features:**

@@ -13,12 +13,12 @@ corta con un ajuste ligeramente diferente, todo en un solo trabajo. Después de 
 ver de un vistazo qué combinación produce el resultado que deseas.
 
 Crea una mediante **Herramientas → Crear Cuadrícula de Prueba de Material**. Rayforge añade la
-cuadrícula en una capa nueva con el nombre de la prueba, con una pieza de trabajo y una operación
-correspondiente, y la selecciona. Los ajustes de la cuadrícula aparecen en **Test Settings** en el
-panel de propiedades a la derecha, de modo que el lienzo y la cuadrícula siguen a la vista mientras
-los cambias. Cada cambio reconstruye la cuadrícula al instante, como un solo paso que puedes
-deshacer. Vuelve a seleccionar la cuadrícula más tarde para recuperar sus ajustes. Las
-[pruebas de intervalo y de enfoque](interval-and-focus-tests.md) funcionan igual.
+cuadrícula en una configuración y un flujo de trabajo nuevos con el nombre de la prueba, con una
+pieza y pasos coincidentes correspondiente, y la selecciona. Los ajustes de la cuadrícula aparecen
+en **Test Settings** en el panel de propiedades a la derecha, de modo que el lienzo y la cuadrícula
+siguen a la vista mientras los cambias. Cada cambio reconstruye la cuadrícula al instante, como un
+solo paso que puedes deshacer. Vuelve a seleccionar la cuadrícula más tarde para recuperar sus
+ajustes. Las [pruebas de intervalo y de enfoque](interval-and-focus-tests.md) funcionan igual.
 
 ![Ajustes de Cuadrícula de Prueba de Material](/screenshots/material-test.webp)
 
@@ -81,7 +81,7 @@ velocidad en Potencia vs Pasadas) también te permiten establecer esa constante 
 
 La pestaña **Piezas de trabajo** lista las piezas asignadas al paso. En la Cuadrícula de Prueba de
 Material, la operación está vinculada a la pieza de la cuadrícula generada y procesa solamente esa.
-Todo lo que añadas después a la capa de la prueba aparece marcado como excluido.
+Todo lo que añadas después al flujo de trabajo de la prueba aparece marcado como excluido.
 
 ![Pestaña Piezas de trabajo de la Cuadrícula de Prueba de Material](/screenshots/step-settings-material-test-grid-workpieces.webp)
 
@@ -142,7 +142,7 @@ sugerirá exactamente esos ajustes la próxima vez que cortes el mismo material.
 Las cuadrículas de prueba de material son piezas de trabajo normales, por lo que se combinan
 libremente con otras operaciones. Un patrón común es añadir una operación de contorno alrededor de
 la cuadrícula terminada y cortar la pieza de prueba del material base cuando el grabado termina. Las
-operaciones que añadas a la capa de la prueba se conservan cuando se reconstruye la cuadrícula.
+pasos que añadas al flujo de trabajo de la prueba se conservan cuando se reconstruye la cuadrícula.
 
 Ejecutar la misma configuración de cuadrícula en diferentes materiales es una forma rápida de
 construir una biblioteca de ajustes confiables — y las recetas hacen que esa biblioteca se pueda

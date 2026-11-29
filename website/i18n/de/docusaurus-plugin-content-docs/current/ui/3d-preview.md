@@ -155,12 +155,13 @@ Die Simulation bleibt mit dem G-Code-Viewer im unteren Panel synchronisiert. Das
 Simulation hebt die entsprechende Zeile im G-Code-Viewer hervor, und das Klicken auf eine Zeile im
 G-Code-Viewer springt die Simulation zu diesem Punkt.
 
-### Ebenen-Sichtbarkeit
+### Workflow-Sichtbarkeit
 
-Sichtbarkeit einzelner Ebenen umschalten:
+Schalte die Werkzeugwege einzelner Workflows mit der Augenschaltfläche im Bereich **Operationen**
+der Seitenleiste um:
 
-- Auf einen Ebenennamen klicken, um ihn anzuzeigen oder zu verbergen
-- Auf bestimmte Ebenen für Inspektion fokussieren
+- Blende einen Workflow aus, um einen anderen zu prüfen, ohne die Auswahl zu ändern
+- Ausblenden betrifft nur die Anzeige; der Workflow läuft trotzdem, solange er nicht deaktiviert ist
 
 ## Verifizierungs-Checkliste
 
@@ -180,7 +181,7 @@ Maschinenausmaße, Arbeitsbereichgrenzen und No-Go-Zonen-Kollisionen überprüfe
 Für große oder komplexe Aufträge:
 
 1. Eilgänge ausblenden, um sich auf Arbeitsbewegungen zu fokussieren
-2. Anzahl der sichtbaren Ebenen reduzieren
+2. Anzahl der sichtbaren Workflows reduzieren
 3. Andere Anwendungen schließen, um GPU-Ressourcen freizugeben
 
 ## Fehlerbehebung
@@ -194,7 +195,7 @@ Für große oder komplexe Aufträge:
 
 - Eilgänge ausblenden
 - 3D-Modelle ausblenden
-- Anzahl der sichtbaren Ebenen reduzieren
+- Anzahl der sichtbaren Workflows reduzieren
 
 ---
 

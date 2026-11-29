@@ -74,7 +74,7 @@ Você pode exportar todas as peças de trabalho em um documento para um único a
 
 ### Notas de Exportação
 
-- Todas as peças de trabalho de todas as camadas são combinadas em um único arquivo
+- Todas as peças de todos os fluxos de trabalho são combinadas em um único arquivo
 - Posições das peças de trabalho são preservadas
 - Peças de trabalho vazias são ignoradas
 - A caixa delimitadora engloba toda a geometria

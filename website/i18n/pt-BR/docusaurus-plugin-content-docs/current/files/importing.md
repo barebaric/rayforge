@@ -57,16 +57,16 @@ de configuração para todos os tipos de arquivo suportados. O diálogo permite:
 ### Modo de Importação de Camadas
 
 Ao importar arquivos que contêm múltiplas camadas (como arquivos SVG ou PDF com camadas nomeadas), o
-diálogo oferece três formas de lidar com elas:
+diálogo oferece três formas de mapear as camadas de origem para os fluxos de trabalho:
 
-- **Mapear para Existentes**: Corresponda as camadas importadas às camadas existentes do documento.
-  A primeira camada do documento fonte é colocada na primeira camada do seu projeto, a segunda na
-  segunda e assim por diante. Este é o padrão e funciona bem quando seu documento já tem camadas
-  configuradas.
-- **Novas Camadas**: Cria uma nova camada no documento para cada camada importada. Isso mantém o
-  conteúdo importado separado do trabalho existente.
-- **Achatar**: Mescla todas as camadas importadas em uma única camada. Útil quando você quer tudo em
-  uma camada independentemente da estrutura original.
+- **Mapear para Existentes**: Corresponda as camadas importadas aos fluxos de trabalho existentes. A
+  primeira camada de origem é colocada no primeiro fluxo de trabalho do seu projeto, a segunda no
+  segundo e assim por diante. Este é o padrão e funciona bem quando seu documento já tem fluxos de
+  trabalho configurados.
+- **Novos Fluxos de Trabalho**: Cria um novo fluxo de trabalho no documento para cada camada
+  importada. Isso mantém o conteúdo importado separado do trabalho existente.
+- **Achatar**: Mescla todas as camadas importadas em um único fluxo de trabalho. Útil quando você
+  quer tudo em um fluxo de trabalho independentemente da estrutura original.
 
 ### Método 1: Menu Arquivo
 
@@ -152,9 +152,9 @@ ficam inalterados. Uma notificação resume o que a recarga alterou.
 
 Você também pode recarregar ou revincular manualmente a qualquer momento via **Arquivo → Recarregar
 do disco** e **Arquivo → Revincular arquivo de origem…**, ou pelo menu de contexto da seleção na
-tela, da lista de camadas ou do navegador de ativos. **Recarregar do disco** relê os arquivos por
-trás das peças de trabalho selecionadas. Quando o arquivo vinculado não pode ser encontrado, o
-Rayforge sugere revinculá-lo em vez disso.
+tela, da barra lateral ou do navegador de ativos. **Recarregar do disco** relê os arquivos por trás
+das peças de trabalho selecionadas. Quando o arquivo vinculado não pode ser encontrado, o Rayforge
+sugere revinculá-lo em vez disso.
 
 **Revincular arquivo de origem…** aponta uma fonte importada para um arquivo diferente. Isso é útil
 quando um arquivo foi movido ou renomeado, ou quando um projeto é aberto em outro computador e o
@@ -417,9 +417,9 @@ como arquivos SVG ou DXF. Isso fornece geometria limpa e escalável sem perda de
 rasterização.
 
 Se o PDF contiver camadas, o Rayforge as detecta e permite escolher quais importar. Cada camada
-torna-se uma peça de trabalho separada no seu documento. Isso funciona da mesma forma que a
-importação de camadas SVG: ative ou desative camadas individuais no diálogo de importação antes de
-importar.
+torna-se um fluxo de trabalho separado com suas peças no seu documento. Isso funciona da mesma forma
+que a importação de camadas SVG: ative ou desative camadas individuais no diálogo de importação
+antes de importar.
 
 Isso é especialmente útil para PDFs exportados de softwares de design como Illustrator ou Inkscape,
 onde os caminhos vetoriais estão limpos e bem organizados.
@@ -457,7 +457,8 @@ configurações do laser organizadas em camadas (cores).
 **Após a importação:**
 
 - **Verificar escala** - Confirmar se as dimensões correspondem ao tamanho esperado
-- **Revisar camadas** - Garantir que todas as camadas foram importadas corretamente
+- **Revisar fluxos de trabalho** - Garantir que todas as camadas de origem foram importadas
+  corretamente
 - **Validar caminhos** - Confirmar se todos os caminhos de corte estão presentes
 
 ### Limitações
@@ -477,8 +478,8 @@ configurações de laser ajustáveis.
 
 **Após a importação:**
 
-- **Revisar camadas** — As camadas do LightBurn são mapeadas para as camadas do documento com nomes
-  correspondentes
+- **Revisar fluxos de trabalho** — As camadas do LightBurn são mapeadas para fluxos de trabalho com
+  nomes correspondentes
 - **Verificar configurações do laser** — As configurações de potência, velocidade e passes das
   camadas do LightBurn são preservadas
 - **Validar caminhos** — Confirmar se todos os caminhos de corte estão presentes e corretamente
@@ -500,7 +501,7 @@ movimentos G0/G1/G2/G3, unidades G20/G21 e modos de distância G90/G91, incluind
 Movimentos rápidos e movimentos de avanço com velocidade do fuso zero são tratados como
 deslocamentos, para que as passadas de preenchimento e a sobrevarredura do LightBurn não se tornem
 linhas de corte. Avanço, potência, fuso e refrigerante são ignorados e o arquivo chega como uma
-única camada.
+único fluxo de trabalho.
 
 **Após a importação:**
 

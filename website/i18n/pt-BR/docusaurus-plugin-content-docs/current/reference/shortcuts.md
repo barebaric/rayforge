@@ -37,7 +37,7 @@ Referência completa de atalhos de teclado no Rayforge.
 | `Ctrl+X`            | Recortar              | Recortar seleção para área de transferência |
 | `Ctrl+C`            | Copiar                | Copiar seleção para área de transferência   |
 | `Ctrl+V`            | Colar                 | Colar da área de transferência              |
-| `Ctrl+A`            | Selecionar Tudo       | Selecionar todos os itens na camada ativa   |
+| `Ctrl+A`            | Selecionar Tudo       | Selecionar todos os itens no canvas         |
 | `Ctrl+D`            | Duplicar              | Duplicar itens selecionados                 |
 | `Delete`            | Remover               | Excluir itens selecionados                  |
 | `Ctrl+Shift+Delete` | Limpar                | Limpar todos os itens do documento          |
@@ -70,7 +70,7 @@ Referência completa de atalhos de teclado no Rayforge.
 
 ---
 
-## Camada e Organização
+## Peças e organização
 
 | Atalho           | Ação                    | Descrição                          |
 | ---------------- | ----------------------- | ---------------------------------- |

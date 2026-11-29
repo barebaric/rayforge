@@ -13,7 +13,7 @@ Jobs, dienen jedoch unterschiedlichen Zwecken.
 | Funktion   | Zweck                             | Auslöser                    | Anwendungsfall                                            |
 | ---------- | --------------------------------- | --------------------------- | --------------------------------------------------------- |
 | **Makros** | Wiederverwendbare G-Code-Snippets | Manuelle Ausführung         | Schnelle Befehle, Testmuster, benutzerdefinierte Routinen |
-| **Hooks**  | Automatische G-Code-Einschleusung | Job-Lebenszyklus-Ereignisse | Startsequenzen, Ebenenwechsel, Aufräumen                  |
+| **Hooks**  | Automatische G-Code-Einschleusung | Job-Lebenszyklus-Ereignisse | Startsequenzen, Workflow-Wechsel, Aufräumen               |
 
 ---
 
@@ -124,18 +124,19 @@ Jobausführung ausgelöst werden.
 
 Rayforge unterstützt diese Hook-Auslöser:
 
-| Auslöser            | Wann es ausgeführt wird                | Häufige Verwendungen                        |
-| ------------------- | -------------------------------------- | ------------------------------------------- |
-| **Ebenen-Start**    | Vor dem ersten Workflow jeder Ebene    | Werkzeugwechsel, WCS prüfen, Kommentare     |
-| **Ebenen-Ende**     | Nach dem letzten Workflow jeder Ebene  | Fortschrittsbenachrichtigung, Pause         |
-| **Workflow-Start**  | Vor der Verarbeitung jedes Workflows   | Leistung anpassen, Kommentare               |
-| **Workflow-Ende**   | Nach der Verarbeitung jedes Workflows  | Fortschrittsbenachrichtigung, Pause         |
-| **Werkstück-Start** | Vor der Verarbeitung jedes Werkstücks  | Teilenummerierung, Ausrichtungsmarkierungen |
-| **Werkstück-Ende**  | Nach der Verarbeitung jedes Werkstücks | Abkühlen, Inspektionspause                  |
+| Auslöser            | Wann es ausgeführt wird                     | Häufige Verwendungen                        |
+| ------------------- | ------------------------------------------- | ------------------------------------------- |
+| **Ebenen-Start**    | Vor dem ersten Workflow eines Setup-Laufs   | Werkzeugwechsel, WCS prüfen, Kommentare     |
+| **Ebenen-Ende**     | Nach dem letzten Workflow eines Setup-Laufs | Fortschrittsbenachrichtigung, Pause         |
+| **Workflow-Start**  | Vor der Verarbeitung jedes Workflows        | Leistung anpassen, Kommentare               |
+| **Workflow-Ende**   | Nach der Verarbeitung jedes Workflows       | Fortschrittsbenachrichtigung, Pause         |
+| **Werkstück-Start** | Vor der Verarbeitung jedes Werkstücks       | Teilenummerierung, Ausrichtungsmarkierungen |
+| **Werkstück-Ende**  | Nach der Verarbeitung jedes Werkstücks      | Abkühlen, Inspektionspause                  |
 
-Eine Ebene gruppiert die Workflows, die sich eine physische Einrichtung teilen (Rohmaterial,
-Werkstückplatzierung, WCS, Rotationsachse). Ebenen-Hooks laufen einmal um alle Workflows einer Ebene
-herum; Workflow-Hooks laufen für jeden Workflow.
+Eine **Ebene** ist ein zusammenhängender Lauf von Workflows, die sich ein Setup teilen (Rohmaterial,
+Werkstückplatzierung, WCS, Rotation). Ebenen-Hooks laufen einmal um diesen Lauf herum;
+Workflow-Hooks laufen für jeden Workflow. Siehe [Workflows und Setups](../features/multi-layer.md)
+für die Gruppierung durch Setups.
 
 <!-- prettier-ignore-start -->
 :::note[Job-Level G-Code]
@@ -167,8 +168,7 @@ Postscript-Einstellungen des Dialekts konfiguriert, nicht über Hooks. Siehe
 **Auslöser:** Ebenen-Start **Code:**
 
 ```gcode
-; Starte Ebene: {layer_name}
-; Ebenen-Index: {layer_index}
+; Starte Setup-Lauf: {layer.name}
 ```
 
 **Zweck:** Macht G-Code besser lesbar zum Debuggen.
@@ -180,10 +180,10 @@ Postscript-Einstellungen des Dialekts konfiguriert, nicht über Hooks. Siehe
 **Auslöser:** Workflow-Start **Code:**
 
 ```gcode
-; Ebene {layer_name}: Workflow-Start
+; Setup {layer.name}: Workflow {workflow.name}
 ```
 
-**Zweck:** Trennt die Workflows einer Ebene im G-Code.
+**Zweck:** Trennt die Workflows eines Setup-Laufs im G-Code.
 
 ---
 
@@ -192,8 +192,8 @@ Postscript-Einstellungen des Dialekts konfiguriert, nicht über Hooks. Siehe
 **Auslöser:** Werkstück-Start **Code:**
 
 ```gcode
-; Teil: {workpiece_name}
-; Teil {workpiece_index} von {total_workpieces}
+; Teil: {workpiece.name}
+; Zähler: {workpiece.counter}
 ```
 
 **Zweck:** Fortschritt in Multi-Teil-Jobs verfolgen.
@@ -202,7 +202,7 @@ Postscript-Einstellungen des Dialekts konfiguriert, nicht über Hooks. Siehe
 
 ### Hook-Ausführungsreihenfolge
 
-Für einen Job mit 2 Ebenen; die erste enthält zwei Workflows, die zweite einen:
+Für einen Job mit zwei Setup-Läufen (Ebenen); der erste enthält zwei Workflows, der zweite einen:
 
 ```
   [Ebenen-Start Hook] (Ebene 1)
@@ -221,11 +221,11 @@ Für einen Job mit 2 Ebenen; die erste enthält zwei Workflows, die zweite einen
     [Workflow-Ende Hook] (Gravieren)
   [Ebenen-Ende Hook] (Ebene 1)
   [Ebenen-Start Hook] (Ebene 2)
-    [Workflow-Start Hook] (Workflow von Ebene 2)
+    [Workflow-Start Hook] (Schneiden)
       [Werkstück-Start Hook] (Werkstück 3)
          ... Werkstück 3 G-Code ...
       [Werkstück-Ende Hook] (Werkstück 3)
-    [Workflow-Ende Hook] (Workflow von Ebene 2)
+    [Workflow-Ende Hook] (Schneiden)
   [Ebenen-Ende Hook] (Ebene 2)
 ```
 
@@ -237,50 +237,60 @@ Sowohl Makros als auch Hooks unterstützen **Variablensubstitution**, um dynamis
 
 ### Verfügbare Variablen
 
-Variablen verwenden die `{variable_name}`-Syntax und werden während der G-Code-Generierung ersetzt.
+Variablen verwenden die `{name}`-Syntax mit Punktpfaden und werden während der G-Code-Generierung
+ersetzt. Namen, die Rayforge nicht kennt, bleiben in der Ausgabe unverändert, sodass ein Tippfehler
+im erzeugten G-Code sichtbar ist.
 
 **Job-Level-Variablen:**
 
-| Variable     | Beschreibung                      | Beispielwert |
-| ------------ | --------------------------------- | ------------ |
-| `{job_name}` | Name des aktuellen Jobs/Dokuments | "test-job"   |
-| `{date}`     | Aktuelles Datum                   | "2025-10-03" |
-| `{time}`     | Aktuelle Uhrzeit                  | "14:30:25"   |
+| Variable           | Beschreibung                          | Beispielwert |
+| ------------------ | ------------------------------------- | ------------ |
+| `{doc.name}`       | Name des aktuellen Dokuments          | "test-job"   |
+| `{counter}`        | Auftragszählerwert für diesen Auftrag | 7            |
+| `{job.counter}`    | Alias für `{counter}`                 | 7            |
+| `{job.extents[0]}` | Minimales X des gesamten Auftrags     | -50.0        |
+| `{job.extents[1]}` | Minimales Y des gesamten Auftrags     | -30.0        |
+| `{job.extents[2]}` | Maximales X des gesamten Auftrags     | 50.0         |
+| `{job.extents[3]}` | Maximales Y des gesamten Auftrags     | 30.0         |
 
-**Ebenen-Level-Variablen:**
+**Setup- und Workflow-Variablen:**
 
-| Variable         | Beschreibung                             | Beispielwert    |
-| ---------------- | ---------------------------------------- | --------------- |
-| `{layer_name}`   | Name der aktuellen Ebene                 | "Schnitt-Ebene" |
-| `{layer_index}`  | Null-basierter Index der aktuellen Ebene | 0, 1, 2...      |
-| `{total_layers}` | Gesamtzahl der Ebenen im Job             | 3               |
+| Variable          | Beschreibung                                  | Beispielwert      |
+| ----------------- | --------------------------------------------- | ----------------- |
+| `{layer.name}`    | Name des Setups, dessen Lauf verarbeitet wird | "Rotations-Setup" |
+| `{workflow.name}` | Name des aktuellen Workflows                  | "Schneiden"       |
+| `{wcs_offset[0]}` | X-Versatz des effektiven WCS des Workflows    | 10.0              |
+| `{wcs_offset[1]}` | Y-Versatz des effektiven WCS des Workflows    | 0.0               |
+| `{wcs_offset[2]}` | Z-Versatz des effektiven WCS des Workflows    | 0.0               |
 
 **Werkstück-Level-Variablen:**
 
-| Variable             | Beschreibung                                  | Beispielwert |
-| -------------------- | --------------------------------------------- | ------------ |
-| `{workpiece_name}`   | Name des Werkstücks                           | "Kreis 1"    |
-| `{workpiece_index}`  | Null-basierter Index des aktuellen Werkstücks | 0, 1, 2...   |
-| `{total_workpieces}` | Gesamtzahl der Werkstücke                     | 5            |
+| Variable              | Beschreibung                            | Beispielwert |
+| --------------------- | --------------------------------------- | ------------ |
+| `{workpiece.name}`    | Name des Werkstücks                     | "Kreis 1"    |
+| `{workpiece.counter}` | Auftragszählerwert für dieses Werkstück | 7            |
+| `{workpiece.pos[0]}`  | X-Position des Werkstücks               | 10.0         |
+| `{workpiece.pos[1]}`  | Y-Position des Werkstücks               | 20.0         |
+| `{workpiece.size[0]}` | Breite des Werkstücks                   | 40.0         |
+| `{workpiece.size[1]}` | Höhe des Werkstücks                     | 25.0         |
 
 **Maschinen-Variablen:**
 
-| Variable         | Beschreibung                             | Beispielwert |
-| ---------------- | ---------------------------------------- | ------------ |
-| `{machine_name}` | Name des Maschinenprofils                | "Mein K40"   |
-| `{max_speed}`    | Maximale Schnittgeschwindigkeit (mm/min) | 1000         |
-| `{work_width}`   | Arbeitsbereich Breite (mm)               | 300          |
-| `{work_height}`  | Arbeitsbereich Höhe (mm)                 | 200          |
+| Variable                    | Beschreibung                     | Beispielwert |
+| --------------------------- | -------------------------------- | ------------ |
+| `{machine.name}`            | Name des Maschinenprofils        | "Mein K40"   |
+| `{machine.active_wcs}`      | Aktives Arbeitskoordinatensystem | "G54"        |
+| `{machine.axis_extents[0]}` | Arbeitsbereich Breite (mm)       | 300          |
+| `{machine.axis_extents[1]}` | Arbeitsbereich Höhe (mm)         | 200          |
 
 ### Beispiel: Fortschrittsbenachrichtigung
 
-**Hook:** Ebenen-Start **Code:**
+**Hook:** Workflow-Start **Code:**
 
 ```gcode
 ; ========================================
-; Ebene {layer_index} von {total_layers}: {layer_name}
-; Job: {job_name}
-; Uhrzeit: {time}
+; Setup {layer.name}: {workflow.name}
+; Job: {doc.name}
 ; ========================================
 ```
 
@@ -288,9 +298,8 @@ Variablen verwenden die `{variable_name}`-Syntax und werden während der G-Code-
 
 ```gcode
 ; ========================================
-; Ebene 0 von 3: Schnitt-Ebene
+; Setup Schnitt-Setup: Schneiden
 ; Job: test-projekt
-; Uhrzeit: 14:30:25
 ; ========================================
 ```
 
@@ -305,7 +314,7 @@ Für Maschinen mit mehreren Lasern oder Werkzeugen:
 **Hook:** Werkstück-Start **Code:**
 
 ```gcode
-; Werkzeug für Werkstück {workpiece_name} wählen
+; Werkzeug für Werkstück {workpiece.name} wählen
 T{tool_number}  ; Werkzeugwechsel-Befehl (falls unterstützt)
 G4 P1           ; Auf Werkzeugwechsel warten
 ```
@@ -320,26 +329,29 @@ Optionale Pausen für Inspektion hinzufügen:
 ; M0  ; Auskommentieren, um nach jeder Ebene zur Inspektion zu pausieren
 ```
 
-### Luftunterstützung pro Ebene
+### Luftunterstützung an Workflow-Grenzen
 
-Luftunterstützung auf Ebenen-Basis steuern:
+Workflow-Start und Workflow-Ende laufen für jeden Workflow, während Ebenen-Start und Ebenen-Ende
+einmal um einen Setup-Lauf herum laufen. Verwende Workflow-Start und Workflow-Ende, wenn die
+Luftunterstützung jedem Workflow folgen soll, zum Beispiel:
 
-**Hook:** Ebenen-Start (für Schneide-Ebenen) **Code:**
+**Hook:** Workflow-Start **Code:**
 
 ```gcode
-M8  ; Luftunterstützung EIN
+M8  ; Luftunterstützung EIN für diesen Workflow
 ```
 
-**Hook:** Ebenen-Start (für Gravur-Ebenen) **Code:**
+**Hook:** Workflow-Ende **Code:**
 
 ```gcode
-M9  ; Luftunterstützung AUS (verhindert Staubspreizung beim Gravieren)
+M9  ; Luftunterstützung AUS nach diesem Workflow
 ```
 
 <!-- prettier-ignore-start -->
-:::note[Ebenen-spezifische Hooks]
-Rayforge unterstützt derzeit keine pro-Ebenen-Hook-Anpassung. Um
-dies zu erreichen, verwende bedingten G-Code oder separate Maschinenprofile.
+:::note[Ein Codeblock pro Auslöser]
+Ein Hook-Auslöser hat einen Codeblock pro Maschinenprofil, daher läuft derselbe Workflow-Start-Code
+für jeden Workflow. Verwende bedingten G-Code deiner Firmware oder ein separates Maschinenprofil,
+wenn der Code sich zwischen Workflows unterscheiden muss.
 :::
 <!-- prettier-ignore-end -->
 
@@ -371,7 +383,7 @@ Teste Makros und Hooks immer im **Simulationsmodus** oder mit
 - [Geräteeinstellungen](device) - GRBL-Befehlsreferenz
 - [G-Code-Dialekte](../reference/gcode-dialects.md) - G-Code-Kompatibilität
 - [Allgemeine Einstellungen](general) - Maschinenkonfiguration
-- [Mehrschicht-Workflow](../features/multi-layer.md) - Hooks mit Ebenen verwenden
+- [Workflows und Setups](../features/multi-layer.md) - Hooks mit Workflows verwenden
 
 ## Jobzähler-Variablen
 

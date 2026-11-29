@@ -574,8 +574,8 @@ CO2 bieten Ausgangspunkte für neue Maschinen.
 
 **Leistungsabstimmung:**
 
-- **Power Scaling** — erhöht die ausgegebene Mindestleistung, wenn die Schrittgeschwindigkeit der
-  Lage sinkt
+- **Power Scaling** — erhöht die ausgegebene Mindestleistung, wenn die Schnittgeschwindigkeit des
+  Workflows sinkt
 - **VECTOR power floor** — Mindestleistung für die Vektorschnitt-Kompensation während Beschleunigung
   und Verzögerung, reduziert Nachbrennen an den Enden von Linien
 - **IMAGE power bias** — Leistung, die Raster-Scanzeilen hinzugerechnet wird, da CO2-Röhren bei sehr

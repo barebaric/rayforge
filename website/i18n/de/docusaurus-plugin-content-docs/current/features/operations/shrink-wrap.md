@@ -207,7 +207,7 @@ Häufiger Workflow:
 - Zuerst: Details in die Teile schneiden (während befestigt)
 - Zuletzt: Schrumpfumhüllung schneidet die Gruppe frei
 
-Siehe [Mehrschicht-Workflow](../multi-layer.md) für Details.
+Siehe [Workflows und Setups](../multi-layer.md) für Details.
 
 ### Schrumpfumhüllung + Raster
 
@@ -390,7 +390,7 @@ Der Grenzpfad wird optimiert für:
 ## Verwandte Themen
 
 - **[Kontur-Schneiden](contour)** - Einzelne Objektumrisse schneiden
-- **[Mehrschicht-Workflow](../multi-layer.md)** - Operationen effektiv kombinieren
+- **[Workflows und Setups](../multi-layer.md)** - Operationen effektiv kombinieren
 - **[Halte-Laschen](../holding-tabs.md)** - Teile während des Schneidens sichern
 - **[3D-Vorschau](../../ui/3d-preview.md)** - Schneidepfade vorschauen
 - **[Materialtest-Raster](material-test-grid)** - Optimale Schneideeinstellungen finden

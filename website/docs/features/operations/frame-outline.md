@@ -189,17 +189,17 @@ Frame Outline operations support several post-processing options:
 1. Arrange all parts on the canvas
 2. Add individual contour operations for parts
 3. Add Frame Outline around everything
-4. Frame cuts last (in separate layer)
+4. Frame cuts last (in a separate workflow)
 
 **Order:** Engrave → Part contours → Frame outline
 
 ## Tips & Best Practices
 
-### Layer Order
+### Workflow Order
 
 **Best practice:**
 
-- Place Frame Outline in its own layer
+- Place Frame Outline in its own workflow
 - Execute frame as the **last** operation
 - This ensures all other work completes first
 
@@ -238,9 +238,9 @@ Frame Outline operations support several post-processing options:
 
 Typical workflow for a finished piece:
 
-1. **Layer 1:** Engrave details (text, images)
-2. **Layer 2:** Contour cut individual parts
-3. **Layer 3:** Frame outline (cut free)
+1. **Workflow 1:** Engrave details (text, images)
+2. **Workflow 2:** Contour cut individual parts
+3. **Workflow 3:** Frame outline (cut free)
 
 **Execution order ensures:**
 
@@ -330,5 +330,5 @@ M5                 ; Laser off
 - **[Contour Cutting](contour)** - Cutting individual object outlines
 - **[Shrink Wrap](shrink-wrap)** - Efficient irregular boundaries
 - **[Holding Tabs](../holding-tabs.md)** - Keeping parts secure during cutting
-- **[Multi-Layer Workflow](../multi-layer.md)** - Organizing operations effectively
+- **[Workflows and Setups](../multi-layer.md)** - Organizing operations effectively
 - **[Kerf Compensation](../kerf.md)** - Improving dimensional accuracy

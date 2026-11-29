@@ -123,18 +123,19 @@ pendant l'exécution du travail.
 
 Rayforge supporte ces déclencheurs de hooks :
 
-| Déclencheur           | Quand il S'exécute                         | Utilisations Courantes                                |
-| --------------------- | ------------------------------------------ | ----------------------------------------------------- |
-| **Début de Calque**   | Avant le premier workflow de chaque calque | Changement d'outil, vérification du WCS, commentaires |
-| **Fin de Calque**     | Après le dernier workflow de chaque calque | Notification de progression, pause                    |
-| **Début de Workflow** | Avant le traitement de chaque workflow     | Ajustement de puissance, commentaires                 |
-| **Fin de Workflow**   | Après le traitement de chaque workflow     | Notification de progression, pause                    |
-| **Début de Pièce**    | Avant le traitement de chaque pièce        | Numérotation des pièces, marques d'alignement         |
-| **Fin de Pièce**      | Après le traitement de chaque pièce        | Refroidissement, pause d'inspection                   |
+| Déclencheur           | Quand il S'exécute                                     | Utilisations Courantes                                |
+| --------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| **Début de Calque**   | Avant le premier workflow d’une série de configuration | Changement d'outil, vérification du WCS, commentaires |
+| **Fin de Calque**     | Après le dernier workflow d’une série de configuration | Notification de progression, pause                    |
+| **Début de Workflow** | Avant le traitement de chaque workflow                 | Ajustement de puissance, commentaires                 |
+| **Fin de Workflow**   | Après le traitement de chaque workflow                 | Notification de progression, pause                    |
+| **Début de Pièce**    | Avant le traitement de chaque pièce                    | Numérotation des pièces, marques d'alignement         |
+| **Fin de Pièce**      | Après le traitement de chaque pièce                    | Refroidissement, pause d'inspection                   |
 
-Un calque regroupe les workflows qui partagent une même configuration physique (matière, placement
-des pièces, WCS, rotatif). Les hooks de calque s'exécutent une fois autour de tous les workflows
-d'un calque ; les hooks de workflow s'exécutent pour chaque workflow.
+Un **calque** est une série contiguë de workflows qui partagent une configuration (matière,
+placement des pièces, WCS, rotatif). Les hooks de calque s’exécutent une fois autour de cette série
+; les hooks de workflow s’exécutent pour chaque workflow. Voir
+[Workflows et configurations](../features/multi-layer.md) pour le regroupement par configuration.
 
 <!-- prettier-ignore-start -->
 :::note[G-code au Niveau du Travail]
@@ -166,8 +167,7 @@ paramètres de préambule et postscript du dialecte, pas via les hooks. Voir
 **Déclencheur :** Début de Calque **Code :**
 
 ```gcode
-; Démarrage du calque : {layer_name}
-; Index du calque : {layer_index}
+; Démarrage de la série de configuration : {layer.name}
 ```
 
 **Objectif :** Rend le G-code plus lisible pour le débogage.
@@ -179,10 +179,10 @@ paramètres de préambule et postscript du dialecte, pas via les hooks. Voir
 **Déclencheur :** Début de Workflow **Code :**
 
 ```gcode
-; Calque {layer_name} : début de workflow
+; Configuration {layer.name} : workflow {workflow.name}
 ```
 
-**Objectif :** Sépare les workflows d'un calque dans le G-code.
+**Objectif :** Sépare les workflows d’une série de configuration dans le G-code.
 
 ---
 
@@ -191,8 +191,8 @@ paramètres de préambule et postscript du dialecte, pas via les hooks. Voir
 **Déclencheur :** Début de Pièce **Code :**
 
 ```gcode
-; Pièce : {workpiece_name}
-; Pièce {workpiece_index} sur {total_workpieces}
+; Pièce : {workpiece.name}
+; Compteur : {workpiece.counter}
 ```
 
 **Objectif :** Suivre la progression dans les travaux multi-pièces.
@@ -201,7 +201,8 @@ paramètres de préambule et postscript du dialecte, pas via les hooks. Voir
 
 ### Ordre d'Exécution des Hooks
 
-Pour un travail avec 2 calques ; le premier contient deux workflows, le second un :
+Pour un travail avec deux séries de configuration (calques) ; la première contient deux workflows,
+la seconde un :
 
 ```
   [Hook Début de Calque] (Calque 1)
@@ -237,51 +238,60 @@ dynamiques.
 
 ### Variables Disponibles
 
-Les variables utilisent la syntaxe `{nom_variable}` et sont remplacées pendant la génération du
-G-code.
+Les variables utilisent la syntaxe `{nom}` avec des chemins pointés et sont remplacées pendant la
+génération du G-code. Les noms que Rayforge ne connaît pas restent inchangés dans la sortie, de
+sorte qu’une faute de frappe est visible dans le G-code généré.
 
 **Variables au niveau du travail :**
 
-| Variable     | Description                    | Exemple de Valeur |
-| ------------ | ------------------------------ | ----------------- |
-| `{job_name}` | Nom du travail/document actuel | "test-job"        |
-| `{date}`     | Date actuelle                  | "2025-10-03"      |
-| `{time}`     | Heure actuelle                 | "14:30:25"        |
+| Variable           | Description                        | Exemple de Valeur |
+| ------------------ | ---------------------------------- | ----------------- |
+| `{doc.name}`       | Nom du document actuel             | "test-job"        |
+| `{counter}`        | Valeur du compteur pour ce travail | 7                 |
+| `{job.counter}`    | Alias de `{counter}`               | 7                 |
+| `{job.extents[0]}` | X minimum de tout le travail       | -50.0             |
+| `{job.extents[1]}` | Y minimum de tout le travail       | -30.0             |
+| `{job.extents[2]}` | X maximum de tout le travail       | 50.0              |
+| `{job.extents[3]}` | Y maximum de tout le travail       | 30.0              |
 
-**Variables au niveau du calque :**
+**Variables de configuration et de workflow :**
 
-| Variable         | Description                             | Exemple de Valeur |
-| ---------------- | --------------------------------------- | ----------------- |
-| `{layer_name}`   | Nom du calque actuel                    | "Calque de Coupe" |
-| `{layer_index}`  | Index base 0 du calque actuel           | 0, 1, 2...        |
-| `{total_layers}` | Nombre total de calques dans le travail | 3                 |
+| Variable          | Description                                       | Exemple de Valeur  |
+| ----------------- | ------------------------------------------------- | ------------------ |
+| `{layer.name}`    | Nom de la configuration dont la série est traitée | "Config. rotative" |
+| `{workflow.name}` | Nom du workflow actuel                            | "Coupe"            |
+| `{wcs_offset[0]}` | Décalage X du WCS effectif du workflow            | 10.0               |
+| `{wcs_offset[1]}` | Décalage Y du WCS effectif du workflow            | 0.0                |
+| `{wcs_offset[2]}` | Décalage Z du WCS effectif du workflow            | 0.0                |
 
 **Variables au niveau de la pièce :**
 
-| Variable             | Description                       | Exemple de Valeur |
-| -------------------- | --------------------------------- | ----------------- |
-| `{workpiece_name}`   | Nom de la pièce                   | "Cercle 1"        |
-| `{workpiece_index}`  | Index base 0 de la pièce actuelle | 0, 1, 2...        |
-| `{total_workpieces}` | Nombre total de pièces            | 5                 |
+| Variable              | Description                         | Exemple de Valeur |
+| --------------------- | ----------------------------------- | ----------------- |
+| `{workpiece.name}`    | Nom de la pièce                     | "Cercle 1"        |
+| `{workpiece.counter}` | Valeur du compteur pour cette pièce | 7                 |
+| `{workpiece.pos[0]}`  | Position X de la pièce              | 10.0              |
+| `{workpiece.pos[1]}`  | Position Y de la pièce              | 20.0              |
+| `{workpiece.size[0]}` | Largeur de la pièce                 | 40.0              |
+| `{workpiece.size[1]}` | Hauteur de la pièce                 | 25.0              |
 
 **Variables machine :**
 
-| Variable         | Description                        | Exemple de Valeur |
-| ---------------- | ---------------------------------- | ----------------- |
-| `{machine_name}` | Nom du profil de machine           | "Ma K40"          |
-| `{max_speed}`    | Vitesse de coupe maximale (mm/min) | 1000              |
-| `{work_width}`   | Largeur de la zone de travail (mm) | 300               |
-| `{work_height}`  | Hauteur de la zone de travail (mm) | 200               |
+| Variable                    | Description                        | Exemple de Valeur |
+| --------------------------- | ---------------------------------- | ----------------- |
+| `{machine.name}`            | Nom du profil de machine           | "Ma K40"          |
+| `{machine.active_wcs}`      | Système de coordonnées actif       | "G54"             |
+| `{machine.axis_extents[0]}` | Largeur de la zone de travail (mm) | 300               |
+| `{machine.axis_extents[1]}` | Hauteur de la zone de travail (mm) | 200               |
 
 ### Exemple : Notification de Progression
 
-**Hook :** Début de Calque **Code :**
+**Hook :** Début de Workflow **Code :**
 
 ```gcode
 ; ========================================
-; Calque {layer_index} sur {total_layers} : {layer_name}
-; Travail : {job_name}
-; Heure : {time}
+; Configuration {layer.name} : {workflow.name}
+; Travail : {doc.name}
 ; ========================================
 ```
 
@@ -289,9 +299,8 @@ G-code.
 
 ```gcode
 ; ========================================
-; Calque 0 sur 3 : Calque de Coupe
+; Configuration Config. de coupe : Coupe
 ; Travail : test-project
-; Heure : 14:30:25
 ; ========================================
 ```
 
@@ -306,7 +315,7 @@ Pour les machines avec plusieurs lasers ou outils :
 **Hook :** Début de Pièce **Code :**
 
 ```gcode
-; Sélectionner l'outil pour la pièce {workpiece_name}
+; Sélectionner l'outil pour la pièce {workpiece.name}
 T{tool_number}  ; Commande de changement d'outil (si supporté)
 G4 P1           ; Attendre le changement d'outil
 ```
@@ -318,30 +327,32 @@ Ajoutez des pauses optionnelles pour l'inspection :
 **Hook :** Fin de Calque **Code :**
 
 ```gcode
-; M0  ; Décommenter pour暂停 après chaque calque pour inspection
+; M0  ; Décommenter pour mettre en pause après chaque calque pour inspection
 ```
 
-### Assistance Air par Calque
+### Assistance air aux limites des workflows
 
-Contrôlez l'assistance air calque par calque :
+Début et Fin de Workflow s’exécutent pour chaque workflow, tandis que Début et Fin de Calque
+s’exécutent une fois autour d’une série de configuration. Utilisez Début et Fin de Workflow lorsque
+l’assistance air doit suivre chaque workflow, par exemple :
 
-**Hook :** Début de Calque (pour calques de coupe) **Code :**
+**Hook :** Début de Workflow **Code :**
 
 ```gcode
-M8  ; Assistance air ACTIVÉE
+M8  ; Assistance air ACTIVÉE pour ce workflow
 ```
 
-**Hook :** Début de Calque (pour calques de gravure) **Code :**
+**Hook :** Fin de Workflow **Code :**
 
 ```gcode
-M9  ; Assistance air ÉTEINTE (empêche la dispersion de poussière pour la gravure)
+M9  ; Assistance air ÉTEINTE après ce workflow
 ```
 
 <!-- prettier-ignore-start -->
-:::note[Hooks Spécifiques au Calque]
-Rayforge ne supporte actuellement pas la personnalisation de
-hooks par calque. Pour y parvenir, utilisez du G-code conditionnel ou des profils de machine
-séparés.
+:::note[Un bloc de code par déclencheur]
+Un déclencheur de hook possède un bloc de code par profil de machine ; le même code de Début de
+Workflow s’exécute donc pour tous les workflows. Utilisez le G-code conditionnel de votre firmware
+ou un profil de machine séparé lorsque le code doit différer entre les workflows.
 :::
 <!-- prettier-ignore-end -->
 
@@ -373,7 +384,7 @@ le laser **désactivé** avant de les exécuter sur de vrais travaux. Un G-code 
 - [Paramètres de l'Appareil](device) - Référence des commandes GRBL
 - [Dialectes G-code](../reference/gcode-dialects.md) - Compatibilité G-code
 - [Paramètres Généraux](general) - Configuration de la machine
-- [Flux de Travail Multi-Couches](../features/multi-layer.md) - Utiliser les hooks avec les calques
+- [Workflows et configurations](../features/multi-layer.md) - Utiliser les hooks avec les workflows
 
 ## Variables du compteur de travaux
 

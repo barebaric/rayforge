@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:50+0100\n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
 "PO-Revision-Date: 2025-07-24 22:09+0200\n"
 "Last-Translator: Samuel Abels <knipkap@gmail.com>\n"
 "Language-Team: Portuguese <LL@li.org>\n"
@@ -868,12 +868,24 @@ msgid "Processing order for nested paths"
 msgstr "Ordem de processamento para caminhos aninhados"
 
 #: laser_essentials/steps/contour_step.py
-msgid "Remove Inner Paths"
-msgstr "Remover Caminhos Internos"
+msgid "Operates on"
+msgstr "Atua em"
 
 #: laser_essentials/steps/contour_step.py
-msgid "If enabled, only trace the outer outline of shapes"
-msgstr "Se ativado, traça apenas o contorno externo das formas."
+msgid "Contour classes this step traces"
+msgstr "Classes de contorno que este passo traça"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr "Contornos externos"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr "Contornos internos"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
+msgstr "Caminhos abertos"
 
 #: laser_essentials/steps/contour_step.py
 msgid "Overcut"
@@ -897,6 +909,11 @@ msgstr "Ignorar geometria de origem e retraçar dentro da peça de trabalho"
 #: laser_essentials/steps/contour_step.py
 msgid "Brightness level (0.0-1.0) to define edges"
 msgstr "Nível de brilho (0.0-1.0) para definir bordas"
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
+msgstr "{summary} · {selection}"
 
 #: laser_essentials/steps/material_test.py
 msgid "Test Type"
@@ -1097,8 +1114,8 @@ msgid "Add {test}"
 msgstr "Adicionar {test}"
 
 #: laser_essentials/commands/calibration_cmd.py
-msgid "The layer of this test no longer exists."
-msgstr "A camada deste teste não existe mais."
+msgid "The setup of this test no longer exists."
+msgstr "A configuração deste teste não existe mais."
 
 #: laser_essentials/commands/calibration_cmd.py
 #, python-brace-format

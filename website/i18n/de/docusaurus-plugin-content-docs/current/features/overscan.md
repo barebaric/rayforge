@@ -40,8 +40,8 @@ Overscan ist ein **Transformator** im Rayforge-Workflow-Pipeline.
 
 **Zum Aktivieren:**
 
-1. **Die Ebene auswählen** mit Rastergravur
-2. **Workflow-Einstellungen öffnen** (oder Operationseinstellungen)
+1. **Den Workflow auswählen** mit Rastergravur
+2. **Workflow-Einstellungen öffnen** (oder Schritt-Einstellungen)
 3. **Overscan-Transformator hinzufügen** falls noch nicht vorhanden
 4. **Distanz konfigurieren**
 

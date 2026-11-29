@@ -43,7 +43,7 @@ directly, or via TUI RPC through the Ruida Protocol Analyzer. Its USB field offe
 connected devices with VID:PID matching, and it honors each step's Power Mode setting — Dynamic
 enables the controller's power scaling, Constant disables it. Power behavior is tuned with the
 driver's **Power Scaling**, **VECTOR power floor** and **IMAGE power bias** options: power scaling
-raises the emitted minimum power as the layer's cut speed decreases, the vector power floor
+raises the emitted minimum power as the workflow's cut speed decreases, the vector power floor
 compensates over-burn at the ends of lines, and the image bias compensates for CO2 tubes that do not
 fire at very low power.
 

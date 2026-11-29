@@ -534,4 +534,5 @@ Ver [Overscan](../overscan.md) para detalles.
 - **[Corte de Contorno](contour)** - Cortar contornos y formas
 - **[Overscan](../overscan.md)** - Mejorando la calidad del grabado
 - **[Cuadrícula de Prueba de Material](material-test-grid)** - Encontrar ajustes óptimos
-- **[Flujo de Trabajo Multi-Capa](../multi-layer.md)** - Combinando el grabado con otras operaciones
+- **[Flujos de trabajo y configuraciones](../multi-layer.md)** - Combinando el grabado con otras
+  operaciones

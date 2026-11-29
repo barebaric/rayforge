@@ -130,7 +130,7 @@ Rayforge 支持多种文件格式，包括 SVG、DXF、CorelDRAW (.cdr)、PDF、
 现在您已完成第一个任务，探索这些功能：
 
 - **[工件定位](../features/workpiece-positioning.md)**：掌握所有定位方法（对焦模式、边框预览、WCS、相机）
-- **[多层操作](../features/multi-layer.md)**：为图层分配不同操作
+- **[工作流与设置](../features/multi-layer.md)**：为工作流分配不同的操作和机器配置
 - **[固定标签](../features/holding-tabs.md)**：在切割期间保持切割件固定
 - **[相机集成](../machine/camera.md)**：使用相机进行精确对齐
 - **[钩子和宏](../machine/hooks-macros.md)**：自动化重复任务

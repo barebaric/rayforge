@@ -190,17 +190,17 @@ Operações de Contorno de Moldura suportam várias opções de pós-processamen
 1. Organize todas as peças na tela
 2. Adicione operações de contorno individuais para as peças
 3. Adicione Contorno de Moldura ao redor de tudo
-4. A moldura corta por último (em camada separada)
+4. A moldura corta por último (em um fluxo de trabalho separado)
 
 **Ordem:** Gravação → Contornos das peças → Contorno de moldura
 
 ## Dicas e Melhores Práticas
 
-### Ordem de Camadas
+### Ordem dos fluxos de trabalho
 
 **Melhor prática:**
 
-- Coloque Contorno de Moldura em sua própria camada
+- Coloque Contorno de Moldura em seu próprio fluxo de trabalho
 - Execute a moldura como a **última** operação
 - Isso garante que todo outro trabalho é concluído primeiro
 
@@ -239,9 +239,9 @@ Operações de Contorno de Moldura suportam várias opções de pós-processamen
 
 Fluxo de trabalho típico para uma peça finalizada:
 
-1. **Camada 1:** Grave detalhes (texto, imagens)
-2. **Camada 2:** Contorno corta peças individuais
-3. **Camada 3:** Contorno de moldura (corta livre)
+1. **Fluxo de trabalho 1:** Grave detalhes (texto, imagens)
+2. **Fluxo de trabalho 2:** Contorno corta peças individuais
+3. **Fluxo de trabalho 3:** Contorno de moldura (corta livre)
 
 **A ordem de execução garante:**
 
@@ -331,5 +331,6 @@ M5                 ; Laser desligado
 - **[Corte de Contorno](contour)** - Cortando contornos de objetos individuais
 - **[Shrink Wrap](shrink-wrap)** - Limites irregulares eficientes
 - **[Abas de Fixação](../holding-tabs.md)** - Mantendo peças seguras durante o corte
-- **[Fluxo de Trabalho Multi-Camadas](../multi-layer.md)** - Organizando operações de forma eficaz
+- **[Fluxos de trabalho e configurações](../multi-layer.md)** - Organizando operações de forma
+  eficaz
 - **[Compensação de Kerf](../kerf.md)** - Melhorando a precisão dimensional

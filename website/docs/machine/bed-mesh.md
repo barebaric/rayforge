@@ -47,11 +47,11 @@ Probing only records the height map — applying it is controlled per job:
 
 - **Apply to Jobs by Default**: Enable this switch on the Bed Mesh page to compensate the Z axis of
   every job on this machine.
-- **Per-layer override**: In a layer's settings (Layer Settings → Post Processing), the machine
-  default shows up with **Customize** and **Disable** actions. Customizing copies the correction
-  into the layer, where you can adjust the **Focus Offset** (how far above the probed surface the
-  focus point should be); disabling turns the correction off for that layer only. Removing the
-  layer's entry falls back to the machine default.
+- **Per-workflow override**: In a workflow's settings (**Workflow Settings…** → Post Processing),
+  the machine default shows up with **Customize** and **Disable** actions. Customizing copies the
+  correction into the workflow, where you can adjust the **Focus Offset** (how far above the probed
+  surface the focus point should be); disabling turns the correction off for that workflow only.
+  Removing the workflow's entry falls back to the machine default.
 - **Subdivide at Grid Lines**: Enable this switch to split straight cuts at the mesh grid lines so Z
   follows the bed between probe points. It generates more commands, most noticeably for raster
   engraving.

@@ -45,8 +45,9 @@ Auswahl verbundener Geräte mit VID:PID-Abgleich, und er beachtet die Power-Mode
 Schritts — Dynamic aktiviert die Leistungsskalierung des Controllers, Constant deaktiviert sie. Das
 Leistungsverhalten wird über die Treiberoptionen **Power Scaling**, **VECTOR power floor** und
 **IMAGE power bias** abgestimmt: Power Scaling erhöht die ausgegebene Mindestleistung, wenn die
-Schrittgeschwindigkeit der Lage sinkt, der Vector Power Floor gleicht Nachbrennen an den Enden von
-Linien aus, und der Image Bias gleicht CO2-Röhren aus, die bei sehr geringer Leistung nicht zünden.
+Schnittgeschwindigkeit des Workflows sinkt, der Vector Power Floor gleicht Nachbrennen an den Enden
+von Linien aus, und der Image Bias gleicht CO2-Röhren aus, die bei sehr geringer Leistung nicht
+zünden.
 
 ### Serieller Port binden
 

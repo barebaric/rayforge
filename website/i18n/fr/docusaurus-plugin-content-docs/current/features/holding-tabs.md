@@ -208,5 +208,5 @@ pour la production.
 ## Pages Connexes
 
 - [Coupe de Contour](operations/contour) - Opération principale qui utilise des ponts
-- [Flux de Travail Multi-Couches](multi-layer) - Gérer les ponts sur plusieurs calques
+- [Workflows et configurations](multi-layer) - Gérer les ponts sur plusieurs workflows
 - [Aperçu 3D](../ui/3d-preview.md) - Visualiser les ponts dans l'aperçu

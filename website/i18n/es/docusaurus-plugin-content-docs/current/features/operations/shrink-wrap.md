@@ -206,7 +206,7 @@ Flujo de trabajo común:
 - Primero: Cortar detalles en las piezas (mientras están aseguradas)
 - Último: La envoltura contraída corta el grupo libre
 
-Ver [Flujo de Trabajo Multi-Capa](../multi-layer.md) para detalles.
+Ver [Flujos de trabajo y configuraciones](../multi-layer.md) para detalles.
 
 ### Envoltura Contraída + Rasterizado
 
@@ -390,7 +390,8 @@ La trayectoria del límite se optimiza para:
 ## Temas Relacionados
 
 - **[Corte de Contorno](contour)** - Cortar contornos de objetos individuales
-- **[Flujo de Trabajo Multi-Capa](../multi-layer.md)** - Combinando operaciones efectivamente
+- **[Flujos de trabajo y configuraciones](../multi-layer.md)** - Combinando operaciones
+  efectivamente
 - **[Pestañas de Sujeción](../holding-tabs.md)** - Mantener piezas aseguradas durante el corte
 - **[Vista Previa 3D](../../ui/3d-preview.md)** - Previsualizando trayectorias de corte
 - **[Cuadrícula de Prueba de Material](material-test-grid)** - Encontrar ajustes de corte óptimos

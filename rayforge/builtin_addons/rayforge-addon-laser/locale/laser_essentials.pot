@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:50+0100\n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -812,11 +812,23 @@ msgid "Processing order for nested paths"
 msgstr ""
 
 #: laser_essentials/steps/contour_step.py
-msgid "Remove Inner Paths"
+msgid "Operates on"
 msgstr ""
 
 #: laser_essentials/steps/contour_step.py
-msgid "If enabled, only trace the outer outline of shapes"
+msgid "Contour classes this step traces"
+msgstr ""
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr ""
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr ""
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
 msgstr ""
 
 #: laser_essentials/steps/contour_step.py
@@ -838,6 +850,11 @@ msgstr ""
 
 #: laser_essentials/steps/contour_step.py
 msgid "Brightness level (0.0-1.0) to define edges"
+msgstr ""
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
 msgstr ""
 
 #: laser_essentials/steps/material_test.py
@@ -1037,7 +1054,7 @@ msgid "Add {test}"
 msgstr ""
 
 #: laser_essentials/commands/calibration_cmd.py
-msgid "The layer of this test no longer exists."
+msgid "The setup of this test no longer exists."
 msgstr ""
 
 #: laser_essentials/commands/calibration_cmd.py

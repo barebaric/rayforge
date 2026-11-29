@@ -74,7 +74,7 @@ pour partager des projets complets ou créer des sauvegardes dans des formats st
 
 ### Notes d'exportation
 
-- Toutes les pièces de tous les calques sont combinées dans un seul fichier
+- Toutes les pièces de tous les workflows sont combinées dans un seul fichier
 - Les positions des pièces sont préservées
 - Les pièces vides sont ignorées
 - La boîte englobante englobe toute la géométrie

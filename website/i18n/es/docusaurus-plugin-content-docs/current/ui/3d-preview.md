@@ -153,12 +153,14 @@ La simulación se mantiene sincronizada con el visor de código G en el panel in
 simulación resalta la línea correspondiente en el visor de código G, y hacer clic en una línea en el
 visor de código G salta la simulación a ese punto.
 
-### Visibilidad de Capas
+### Visibilidad de flujos de trabajo
 
-Alterna la visibilidad de capas individuales:
+Alterna las trayectorias de flujos de trabajo individuales con el botón del ojo en la sección
+**Operaciones** de la barra lateral:
 
-- Haz clic en el nombre de una capa para mostrarla u ocultarla
-- Enfócate en capas específicas para inspección
+- Oculta un flujo de trabajo para inspeccionar otro sin cambiar la selección
+- Ocultar solo afecta la visualización; el flujo de trabajo se ejecuta igualmente a menos que esté
+  desactivado
 
 ## Lista de Verificación
 
@@ -178,7 +180,7 @@ límites de la máquina, las fronteras del área de trabajo y las colisiones con
 Para trabajos grandes o complejos:
 
 1. Oculta movimientos rápidos para enfocarte solo en los movimientos de trabajo
-2. Reduce el número de capas visibles
+2. Reduce el número de flujos de trabajo visibles
 3. Cierra otras aplicaciones para liberar recursos de GPU
 
 ## Solución de Problemas
@@ -192,7 +194,7 @@ Para trabajos grandes o complejos:
 
 - Oculta movimientos rápidos
 - Oculta modelos 3D
-- Reduce el número de capas visibles
+- Reduce el número de flujos de trabajo visibles
 
 ---
 

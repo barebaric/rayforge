@@ -8,14 +8,15 @@ description:
 
 Color rules let you assign a step type to a specific color so that the correct operation is chosen
 automatically when you import an SVG, PDF, or other vector file. Instead of manually creating steps
-for every imported layer, Rayforge reads the color of each shape and applies the matching rule.
+for every imported source layer, Rayforge reads the color of each shape and applies the matching
+rule.
 
 ## How It Works
 
 When you import a vector file, Rayforge can group the incoming shapes by their color. Each distinct
-color becomes a layer. If a color rule exists for that color, the layer is given the rule's step
-type automatically. Colors without a rule receive the default behavior (Contour for outlines, plus
-Engrave if the shapes have fills).
+color becomes a workflow. If a color rule exists for that color, the workflow is given the rule's
+step type automatically. Colors without a rule receive the default behavior (Contour for outlines,
+plus Engrave if the shapes have fills).
 
 After the step type is assigned, the normal [recipe matching](recipes) system runs on top — so color
 rules determine _what_ operation runs, and recipes determine _how_ it runs (power, speed, passes,
@@ -65,7 +66,7 @@ Each rule in the list shows a color swatch, the label, the step type, and edit/d
 - **Delete** — Remove the rule permanently.
 - **Unavailable step types** — If the step type's addon has been uninstalled, a warning icon appears
   next to the rule. The rule is preserved so you can fix it or reinstall the addon. During import,
-  layers matching a rule with an unavailable step type fall back to the default behavior.
+  workflows matching a rule with an unavailable step type fall back to the default behavior.
 
 ## Import Behavior
 
@@ -73,7 +74,7 @@ Each rule in the list shows a color swatch, the label, the step type, and edit/d
 
 Until you pick a layer source yourself, the import dialog automatically selects **Colors** for files
 that contain distinct colors but no useful layer structure, or when color rules exist. This ensures
-each color becomes its own layer so the rules can apply. Once you switch the layer source in the
+each color becomes its own workflow so the rules can apply. Once you switch the layer source in the
 dialog, your choice is remembered and used as the starting point for future imports.
 
 ### What Triggers a Rule
@@ -125,5 +126,5 @@ current material applies the right cut speed and power.
 
 - [Recipes](recipes) - Apply power, speed, and parameter presets
 - [Importing Files](../files/importing.md) - SVG and vector import options
-- [Multi-Layer Workflow](../features/multi-layer.md) - Layer organization
+- [Workflows and Setups](../features/multi-layer.md) - Workflow organization
 - [Operations](../features/operations/contour.md) - Step type reference

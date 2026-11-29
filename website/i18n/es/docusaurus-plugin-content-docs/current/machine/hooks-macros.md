@@ -13,7 +13,7 @@ sirven propósitos diferentes.
 | Función    | Propósito                            | Disparador                            | Caso de Uso                                                  |
 | ---------- | ------------------------------------ | ------------------------------------- | ------------------------------------------------------------ |
 | **Macros** | Fragmentos de código G reutilizables | Ejecución manual                      | Comandos rápidos, patrones de prueba, rutinas personalizadas |
-| **Hooks**  | Inyección automática de código G     | Eventos del ciclo de vida del trabajo | Secuencias de inicio, cambios de capa, limpieza              |
+| **Hooks**  | Inyección automática de código G     | Eventos del ciclo de vida del trabajo | Secuencias de inicio, cambios de flujo de trabajo, limpieza  |
 
 ---
 
@@ -123,18 +123,20 @@ ejecución del trabajo.
 
 Rayforge soporta estos disparadores de hooks:
 
-| Disparador                     | Cuándo se Ejecuta                                | Usos Comunes                                      |
-| ------------------------------ | ------------------------------------------------ | ------------------------------------------------- |
-| **Inicio de Capa**             | Antes del primer flujo de trabajo de cada capa   | Cambio de herramienta, verificar WCS, comentarios |
-| **Fin de Capa**                | Después del último flujo de trabajo de cada capa | Notificación de progreso, pausa                   |
-| **Inicio de Flujo de Trabajo** | Antes de procesar cada flujo de trabajo          | Ajuste de potencia, comentarios                   |
-| **Fin de Flujo de Trabajo**    | Después de procesar cada flujo de trabajo        | Notificación de progreso, pausa                   |
-| **Inicio de Pieza**            | Antes de procesar cada pieza                     | Numeración de partes, marcas de alineación        |
-| **Fin de Pieza**               | Después de procesar cada pieza                   | Enfriamiento, pausa de inspección                 |
+| Disparador                     | Cuándo se Ejecuta                                                     | Usos Comunes                                      |
+| ------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------- |
+| **Inicio de Capa**             | Antes del primer flujo de trabajo de una ejecución de configuración   | Cambio de herramienta, verificar WCS, comentarios |
+| **Fin de Capa**                | Después del último flujo de trabajo de una ejecución de configuración | Notificación de progreso, pausa                   |
+| **Inicio de Flujo de Trabajo** | Antes de procesar cada flujo de trabajo                               | Ajuste de potencia, comentarios                   |
+| **Fin de Flujo de Trabajo**    | Después de procesar cada flujo de trabajo                             | Notificación de progreso, pausa                   |
+| **Inicio de Pieza**            | Antes de procesar cada pieza                                          | Numeración de partes, marcas de alineación        |
+| **Fin de Pieza**               | Después de procesar cada pieza                                        | Enfriamiento, pausa de inspección                 |
 
-Una capa agrupa los flujos de trabajo que comparten una misma configuración física (material,
-colocación de piezas, WCS, rotativo). Los hooks de capa se ejecutan una vez alrededor de todos los
-flujos de trabajo de una capa; los hooks de flujo de trabajo se ejecutan para cada flujo de trabajo.
+Una **capa** es una ejecución contigua de flujos de trabajo que comparten una configuración
+(material, colocación de piezas, WCS, rotativo). Los hooks de capa se ejecutan una vez alrededor de
+esa ejecución; los hooks de flujo de trabajo se ejecutan para cada flujo de trabajo. Consulta
+[Flujos de trabajo y configuraciones](../features/multi-layer.md) para saber cómo agrupan las
+configuraciones.
 
 <!-- prettier-ignore-start -->
 :::note[Código G a Nivel de Trabajo]
@@ -166,8 +168,7 @@ los ajustes de preámbulo y postscript del dialecto, no mediante hooks. Ver
 **Disparador:** Inicio de Capa **Código:**
 
 ```gcode
-; Iniciando capa: {layer_name}
-; Índice de capa: {layer_index}
+; Iniciando ejecución de configuración: {layer.name}
 ```
 
 **Propósito:** Hace el código G más legible para depuración.
@@ -179,10 +180,10 @@ los ajustes de preámbulo y postscript del dialecto, no mediante hooks. Ver
 **Disparador:** Inicio de Flujo de Trabajo **Código:**
 
 ```gcode
-; Capa {layer_name}: inicio de flujo de trabajo
+; Configuración {layer.name}: flujo de trabajo {workflow.name}
 ```
 
-**Propósito:** Separa los flujos de trabajo de una capa en el código G.
+**Propósito:** Separa los flujos de trabajo de una ejecución de configuración en el código G.
 
 ---
 
@@ -191,8 +192,8 @@ los ajustes de preámbulo y postscript del dialecto, no mediante hooks. Ver
 **Disparador:** Inicio de Pieza **Código:**
 
 ```gcode
-; Parte: {workpiece_name}
-; Parte {workpiece_index} de {total_workpieces}
+; Parte: {workpiece.name}
+; Contador: {workpiece.counter}
 ```
 
 **Propósito:** Rastrea el progreso en trabajos de múltiples partes.
@@ -201,7 +202,8 @@ los ajustes de preámbulo y postscript del dialecto, no mediante hooks. Ver
 
 ### Orden de Ejecución de Hooks
 
-Para un trabajo con 2 capas; la primera contiene dos flujos de trabajo y la segunda uno:
+Para un trabajo con dos ejecuciones de configuración (capas); la primera contiene dos flujos de
+trabajo y la segunda uno:
 
 ```
   [Hook Inicio de Capa] (Capa 1)
@@ -220,11 +222,11 @@ Para un trabajo con 2 capas; la primera contiene dos flujos de trabajo y la segu
     [Hook Fin de Flujo de Trabajo] (Grabado)
   [Hook Fin de Capa] (Capa 1)
   [Hook Inicio de Capa] (Capa 2)
-    [Hook Inicio de Flujo de Trabajo] (Flujo de la capa 2)
+    [Hook Inicio de Flujo de Trabajo] (Corte)
       [Hook Inicio de Pieza] (Pieza 3)
          ... código G de pieza 3 ...
       [Hook Fin de Pieza] (Pieza 3)
-    [Hook Fin de Flujo de Trabajo] (Flujo de la capa 2)
+    [Hook Fin de Flujo de Trabajo] (Corte)
   [Hook Fin de Capa] (Capa 2)
 ```
 
@@ -237,50 +239,60 @@ dinámicos.
 
 ### Variables Disponibles
 
-Las variables usan la sintaxis `{variable_name}` y se reemplazan durante la generación del código G.
+Las variables usan la sintaxis `{name}` con rutas con puntos y se reemplazan durante la generación
+del código G. Los nombres que Rayforge no conoce se dejan sin cambios en la salida, de modo que un
+error tipográfico se ve en el código G generado.
 
 **Variables a nivel de trabajo:**
 
-| Variable     | Descripción                         | Valor de Ejemplo |
-| ------------ | ----------------------------------- | ---------------- |
-| `{job_name}` | Nombre del trabajo/documento actual | "test-job"       |
-| `{date}`     | Fecha actual                        | "2025-10-03"     |
-| `{time}`     | Hora actual                         | "14:30:25"       |
+| Variable           | Descripción                          | Valor de Ejemplo |
+| ------------------ | ------------------------------------ | ---------------- |
+| `{doc.name}`       | Nombre del documento actual          | "test-job"       |
+| `{counter}`        | Valor del contador para este trabajo | 7                |
+| `{job.counter}`    | Alias de `{counter}`                 | 7                |
+| `{job.extents[0]}` | X mínimo de todo el trabajo          | -50.0            |
+| `{job.extents[1]}` | Y mínimo de todo el trabajo          | -30.0            |
+| `{job.extents[2]}` | X máximo de todo el trabajo          | 50.0             |
+| `{job.extents[3]}` | Y máximo de todo el trabajo          | 30.0             |
 
-**Variables a nivel de capa:**
+**Variables de configuración y flujo de trabajo:**
 
-| Variable         | Descripción                             | Valor de Ejemplo |
-| ---------------- | --------------------------------------- | ---------------- |
-| `{layer_name}`   | Nombre de la capa actual                | "Capa de Corte"  |
-| `{layer_index}`  | Índice basado en cero de la capa actual | 0, 1, 2...       |
-| `{total_layers}` | Número total de capas en el trabajo     | 3                |
+| Variable          | Descripción                                          | Valor de Ejemplo   |
+| ----------------- | ---------------------------------------------------- | ------------------ |
+| `{layer.name}`    | Nombre de la configuración cuya ejecución se procesa | "Config. rotativa" |
+| `{workflow.name}` | Nombre del flujo de trabajo actual                   | "Corte"            |
+| `{wcs_offset[0]}` | Desplazamiento X del WCS efectivo del flujo          | 10.0               |
+| `{wcs_offset[1]}` | Desplazamiento Y del WCS efectivo del flujo          | 0.0                |
+| `{wcs_offset[2]}` | Desplazamiento Z del WCS efectivo del flujo          | 0.0                |
 
 **Variables a nivel de pieza:**
 
-| Variable             | Descripción                              | Valor de Ejemplo |
-| -------------------- | ---------------------------------------- | ---------------- |
-| `{workpiece_name}`   | Nombre de la pieza                       | "Círculo 1"      |
-| `{workpiece_index}`  | Índice basado en cero de la pieza actual | 0, 1, 2...       |
-| `{total_workpieces}` | Número total de piezas                   | 5                |
+| Variable              | Descripción                        | Valor de Ejemplo |
+| --------------------- | ---------------------------------- | ---------------- |
+| `{workpiece.name}`    | Nombre de la pieza                 | "Círculo 1"      |
+| `{workpiece.counter}` | Valor del contador para esta pieza | 7                |
+| `{workpiece.pos[0]}`  | Posición X de la pieza             | 10.0             |
+| `{workpiece.pos[1]}`  | Posición Y de la pieza             | 20.0             |
+| `{workpiece.size[0]}` | Ancho de la pieza                  | 40.0             |
+| `{workpiece.size[1]}` | Alto de la pieza                   | 25.0             |
 
 **Variables de máquina:**
 
-| Variable         | Descripción                        | Valor de Ejemplo |
-| ---------------- | ---------------------------------- | ---------------- |
-| `{machine_name}` | Nombre del perfil de máquina       | "Mi K40"         |
-| `{max_speed}`    | Velocidad máxima de corte (mm/min) | 1000             |
-| `{work_width}`   | Ancho del área de trabajo (mm)     | 300              |
-| `{work_height}`  | Alto del área de trabajo (mm)      | 200              |
+| Variable                    | Descripción                    | Valor de Ejemplo |
+| --------------------------- | ------------------------------ | ---------------- |
+| `{machine.name}`            | Nombre del perfil de máquina   | "Mi K40"         |
+| `{machine.active_wcs}`      | Sistema de coordenadas activo  | "G54"            |
+| `{machine.axis_extents[0]}` | Ancho del área de trabajo (mm) | 300              |
+| `{machine.axis_extents[1]}` | Alto del área de trabajo (mm)  | 200              |
 
 ### Ejemplo: Notificación de Progreso
 
-**Hook:** Inicio de Capa **Código:**
+**Hook:** Inicio de Flujo de Trabajo **Código:**
 
 ```gcode
 ; ========================================
-; Capa {layer_index} de {total_layers}: {layer_name}
-; Trabajo: {job_name}
-; Hora: {time}
+; Configuración {layer.name}: {workflow.name}
+; Trabajo: {doc.name}
 ; ========================================
 ```
 
@@ -288,9 +300,8 @@ Las variables usan la sintaxis `{variable_name}` y se reemplazan durante la gene
 
 ```gcode
 ; ========================================
-; Capa 0 de 3: Capa de Corte
+; Configuración Config. de corte: Corte
 ; Trabajo: test-project
-; Hora: 14:30:25
 ; ========================================
 ```
 
@@ -305,7 +316,7 @@ Para máquinas con múltiples láseres o herramientas:
 **Hook:** Inicio de Pieza **Código:**
 
 ```gcode
-; Seleccionar herramienta para pieza {workpiece_name}
+; Seleccionar herramienta para pieza {workpiece.name}
 T{tool_number}  ; Comando de cambio de herramienta (si es compatible)
 G4 P1           ; Esperar cambio de herramienta
 ```
@@ -320,26 +331,30 @@ Añade pausas opcionales para inspección:
 ; M0  ; Descomentar para pausar después de cada capa para inspección
 ```
 
-### Asistencia de Aire por Capa
+### Asistencia de aire en los límites del flujo de trabajo
 
-Controla la asistencia de aire por capa:
+Inicio y Fin de Flujo de Trabajo se ejecutan para cada flujo de trabajo, mientras que Inicio y Fin
+de Capa se ejecutan una vez alrededor de una ejecución de configuración. Usa Inicio y Fin de Flujo
+de Trabajo cuando la asistencia de aire deba seguir a cada flujo de trabajo, por ejemplo:
 
-**Hook:** Inicio de Capa (para capas de corte) **Código:**
+**Hook:** Inicio de Flujo de Trabajo **Código:**
 
 ```gcode
-M8  ; Asistencia de aire ON
+M8  ; Asistencia de aire ON para este flujo de trabajo
 ```
 
-**Hook:** Inicio de Capa (para capas de grabado) **Código:**
+**Hook:** Fin de Flujo de Trabajo **Código:**
 
 ```gcode
-M9  ; Asistencia de aire OFF (evita dispersión de polvo para grabado)
+M9  ; Asistencia de aire OFF después de este flujo de trabajo
 ```
 
 <!-- prettier-ignore-start -->
-:::note[Hooks Específicos por Capa]
-Rayforge actualmente no soporta personalización de hooks por
-capa. Para lograr esto, usa código G condicional o perfiles de máquina separados.
+:::note[Un bloque de código por disparador]
+Un disparador de hook tiene un bloque de código por perfil de máquina, por lo que el mismo código
+de Inicio de Flujo de Trabajo se ejecuta para todos los flujos de trabajo. Usa código G condicional
+de tu firmware o un perfil de máquina separado cuando el código deba diferir entre flujos de
+trabajo.
 :::
 <!-- prettier-ignore-end -->
 
@@ -372,7 +387,8 @@ incorrectamente puede:
 - [Ajustes de Dispositivo](device) - Referencia de comandos GRBL
 - [Dialectos de Código G](../reference/gcode-dialects.md) - Compatibilidad de código G
 - [Ajustes Generales](general) - Configuración de máquina
-- [Flujo de Trabajo Multi-Capa](../features/multi-layer.md) - Usando hooks con capas
+- [Flujos de trabajo y configuraciones](../features/multi-layer.md) - Usando hooks con flujos de
+  trabajo
 
 ## Variables del contador de trabajos
 

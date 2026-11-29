@@ -207,7 +207,7 @@ LightBurn zu Rayforge wechseln.
 - ✓ Mehrere farbige Ebenen mit Namen
 - ✓ Laser-Einstellungen pro Ebene (Leistung, Geschwindigkeit, Durchgänge, Schnittreihenfolge)
 - ✓ Ebenensichtbarkeit und Sperrstatus
-- ✓ Ebenenfarben, die auf Dokumentebenen abgebildet werden
+- ✓ Ebenenfarben, die auf Workflows abgebildet werden
 - ✓ Eingebettete Rasterbilder (werden beim Import getraced)
 
 **Einschränkungen:**
@@ -314,7 +314,7 @@ auswählen kannst.
 Direkte Vektoranalyse **Export:** Primäre G-code-Ausgabe
 
 G-code ist die Sprache von CNC-Maschinen und Lasern und das Format, das LightBurn und CAM-Programme
-schreiben. Rayforge importiert nur die Geometrie: Das Ergebnis ist eine einzelne Ebene ohne
+schreiben. Rayforge importiert nur die Geometrie: Das Ergebnis ist ein einzelner Workflow ohne
 Vorschub-, Leistungs- oder Werkzeugeinstellungen.
 
 **Unterstützte Funktionen:**

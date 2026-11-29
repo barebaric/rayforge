@@ -77,7 +77,7 @@ est plus facile à éditer en paysage.
 - **Pivoter à gauche** : L'espace de travail est pivoté de 90 degrés dans le sens antihoraire
 - **Pivoter à droite** : L'espace de travail est pivoté de 90 degrés dans le sens horaire
 
-Les couches rotatives nécessitent l'orientation **Natif**.
+Les configurations rotatives nécessitent l'orientation **Natif**.
 
 ## Zone de Travail
 

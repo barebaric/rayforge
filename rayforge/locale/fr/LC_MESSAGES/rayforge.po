@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 22:25+0100\n"
+"POT-Creation-Date: 2026-11-29 18:54+0100\n"
 "PO-Revision-Date: 2025-10-15 07:10+0200\n"
 "Last-Translator: Samuel <knipknap@gmail.com>\n"
 "Language-Team: French\n"
@@ -66,52 +66,43 @@ msgstr "Rayforge {version} est prêt à être installé."
 msgid "Update"
 msgstr "Mettre à jour"
 
-#: rayforge/core/layer.py
-#, python-brace-format
-msgid "{name} Workflow"
-msgstr "{name} Workflow"
-
-#: rayforge/core/layer.py
-msgid "Flat"
-msgstr "Plat"
-
-#: rayforge/core/layer.py
-#, python-brace-format
-msgid "Rotary · {name}"
-msgstr "Rotatif · {name}"
-
-#: rayforge/core/layer.py rayforge/core/capability.py
-msgid "Rotary"
-msgstr "Rotatif"
-
 #: rayforge/core/doc.py
-msgid "Layer {}"
-msgstr "Couche {}"
+msgid "Setup {}"
+msgstr "Configuration {}"
 
-#: rayforge/core/doc.py rayforge/doceditor/layer_cmd.py
-msgid "Layer"
-msgstr "Calque"
+#: rayforge/core/doc.py rayforge/doceditor/file_cmd.py
+msgid "Workflow 1"
+msgstr "Workflow 1"
+
+#: rayforge/core/doc.py rayforge/core/doc_schema.py rayforge/core/setup.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Setup"
+msgstr "Configuration"
+
+#: rayforge/core/doc_schema.py
+msgid "Layer 1"
+msgstr "Calque 1"
+
+#: rayforge/core/doc_schema.py
+#, python-brace-format
+msgid "Layer {number}"
+msgstr "Calque {number}"
+
+#: rayforge/core/doc_schema.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/doceditor/tree/add_workflow_button.py
+msgid "Workflow"
+msgstr "Workflow"
+
+#: rayforge/core/doc_schema.py
+msgid "Setup 1"
+msgstr "Configuration 1"
 
 #: rayforge/core/stock.py
 #, python-brace-format
 msgid "{name} (copy)"
 msgstr "{name} (copie)"
-
-#: rayforge/core/config.py
-msgid "Hidden"
-msgstr "Masqué"
-
-#: rayforge/core/config.py
-msgid "Active Layer Workflow"
-msgstr "Flux de la couche active"
-
-#: rayforge/core/config.py
-msgid "All Non-Empty Layers"
-msgstr "Toutes les couches non vides"
-
-#: rayforge/core/config.py
-msgid "All Layers"
-msgstr "Toutes les couches"
 
 #: rayforge/core/ai/provider.py
 msgid "Bad request"
@@ -187,6 +178,10 @@ msgstr ""
 msgid "Travel speed ({value}) exceeds the machine's maximum ({max})."
 msgstr ""
 "La vitesse de déplacement ({value}) dépasse le maximum de la machine ({max})."
+
+#: rayforge/core/varset/flagsvar.py
+msgid "Flags"
+msgstr "Indicateurs"
 
 #: rayforge/core/varset/choicevar.py
 msgid "Choice"
@@ -327,6 +322,40 @@ msgstr "Le port série ne peut pas être vide."
 msgid "Serial Port"
 msgstr "Port série"
 
+#: rayforge/core/setup.py rayforge/doceditor/tree/setup_node.py
+msgid "Flat"
+msgstr "Plat"
+
+#: rayforge/core/setup.py
+#, python-brace-format
+msgid "Rotary · {name}"
+msgstr "Rotatif · {name}"
+
+#: rayforge/core/setup.py rayforge/core/capability.py
+#: rayforge/doceditor/tree/setup_node.py
+msgid "Rotary"
+msgstr "Rotatif"
+
+#: rayforge/core/step_operates_on.py
+msgid "All contours"
+msgstr "Tous les contours"
+
+#: rayforge/core/step_operates_on.py
+msgid "No contours"
+msgstr "Aucun contour"
+
+#: rayforge/core/step_operates_on.py
+msgid "outer"
+msgstr "extérieur"
+
+#: rayforge/core/step_operates_on.py
+msgid "inner"
+msgstr "intérieur"
+
+#: rayforge/core/step_operates_on.py
+msgid "open"
+msgstr "ouvert"
+
 #: rayforge/core/cut_side.py
 msgid "Centerline"
 msgstr "Ligne centrale"
@@ -400,7 +429,7 @@ msgid "Core"
 msgstr "Noyau"
 
 #: rayforge/core/stock_asset.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Stock Material"
 msgstr "Matériau brut"
 
@@ -574,7 +603,7 @@ msgstr "Machine distante"
 #: rayforge/machine/driver/remote_driver.py
 #: rayforge/machine/driver/octoprint/octoprint_util.py
 #: rayforge/machine/driver/marlin/marlin_probe.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_probe.py
 #: rayforge/machine/driver/smoothie/smoothie_util.py
 msgid "Auto-configured via probe wizard"
@@ -968,7 +997,7 @@ msgid "Submit G-code to an OctoPrint server"
 msgstr "Soumettre du G-code à un serveur OctoPrint"
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1023,7 +1052,7 @@ msgstr ""
 "obtenir une via le plugin Application Keys d'OctoPrint."
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1078,20 +1107,20 @@ msgstr "Le pilote n'est pas connecté."
 msgid "Device is not a Marlin device."
 msgstr "L'appareil n'est pas un appareil Marlin."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool (Wi-Fi)"
 msgstr "xTool (Wi-Fi)"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines with Wi-Fi (D1, D1 Pro, …)"
 msgstr "Machines xTool avec Wi-Fi (D1, D1 Pro, …)"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "Hostname"
 msgstr "Nom d’hôte"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1099,25 +1128,25 @@ msgstr "Nom d’hôte"
 msgid "The IP address or hostname of the device"
 msgstr "L’adresse IP ou le nom d’hôte du périphérique"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_network.py
 msgid "HTTP Port"
 msgstr "Port HTTP"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "The HTTP API port of the device"
 msgstr "Le port de l'API HTTP de l'appareil"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_network.py
 msgid "WebSocket Port"
 msgstr "Port WebSocket"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "The WebSocket notification port of the device"
 msgstr "Le port de notification WebSocket de l'appareil"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #, python-brace-format
 msgid ""
 "No xTool machine answered at {host}:{port}. Check the IP address and make "
@@ -1126,23 +1155,23 @@ msgstr ""
 "Aucune machine xTool n'a répondu à {host}:{port}. Vérifiez l'adresse IP et "
 "assurez-vous que la machine est connectée au réseau."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "This device only supports homing all axes."
 msgstr ""
 "Cet appareil ne prend en charge que la prise d'origine de tous les axes."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines do not support writing settings."
 msgstr "Les machines xTool ne prennent pas en charge l'écriture des réglages."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines do not support work coordinate offsets."
 msgstr ""
 "Les machines xTool ne prennent pas en charge les décalages de coordonnées de "
 "travail."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "This device does not support probing."
 msgstr "Cet appareil ne prend pas en charge le palpage."
@@ -1643,9 +1672,10 @@ msgstr "Système d'unités"
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/settings_dialog.py
 #: rayforge/ui_gtk/machine/general_preferences_page.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "General"
 msgstr "Général"
 
@@ -1914,6 +1944,10 @@ msgid "The name of the current layer being processed."
 msgstr "Le nom de la couche actuelle en cours de traitement."
 
 #: rayforge/machine/models/dialect_context.py
+msgid "The name of the current workflow being processed."
+msgstr "Le nom du workflow en cours de traitement."
+
+#: rayforge/machine/models/dialect_context.py
 msgid "The name of the current workpiece being processed."
 msgstr "Le nom de la pièce de travail actuelle en cours de traitement."
 
@@ -1941,7 +1975,7 @@ msgstr "La hauteur de la pièce de travail."
 #: rayforge/ui_gtk/machine/wizard_pages/rotary_page.py
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/settings_dialog.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Rotary Module"
 msgstr "Module rotatif"
 
@@ -1960,11 +1994,13 @@ msgstr "Décalage de la lame"
 #: rayforge/ui_gtk/machine/wizard_pages/provider_page.py
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/general_preferences_page.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/pages/general.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
 #: rayforge/ui_gtk/doceditor/add_material_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/stock_properties_dialog.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
 msgid "Name"
 msgstr "Nom"
 
@@ -2299,6 +2335,14 @@ msgid "Layer End"
 msgstr "Fin de couche"
 
 #: rayforge/machine/models/macro.py
+msgid "Workflow Start"
+msgstr "Début du workflow"
+
+#: rayforge/machine/models/macro.py
+msgid "Workflow End"
+msgstr "Fin du workflow"
+
+#: rayforge/machine/models/macro.py
 msgid "Workpiece Start"
 msgstr "Début de pièce"
 
@@ -2313,6 +2357,14 @@ msgstr "Avant le traitement d'une couche"
 #: rayforge/machine/models/macro.py
 msgid "After processing a layer"
 msgstr "Après le traitement d'une couche"
+
+#: rayforge/machine/models/macro.py
+msgid "Before processing a workflow"
+msgstr "Avant de traiter un workflow"
+
+#: rayforge/machine/models/macro.py
+msgid "After processing a workflow"
+msgstr "Après avoir traité un workflow"
 
 #: rayforge/machine/models/macro.py
 msgid "Before processing a workpiece"
@@ -2531,11 +2583,12 @@ msgstr "Annuler"
 #: rayforge/ui_gtk/settings/color_presets_page.py
 #: rayforge/ui_gtk/machine/dialect_list.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/recipe_list.py
 #: rayforge/ui_gtk/doceditor/material_library_list.py
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/material_list.py
+#: rayforge/doceditor/tree/document_tree.py
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -2864,6 +2917,14 @@ msgid "Step type created when this color is imported"
 msgstr "Type d'étape créé lors de l'importation de cette couleur"
 
 #: rayforge/ui_gtk/settings/color_presets_page.py
+msgid ""
+"On color-based SVG imports, shapes in this color are grouped into one "
+"workflow and receive the chosen step type."
+msgstr ""
+"Lors des imports SVG basés sur la couleur, les formes de cette couleur sont "
+"regroupées dans un workflow et reçoivent le type d’étape choisi."
+
+#: rayforge/ui_gtk/settings/color_presets_page.py
 #, python-brace-format
 msgid "Color {color}"
 msgstr "Couleur {color}"
@@ -3018,9 +3079,9 @@ msgid "Laser Color"
 msgstr "Couleur du laser"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Layer Color"
-msgstr "Couleur du calque"
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Workflow Color"
+msgstr "Couleur du workflow"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "System Default"
@@ -3052,17 +3113,10 @@ msgid "Operation Colors"
 msgstr "Couleurs des opérations"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Choose whether operation colors represent the laser or the layer"
+msgid "Choose whether operation colors represent the laser or the workflow"
 msgstr ""
-"Choisir si les couleurs des opérations représentent le laser ou le calque"
-
-#: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Right Panel"
-msgstr "Panneau droit"
-
-#: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Choose what the right panel displays"
-msgstr "Choisissez l'affichage du panneau droit."
+"Choisissez si les couleurs des opérations représentent le laser ou le "
+"workflow"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "Shop mode"
@@ -3338,15 +3392,8 @@ msgstr "Faire tourner les copies"
 msgid "Move Tab"
 msgstr "Déplacer la languette"
 
-#: rayforge/ui_gtk/canvas2d/context_menu.py
-msgid "Move Up a Layer"
-msgstr "Déplacer vers le calque supérieur"
-
-#: rayforge/ui_gtk/canvas2d/context_menu.py
-msgid "Move Down a Layer"
-msgstr "Déplacer vers le calque inférieur"
-
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
+#: rayforge/image/assembler.py
 msgid "Group"
 msgstr "Grouper"
 
@@ -3380,13 +3427,11 @@ msgstr "Convertir en matériau"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Reload from Disk"
 msgstr "Recharger depuis le disque"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Relink Source File…"
 msgstr "Relier le fichier source…"
 
@@ -3415,7 +3460,6 @@ msgstr "Importer un fichier…"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Paste"
 msgstr "Coller"
 
@@ -3529,7 +3573,7 @@ msgid "Adjust image quality and appearance parameters."
 msgstr "Ajuster les paramètres de qualité et d'apparence de l'image."
 
 #: rayforge/ui_gtk/camera/image_settings_widget.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Default"
 msgstr "Par défaut"
 
@@ -3774,6 +3818,7 @@ msgid "Display name for this camera"
 msgstr "Nom d'affichage de cette caméra"
 
 #: rayforge/ui_gtk/camera/properties_widget.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 msgid "Enabled"
 msgstr "Activé"
 
@@ -5546,8 +5591,8 @@ msgid "Offsets"
 msgstr "Décalages"
 
 #: rayforge/ui_gtk/machine/shop_mode_widget.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
 msgid "Edit Offsets Manually"
 msgstr "Modifier les décalages manuellement"
 
@@ -5895,11 +5940,12 @@ msgid "Select, create and manage G-code dialect definitions."
 msgstr "Sélectionner, créer et gérer les définitions de dialectes G-code."
 
 #: rayforge/ui_gtk/machine/machine_post_processors_group.py
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/pages/post_processing.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/post_processing.py
 #: rayforge/ui_gtk/doceditor/step_settings/dialog.py
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
 msgid "Post Processing"
 msgstr "Post-traitement"
 
@@ -8022,16 +8068,8 @@ msgid "Redo the last action"
 msgstr "Rétablir la dernière action"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
-msgid "Toggle workpiece visibility"
-msgstr "Afficher/Masquer la visibilité de la pièce"
-
-#: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle workpiece image visibility"
 msgstr "Afficher/Masquer la visibilité de l'image de la pièce"
-
-#: rayforge/ui_gtk/shared/visibility_overlay.py rayforge/doceditor/stock_cmd.py
-msgid "Toggle stock visibility"
-msgstr "Afficher/Masquer la visibilité du brut"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle tab visibility"
@@ -8377,17 +8415,14 @@ msgid "Redo"
 msgstr "Rétablir"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Cut"
 msgstr "Couper"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Copy"
 msgstr "Copier"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Duplicate"
 msgstr "Dupliquer"
 
@@ -8402,6 +8437,10 @@ msgstr "Effacer le document"
 #: rayforge/ui_gtk/main_menu.py
 msgid "_Edit"
 msgstr "_Édition"
+
+#: rayforge/ui_gtk/main_menu.py
+msgid "Show Sidebar"
+msgstr "Afficher la barre latérale"
 
 #: rayforge/ui_gtk/main_menu.py
 msgid "Show Right Panel"
@@ -8470,14 +8509,6 @@ msgstr "Ajouter des languettes"
 #: rayforge/ui_gtk/main_menu.py
 msgid "_Object"
 msgstr "_Objet"
-
-#: rayforge/ui_gtk/main_menu.py
-msgid "Move Selection to Layer Above"
-msgstr "Déplacer la sélection vers le calque supérieur"
-
-#: rayforge/ui_gtk/main_menu.py
-msgid "Move Selection to Layer Below"
-msgstr "Déplacer la sélection vers le calque inférieur"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/gestures/model.py
 msgid "Left"
@@ -8995,13 +9026,70 @@ msgstr "Dupliquer le(s) élément(s)"
 msgid "Duplicate asset"
 msgstr "Dupliquer l'élément"
 
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Transformers applied to this workflow's merged toolpath."
+msgstr ""
+"Transformateurs appliqués à la trajectoire d’outil fusionnée de ce workflow."
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Change workflow post processor"
+msgstr "Changer le post-processeur du workflow"
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Follows the machine default"
+msgstr "Suit la valeur par défaut de la machine"
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Reset to Machine Default"
+msgstr "Rétablir la valeur de la machine"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+#, python-brace-format
+msgid "{name} - Settings"
+msgstr "{name} - Paramètres"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Basic workflow settings such as its name and color."
+msgstr "Paramètres de base du workflow, comme son nom et sa couleur."
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Machine configuration used by this workflow"
+msgstr "Configuration de la machine utilisée par ce workflow"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Color used for this workflow's operations"
+msgstr "Couleur utilisée pour les opérations de ce workflow"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Include this workflow when running the job"
+msgstr "Inclure ce workflow lors de l’exécution du travail"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Steps"
+msgstr "Étapes"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Steps run from top to bottom."
+msgstr "Les étapes s’exécutent de haut en bas."
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
+msgid "Add New Step…"
+msgstr "Ajouter une nouvelle étape…"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "No steps yet — add a step to run this workflow"
+msgstr ""
+"Aucune étape pour l’instant — ajoutez une étape pour exécuter ce workflow"
+
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Map to Existing"
 msgstr "Mapper vers existant"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "New Layers"
-msgstr "Nouveaux calques"
+msgid "New Workflows"
+msgstr "Nouveaux workflows"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Flatten"
@@ -9012,8 +9100,8 @@ msgid "Layer Import Mode"
 msgstr "Mode d'importation des calques"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "How imported layers are mapped to document layers"
-msgstr "Comment les calques importés sont mappés aux calques du document"
+msgid "How imported layers are mapped to workflows"
+msgstr "Comment les calques importés sont associés aux workflows"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "SVG Layers"
@@ -9134,7 +9222,6 @@ msgstr ""
 "enmillimètres. Réglez-le au minimum pour l'adapter au dessin."
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-#: rayforge/ui_gtk/doceditor/bottom_panel.py
 msgid "Layers"
 msgstr "Calques"
 
@@ -9358,8 +9445,8 @@ msgid "The workpieces this step processes."
 msgstr "Les pièces que cette étape traite."
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/workpieces.py
-msgid "All workpieces on this layer"
-msgstr "Toutes les pièces de cette couche"
+msgid "No workpieces"
+msgstr "Aucune pièce"
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/workpieces.py
 #, python-brace-format
@@ -9620,25 +9707,86 @@ msgstr "Seules les images de texture WebP et PNG sont prises en charge."
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: rayforge/ui_gtk/doceditor/layers_tab.py
-msgid "Add New Layer"
-msgstr "Ajouter un nouveau calque"
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+#, python-brace-format
+msgid "Add step '{name}'"
+msgstr "Ajouter l’étape « {name} »"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Transformers applied to this layer's merged toolpath."
-msgstr "Transformateurs appliqués au parcours fusionné de ce calque."
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+#: rayforge/doceditor/step_cmd.py
+#, python-brace-format
+msgid "Remove step '{name}'"
+msgstr "Supprimer l'étape « {name} »"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Change layer post processor"
-msgstr "Changer le post-processeur du calque"
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+msgid "Reorder steps"
+msgstr "Réorganiser les étapes"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Follows the machine default"
-msgstr "Suit la valeur par défaut de la machine"
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Close"
+msgstr "Fermer"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Reset to Machine Default"
-msgstr "Rétablir la valeur de la machine"
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Delete the workflow that uses this setup first."
+msgstr "Supprimez d’abord le workflow qui utilise cette configuration."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Basic setup settings such as its name."
+msgstr "Paramètres de base de la configuration, comme son nom."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "The work coordinate system used for this setup."
+msgstr "Le système de coordonnées de travail utilisé pour cette configuration."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Coordinate System"
+msgstr "Système de coordonnées"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid ""
+"The work coordinate system origin to use for this setup. By default, use the "
+"WCS selected in the main window"
+msgstr ""
+"L’origine du système de coordonnées de travail à utiliser pour cette "
+"configuration. Par défaut, utilisez le WCS sélectionné dans la fenêtre "
+"principale"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Rotary Attachment"
+msgstr "Accessoire rotatif"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid ""
+"Configure rotary attachment for cylindrical objects. When enabled, Y-axis "
+"movements are converted to rotational movements in degrees."
+msgstr ""
+"Configurez l'accessoire rotatif pour les objets cylindriques. Lorsqu'il est "
+"activé, les mouvements de l'axe Y sont convertis en mouvements rotationnels "
+"en degrés."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Enable Rotary Mode"
+msgstr "Activer le mode rotatif"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Convert Y-axis to rotary axis"
+msgstr "Convertir l'axe Y en axe rotatif"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Select the rotary module for this setup"
+msgstr "Sélectionnez le module rotatif pour cette configuration"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Object Diameter"
+msgstr "Diamètre de l'objet"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Diameter of the cylindrical object"
+msgstr "Diamètre de l'objet cylindrique"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Material rendered on the rotary object"
+msgstr "Matériau rendu sur l'objet rotatif"
 
 #: rayforge/ui_gtk/doceditor/path_tolerance_dialog.py
 msgid "Tolerance"
@@ -9748,9 +9896,10 @@ msgid "Distance in machine units"
 msgstr "Distance en unités machine"
 
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
-msgid "Overridden by the current layer. Change it in the layer settings."
+msgid "Some setups override this WCS. Change it in the setup settings."
 msgstr ""
-"Remplacé par le calque actuel. Modifiez-le dans les paramètres du calque."
+"Certaines configurations remplacent ce WCS. Modifiez-le dans les paramètres "
+"de la configuration."
 
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
 msgid "Offline - Position Unknown"
@@ -9852,47 +10001,6 @@ msgstr "Sélectionner le matériau"
 #: rayforge/ui_gtk/doceditor/material_selector.py
 msgid "Choose a material from the available libraries."
 msgstr "Choisissez un matériau parmi les bibliothèques disponibles."
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-msgid "No Operations"
-msgstr "Aucune opération"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-msgid "Add Step"
-msgstr "Ajouter une étape"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-msgid "Reorder steps"
-msgstr "Réorganiser les étapes"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "Add step '{name}'"
-msgstr "Ajouter l’étape « {name} »"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "Remove step '{name}'"
-msgstr "Supprimer l'étape « {name} »"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Layer Settings"
-msgstr "Paramètres du calque"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Delete this layer"
-msgstr "Supprimer ce calque"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py rayforge/doceditor/layer_cmd.py
-msgid "Toggle layer visibility"
-msgstr "Afficher/Masquer la visibilité du calque"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Rename"
-msgstr "Renommer"
 
 #: rayforge/ui_gtk/doceditor/property_providers/transform.py
 #, python-brace-format
@@ -10093,6 +10201,11 @@ msgid "Item Properties"
 msgstr "Propriétés de l’élément"
 
 #: rayforge/ui_gtk/doceditor/item_properties.py
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Workflow Settings…"
+msgstr "Paramètres du workflow…"
+
+#: rayforge/ui_gtk/doceditor/item_properties.py
 msgid "1 item selected"
 msgstr "1 élément sélectionné"
 
@@ -10113,73 +10226,16 @@ msgstr "Propriétés de la pièce"
 msgid "Group Properties"
 msgstr "Propriétés du groupe"
 
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
+msgid "Step Properties"
+msgstr "Propriétés de l’étape"
+
+#: rayforge/ui_gtk/doceditor/item_properties.py
 #, python-brace-format
-msgid "{name} - Settings"
-msgstr "{name} - Paramètres"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Close"
-msgstr "Fermer"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Basic layer settings such as appearance and coordinate system."
-msgstr ""
-"Paramètres de base du calque tels que l'apparence et le système de "
-"coordonnées."
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Color used for operations in this layer"
-msgstr "Couleur utilisée pour les opérations dans ce calque"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Coordinate System"
-msgstr "Système de coordonnées"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid ""
-"The work coordinate system origin to use for this layer. By default, use the "
-"WCS selected in the main window"
-msgstr ""
-"L'origine du système de coordonnées de travail à utiliser pour ce calque. "
-"Par défaut, utiliser le WCS sélectionné dans la fenêtre principale"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Rotary Attachment"
-msgstr "Accessoire rotatif"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid ""
-"Configure rotary attachment for cylindrical objects. When enabled, Y-axis "
-"movements are converted to rotational movements in degrees."
-msgstr ""
-"Configurez l'accessoire rotatif pour les objets cylindriques. Lorsqu'il est "
-"activé, les mouvements de l'axe Y sont convertis en mouvements rotationnels "
-"en degrés."
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Enable Rotary Mode"
-msgstr "Activer le mode rotatif"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Convert Y-axis to rotary axis"
-msgstr "Convertir l'axe Y en axe rotatif"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Select the rotary module for this layer"
-msgstr "Sélectionnez le module rotatif pour ce calque"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Object Diameter"
-msgstr "Diamètre de l'objet"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Diameter of the cylindrical object"
-msgstr "Diamètre de l'objet cylindrique"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Material rendered on the rotary object"
-msgstr "Matériau rendu sur l'objet rotatif"
+msgid "{n} step"
+msgid_plural "{n} steps"
+msgstr[0] "{n} étape"
+msgstr[1] "{n} étapes"
 
 #: rayforge/ui_gtk/doceditor/material_list.py
 msgid "No materials in selected library."
@@ -10236,20 +10292,6 @@ msgstr ""
 #: rayforge/ui_gtk/doceditor/import_handler.py
 msgid "Import All"
 msgstr "Tout importer"
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-msgid "Add New Step..."
-msgstr "Ajouter une nouvelle étape..."
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "{count} step"
-msgstr "{count} étape"
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "{count} steps"
-msgstr "{count} étapes"
 
 #: rayforge/ui_gtk/doceditor/job_counter_dialog.py
 #, python-brace-format
@@ -10896,9 +10938,10 @@ msgstr "Inondation"
 msgid "Mist"
 msgstr "Brouillard"
 
-#: rayforge/doceditor/file_cmd.py rayforge/doceditor/layer_cmd.py
-msgid "Rename layer"
-msgstr "Renommer le calque"
+#: rayforge/doceditor/file_cmd.py rayforge/doceditor/tree/sidebar.py
+#, python-brace-format
+msgid "Workflow {number}"
+msgstr "Workflow {number}"
 
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
@@ -10986,6 +11029,17 @@ msgstr "Fichier non trouvé : {name}"
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
 msgid ""
+"This project uses document schema {version}, which is newer than this "
+"version of Rayforge supports ({supported}). Some data may not load or save "
+"correctly."
+msgstr ""
+"Ce projet utilise le schéma de document {version}, qui est plus récent que "
+"ce que cette version de Rayforge prend en charge ({supported}). Certaines "
+"données risquent de ne pas se charger ou s’enregistrer correctement."
+
+#: rayforge/doceditor/file_cmd.py
+#, python-brace-format
+msgid ""
 "This project uses cooling methods not supported by the current machine: "
 "{methods}"
 msgstr ""
@@ -11015,6 +11069,10 @@ msgstr "Impossible de placer les éléments suivants : {item_names}"
 msgid "Rename step"
 msgstr "Renommer l'étape"
 
+#: rayforge/doceditor/step_cmd.py
+msgid "Change step parts"
+msgstr "Modifier les pièces de l’étape"
+
 #: rayforge/doceditor/stock_cmd.py
 msgid "Remove Stock Asset"
 msgstr "Supprimer le matériau"
@@ -11023,6 +11081,10 @@ msgstr "Supprimer le matériau"
 #, python-brace-format
 msgid "Stock {count}"
 msgstr "Brut {count}"
+
+#: rayforge/doceditor/stock_cmd.py
+msgid "Toggle stock visibility"
+msgstr "Afficher/Masquer la visibilité du brut"
 
 #: rayforge/doceditor/stock_cmd.py
 msgid "Rename Stock Asset"
@@ -11055,35 +11117,6 @@ msgstr "Activer/Désactiver les languettes"
 #: rayforge/doceditor/tab_cmd.py
 msgid "Change Tab Width"
 msgstr "Modifier la largeur de la languette"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Move to another layer"
-msgstr "Déplacer vers un autre calque"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Change layer post processors"
-msgstr "Changer les post-processeurs du calque"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Change layer stock material"
-msgstr "Changer le matériau du brut du calque"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Set active layer"
-msgstr "Définir le calque actif"
-
-#: rayforge/doceditor/layer_cmd.py
-#, python-brace-format
-msgid "Remove layer '{name}'"
-msgstr "Supprimer le calque « {name} »"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Reorder workpieces"
-msgstr "Réorganiser les pièces"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Reorder items"
-msgstr "Réorganiser les éléments"
 
 #: rayforge/doceditor/reload_cmd.py
 #, python-brace-format
@@ -11188,6 +11221,40 @@ msgstr "Convertir en ligne"
 msgid "Move handle"
 msgstr "Déplacer la poignée"
 
+#: rayforge/doceditor/workflow_cmd.py
+#, python-brace-format
+msgid "Add workflow '{name}'"
+msgstr "Ajouter le workflow « {name} »"
+
+#: rayforge/doceditor/workflow_cmd.py
+#, python-brace-format
+msgid "Remove workflow '{name}'"
+msgstr "Supprimer le workflow « {name} »"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Reorder workflows"
+msgstr "Réorganiser les workflows"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow setup"
+msgstr "Changer la configuration du workflow"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Rename workflow"
+msgstr "Renommer le workflow"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow color"
+msgstr "Changer la couleur du workflow"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Toggle workflow"
+msgstr "Activer ou désactiver le workflow"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow post processors"
+msgstr "Changer les post-processeurs du workflow"
+
 #: rayforge/doceditor/path_cleanup_cmd.py
 msgid "Close paths"
 msgstr "Fermer les chemins"
@@ -11253,6 +11320,10 @@ msgstr "Supprimer l'élément original"
 msgid "Add split fragments"
 msgstr "Ajouter les fragments scindés"
 
+#: rayforge/doceditor/split_cmd.py
+msgid "Update step parts"
+msgstr "Mettre à jour les pièces de l’étape"
+
 #: rayforge/doceditor/edit_cmd.py
 msgid "Paste item(s)"
 msgstr "Coller le(s) élément(s)"
@@ -11282,12 +11353,12 @@ msgid "Rename item"
 msgstr "Renommer l'élément"
 
 #: rayforge/doceditor/edit_cmd.py
-msgid "Remove all workpieces"
-msgstr "Supprimer toutes les pièces"
+msgid "Toggle visibility"
+msgstr "Activer ou désactiver la visibilité"
 
 #: rayforge/doceditor/edit_cmd.py
-msgid "Clear Layer Items"
-msgstr "Vider les éléments du calque"
+msgid "Remove all workpieces"
+msgstr "Supprimer toutes les pièces"
 
 #: rayforge/doceditor/edit_cmd.py
 msgid "Delete contour(s)"
@@ -11296,6 +11367,249 @@ msgstr "Supprimer le(s) contour(s)"
 #: rayforge/doceditor/edit_cmd.py
 msgid "Delete segment(s)"
 msgstr "Supprimer le(s) segment(s)"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Remove setup '{name}'"
+msgstr "Supprimer la configuration « {name} »"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Activate setup '{name}'"
+msgstr "Activer la configuration « {name} »"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Setup {number}"
+msgstr "Configuration {number}"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Add setup '{name}'"
+msgstr "Ajouter la configuration « {name} »"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Rename setup"
+msgstr "Renommer la configuration"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup stock material"
+msgstr "Changer la matière première de la configuration"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Toggle setup rotary"
+msgstr "Activer ou désactiver la rotation de la configuration"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup rotary diameter"
+msgstr "Changer le diamètre rotatif de la configuration"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup rotary module"
+msgstr "Changer le module rotatif de la configuration"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup WCS"
+msgstr "Changer le WCS de la configuration"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup stock"
+msgstr "Changer les matières de la configuration"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Reorder setups"
+msgstr "Réorganiser les configurations"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign part to step"
+msgstr "Assigner la pièce à l’étape"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign part to workflow"
+msgstr "Assigner la pièce au workflow"
+
+#: rayforge/doceditor/tree/add_workflow_button.py
+msgid "Add workflow with a custom color"
+msgstr "Ajouter un workflow avec une couleur personnalisée"
+
+#: rayforge/doceditor/tree/add_workflow_button.py
+#, python-brace-format
+msgid "Add workflow with color {color}"
+msgstr "Ajouter un workflow avec la couleur {color}"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Setups"
+msgstr "Configurations"
+
+#: rayforge/doceditor/tree/document_tree.py
+#, python-brace-format
+msgid "{n} setup"
+msgid_plural "{n} setups"
+msgstr[0] "{n} configuration"
+msgstr[1] "{n} configurations"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add setup"
+msgstr "Ajouter une configuration"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No setups yet"
+msgstr "Aucune configuration pour l’instant"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Stock"
+msgstr "Matière"
+
+#: rayforge/doceditor/tree/document_tree.py
+#, python-brace-format
+msgid "{n} stock item"
+msgid_plural "{n} stock items"
+msgstr[0] "{n} matière"
+msgstr[1] "{n} matières"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add stock"
+msgstr "Ajouter de la matière"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No stock yet"
+msgstr "Aucune matière pour l’instant"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Parts"
+msgstr "Pièces"
+
+#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/group_node.py
+#, python-brace-format
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} pièce"
+msgstr[1] "{n} pièces"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Import parts"
+msgstr "Importer des pièces"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No parts yet"
+msgstr "Aucune pièce pour l’instant"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Operations"
+msgstr "Opérations"
+
+#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{n} workflow"
+msgid_plural "{n} workflows"
+msgstr[0] "{n} workflow"
+msgstr[1] "{n} workflows"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add workflow"
+msgstr "Ajouter un workflow"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No workflows yet"
+msgstr "Aucun workflow pour l’instant"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Rename"
+msgstr "Renommer"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Active Setup"
+msgstr "Configuration active"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Setup Settings…"
+msgstr "Paramètres de la configuration…"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Disable Workflow"
+msgstr "Désactiver le workflow"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Enable Workflow"
+msgstr "Activer le workflow"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Step Settings…"
+msgstr "Paramètres de l’étape…"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Remove from Step"
+msgstr "Retirer de l’étape"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Make this the active setup"
+msgstr "Définir comme configuration active"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Hide"
+msgstr "Masquer"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Show"
+msgstr "Afficher"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Outer paths"
+msgstr "Trajets extérieurs"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Inner paths"
+msgstr "Trajets intérieurs"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Open paths"
+msgstr "Trajets ouverts"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Fills"
+msgstr "Remplissages"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+#, python-brace-format
+msgid "{n} fill"
+msgid_plural "{n} fills"
+msgstr[0] "{n} remplissage"
+msgstr[1] "{n} remplissages"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+#, python-brace-format
+msgid "{n} paths"
+msgstr "{n} trajets"
+
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{mode} · {wcs} · {workflows}"
+msgstr "{mode} · {wcs} · {workflows}"
+
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{mode} · {workflows}"
+msgstr "{mode} · {workflows}"
+
+#: rayforge/doceditor/tree/workflow_node.py
+#, python-brace-format
+msgid "{name} ({mode})"
+msgstr "{name} ({mode})"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "No steps"
+msgstr "Aucune étape"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "No visible steps"
+msgstr "Aucune étape visible"
+
+#: rayforge/doceditor/tree/workflow_node.py
+#, python-brace-format
+msgid "{steps}, … [{n} more]"
+msgstr "{steps}, … [{n} de plus]"
 
 #: rayforge/doceditor/layout_cmd.py
 msgid "Position at Point"

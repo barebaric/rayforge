@@ -209,7 +209,7 @@ trocando LightBurn pelo Rayforge.
 - ✓ Múltiplas camadas coloridas com nomes
 - ✓ Configurações de laser das camadas (potência, velocidade, passes, ordem de corte)
 - ✓ Visibilidade de camadas e estado de bloqueio
-- ✓ Cores das linhas das camadas mapeadas para as camadas do documento
+- ✓ Cores das linhas das camadas mapeadas para fluxos de trabalho
 - ✓ Imagens raster incorporadas (vetorizadas na importação)
 
 **Limitações:**
@@ -235,7 +235,7 @@ camadas) ou renderizar e traçar **Exportar:** Não suportado
 
 Arquivos PDF podem conter caminhos vetoriais reais, e o Rayforge os importa diretamente quando
 disponíveis — fornecendo a mesma geometria limpa que você obteria de um SVG. Se o PDF tiver camadas,
-cada camada pode ser importada como uma peça de trabalho separada.
+cada camada pode ser importada como um fluxo de trabalho separado com suas peças.
 
 Para PDFs sem conteúdo vetorial utilizável (documentos digitalizados, fotos), o Rayforge recorre à
 renderização e ao traçado.
@@ -315,8 +315,8 @@ caixa de diálogo de importação.
 Análise vetorial direta **Exportação:** Saída G-code principal
 
 G-code é a linguagem de máquinas CNC e lasers, e o formato que o LightBurn e os programas CAM
-escrevem. O Rayforge importa apenas a geometria: o resultado é uma única camada, sem ajustes de
-avanço, potência ou ferramenta.
+escrevem. O Rayforge importa apenas a geometria: o resultado é um único fluxo de trabalho, sem
+ajustes de avanço, potência ou ferramenta.
 
 **Recursos suportados:**
 

@@ -14,11 +14,11 @@ en un seul travail. Après une seule exécution, tu vois d'un coup d'œil quelle
 résultat souhaité.
 
 Crée-en une via **Outils → Créer une Grille de Test de Matériau**. Rayforge ajoute la grille sur un
-nouveau calque portant le nom du test, avec une pièce et une opération correspondante, et la
-sélectionne. Les paramètres de la grille apparaissent sous **Test Settings** dans le panneau de
-propriétés à droite, si bien que le canevas et la grille restent visibles pendant que tu les
-modifies. Chaque modification reconstruit immédiatement la grille, en une seule étape que tu peux
-annuler. Sélectionne à nouveau la grille plus tard pour retrouver ses paramètres. Les
+nouvelle configuration et un nouveau workflow portant le nom du test, avec une pièce et des étapes
+correspondantes, et la sélectionne. Les paramètres de la grille apparaissent sous **Test Settings**
+dans le panneau de propriétés à droite, si bien que le canevas et la grille restent visibles pendant
+que tu les modifies. Chaque modification reconstruit immédiatement la grille, en une seule étape que
+tu peux annuler. Sélectionne à nouveau la grille plus tard pour retrouver ses paramètres. Les
 [tests d'intervalle et de mise au point](interval-and-focus-tests.md) fonctionnent de la même façon.
 
 ![Paramètres de la Grille de Test de Matériau](/screenshots/material-test.webp)
@@ -83,7 +83,7 @@ dans Puissance vs Passes) te permettent également de définir cette constante i
 
 L'onglet **Pièces** liste les pièces affectées à l'étape. Pour la Grille de Test de Matériau,
 l'opération est liée à la pièce de la grille générée et ne traite que celle-ci. Tout ce que tu
-ajoutes ensuite au calque du test est marqué comme exclu.
+ajoutes ensuite au workflow du test est marqué comme exclu.
 
 ![Onglet Pièces des paramètres de la Grille de Test de Matériau](/screenshots/step-settings-material-test-grid-workpieces.webp)
 
@@ -144,7 +144,7 @@ suggérera exactement ces réglages la prochaine fois que tu coupes le même mat
 Les grilles de test de matériau sont des pièces ordinaires, donc elles se combinent librement avec
 d'autres opérations. Un schéma courant consiste à ajouter une opération de contour autour de la
 grille terminée et à découper la pièce de test du matériau de stock une fois la gravure terminée.
-Les opérations que tu ajoutes au calque du test sont conservées lorsque la grille est reconstruite.
+Les étapes que tu ajoutes au workflow du test sont conservées lorsque la grille est reconstruite.
 
 Exécuter la même configuration de grille sur différents matériaux est un moyen rapide de constituer
 une bibliothèque de réglages fiables — et les recettes rendent cette bibliothèque consultable par

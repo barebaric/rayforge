@@ -59,16 +59,17 @@ de :
 ### Mode d'importation des calques
 
 Lors de l'importation de fichiers contenant plusieurs calques (comme les fichiers SVG ou PDF avec
-des calques nommés), la boîte de dialogue offre trois façons de les gérer :
+des calques nommés), la boîte de dialogue offre trois façons de mapper les calques source aux
+workflows :
 
-- **Mapper vers l'existant** : Fait correspondre les calques importés aux calques existants du
-  document. Le premier calque du document source est placé dans le premier calque de ton projet, le
-  deuxième dans le deuxième, et ainsi de suite. C'est le mode par défaut et il fonctionne bien
-  lorsque ton document a déjà des calques configurés.
-- **Nouveaux calques** : Crée un nouveau calque dans le document pour chaque calque importé. Cela
-  garde le contenu importé séparé du travail existant.
-- **Aplatir** : Fusionne tous les calques importés en un seul calque. Utile lorsque tu veux tout sur
-  un seul calque quelle que soit la structure d'origine.
+- **Mapper vers l'existant** : Fait correspondre les calques importés aux workflows existants. Le
+  premier calque source est placé dans le premier workflow de ton projet, le deuxième dans le
+  deuxième, et ainsi de suite. C'est le mode par défaut et il fonctionne bien lorsque ton document a
+  déjà des workflows configurés.
+- **Nouveaux workflows** : Crée un nouveau workflow dans le document pour chaque calque importé.
+  Cela garde le contenu importé séparé du travail existant.
+- **Aplatir** : Fusionne tous les calques importés en un seul workflow. Utile lorsque tu veux tout
+  dans un seul workflow quelle que soit la structure d'origine.
 
 ### Méthode 1 : Menu Fichier
 
@@ -159,9 +160,9 @@ modifié.
 
 Tu peux aussi recharger ou relier manuellement à tout moment via **Fichier → Recharger depuis le
 disque** et **Fichier → Relier le fichier source…**, ou via le menu contextuel de la sélection sur
-le canevas, de la liste des calques ou du navigateur d'actifs. **Recharger depuis le disque** relit
-les fichiers derrière les pièces sélectionnées. Lorsque le fichier lié est introuvable, Rayforge
-propose de le relier à la place.
+le canevas, de la barre latérale ou du navigateur d'actifs. **Recharger depuis le disque** relit les
+fichiers derrière les pièces sélectionnées. Lorsque le fichier lié est introuvable, Rayforge propose
+de le relier à la place.
 
 **Relier le fichier source…** fait pointer une source importée vers un autre fichier. C'est utile
 lorsqu'un fichier a été déplacé ou renommé, ou lorsqu'un projet est ouvert sur un autre ordinateur
@@ -429,9 +430,9 @@ directement — tout comme les fichiers SVG ou DXF. Cela te donne une géométri
 redimensionnable sans perte de qualité due à la rastérisation.
 
 Si le PDF contient des calques, Rayforge les détecte et te permet de choisir lesquels importer.
-Chaque calque devient une pièce distincte dans ton document. Cela fonctionne de la même manière que
-l'importation de calques SVG : active ou désactive les calques individuels dans la boîte de dialogue
-d'importation avant d'importer.
+Chaque calque devient un workflow distinct avec ses pièces dans ton document. Cela fonctionne de la
+même manière que l'importation de calques SVG : active ou désactive les calques individuels dans la
+boîte de dialogue d'importation avant d'importer.
 
 Ceci est particulièrement utile pour les PDF exportés depuis des logiciels de conception comme
 Illustrator ou Inkscape, où les tracés vectoriels sont propres et bien organisés.
@@ -470,7 +471,7 @@ la géométrie vectorielle et les paramètres laser organisés en calques (coule
 **Après l'importation :**
 
 - **Vérifier l'échelle** - Confirmer que les dimensions correspondent à la taille attendue
-- **Examiner les calques** - S'assurer que tous les calques ont été importés correctement
+- **Examiner les workflows** - S'assurer que tous les calques source ont été importés correctement
 - **Valider les tracés** - Confirmer la présence de tous les tracés de découpe
 
 ### Limitations

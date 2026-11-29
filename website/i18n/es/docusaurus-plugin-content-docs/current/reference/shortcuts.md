@@ -29,18 +29,18 @@ Referencia completa de atajos de teclado en Rayforge.
 
 ## Editar y Portapapeles
 
-| Atajo               | Acción                | Descripción                                       |
-| ------------------- | --------------------- | ------------------------------------------------- |
-| `Ctrl+Z`            | Deshacer              | Deshacer última acción                            |
-| `Ctrl+Y`            | Rehacer               | Rehacer última acción deshecha                    |
-| `Ctrl+Shift+Z`      | Rehacer (alternativo) | Atajo alternativo de rehacer                      |
-| `Ctrl+X`            | Cortar                | Cortar selección al portapapeles                  |
-| `Ctrl+C`            | Copiar                | Copiar selección al portapapeles                  |
-| `Ctrl+V`            | Pegar                 | Pegar desde el portapapeles                       |
-| `Ctrl+A`            | Seleccionar Todo      | Seleccionar todos los elementos en la capa activa |
-| `Ctrl+D`            | Duplicar              | Duplicar elementos seleccionados                  |
-| `Delete`            | Eliminar              | Eliminar elementos seleccionados                  |
-| `Ctrl+Shift+Delete` | Limpiar               | Limpiar todos los elementos del documento         |
+| Atajo               | Acción                | Descripción                                |
+| ------------------- | --------------------- | ------------------------------------------ |
+| `Ctrl+Z`            | Deshacer              | Deshacer última acción                     |
+| `Ctrl+Y`            | Rehacer               | Rehacer última acción deshecha             |
+| `Ctrl+Shift+Z`      | Rehacer (alternativo) | Atajo alternativo de rehacer               |
+| `Ctrl+X`            | Cortar                | Cortar selección al portapapeles           |
+| `Ctrl+C`            | Copiar                | Copiar selección al portapapeles           |
+| `Ctrl+V`            | Pegar                 | Pegar desde el portapapeles                |
+| `Ctrl+A`            | Seleccionar Todo      | Seleccionar todos los elementos del lienzo |
+| `Ctrl+D`            | Duplicar              | Duplicar elementos seleccionados           |
+| `Delete`            | Eliminar              | Eliminar elementos seleccionados           |
+| `Ctrl+Shift+Delete` | Limpiar               | Limpiar todos los elementos del documento  |
 
 ---
 
@@ -70,15 +70,15 @@ Referencia completa de atajos de teclado en Rayforge.
 
 ---
 
-## Capa y Organización
+## Piezas y Organización
 
-| Atajo         | Acción            | Descripción                       |
-| ------------- | ----------------- | --------------------------------- |
-| `Ctrl+G`      | Agrupar           | Agrupar elementos seleccionados   |
-| `Ctrl+U`      | Desagrupar        | Desagrupar grupo seleccionado     |
-| `Ctrl+Re Pág` | Mover Capa Arriba | Mover capa arriba en la pila      |
-| `Ctrl+Av Pág` | Mover Capa Abajo  | Mover capa abajo en la pila       |
-| `Ctrl+Alt+S`  | Añadir Stock      | Añadir elemento de stock/material |
+| Atajo        | Acción       | Descripción                       |
+| ------------ | ------------ | --------------------------------- |
+| `Ctrl+G`     | Agrupar      | Agrupar elementos seleccionados   |
+| `Ctrl+U`     | Desagrupar   | Desagrupar grupo seleccionado     |
+| `Ctrl+Alt+S` | Añadir Stock | Añadir elemento de stock/material |
+
+Los flujos de trabajo y las piezas se reordenan arrastrándolos en la barra lateral.
 
 ---
 

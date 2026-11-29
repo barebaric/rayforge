@@ -8,12 +8,13 @@ description:
 
 Ao lado da [grade de teste de material](material-test-grid.md), o menu Ferramentas oferece mais dois
 trabalhos de calibração. Os três funcionam da mesma forma: **Ferramentas → Criar …** adiciona o
-teste com as configurações padrão em uma nova camada e o seleciona, e as configurações dele aparecem
-em **Test Settings** no painel de propriedades à direita. Cada alteração ali reconstrói o teste na
-hora, como um único passo que você pode desfazer, para que você veja o resultado enquanto o ajusta.
-O teste é conteúdo comum: você pode movê-lo, enquadrá-lo e visualizá-lo como qualquer outro
-conteúdo. Cada célula ou linha tem sua própria operação, que você também pode ajustar à mão, mas uma
-alteração posterior em Test Settings reconstrói essas operações.
+teste com as configurações padrão em uma nova configuração e um novo fluxo de trabalho e o
+seleciona, e as configurações dele aparecem em **Test Settings** no painel de propriedades à
+direita. Cada alteração ali reconstrói o teste na hora, como um único passo que você pode desfazer,
+para que você veja o resultado enquanto o ajusta. O teste é conteúdo comum: você pode movê-lo,
+enquadrá-lo e visualizá-lo como qualquer outro conteúdo. Cada célula ou linha tem sua própria
+operação, que você também pode ajustar à mão, mas uma alteração posterior em Test Settings
+reconstrói essas operações.
 
 ## Teste de intervalo
 

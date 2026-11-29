@@ -143,8 +143,8 @@ Ahora que has completado tu primer trabajo, explora estas funciones:
 
 - **[Posicionamiento de Piezas de Trabajo](../features/workpiece-positioning.md)**: Domina todos los
   métodos de posicionamiento (modo enfoque, enmarcado, WCS, cámara)
-- **[Operaciones Multi-Capa](../features/multi-layer.md)**: Asigna diferentes operaciones a las
-  capas
+- **[Flujos de trabajo y configuraciones](../features/multi-layer.md)**: Asigna diferentes
+  operaciones y configuraciones de máquina a los flujos de trabajo
 - **[Pestañas de Sujeción](../features/holding-tabs.md)**: Mantén las piezas cortadas en su lugar
   durante el corte
 - **[Integración de Cámara](../machine/camera.md)**: Usa una cámara para alineación precisa

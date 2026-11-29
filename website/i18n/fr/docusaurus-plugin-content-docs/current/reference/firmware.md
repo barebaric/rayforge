@@ -575,7 +575,7 @@ MP-570 60W CO2 fournissent des points de départ pour les nouvelles machines.
 
 **Réglages de puissance :**
 
-- **Power scaling** — relève le minimum émis lorsque la vitesse de coupe de la couche diminue
+- **Power scaling** — relève le minimum émis lorsque la vitesse de coupe du workflow diminue
 - **VECTOR power floor** — puissance minimale pour la compensation de coupe vectorielle pendant
   l'accélération et la décélération, réduisant la sur-combustion aux extrémités des lignes
 - **IMAGE power bias** — puissance ajoutée aux lignes de balayage raster, car les tubes CO2 ne

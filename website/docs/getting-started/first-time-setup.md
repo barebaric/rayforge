@@ -137,7 +137,7 @@ Configure the machine's physical setup:
 - **Z-Axis** — whether the machine has a Z axis (focus motor, movable bed); when absent, no Z moves
   are generated and the 3D canvas layers content at the engrave plane
 - **Panel orientation** — rotate the flat workspace as it is presented on screen (Native, Rotate
-  Left, Rotate Right); rotary layers require Native
+  Left, Rotate Right); rotary setups require Native
 - **Work Area** — margins around the unusable space of the work surface
 - **Soft Limits** — optional safety bounds for jogging
 - **Speeds** — max travel speed, max cut speed, and acceleration
