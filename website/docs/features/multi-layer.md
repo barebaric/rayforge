@@ -104,6 +104,10 @@ With **Map to Existing** and **New Workflows**, the dialog lists the source laye
 each one. All parts of one source layer stay in the same workflow. Reusing a workflow keeps its
 existing color.
 
+Enable **Group Imported Layers** in the dialog to keep those per-layer workflows and still wrap
+every imported part in one group. The group can be moved, scaled, aligned and flipped as a unit, and
+ungrouping it leaves each part on its workflow.
+
 ## Run Order and Hooks
 
 Workflows run in the order shown in the **Operations** section. A **Layer Start** hook runs before

@@ -68,6 +68,15 @@ Ebenen), bietet der Dialog drei Möglichkeiten, die Quell-Ebenen den Workflows z
 - **Abflachen**: Alle importierten Ebenen in einen einzigen Workflow zusammenführen. Nützlich, wenn
   du alles in einem Workflow haben möchtest, unabhängig von der ursprünglichen Struktur.
 
+**Importierte Ebenen gruppieren** ist unabhängig von dieser Auswahl. Wenn die Option aktiviert ist,
+werden alle aus der Datei importierten Teile in einer Gruppe zusammengefasst, sodass die Grafik als
+Einheit verschoben, skaliert, ausgerichtet und gespiegelt werden kann. Jedes Teil bleibt dem
+Workflow seiner Quell-Ebene zugeordnet und behält seine eigenen Schritte und Einstellungen, sodass
+ein mehrschichtiges SVG weiterhin mit verschiedenen Workflows geschnitten und graviert werden kann.
+Wähle die Gruppe und anschließend **Gruppierung aufheben**, wenn du die Teile einzeln bearbeiten
+möchtest. Die Option ist deaktiviert, wenn **Abflachen** die Ebenen zu einem einzigen Werkstück
+zusammenführt.
+
 ### Methode 1: Dateimenü
 
 1. **Datei Importieren** (oder Strg+I)

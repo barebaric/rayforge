@@ -68,6 +68,14 @@ diálogo oferece três formas de mapear as camadas de origem para os fluxos de t
 - **Achatar**: Mescla todas as camadas importadas em um único fluxo de trabalho. Útil quando você
   quer tudo em um fluxo de trabalho independentemente da estrutura original.
 
+**Agrupar camadas importadas** é independente dessa escolha. Quando ativada, todas as peças
+importadas do arquivo são colocadas em um único grupo, para que o gráfico possa ser movido,
+escalado, alinhado e invertido como uma unidade. Cada peça permanece no fluxo de trabalho da sua
+camada de origem e mantém suas próprias etapas e configurações, então um SVG com várias camadas
+ainda pode ser cortado e gravado com fluxos de trabalho diferentes. Selecione o grupo e escolha
+**Desagrupar** quando quiser editar as peças individualmente. A opção fica desativada quando
+**Achatar** mescla as camadas em uma única peça.
+
 ### Método 1: Menu Arquivo
 
 1. **Importar arquivo** (ou Ctrl+I)

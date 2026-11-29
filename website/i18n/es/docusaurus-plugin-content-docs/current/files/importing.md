@@ -68,6 +68,14 @@ diálogo ofrece tres formas de asignar las capas de origen a los flujos de traba
 - **Aplanar**: Combinar todas las capas importadas en un solo flujo de trabajo. Útil cuando quieres
   todo en un flujo de trabajo independientemente de la estructura original.
 
+**Agrupar capas importadas** es independiente de esa elección. Cuando está activado, todas las
+piezas importadas del archivo se colocan en un solo grupo, de modo que el gráfico se puede mover,
+escalar, alinear y voltear como una unidad. Cada pieza permanece en el flujo de trabajo de su capa
+de origen y conserva sus propios pasos y ajustes, así que un SVG con varias capas se puede seguir
+cortando y grabando con flujos de trabajo distintos. Selecciona el grupo y elige **Desagrupar**
+cuando quieras editar las piezas por separado. La opción se desactiva cuando **Aplanar** combina las
+capas en una sola pieza.
+
 ### Método 1: Menú Archivo
 
 1. **Importar archivo** (o Ctrl+I)

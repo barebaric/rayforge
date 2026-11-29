@@ -73,6 +73,13 @@ dialog offers three ways to map the source layers to workflows:
 - **Flatten**: Merge all imported layers into a single workflow. Useful when you want everything in
   one workflow regardless of the original structure.
 
+**Group Imported Layers** is independent of that choice. When enabled, all parts imported from the
+file are placed in one group, so the graphic can be moved, scaled, aligned and flipped as a unit.
+Each part stays on the workflow of its source layer and keeps its own steps and settings, so a
+multi-layer SVG can still be cut and engraved with different workflows. Select the group and choose
+**Ungroup** when you want to edit the parts individually. The option is disabled when **Flatten**
+merges the layers into a single workpiece.
+
 ### Method 1: File Menu
 
 1. **File Import** (or Ctrl+I)

@@ -71,6 +71,14 @@ workflows :
 - **Aplatir** : Fusionne tous les calques importés en un seul workflow. Utile lorsque tu veux tout
   dans un seul workflow quelle que soit la structure d'origine.
 
+**Grouper les calques importés** est indépendant de ce choix. Lorsque cette option est activée,
+toutes les pièces importées du fichier sont placées dans un seul groupe : le graphique peut ainsi
+être déplacé, mis à l'échelle, aligné et retourné comme une seule unité. Chaque pièce reste affectée
+au workflow de son calque source et conserve ses propres étapes et réglages ; un SVG multicouche
+peut donc toujours être découpé et gravé avec des workflows différents. Sélectionne le groupe puis
+choisis **Dégrouper** pour modifier les pièces individuellement. L'option est désactivée lorsque
+**Aplatir** fusionne les calques en une seule pièce.
+
 ### Méthode 1 : Menu Fichier
 
 1. **Importer un fichier** (ou Ctrl+I)

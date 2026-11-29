@@ -113,6 +113,11 @@ Bei **Vorhandenen zuordnen** und **Neue Workflows** listet der Dialog die Quell-
 Schalter für jede auf. Alle Teile einer Quell-Ebene bleiben im selben Workflow. Ein
 wiederverwendeter Workflow behält seine vorhandene Farbe.
 
+Aktiviere im Dialog **Importierte Ebenen gruppieren**, um die Workflows pro Ebene beizubehalten und
+trotzdem alle importierten Teile in einer Gruppe zusammenzufassen. Die Gruppe lässt sich als Einheit
+verschieben, skalieren, ausrichten und spiegeln; nach dem Aufheben der Gruppierung bleibt jedes Teil
+in seinem Workflow.
+
 ## Ausführungsreihenfolge und Hooks
 
 Workflows laufen in der Reihenfolge, die im Bereich **Operationen** angezeigt wird. Ein

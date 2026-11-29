@@ -110,6 +110,10 @@ Com **Mapear para existentes** e **Novos fluxos de trabalho**, o diálogo lista 
 com um interruptor para cada uma. Todas as peças de uma camada de origem permanecem no mesmo fluxo
 de trabalho. Um fluxo de trabalho reutilizado mantém sua cor existente.
 
+Ative **Agrupar camadas importadas** no diálogo para manter esses fluxos de trabalho por camada e,
+ao mesmo tempo, reunir todas as peças importadas em um grupo. O grupo pode ser movido, escalado,
+alinhado e invertido como uma unidade; ao desagrupar, cada peça permanece no seu fluxo de trabalho.
+
 ## Ordem de execução e hooks
 
 Os fluxos de trabalho são executados na ordem mostrada na seção **Operações**. Um hook **Início de
