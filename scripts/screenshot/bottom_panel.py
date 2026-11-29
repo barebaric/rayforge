@@ -3,7 +3,6 @@ Screenshot: Bottom panel dock tabs (cropped to just the panel).
 
 Usage: pixi run screenshot bottom-panel
        pixi run screenshot bottom-panel:console
-       pixi run screenshot bottom-panel:layers
        pixi run screenshot bottom-panel:shop-mode
 """
 
@@ -37,7 +36,6 @@ PANELS = ["toggle_bottom_panel"]
 
 TAB_CONFIG = {
     "console": {"project": "contour.ryp"},
-    "layers": {"project": "twolayer.ryp"},
     "shop-mode": {"project": "contour.ryp"},
 }
 

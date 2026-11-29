@@ -25,20 +25,19 @@ G4 P2.5 ; let the air clear"""
 
 
 def _add_command_step() -> int:
-    """Add a Command step to the first layer and return its global
+    """Add a Command step to the first workflow and return its global
     step index (the index space open_step_settings() resolves)."""
     from rayforge.core.step_registry import step_registry
 
     step_cls = step_registry.get("CommandStep")
     assert step_cls is not None, "CommandStep is not registered"
-    layer = win.doc_editor.doc.layers[0]
-    workflow = layer.workflow
-    assert workflow is not None
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
     step = step_cls.create(win.doc_editor.context)
     step.command_text = DEFAULT_COMMAND_TEXT
-    workflow.add_child(step)
-    logger.info("Added Command step to layer %s", layer.name)
-    return len(workflow.steps) - 1
+    workflow.add_step(step)
+    logger.info("Added Command step to %s", workflow.name)
+    return doc.steps.index(step)
 
 
 @restore_config

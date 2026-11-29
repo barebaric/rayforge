@@ -88,21 +88,18 @@ def _add_step(step_type: str, name: str) -> int:
         getattr(step, "selected_head_uid", None),
     )
 
-    layer = win.doc_editor.doc.layers[0]
-    workflow = layer.workflow
-    if workflow is None:
+    doc = win.doc_editor.doc
+    if not doc.workflows:
         raise RuntimeError("The imported document has no workflow")
-    workflow.add_child(step)
+    workflow = doc.workflows[0]
+    workflow.add_step(step)
 
-    index = 0
-    for doc_layer in win.doc_editor.doc.layers:
-        if doc_layer.workflow is None:
-            continue
-        for candidate in doc_layer.workflow.steps:
-            if candidate is step:
-                return index
-            index += 1
-    raise RuntimeError("The knife step was not added to the document")
+    try:
+        return doc.steps.index(step)
+    except ValueError:
+        raise RuntimeError(
+            "The knife step was not added to the document"
+        ) from None
 
 
 @restore_config

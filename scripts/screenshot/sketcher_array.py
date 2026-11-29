@@ -14,11 +14,12 @@ from rayforge_addons.sketcher.sketcher.core.commands import (
     AddItemsCommand,
     RemoveItemsCommand,
 )
-from rayforge_addons.sketcher.sketcher.core.entities import Line, Point
 from rayforge_addons.sketcher.sketcher.ui_gtk import (
     get_sketch_mode_cmd,
     get_sketch_studio,
 )
+from raygeo.sketch.entities import Line
+from raygeo.sketch.entities import SketchPoint as Point
 from utils import (
     clear_window_subtitle,
     get_target,
@@ -47,11 +48,10 @@ CROP_REGIONS = {
 def _enter_sketch_mode():
     """Opens the sketch editor for the first sketch-backed workpiece."""
     doc = win.doc_editor.doc
-    for layer in doc.layers:
-        for wp in layer.all_workpieces:
-            if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
-                get_sketch_mode_cmd().enter_sketch_mode(wp)
-                return True
+    for wp in doc.all_workpieces:
+        if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
+            get_sketch_mode_cmd().enter_sketch_mode(wp)
+            return True
     return False
 
 
@@ -104,8 +104,8 @@ def _frame_view(
 def _clear_sketch(element):
     sketch = element.sketch
     registry = sketch.registry
-    entities = list(registry.entities)
-    points = [p for p in registry.points if p.id != sketch.origin_id]
+    entities = list(registry.entities())
+    points = [p for p in registry.points() if p.id != sketch.origin_id]
     element.execute_command(
         RemoveItemsCommand(
             sketch, "Clear Sketch", points=points, entities=entities

@@ -20,11 +20,12 @@ from rayforge_addons.sketcher.sketcher.core.commands import (
     RectangleCommand,
     RemoveItemsCommand,
 )
-from rayforge_addons.sketcher.sketcher.core.entities import Line, Point
 from rayforge_addons.sketcher.sketcher.ui_gtk import (
     get_sketch_mode_cmd,
     get_sketch_studio,
 )
+from raygeo.sketch.entities import Line
+from raygeo.sketch.entities import SketchPoint as Point
 from utils import (
     DECOR_MARGIN_PX,
     DECOR_OFFSET_Y_PX,
@@ -61,11 +62,10 @@ SNAP_TARGET = (SNAP_GUIDE_X, 135.0)
 def _enter_sketch_mode():
     """Opens the sketch editor for the first sketch-backed workpiece."""
     doc = win.doc_editor.doc
-    for layer in doc.layers:
-        for wp in layer.all_workpieces:
-            if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
-                get_sketch_mode_cmd().enter_sketch_mode(wp)
-                return True
+    for wp in doc.all_workpieces:
+        if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
+            get_sketch_mode_cmd().enter_sketch_mode(wp)
+            return True
     return False
 
 
@@ -96,7 +96,7 @@ def _get_geometry_bbox_model(element):
     sketch = element.sketch
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -141,8 +141,8 @@ def _frame_view(fraction: float = 0.5):
 def _clear_sketch(element):
     sketch = element.sketch
     registry = sketch.registry
-    entities = list(registry.entities)
-    points = [p for p in registry.points if p.id != sketch.origin_id]
+    entities = list(registry.entities())
+    points = [p for p in registry.points() if p.id != sketch.origin_id]
     element.execute_command(
         RemoveItemsCommand(
             sketch, "Clear Sketch", points=points, entities=entities
@@ -190,7 +190,7 @@ def _draw_circle(element):
 
 def _get_horizontal_line_at(element, y):
     registry = element.sketch.registry
-    for entity in registry.entities:
+    for entity in registry.entities():
         if not isinstance(entity, Line):
             continue
         p1 = registry.get_point(entity.p1_idx)
@@ -202,7 +202,7 @@ def _get_horizontal_line_at(element, y):
 
 def _get_vertical_line_at(element, x):
     registry = element.sketch.registry
-    for entity in registry.entities:
+    for entity in registry.entities():
         if not isinstance(entity, Line):
             continue
         p1 = registry.get_point(entity.p1_idx)
@@ -247,7 +247,7 @@ def _capture_geometry(target: str, margin: int = 100) -> bool:
     )
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):

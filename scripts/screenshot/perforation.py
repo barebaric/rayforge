@@ -29,8 +29,7 @@ CROP_SIZE = (1200, 800)
 def _content_boxes() -> list[tuple[float, float, float, float]]:
     items = [
         item
-        for layer in win.doc_editor.doc.layers
-        for item in layer.children
+        for item in win.doc_editor.doc.get_top_level_items()
         if isinstance(item, WorkPiece)
     ]
     items.extend(win.doc_editor.doc.stock_items)
@@ -55,13 +54,9 @@ def frame_closeup() -> tuple[float, float] | None:
         max_y = max(b[1] + b[3] for b in boxes)
 
         work_boxes = [
-            b
-            for layer in win.doc_editor.doc.layers
-            for b in [
-                item.bbox
-                for item in layer.children
-                if isinstance(item, WorkPiece)
-            ]
+            item.bbox
+            for item in win.doc_editor.doc.get_top_level_items()
+            if isinstance(item, WorkPiece)
         ]
         if work_boxes:
             box = work_boxes[0]

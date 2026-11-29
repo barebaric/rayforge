@@ -1339,29 +1339,22 @@ def open_step_settings(
 
 
 def get_step_by_index(win: "MainWindow", index: int) -> Optional["Step"]:
-    """Get a step by its index across all layers."""
+    """Get a step by its index across all workflows."""
 
     def _get() -> Optional["Step"]:
-        step_index = index
-        for layer in win.doc_editor.doc.layers:
-            if layer.workflow and layer.workflow.steps:
-                if step_index < len(layer.workflow.steps):
-                    return layer.workflow.steps[step_index]
-                step_index -= len(layer.workflow.steps)
+        steps = win.doc_editor.doc.steps
+        if index < len(steps):
+            return steps[index]
         return None
 
     return run_on_main_thread(_get)
 
 
 def get_all_steps(win: "MainWindow") -> list["Step"]:
-    """Get all steps across all layers."""
+    """Get all steps across all workflows."""
 
     def _get() -> list["Step"]:
-        steps: list[Step] = []
-        for layer in win.doc_editor.doc.layers:
-            if layer.workflow and layer.workflow.steps:
-                steps.extend(layer.workflow.steps)
-        return steps
+        return win.doc_editor.doc.steps
 
     return run_on_main_thread(_get)
 
@@ -1371,10 +1364,8 @@ def get_step_types(win: "MainWindow") -> list[str]:
 
     def _get() -> list[str]:
         types: set = set()
-        for layer in win.doc_editor.doc.layers:
-            if layer.workflow and layer.workflow.steps:
-                for step in layer.workflow.steps:
-                    types.add(step.typelabel.lower().replace(" ", "-"))
+        for step in win.doc_editor.doc.steps:
+            types.add(step.typelabel.lower().replace(" ", "-"))
         return sorted(types)
 
     return run_on_main_thread(_get)
@@ -1387,11 +1378,9 @@ def find_step_by_type(
 
     def _find() -> tuple[Optional["Step"], int]:
         normalized = step_type.lower().replace(" ", "-")
-        for layer in win.doc_editor.doc.layers:
-            if layer.workflow and layer.workflow.steps:
-                for i, step in enumerate(layer.workflow.steps):
-                    if step.typelabel.lower().replace(" ", "-") == normalized:
-                        return step, i
+        for i, step in enumerate(win.doc_editor.doc.steps):
+            if step.typelabel.lower().replace(" ", "-") == normalized:
+                return step, i
         return None, -1
 
     return run_on_main_thread(_find)
