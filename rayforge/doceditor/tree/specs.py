@@ -15,11 +15,11 @@ class NodeSpec:
 
     ``kind`` selects the row type ("stock", "group", "workpiece",
     "step", "workflow", "part"). ``depth`` controls the indent,
-    ``color`` renders a colored dot, ``badge`` a numbered circle and
-    ``icon`` a symbolic icon; at most one of the three is shown.
-    ``detail`` is a dimmed summary and ``duration`` a right-aligned
-    text column. ``subtitle`` is a dimmed second line beneath the
-    label. ``eye`` shows a visibility toggle whose state is ``on``.
+    ``color`` renders a colored dot and ``icon`` a symbolic icon; at
+    most one of the two is shown. ``detail`` is a dimmed summary and
+    ``duration`` a right-aligned text column. ``subtitle`` is a dimmed
+    second line beneath the label. ``eye`` shows a visibility toggle
+    whose state is ``on``.
     """
 
     kind: str
@@ -28,7 +28,6 @@ class NodeSpec:
     label: str = ""
     icon: str | None = None
     color: str | None = None
-    badge: str | None = None
     detail: str = ""
     subtitle: str = ""
     duration: str = ""

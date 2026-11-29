@@ -218,29 +218,26 @@ def test_workflow_spec_includes_the_operation_mode(doc):
 
 def test_part_spec(doc):
     parts = doc.layers[0]
-    workflow = parts.workflows[0]
     rib_left = parts.all_workpieces[0]
     fuselage = parts.all_workpieces[-1]
 
-    spec = PartNode.build_spec(rib_left, 1, workflow, 2)
+    spec = PartNode.build_spec(rib_left, 2)
     assert spec.kind == "part"
     assert spec.label == "Rib L"
-    assert spec.badge == "1"
-    assert spec.detail == "2 steps"
+    assert spec.detail == ""
 
-    spec = PartNode.build_spec(fuselage, 3, workflow, 2)
-    assert spec.badge == "3"
-    assert spec.detail == "1 step"
+    spec = PartNode.build_spec(fuselage, 2)
+    assert spec.label == "Fuselage"
+    assert spec.detail == ""
 
     fuselage.visible = False
-    assert PartNode.build_spec(fuselage, 3, workflow, 2).on is False
+    assert PartNode.build_spec(fuselage, 2).on is False
 
 
 def test_part_spec_selection(doc):
     parts = doc.layers[0]
-    workflow = parts.workflows[0]
     rib_left = parts.all_workpieces[0]
-    spec = PartNode.build_spec(rib_left, 1, workflow, 2, {rib_left.uid})
+    spec = PartNode.build_spec(rib_left, 2, {rib_left.uid})
     assert spec.selected is True
 
 

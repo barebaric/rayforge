@@ -76,15 +76,6 @@ _CSS = """
     opacity: 0.6;
     font-variant-numeric: tabular-nums;
 }
-.rf-badge {
-    min-width: 16px;
-    min-height: 16px;
-    border-radius: 10px;
-    background-color: @accent_bg_color;
-    color: @accent_fg_color;
-    font-size: 80%;
-    font-weight: 700;
-}
 .rf-pill {
     background-color: alpha(currentColor, 0.08);
     border-radius: 99px;
@@ -332,11 +323,6 @@ class NodeRow(Gtk.ListBoxRow):
         lead.set_valign(Gtk.Align.CENTER)
         if self.spec.color:
             lead.append(color_widget(self.spec.color))
-        elif self.spec.badge:
-            badge = Gtk.Label(label=self.spec.badge)
-            badge.add_css_class("rf-badge")
-            badge.set_valign(Gtk.Align.CENTER)
-            lead.append(badge)
         elif self.spec.icon:
             image = get_icon(self.spec.icon)
             image.set_pixel_size(14)

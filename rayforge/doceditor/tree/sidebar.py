@@ -427,12 +427,20 @@ class Sidebar(Gtk.Box):
             editor=self.editor,
         )
         self._layer_settings_dialog.connect(
-            "destroy", self._on_layer_settings_destroyed
+            "close-request", self._on_layer_settings_close_requested
         )
         self._layer_settings_dialog.present()
 
-    def _on_layer_settings_destroyed(self, *_args):
-        self._layer_settings_dialog = None
+    def _on_layer_settings_close_requested(self, dialog):
+        """Forgets the dialog so the next open creates a fresh one.
+
+        Gtk.Window has no "destroy" signal, so the reference must be
+        dropped when the close request arrives; otherwise a later open
+        presents an already destroyed window.
+        """
+        if self._layer_settings_dialog is dialog:
+            self._layer_settings_dialog = None
+        return False
 
     def _close_layer_settings(self):
         if self._layer_settings_dialog is not None:
@@ -535,7 +543,6 @@ class Sidebar(Gtk.Box):
             transient_for=root if isinstance(root, Gtk.Window) else None,
             editor=self.editor,
         )
-        dialog.connect("destroy", self._on_workflow_settings_destroyed)
         dialog.connect(
             "close-request", self._on_workflow_settings_close_requested
         )
@@ -543,15 +550,12 @@ class Sidebar(Gtk.Box):
         self._workflow_settings_workflow = workflow
         dialog.present()
 
-    @staticmethod
-    def _on_workflow_settings_close_requested(dialog):
-        """Destroy dialogs opened from the tree instead of only hiding them."""
-        dialog.destroy()
-        return True
-
-    def _on_workflow_settings_destroyed(self, *_args):
-        self._workflow_settings_dialog = None
-        self._workflow_settings_workflow = None
+    def _on_workflow_settings_close_requested(self, dialog):
+        """Forgets the dialog so the next open creates a fresh one."""
+        if self._workflow_settings_dialog is dialog:
+            self._workflow_settings_dialog = None
+            self._workflow_settings_workflow = None
+        return False
 
     def _close_workflow_settings(self):
         if self._workflow_settings_dialog is not None:

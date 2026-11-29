@@ -87,6 +87,10 @@ class WorkSurface(WorldSurface):
         self._cam_visible = cam_visible
         self._transform_start_states: dict[CanvasElement, dict] = {}
         self.right_click_context: dict | None = None
+        # The workflow colors the pipeline view context was built for.
+        # A change re-renders the ops in the workflows' new colors.
+        self._workflow_color_signature: tuple[tuple[str, str], ...] = ()
+        self._workflow_color_refresh_id: int | None = None
 
         # Click-to-zero mode state
         self._click_to_zero_mode = False
@@ -511,9 +515,43 @@ class WorkSurface(WorldSurface):
         """Refreshes render context when items are added/removed."""
         logger.debug(f"_on_doc_structure_changed fired: sender={sender}")
         self._update_pipeline_view_context()
+        self._workflow_color_signature = self._current_workflow_colors()
         # New canvas elements are created by the layer element's signal
         # handler. Redraw once they have been attached and allocated.
         GLib.idle_add(self.queue_draw)
+
+    def _on_doc_item_updated(self, sender, **kwargs):
+        """Re-renders the ops when a workflow color changed.
+
+        Workflow colors feed the pipeline's view color sets, so the
+        cached ops must be re-rendered after a change. Other property
+        updates leave the view context untouched. The refresh is
+        deferred: the theme service resolves the new colors in its own
+        handler for the same update.
+        """
+        signature = self._current_workflow_colors()
+        if signature == self._workflow_color_signature:
+            return
+        self._workflow_color_signature = signature
+        if self._workflow_color_refresh_id is None:
+            self._workflow_color_refresh_id = GLib.idle_add(
+                self._refresh_workflow_colors
+            )
+
+    def _refresh_workflow_colors(self) -> bool:
+        """Applies the changed workflow colors to the ops rendering."""
+        self._workflow_color_refresh_id = None
+        self._update_pipeline_view_context()
+        self.queue_draw()
+        return GLib.SOURCE_REMOVE
+
+    def _current_workflow_colors(self) -> tuple[tuple[str, str], ...]:
+        """The (uid, color) pairs of all workflows in the document."""
+        if self.doc is None:
+            return ()
+        return tuple(
+            (workflow.uid, workflow.color) for workflow in self.doc.workflows
+        )
 
     def _on_document_changed(self, sender, **kwargs):
         """Reconnect all doc signals when a new doc is loaded."""
@@ -530,6 +568,8 @@ class WorkSurface(WorldSurface):
         doc.active_layer_changed.connect(self._on_active_layer_changed)
         doc.descendant_added.connect(self._on_doc_structure_changed)
         doc.descendant_removed.connect(self._on_doc_structure_changed)
+        doc.descendant_updated.connect(self._on_doc_item_updated)
+        self._workflow_color_signature = self._current_workflow_colors()
         self._connect_active_layer_wcs()
         self._connected_doc = doc
 
@@ -541,6 +581,7 @@ class WorkSurface(WorldSurface):
             doc.active_layer_changed.disconnect(self._on_active_layer_changed)
             doc.descendant_added.disconnect(self._on_doc_structure_changed)
             doc.descendant_removed.disconnect(self._on_doc_structure_changed)
+            doc.descendant_updated.disconnect(self._on_doc_item_updated)
             self._connected_doc = None
 
     def _on_any_transform_begin(

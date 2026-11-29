@@ -99,11 +99,10 @@ class WorkflowNode(NodeRow):
         if not isinstance(layer, Layer):
             return rows
         workpieces = workflow.selected_workpieces(layer.all_workpieces)
-        for number, workpiece in enumerate(workpieces, start=1):
+        for workpiece in workpieces:
             rows.append(
                 PartNode(
                     workpiece,
-                    number,
                     workflow,
                     depth + 1,
                     selected,

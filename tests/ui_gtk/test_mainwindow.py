@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from rayforge.context import get_context
+from rayforge.core.color import ColorSet
 from rayforge.core.layer import Layer
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
@@ -412,6 +413,65 @@ def test_workflow_settings_open_from_the_tree(app_and_window):
     process_events_for_duration(0.3)
 
     assert not dialog.get_visible()
+    assert win.sidebar._workflow_settings_dialog is None
+
+    tree.workflow_settings_requested.send(tree, workflow=workflow)
+    process_events_for_duration(0.3)
+
+    reopened = win.sidebar._workflow_settings_dialog
+    assert reopened is not None
+    assert reopened is not dialog
+    assert reopened.get_visible()
+
+    reopened.close()
+    process_events_for_duration(0.3)
+    assert win.sidebar._workflow_settings_dialog is None
+
+
+@pytest.mark.ui
+def test_layer_settings_reopen_after_being_closed(app_and_window):
+    _app, win = app_and_window
+    win.sidebar._layer_settings_button.emit("clicked")
+    process_events_for_duration(0.2)
+
+    first = win.sidebar._layer_settings_dialog
+    assert first is not None
+    close_button = _find_button(first.get_content(), "Close")
+    assert close_button is not None
+    close_button.emit("clicked")
+    process_events_for_duration(0.3)
+
+    assert win.sidebar._layer_settings_dialog is None
+
+    win.sidebar._layer_settings_button.emit("clicked")
+    process_events_for_duration(0.2)
+
+    second = win.sidebar._layer_settings_dialog
+    assert second is not None
+    assert second is not first
+    assert second.get_visible()
+
+    second.close()
+    process_events_for_duration(0.3)
+    assert win.sidebar._layer_settings_dialog is None
+
+
+@pytest.mark.ui
+def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
+    _app, win = app_and_window
+    workflow = win.doc_editor.doc.active_layer.workflows[0]
+    view_manager = win.surface.editor.view_manager
+    assert view_manager.current_view_context is not None
+
+    win.doc_editor.workflow.set_workflow_color(workflow, "#ff0000")
+    process_events_for_duration(0.3)
+
+    context = view_manager.current_view_context
+    assert context is not None
+    color_set = ColorSet.from_dict(context.layer_color_sets[workflow.uid])
+    assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
+        (1.0, 0.0, 0.0)
+    )
 
 
 @pytest.mark.ui
