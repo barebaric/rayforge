@@ -9,9 +9,14 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 from blinker import Signal
+from raygeo.geo import Geometry
+from raygeo.geo.shape.polygon import (
+    get_polygon_convex_hull,
+    get_polygon_signed_area,
+)
 from raygeo.ops import Ops
 from raygeo.ops.axis import Axis
-from raygeo.ops.types import CommandType
+from raygeo.ops.types import CommandCategory, CommandType
 
 from ..context import get_context
 from ..machine.models.dialect_context import GcodeContext, JobInfo
@@ -248,13 +253,15 @@ class MachineCmd:
         machine: Machine,
         on_progress: Callable[[dict], None] | None,
         include_overscan: bool = False,
+        outline: bool = False,
     ):
         """The specific machine action for a framing job.
 
         Builds the frame outline in command space — through the same
         transforms a job gets — and hands the corners to the driver,
         which frames in whatever way fits the controller (see
-        Driver.frame()).
+        Driver.frame()). The outline is the job's bounding rectangle,
+        or with *outline* the convex hull of its cutting moves.
 
         With *include_overscan* the frame traces the whole machine
         path; otherwise it is built from the envelope the laser
@@ -277,8 +284,15 @@ class MachineCmd:
 
         # A moves-only trace carrying the outline through the same
         # transforms a job gets.
-        frame_rect = _job_frame_rect(artifact.ops, include_overscan)
-        frame_ops = _build_frame_trace(frame_rect, repeat_count)
+        if outline:
+            frame_corners = _frame_outline_corners(
+                artifact.ops, include_overscan
+            )
+        else:
+            frame_corners = _frame_rect_corners(
+                _job_frame_rect(artifact.ops, include_overscan)
+            )
+        frame_ops = _build_frame_trace(frame_corners, repeat_count)
 
         # Apply the first runnable setup's rotary mapping so the frame
         # drives the rotary axis instead of the physical Y axis (issue
@@ -331,9 +345,7 @@ class MachineCmd:
                 target_axis=rotary_module.axis,
             )
 
-        corners = _frame_trace_corners(
-            frame_ops, len(_frame_rect_corners(frame_rect))
-        )
+        corners = _frame_trace_corners(frame_ops, len(frame_corners))
 
         async def execute(
             on_command_done: Callable[[int], None | Awaitable[None]] | None,
@@ -465,10 +477,12 @@ class MachineCmd:
         machine: Machine,
         on_progress: Callable[[dict], None] | None = None,
         include_overscan: bool = False,
+        outline: bool = False,
     ):
         """
-        Asynchronously generates ops and runs a framing job.
-        This is an awaitable coroutine.
+        Asynchronously generates ops and runs a framing job: the job's
+        bounding rectangle, or with *outline* the convex hull of its
+        cutting moves. This is an awaitable coroutine.
 
         When *include_overscan* is set, the frame traces the full
         machine path including the overscan acceleration margins;
@@ -480,6 +494,7 @@ class MachineCmd:
                 final_job_action=partial(
                     self._run_frame_action,
                     include_overscan=include_overscan,
+                    outline=outline,
                 ),
                 on_progress=on_progress,
             )
@@ -795,8 +810,119 @@ def _frame_rect_corners(
     ]
 
 
+FRAME_OUTLINE_TOLERANCE_MM = 0.25
+
+
+def _frame_outline_corners(
+    ops: Ops, include_overscan: bool
+) -> list[tuple[float, float]]:
+    """The frame outline around the convex hull of the cutting moves.
+
+    Travel moves are left out and curves are linearised first. The
+    hull is simplified and then grown by the simplification
+    tolerance, so the outline stays a handful of corners without
+    cutting inside the design. A job whose cuts have no area (a
+    single line, say) falls back to its bounding rectangle.
+    """
+    rect = _job_frame_rect(ops, include_overscan)
+    points = _frame_outline_points(ops, include_overscan)
+    hull = get_polygon_convex_hull(points) if len(points) >= 3 else []
+    if len(hull) < 3 or abs(get_polygon_signed_area(hull)) < 1e-9:
+        return _frame_rect_corners(rect)
+
+    loop = Geometry()
+    loop.move_to(*hull[0])
+    for x, y in hull[1:]:
+        loop.line_to(x, y)
+    loop.line_to(*hull[0])
+    loop.simplify(FRAME_OUTLINE_TOLERANCE_MM)
+    loop.grow(FRAME_OUTLINE_TOLERANCE_MM)
+    polygons = loop.to_polygons(FRAME_OUTLINE_TOLERANCE_MM)
+    if not polygons:
+        return _frame_rect_corners(rect)
+
+    corners = [(float(x), float(y)) for x, y in polygons[0]]
+    if len(corners) < 3:
+        return _frame_rect_corners(rect)
+    return [*corners, corners[0]]
+
+
+def _frame_outline_points(
+    ops: Ops, include_overscan: bool
+) -> list[tuple[float, float]]:
+    """The endpoints of the moves that affect the material.
+
+    Zero-power moves are left out unless *include_overscan* is set,
+    mirroring the ``powered_rect()``/``rect()`` split of the
+    rectangle frame. Scanlines contribute only the span that carries
+    power.
+    """
+    linear = ops.copy()
+    linear.linearize_all()
+    points: list[tuple[float, float]] = []
+    x = y = power = 0.0
+    for i in range(linear.len()):
+        command = linear.command_type(i)
+        if command == CommandType.SET_POWER:
+            power = float(linear.inspect(i).power or 0.0)
+            continue
+        if linear.category(i) != CommandCategory.MOVING:
+            continue
+        end_x, end_y, _z = linear.endpoint(i)
+        start = (x, y)
+        x, y = end_x, end_y
+        if command == CommandType.MOVE_TO:
+            continue
+        if command == CommandType.SCAN_LINE:
+            span = _scanline_powered_span(linear.inspect(i).power_values)
+            if include_overscan:
+                points.extend((start, (x, y)))
+            elif span is not None:
+                points.append(_interpolate(start, (x, y), span[0]))
+                points.append(_interpolate(start, (x, y), span[1]))
+            continue
+        if include_overscan or power > 0.0:
+            points.extend((start, (x, y)))
+    return points
+
+
+def _scanline_powered_span(
+    power_values: bytes | None,
+) -> tuple[float, float] | None:
+    """The span of a scanline that carries non-zero power.
+
+    Returns ``(t_start, t_end)`` fractions of the line length, or
+    ``None`` when every value is zero. Matches the span raygeo uses
+    for ``Ops.powered_rect()``.
+    """
+    if not power_values:
+        return None
+    first = next(
+        (i for i, value in enumerate(power_values) if value != 0), None
+    )
+    if first is None:
+        return None
+    last = next(
+        i for i in range(len(power_values) - 1, -1, -1) if power_values[i] != 0
+    )
+    count = len(power_values)
+    return first / count, (last + 1) / count
+
+
+def _interpolate(
+    start: tuple[float, float],
+    end: tuple[float, float],
+    t: float,
+) -> tuple[float, float]:
+    """The point *t* along the segment from *start* to *end*."""
+    return (
+        start[0] + (end[0] - start[0]) * t,
+        start[1] + (end[1] - start[1]) * t,
+    )
+
+
 def _build_frame_trace(
-    rect: tuple[float, float, float, float],
+    corners: list[tuple[float, float]],
     repeat_count: int,
 ) -> Ops:
     """Build the frame outline as a moves-only trace.
@@ -806,7 +932,6 @@ def _build_frame_trace(
     stream from the traced corners (see ``Driver.frame``).
     """
     trace = Ops()
-    corners = _frame_rect_corners(rect)
     for _repeat in range(max(1, repeat_count)):
         for corner in corners:
             trace.move_to(*corner)

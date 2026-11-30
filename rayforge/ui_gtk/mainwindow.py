@@ -3,6 +3,7 @@ import logging
 import webbrowser
 from collections.abc import Callable, Coroutine
 from concurrent.futures import Future
+from functools import partial
 from gettext import gettext as _
 from pathlib import Path
 from typing import Any, cast
@@ -2070,6 +2071,7 @@ class MainWindow(Adw.ApplicationWindow):
             am.get_action("machine-settings").set_enabled(False)
             am.get_action("machine-home").set_enabled(False)
             am.get_action("machine-frame").set_enabled(False)
+            am.get_action("machine-frame-outline").set_enabled(False)
             am.get_action("machine-send").set_enabled(False)
             am.get_action("machine-hold").set_enabled(False)
             am.get_action("machine-cancel").set_enabled(False)
@@ -2165,13 +2167,19 @@ class MainWindow(Adw.ApplicationWindow):
                 and not is_job_or_task_active
             )
             am.get_action("machine-frame").set_enabled(can_frame)
+            am.get_action("machine-frame-outline").set_enabled(can_frame)
             if not active_machine.can_frame():
-                self.toolbar.frame_button.set_tooltip_text(
-                    _("Add a laser head to enable")
-                )
+                for button in (
+                    self.toolbar.frame_button,
+                    self.toolbar.frame_outline_button,
+                ):
+                    button.set_tooltip_text(_("Add a laser head to enable"))
             else:
                 self.toolbar.frame_button.set_tooltip_text(
                     _("Cycle laser head around the occupied area")
+                )
+                self.toolbar.frame_outline_button.set_tooltip_text(
+                    _("Cycle laser head around the outline of the design")
                 )
 
             send_sensitive = (
@@ -2619,17 +2627,31 @@ class MainWindow(Adw.ApplicationWindow):
         fut.add_done_callback(self._on_job_future_done)
 
     def on_frame_clicked(self, action, param):
+        self._show_frame_options(outline=False)
+
+    def on_frame_outline_clicked(self, action, param):
+        self._show_frame_options(outline=True)
+
+    def _show_frame_options(self, outline: bool):
+        """Let the user choose the frame extent before the job starts."""
         config = get_context().config
         if not config.machine:
             return
 
-        # Let the user choose the frame extent before the job starts.
-        popover = FramePopover(on_frame=self._start_frame_job)
+        popover = FramePopover(
+            on_frame=partial(self._start_frame_job, outline=outline),
+            outline=outline,
+        )
         popover.connect("closed", lambda p: p.unparent())
-        popover.set_parent(self.toolbar.frame_button)
+        anchor = (
+            self.toolbar.frame_outline_button
+            if outline
+            else self.toolbar.frame_button
+        )
+        popover.set_parent(anchor)
         popover.popup()
 
-    def _start_frame_job(self, include_overscan: bool):
+    def _start_frame_job(self, include_overscan: bool, outline: bool = False):
         config = get_context().config
         machine = config.machine
         if not machine:
@@ -2646,6 +2668,7 @@ class MainWindow(Adw.ApplicationWindow):
             machine,
             on_progress=self._on_job_progress_updated,
             include_overscan=include_overscan,
+            outline=outline,
         )
         # Run the job using the helper
         self._run_machine_job(job_coro)

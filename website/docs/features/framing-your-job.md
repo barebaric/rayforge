@@ -38,6 +38,17 @@ path includes the raster overscan margin — the zero-power lead-in and lead-out
 head room to accelerate — so the traced outline can extend past your artwork, mainly in X. Turn the
 switch off to trace only the envelope the laser actually burns.
 
+### Framing the Outline
+
+The **Frame Outline** button, next to **Frame** in the toolbar and in the **Machine** menu, follows
+the convex outline of the design instead of its bounding rectangle: the shape a rubber band would
+take around everything that is cut. Use it on round coasters, log slices and offcuts, where the
+corners of the rectangle stick out past the material long before the design itself does.
+
+The outline follows the cuts only, not the travel moves. Curved parts are traced as short straight
+stretches that stay just outside the design, so the whole design is always inside the frame. The
+popover's **Include Overscan Margin** switch and the frame settings below apply to both buttons.
+
 ### Method 2: Low Power Preview
 
 Some machines support low-power framing with a visible beam:

@@ -19,7 +19,9 @@ class FramePopover(Gtk.Popover):
     only, or keep the full machine path including the overscan.
     """
 
-    def __init__(self, on_frame: Callable[[bool], None]):
+    def __init__(
+        self, on_frame: Callable[[bool], None], outline: bool = False
+    ):
         super().__init__()
         self.on_frame = on_frame
 
@@ -45,7 +47,8 @@ class FramePopover(Gtk.Popover):
         )
         rows_container.append(self.overscan_row)
 
-        frame_button = Gtk.Button(label=_("Frame"))
+        label = _("Frame Outline") if outline else _("Frame")
+        frame_button = Gtk.Button(label=label)
         frame_button.add_css_class("suggested-action")
         frame_button.add_css_class("pill")
         frame_button.connect("clicked", self._on_frame_clicked)

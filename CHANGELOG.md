@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Framing: Frame Outline traces the convex outline of the design
+  instead of its bounding rectangle, for round or irregular material
+  (#560)
+
 - Sidebar: Shift-click extends the selection over the rows between the
   previous row and the clicked row, Ctrl-click adds or removes a single
   row, and Ctrl+Shift-click adds the range to the current selection. The
