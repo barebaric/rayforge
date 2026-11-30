@@ -236,11 +236,20 @@ def test_rename_focuses_inline_name_entry(app_and_window, assets_path):
     win.surface.select_items([wp])
     process_events_for_duration(0.2)
     win.on_menu_rename(None, None)
-    process_events_for_duration(0.2)
 
-    row = win.sidebar.tree.find_row(wp.uid)
+    # The sidebar rebuild and inline entry creation may take longer on a
+    # busy CI runner, so poll instead of relying on a fixed delay.
+    row = None
+    entry = None
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        process_events_for_duration(0.05)
+        row = win.sidebar.tree.find_row(wp.uid)
+        if row is not None:
+            entry = _find_entry(row)
+            if entry is not None:
+                break
     assert row is not None
-    entry = _find_entry(row)
     assert entry is not None
     assert entry.get_text() == wp.name
 
