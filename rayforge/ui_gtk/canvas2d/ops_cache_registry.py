@@ -1,5 +1,6 @@
 import logging
 import time
+import weakref
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -19,7 +20,7 @@ class OpsCacheRegistry:
         self._total_bytes: int = 0
         self._wp_bytes: dict[str, int] = {}
         self._wp_last_draw: dict[str, float] = {}
-        self._wp_elements: dict[str, WorkPieceElement] = {}
+        self._wp_elements: dict[str, weakref.ReferenceType] = {}
         self._evicting: bool = False
 
     @property
@@ -32,9 +33,15 @@ class OpsCacheRegistry:
 
     def register(self, element: "WorkPieceElement"):
         uid = element.data.uid
-        self._wp_elements[uid] = element
+        self._wp_elements[uid] = weakref.ref(element)
         self._wp_bytes.setdefault(uid, 0)
         self._wp_last_draw.setdefault(uid, 0.0)
+
+    def live_element_count(self) -> int:
+        """Returns the number of registered elements still alive."""
+        return sum(
+            1 for ref in self._wp_elements.values() if ref() is not None
+        )
 
     def unregister(self, wp_uid: str):
         freed = self._wp_bytes.pop(wp_uid, 0)
@@ -78,8 +85,9 @@ class OpsCacheRegistry:
                         f"cannot evict"
                     )
                     break
-                elem = self._wp_elements.get(lru_uid)
-                if elem:
+                ref = self._wp_elements.get(lru_uid)
+                elem = ref() if ref is not None else None
+                if elem is not None:
                     logger.info(
                         f"OpsCache: evicting {lru_uid[:8]}, "
                         f"freeing "
@@ -87,6 +95,7 @@ class OpsCacheRegistry:
                     )
                     elem.clear_all_ops_caches()
                 else:
+                    self._wp_elements.pop(lru_uid, None)
                     freed = self._wp_bytes.pop(lru_uid, 0)
                     self._total_bytes = max(0, self._total_bytes - freed)
                     self._wp_last_draw.pop(lru_uid, None)

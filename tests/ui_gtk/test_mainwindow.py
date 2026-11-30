@@ -1,5 +1,6 @@
 # flake8: noqa: E402
 import asyncio
+import gc
 import logging
 import os
 import sys
@@ -16,6 +17,7 @@ from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
+from rayforge.ui_gtk.canvas2d.ops_cache_registry import registry
 
 # Platform-Specific Setup
 if sys.platform.startswith("linux"):
@@ -35,6 +37,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from rayforge.ui_gtk import mainwindow as mainwindow_module
 from rayforge.ui_gtk.canvas2d.elements.workpiece import WorkPieceElement
 from rayforge.ui_gtk.doceditor.property_providers.transform import (
     TransformPropertyProvider,
@@ -126,16 +129,35 @@ def _find_button(widget, label: str):
 
 
 @pytest.fixture
-def app_and_window(ui_context_initializer, request):
+def app_and_window(ui_context_initializer, request, monkeypatch):
     """Sets up the Adw.Application and MainWindow without blocking."""
     from rayforge.ui_gtk import sim3d
 
     sim3d.initialize()
     assert sim3d.initialized, "Canvas3D failed to initialize"
 
+    # No test needs a realized 3D canvas; the one 3D test replaces it
+    # with a mock. Skipping it avoids a GL context per window.
+    monkeypatch.setattr(mainwindow_module, "canvas3d_initialized", False)
+
+    # Keep test windows free of onboarding dialogs and network update
+    # checks; both add startup latency and unrelated windows.
+    config = ui_context_initializer.config
+    config.usage_consent_date = ""
+    config.setup_completed = True
+    config.check_for_app_updates = False
+    config.check_for_addon_updates = False
+
+    settings = Gtk.Settings.get_default()
+    if settings is not None:
+        settings.set_property("gtk-enable-animations", False)
+
+    registry_baseline = registry.live_element_count()
     win = None
 
     class TestApp(Adw.Application):
+        win: MainWindow | None = None
+
         def do_activate(self):
             nonlocal win
             win = MainWindow(application=self)
@@ -159,9 +181,22 @@ def app_and_window(ui_context_initializer, request):
     # Teardown
     if win:
         win.doc_editor.cleanup()
-        win.close()
+        # Drop the test app's strong reference so the window can be
+        # collected after it is destroyed.
+        app.win = None
+        # Destroying avoids the unsaved-changes dialog, whose save
+        # response would open a file chooser.
+        win.destroy()
         app.quit()
     process_events_for_duration(0.2)
+    # Destroy handlers synchronize the canvas from the document, so the
+    # elements are released only after the window is gone.
+    if win:
+        win.surface.remove_all()
+    assert registry.live_element_count() == registry_baseline, (
+        "Canvas elements outlived the window teardown"
+    )
+    gc.collect()
 
 
 @pytest.mark.ui
@@ -176,11 +211,20 @@ def test_rename_focuses_inline_name_entry(app_and_window, assets_path):
     win.surface.select_items([wp])
     process_events_for_duration(0.2)
     win.on_menu_rename(None, None)
-    process_events_for_duration(0.2)
 
-    row = win.sidebar.tree.find_row(wp.uid)
+    # The sidebar rebuild and inline entry creation may take longer on a
+    # busy CI runner, so poll instead of relying on a fixed delay.
+    row = None
+    entry = None
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        process_events_for_duration(0.05)
+        row = win.sidebar.tree.find_row(wp.uid)
+        if row is not None:
+            entry = _find_entry(row)
+            if entry is not None:
+                break
     assert row is not None
-    entry = _find_entry(row)
     assert entry is not None
     assert entry.get_text() == wp.name
 
@@ -189,6 +233,8 @@ def test_rename_focuses_inline_name_entry(app_and_window, assets_path):
 def test_sidebar_shows_all_parts_regardless_of_setup(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
+    setup = Setup("Second")
+    doc.add_setup(setup)
     first = WorkPiece("Sidebar A")
     second = WorkPiece("Sidebar B")
     doc.add_child(first)
@@ -198,6 +244,7 @@ def test_sidebar_shows_all_parts_regardless_of_setup(app_and_window):
     assert win.sidebar.get_visible()
     assert win.sidebar.tree.find_row(first.uid) is not None
     assert win.sidebar.tree.find_row(second.uid) is not None
+    assert win.sidebar.tree.find_row(setup.uid) is not None
 
 
 @pytest.mark.ui
@@ -348,7 +395,7 @@ def test_part_delete_request_removes_the_part(app_and_window):
 
 
 @pytest.mark.ui
-def test_part_drag_motion_over_workflow_does_not_crash(app_and_window):
+def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
     workflow = doc.workflows[0]
@@ -480,23 +527,6 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
 
 
 @pytest.mark.ui
-def test_sidebar_shows_all_parts_and_setups(app_and_window):
-    _app, win = app_and_window
-    doc = win.doc_editor.doc
-    setup = Setup("Second")
-    doc.add_setup(setup)
-    first = WorkPiece("One")
-    second = WorkPiece("Two")
-    doc.add_child(first)
-    doc.add_child(second)
-    process_events_for_duration(0.3)
-
-    assert win.sidebar.tree.find_row(first.uid) is not None
-    assert win.sidebar.tree.find_row(second.uid) is not None
-    assert win.sidebar.tree.find_row(setup.uid) is not None
-
-
-@pytest.mark.ui
 def test_sidebar_sections_are_in_expected_order(app_and_window):
     _app, win = app_and_window
 
@@ -617,8 +647,11 @@ def test_double_click_stock_opens_properties(app_and_window):
 
 
 @pytest.mark.ui
-def test_sidebar_parts_section_requests_import(app_and_window):
+def test_sidebar_parts_section_requests_import(app_and_window, mocker):
     _app, win = app_and_window
+    start_import = mocker.patch(
+        "rayforge.ui_gtk.mainwindow.start_interactive_import"
+    )
     calls = []
 
     def on_import(sender):
@@ -629,6 +662,7 @@ def test_sidebar_parts_section_requests_import(app_and_window):
     win.sidebar.tree.add_requested.send(win.sidebar.tree, section="parts")
 
     assert calls == [win.sidebar]
+    start_import.assert_called_once_with(win, win.doc_editor)
 
 
 @pytest.mark.ui
@@ -855,7 +889,8 @@ def test_layer_settings_reopen_after_being_closed(app_and_window):
 @pytest.mark.ui
 def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
     _app, win = app_and_window
-    workflow = win.doc_editor.doc.setups[0].workflows[0]
+    doc = win.doc_editor.doc
+    workflow = doc.setups[0].workflows[0]
     view_manager = win.surface.editor.view_manager
     assert view_manager.current_view_context is not None
 
@@ -869,23 +904,15 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
         (1.0, 0.0, 0.0)
     )
 
-
-@pytest.mark.ui
-def test_added_workflow_color_is_in_the_canvas_view(app_and_window):
-    _app, win = app_and_window
-    doc = win.doc_editor.doc
-    view_manager = win.surface.editor.view_manager
-    assert view_manager.current_view_context is not None
-
-    workflow = Workflow("Workflow 2")
-    workflow.set_color("#00ff00")
-    win.doc_editor.workflow.add_workflow(doc.active_setup, workflow)
+    added = Workflow("Workflow 2")
+    added.set_color("#00ff00")
+    win.doc_editor.workflow.add_workflow(doc.active_setup, added)
     process_events_for_duration(0.3)
 
     context = view_manager.current_view_context
     assert context is not None
-    assert workflow.uid in context.layer_color_sets
-    color_set = ColorSet.from_dict(context.layer_color_sets[workflow.uid])
+    assert added.uid in context.layer_color_sets
+    color_set = ColorSet.from_dict(context.layer_color_sets[added.uid])
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (0.0, 1.0, 0.0)
     )
@@ -1043,22 +1070,10 @@ def test_click_to_move_shifted_with_alignment(app_and_window, mocker):
     assert args[1] == pytest.approx(90.13)
     assert args[2] == pytest.approx(30.12)
 
-
-@pytest.mark.ui
-def test_click_to_move_shifted_with_alignment_workarea_origin(
-    app_and_window, mocker
-):
-    """Click-to-move keeps the pointer shift when the workarea origin
-    is the active reference."""
-    _app, win = app_and_window
-    machine = get_context().config.machine
-    assert machine is not None
-    _enable_pointer_alignment(machine)
+    # The shift also applies when the workarea origin is the reference.
     machine.set_wcs_origin_is_workarea_origin(True)
     machine.set_work_margins(5.0, 7.0, 0.0, 0.0)
-    machine.set_gcode_precision(2)
-
-    move_to = mocker.patch.object(win.machine_cmd, "move_to")
+    move_to.reset_mock()
 
     win._on_move_head_requested(None, x=100.126, y=50.124)
 
@@ -1067,31 +1082,6 @@ def test_click_to_move_shifted_with_alignment_workarea_origin(
     assert args[0] is machine
     assert args[1] == pytest.approx(85.13)
     assert args[2] == pytest.approx(30.12)
-
-
-@pytest.mark.ui
-def test_move_head_here_shifted_with_alignment_workarea_origin(
-    app_and_window, mocker
-):
-    """Move-Head-Here keeps the pointer shift when the workarea origin
-    is the active reference."""
-    _app, win = app_and_window
-    machine = get_context().config.machine
-    assert machine is not None
-    _enable_pointer_alignment(machine)
-    machine.set_wcs_origin_is_workarea_origin(True)
-    machine.set_work_margins(5.0, 7.0, 0.0, 0.0)
-    win.surface.right_click_machine_pos = (100.0, 50.0)
-
-    move_to = mocker.patch.object(win.machine_cmd, "move_to")
-
-    win.on_move_head_here_clicked(None, None)
-
-    move_to.assert_called_once()
-    args = move_to.call_args.args
-    assert args[0] is machine
-    assert args[1] == pytest.approx(85.0)
-    assert args[2] == pytest.approx(30.0)
 
 
 @pytest.mark.ui
@@ -1134,6 +1124,20 @@ def test_move_head_here_shifted_with_alignment(app_and_window, mocker):
     args = move_to.call_args.args
     assert args[0] is machine
     assert args[1] == pytest.approx(90.0)
+    assert args[2] == pytest.approx(30.0)
+
+    # The shift also applies when the workarea origin is the reference.
+    machine.set_wcs_origin_is_workarea_origin(True)
+    machine.set_work_margins(5.0, 7.0, 0.0, 0.0)
+    win.surface.right_click_machine_pos = (100.0, 50.0)
+    move_to.reset_mock()
+
+    win.on_move_head_here_clicked(None, None)
+
+    move_to.assert_called_once()
+    args = move_to.call_args.args
+    assert args[0] is machine
+    assert args[1] == pytest.approx(85.0)
     assert args[2] == pytest.approx(30.0)
 
 
@@ -1407,40 +1411,6 @@ def test_stock_is_drawn_only_once(app_and_window):
 
 
 @pytest.mark.ui
-def test_workflow_visibility_controls_canvas_ops(app_and_window):
-    from rayforge.ui_gtk.canvas2d.elements.step import StepElement
-    from rayforge.ui_gtk.canvas2d.elements.workpiece import (
-        WorkPieceElement,
-    )
-
-    _app, win = app_and_window
-    doc = win.doc_editor.doc
-    workflow = doc.workflows[0]
-    step = workflow.steps[0]
-    doc.add_child(WorkPiece("Part"))
-    process_events_for_duration(0.3)
-    element = next(
-        elem
-        for elem in win.surface.find_by_type(StepElement)
-        if elem.data is step
-    )
-    assert element.visible
-
-    workflow.set_visible(False)
-    process_events_for_duration(0.2)
-    assert element.visible is False
-    for wp_elem in win.surface.find_by_type(WorkPieceElement):
-        assert wp_elem._ops_visibility.get(step.uid) is False
-
-    workflow.set_visible(True)
-    workflow.set_enabled(False)
-    process_events_for_duration(0.2)
-    assert element.visible is False
-    for wp_elem in win.surface.find_by_type(WorkPieceElement):
-        assert wp_elem._ops_visibility.get(step.uid) is False
-
-
-@pytest.mark.ui
 def test_workflow_eye_toggle_hides_canvas_ops(app_and_window):
     from rayforge.ui_gtk.canvas2d.elements.step import StepElement
     from rayforge.ui_gtk.canvas2d.elements.workpiece import (
@@ -1466,6 +1436,14 @@ def test_workflow_eye_toggle_hides_canvas_ops(app_and_window):
     process_events_for_duration(0.3)
 
     assert workflow.visible is False
+    assert element.visible is False
+    for wp_elem in win.surface.find_by_type(WorkPieceElement):
+        assert wp_elem._ops_visibility.get(step.uid) is False
+
+    # Disabling a workflow hides its ops just like toggling its eye.
+    workflow.set_visible(True)
+    workflow.set_enabled(False)
+    process_events_for_duration(0.2)
     assert element.visible is False
     for wp_elem in win.surface.find_by_type(WorkPieceElement):
         assert wp_elem._ops_visibility.get(step.uid) is False
