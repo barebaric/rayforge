@@ -53,12 +53,19 @@ _TEST_TIMING = os.environ.get("RAYFORGE_TEST_TIMING")
 
 
 def _log_setup_phase(label: str, started: float):
-    if _TEST_TIMING:
-        logger.info(
-            "app_and_window setup: %s took %.2fs",
-            label,
-            time.monotonic() - started,
-        )
+    if not _TEST_TIMING:
+        return
+    elapsed = time.monotonic() - started
+    logger.info("app_and_window setup: %s took %.2fs", label, elapsed)
+    try:
+        timings = Path(".test-timings")
+        timings.mkdir(exist_ok=True)
+        worker = os.environ.get("PYTEST_XDIST_WORKER", "local")
+        path = timings / f"{worker}.log"
+        with path.open("a", encoding="utf-8") as f:
+            f.write(f"app_and_window {label} {elapsed:.2f}\n")
+    except OSError:
+        logger.debug("Could not write timing file", exc_info=True)
 
 
 def _find_entry(widget):

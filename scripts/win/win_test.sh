@@ -21,6 +21,12 @@ echo "--- Running Stress Tests ---"
 $PYTHON_EXEC -m pytest -v -ra -m "stress" --log-cli-level=DEBUG --log-cli-format='%(asctime)s [%(levelname)8s] %(message)s' --log-cli-date-format='%Y-%m-%d %H:%M:%S' "$@"
 
 echo "--- Running UI Tests ---"
+rm -rf .test-timings
 RAYFORGE_TEST_TIMING=1 $PYTHON_EXEC -m pytest -v -ra -m "ui" -n auto --durations=20 --log-cli-level=DEBUG --log-cli-format='%(asctime)s [%(levelname)8s] %(message)s' --log-cli-date-format='%Y-%m-%d %H:%M:%S' "$@"
+
+if [ -d .test-timings ]; then
+    echo "--- UI Fixture Phase Timings ---"
+    cat .test-timings/*.log
+fi
 
 echo "✅ All tests passed."

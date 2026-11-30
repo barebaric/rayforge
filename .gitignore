@@ -18,6 +18,7 @@ builddir
 .aider*
 .zcode
 .zcodeignore
+.test-timings
 
 debian/rayforge
 debian/.debhelper
