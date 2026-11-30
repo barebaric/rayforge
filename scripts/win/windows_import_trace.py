@@ -26,19 +26,15 @@ try:
     if success:
         import vtracer
 
-        print(
-            "=== Calling vtracer.convert_raw_image_to_svg... ===", flush=True
-        )
-        # Use positional arguments to avoid ABI crash in pyo3
-        # extract_arguments_fastcall
-        # Signature:
-        #  (img_bytes, img_format, colormode, hierarchical, mode, ...)
-        out = vtracer.convert_raw_image_to_svg(
+        print("=== Calling vtracer.convert_bytes... ===", flush=True)
+        out = vtracer.convert_bytes(
             buf.tobytes(),  # img_bytes
+            vtracer.Config(
+                clustering="bw",
+                hierarchical="stacked",
+                mode="polygon",
+            ),
             "bmp",  # img_format
-            "binary",  # colormode
-            "stacked",  # hierarchical
-            "polygon",  # mode
         )
         print(
             f"=== vtracer returned length: {len(out) if out else 0} ===",

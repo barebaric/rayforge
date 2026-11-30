@@ -160,7 +160,7 @@ def test_trace_surface_vtracer_failure_fallback_to_hull(monkeypatch):
     mock_vtracer = MagicMock(
         side_effect=Exception("Simulated vtracer failure")
     )
-    monkeypatch.setattr("vtracer.convert_raw_image_to_svg", mock_vtracer)
+    monkeypatch.setattr("vtracer.convert_bytes", mock_vtracer)
 
     # Mock the hull function to verify it gets called
     mock_get_hull = MagicMock(return_value="mocked_geometry")
