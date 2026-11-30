@@ -269,9 +269,32 @@ new = b"python3.dll\x00\x00\x00\x00"
 open(path, "wb").write(bytes(data.replace(old, new)))
 EOF
 
+    # Prefer a native MSYS2 wheel when raygeo publishes one. Otherwise
+    # PyPI's abi3 win_amd64 wheel is compatible, but MSYS2's mingw
+    # Python carries wheel tags that do not match it, so pip needs the
+    # same platform override as for OpenCV. Only compile from source as
+    # a last resort; that takes several minutes.
+    echo "Installing raygeo wheel..."
+    if $PYTHON_BIN_PATH -m pip install --only-binary=:all: --no-deps \
+        "raygeo$(req_version raygeo)" \
+        --break-system-packages; then
+        echo "Installed native raygeo wheel."
+    elif retry $PYTHON_BIN_PATH -m pip install \
+        --only-binary=:all: --platform win_amd64 --no-deps \
+        --target="$MSYS2_PATH/ucrt64/lib/$PYTHON_VERSION/site-packages" \
+        "raygeo$(req_version raygeo)" \
+        --break-system-packages; then
+        echo "Installed PyPI win_amd64 raygeo wheel."
+    else
+        echo "No compatible raygeo wheel; building from source."
+        retry $PYTHON_BIN_PATH -m pip install \
+            "raygeo$(req_version raygeo)" \
+            --break-system-packages
+    fi
+    $PYTHON_BIN_PATH -c "import raygeo; from raygeo.geo import Matrix"
+
     retry $PYTHON_BIN_PATH -m pip install \
         "pyserial$(req_version pyserial)" \
-        "raygeo$(req_version raygeo)" \
         "trimesh$(req_version trimesh)" \
         "ruida-pa$(req_version ruida-pa)" \
         "pytest-xdist==3.8.0" \
