@@ -93,6 +93,34 @@
   </screenshots>
 
   <releases>
+    <release version="1.15.0~beta4" date="2026-11-30">
+      <description>
+        <p>Fixes for the Flatpak startup crash and canvas resources
+        that outlived a closed window, plus the declared Python
+        version</p>
+        <p>Changes:</p>
+        <ul>
+          <li>Requirements: Rayforge declares Python 3.11 as its
+          minimum version, matching what the code and raygeo already
+          required</li>
+        </ul>
+        <p>Bug Fixes:</p>
+        <ul>
+          <li>Startup: the Flatpak build no longer crashes at launch
+          with ModuleNotFoundError: No module named
+          'typing_extensions'. Self now comes from the standard
+          library instead of an undeclared package that had only
+          reached the Flatpak as a transitive dependency</li>
+          <li>Canvas: closing a window or document releases its canvas
+          elements. The ops cache kept strong references to workpiece
+          elements and removing an element did not remove its
+          children, so the whole canvas tree outlived the window and
+          memory use grew across long sessions. The main window also
+          disconnects its recent-files handler and stops its source
+          reload when it is destroyed</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.15.0~beta3" date="2026-11-29">
       <description>
         <p>A parts, setups and workflows document model with a new
