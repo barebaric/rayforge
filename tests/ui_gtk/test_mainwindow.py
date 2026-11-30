@@ -1,11 +1,8 @@
 # flake8: noqa: E402
 import asyncio
-import cProfile
 import gc
-import io
 import logging
 import os
-import pstats
 import sys
 import threading
 import time
@@ -53,22 +50,6 @@ from rayforge.ui_gtk.mainwindow import MainWindow
 logger = logging.getLogger(__name__)
 
 _TEST_TIMING = os.environ.get("RAYFORGE_TEST_TIMING")
-_PROFILE_MAINWINDOW = os.environ.get("RAYFORGE_PROFILE_MAINWINDOW") == "1"
-
-
-def _write_mainwindow_profile(profiler: cProfile.Profile):
-    stream = io.StringIO()
-    pstats.Stats(profiler, stream=stream).sort_stats("cumulative").print_stats(
-        50
-    )
-    try:
-        timings = Path(".test-timings")
-        timings.mkdir(exist_ok=True)
-        worker = os.environ.get("PYTEST_XDIST_WORKER", "local")
-        path = timings / f"profile-{worker}.txt"
-        path.write_text(stream.getvalue(), encoding="utf-8")
-    except OSError:
-        logger.debug("Could not write profile", exc_info=True)
 
 
 def _log_setup_phase(label: str, started: float):
@@ -198,14 +179,7 @@ def app_and_window(ui_context_initializer, request, monkeypatch):
         def do_activate(self):
             nonlocal win
             started = time.monotonic()
-            if _PROFILE_MAINWINDOW:
-                profiler = cProfile.Profile()
-                profiler.enable()
-                win = MainWindow(application=self)
-                profiler.disable()
-                _write_mainwindow_profile(profiler)
-            else:
-                win = MainWindow(application=self)
+            win = MainWindow(application=self)
             _log_setup_phase("construct", started)
             win.set_default_size(1280, 800)
             self.win = win
