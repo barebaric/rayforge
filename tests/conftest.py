@@ -3,12 +3,14 @@ import multiprocessing
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 # MUST be set before any rayforge imports to isolate config directories.
 # Each xdist worker gets its own directory so parallel runs never share or
 # delete each other's configuration state.
 _XDIST_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "local")
+_TEST_TIMING = os.environ.get("RAYFORGE_TEST_TIMING")
 _TEST_CONFIG_DIR = (
     Path(tempfile.gettempdir()) / f"rayforge_test_config_{_XDIST_WORKER}"
 )
@@ -466,7 +468,10 @@ def ui_task_mgr():
     from rayforge.shared.tasker.manager import TaskManager
     from rayforge.shared.util.glib import idle_add
 
+    started = time.monotonic()
     tm = TaskManager(main_thread_scheduler=idle_add)
+    if _TEST_TIMING:
+        logger.info("ui_task_mgr setup: %.2fs", time.monotonic() - started)
     yield tm
     if tm.has_tasks():
         logger.warning(
@@ -498,11 +503,18 @@ def ui_context_initializer(tmp_path, monkeypatch, ui_task_mgr):
     monkeypatch.setattr(config, "AI_CONFIG_FILE", temp_config_dir / "ai.yaml")
     monkeypatch.setattr(tasker.task_mgr, "_instance", ui_task_mgr)
 
+    started = time.monotonic()
     context = get_context()
 
     # Trigger addon loading. task_mgr is passed at construction time
     # via the global proxy, so the manifest is built automatically.
     _ = context.addon_mgr
+
+    if _TEST_TIMING:
+        logger.info(
+            "ui_context_initializer setup: %.2fs",
+            time.monotonic() - started,
+        )
 
     yield context
 

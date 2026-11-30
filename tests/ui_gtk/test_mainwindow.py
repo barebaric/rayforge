@@ -37,6 +37,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from rayforge.ui_gtk import mainwindow as mainwindow_module
 from rayforge.ui_gtk.canvas2d.elements.workpiece import WorkPieceElement
 from rayforge.ui_gtk.doceditor.property_providers.transform import (
     TransformPropertyProvider,
@@ -47,6 +48,17 @@ from rayforge.ui_gtk.doceditor.property_providers.workflow import (
 from rayforge.ui_gtk.mainwindow import MainWindow
 
 logger = logging.getLogger(__name__)
+
+_TEST_TIMING = os.environ.get("RAYFORGE_TEST_TIMING")
+
+
+def _log_setup_phase(label: str, started: float):
+    if _TEST_TIMING:
+        logger.info(
+            "app_and_window setup: %s took %.2fs",
+            label,
+            time.monotonic() - started,
+        )
 
 
 def _find_entry(widget):
@@ -128,12 +140,30 @@ def _find_button(widget, label: str):
 
 
 @pytest.fixture
-def app_and_window(ui_context_initializer, request):
+def app_and_window(ui_context_initializer, request, monkeypatch):
     """Sets up the Adw.Application and MainWindow without blocking."""
     from rayforge.ui_gtk import sim3d
 
+    started = time.monotonic()
     sim3d.initialize()
     assert sim3d.initialized, "Canvas3D failed to initialize"
+
+    # No test needs a realized 3D canvas; the one 3D test replaces it
+    # with a mock. Skipping it avoids a GL context per window.
+    monkeypatch.setattr(mainwindow_module, "canvas3d_initialized", False)
+
+    # Keep test windows free of onboarding dialogs and network update
+    # checks; both add startup latency and unrelated windows.
+    config = ui_context_initializer.config
+    config.usage_consent_date = ""
+    config.setup_completed = True
+    config.check_for_app_updates = False
+    config.check_for_addon_updates = False
+
+    settings = Gtk.Settings.get_default()
+    if settings is not None:
+        settings.set_property("gtk-enable-animations", False)
+    _log_setup_phase("prelude", started)
 
     registry_baseline = registry.live_element_count()
     win = None
@@ -141,21 +171,38 @@ def app_and_window(ui_context_initializer, request):
     class TestApp(Adw.Application):
         def do_activate(self):
             nonlocal win
+            started = time.monotonic()
             win = MainWindow(application=self)
+            _log_setup_phase("construct", started)
             win.set_default_size(1280, 800)
             self.win = win
 
     test_name = request.node.name.replace("_", "-")
     app_id = f"org.rayforge.rayforge.test.{test_name}"
     app = TestApp(application_id=app_id)
+
+    started = time.monotonic()
     app.register(None)
+    _log_setup_phase("register", started)
+
+    started = time.monotonic()
     app.activate()
+    _log_setup_phase("activate", started)
+
+    started = time.monotonic()
     process_events_for_duration(0.5)
+    _log_setup_phase("pump_after_activate", started)
 
     assert hasattr(app, "win") and app.win is not None
     win = app.win
+
+    started = time.monotonic()
     win.present()
+    _log_setup_phase("present", started)
+
+    started = time.monotonic()
     process_events_for_duration(0.5)
+    _log_setup_phase("pump_after_present", started)
 
     yield app, win
 
