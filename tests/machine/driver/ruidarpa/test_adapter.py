@@ -26,7 +26,9 @@ No real network or Ruida hardware is used; the backends are
 import asyncio
 import contextlib
 import logging
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from itertools import chain, repeat
 from unittest.mock import Mock, PropertyMock, call
@@ -3450,6 +3452,54 @@ class TestSeedMachineSpeedDefaults:
 
         assert m.max_cut_speed == 20000
         assert m.max_travel_speed == 50000
+
+    def test_off_main_thread_setup_schedules_seeding(
+        self, isolated_context, monkeypatch
+    ):
+        """Setup off the main thread must not emit machine.changed there.
+
+        Driver setup runs on the task manager thread. machine.changed
+        listeners update GTK widgets, so the adapter has to apply the
+        seeded speeds on the main thread instead of mutating the
+        machine during setup.
+        """
+        from rayforge.machine.driver.ruidarpa import rpa_adapter as module
+        from rayforge.machine.models.machine import Machine
+
+        scheduled = []
+
+        class RecordingTaskManager:
+            def schedule_on_main_thread(self, callback, *args, **kwargs):
+                scheduled.append((callback, args, kwargs))
+
+        monkeypatch.setattr(module, "task_mgr", RecordingTaskManager())
+
+        m = Machine(isolated_context)
+        notifications = []
+        m.changed.connect(
+            lambda sender, **kwargs: notifications.append(
+                threading.current_thread().name
+            ),
+            weak=False,
+        )
+        a = RuidaRPAAdapter(isolated_context, m)
+        before = (m.max_cut_speed, m.max_travel_speed)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(a._setup_implementation).result(timeout=5)
+
+        assert (m.max_cut_speed, m.max_travel_speed) == before
+        assert notifications == []
+        assert len(scheduled) == 1
+
+        callback, args, kwargs = scheduled[0]
+        callback(*args, **kwargs)
+
+        assert (m.max_cut_speed, m.max_travel_speed) == (
+            DEFAULT_MAX_CUT_SPEED_MMPM,
+            DEFAULT_MAX_TRAVEL_SPEED_MMPM,
+        )
+        assert notifications == [threading.current_thread().name] * 2
 
 
 class TestPowerFloorSetup:
