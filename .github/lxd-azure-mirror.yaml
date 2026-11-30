@@ -1,0 +1,24 @@
+# Configure the LXD build instance for snapcraft to use the Azure Ubuntu
+# mirror. GitHub-hosted runners are Azure-hosted, but snapcraft's LXD
+# container otherwise talks to archive.ubuntu.com and security.ubuntu.com,
+# which is slow or unreachable from some runners.
+#
+# Snapcraft creates its build instance in the "snapcraft" LXD project. The
+# project is pre-created by the workflow, so this profile is applied to the
+# base instance and inherited by the build instance.
+#cloud-config
+write_files:
+  - path: /etc/apt/apt.conf.d/99force-ipv4
+    permissions: "0644"
+    content: |
+      Acquire::ForceIPv4 "true";
+bootcmd:
+  - |
+    for file in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+      if [ -f "$file" ]; then
+        sed -i \
+          -e 's|//archive.ubuntu.com/ubuntu|//azure.archive.ubuntu.com/ubuntu|g' \
+          -e 's|//security.ubuntu.com/ubuntu|//azure.archive.ubuntu.com/ubuntu|g' \
+          "$file"
+      fi
+    done
