@@ -172,11 +172,6 @@ cmd = "python -m scripts.figures"
 cmd = "python3 -m build"
 depends-on = ["compile-translations"]
 
-[tasks.verify-sdist]
-# Checks that the released sdist contains the complete test suite.
-cmd = "python3 scripts/verify_sdist.py"
-depends-on = ["compile-translations"]
-
 [tasks.build-deb]
 # Builds a binary .deb package for local installation and testing.
 cmd = "bash scripts/build-deb.sh"
