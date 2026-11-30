@@ -166,6 +166,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._sidebar_selecting_canvas = False
         self._canvas_selection_uids: set[str] = set()
         self._3d_scene_update_source_id: int | None = None
+        self._recent_manager_handler_id: int = 0
         self.canvas3d: Canvas3D | None = None
         self._canvas3d_vis_overlay: VisibilityOverlay | None = None
         self._surface_vis_overlay: VisibilityOverlay | None = None
@@ -248,9 +249,10 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Set up Recent Files manager
         self.recent_manager = Gtk.RecentManager.get_default()
-        self.recent_manager.connect(
+        self._recent_manager_handler_id = self.recent_manager.connect(
             "changed", self.project_cmd.update_recent_files_menu
         )
+        self.connect("unrealize", self._on_unrealize)
         self.project_cmd.update_recent_files_menu()
 
         # Create and set the centered title widget
@@ -1903,6 +1905,17 @@ class MainWindow(Adw.ApplicationWindow):
         if self._sidebar_width_timeout_id is not None:
             GLib.source_remove(self._sidebar_width_timeout_id)
             self._sidebar_width_timeout_id = None
+
+    def _on_unrealize(self, *_args):
+        """Releases references held by process-global signal sources."""
+        if self._recent_manager_handler_id:
+            self.recent_manager.disconnect(self._recent_manager_handler_id)
+            self._recent_manager_handler_id = 0
+        self.source_reload.stop()
+
+    def destroy(self):
+        self._on_unrealize()
+        super().destroy()
 
     def _save_sidebar_width(self) -> bool:
         self._sidebar_width_timeout_id = None
