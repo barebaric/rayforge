@@ -505,6 +505,9 @@ def ui_context_initializer(tmp_path, monkeypatch, ui_task_mgr):
     from rayforge.context import get_context
     from rayforge.shared import tasker
 
+    # fsync is very slow on Windows CI; tests do not need crash durability.
+    monkeypatch.setattr(os, "fsync", lambda fd: None)
+
     temp_config_dir = tmp_path / "config"
     temp_dialect_dir = temp_config_dir / "dialects"
     temp_machine_dir = temp_config_dir / "machines"
