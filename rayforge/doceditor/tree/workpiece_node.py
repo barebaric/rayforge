@@ -52,6 +52,7 @@ class WorkPieceNode(NodeRow):
             detail=_size_detail(workpiece),
             eye=True,
             on=workpiece.visible,
+            multi_selectable=True,
             selected=workpiece.uid in selected,
             has_children=_has_features(workpiece),
             expanded=workpiece.uid in expanded,

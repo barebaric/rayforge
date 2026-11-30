@@ -20,7 +20,10 @@ class NodeSpec:
     ``duration`` a right-aligned text column. ``subtitle`` is a dimmed
     second line beneath the label. ``eye`` shows a visibility toggle
     whose state is ``on``. ``active`` marks a setup as the document's
-    active setup. ``section`` names the top-level section a section row
+    active setup. ``selectable`` allows a row to be selected at all;
+    ``multi_selectable`` additionally allows it to take part in a
+    multi-row selection, which is true for items that exist on the
+    canvas. ``section`` names the top-level section a section row
     controls, and ``add_tooltip`` labels its add button.
     """
 
@@ -39,6 +42,7 @@ class NodeSpec:
     active: bool = False
     disabled: bool = False
     selectable: bool = True
+    multi_selectable: bool = False
     selected: bool = False
     has_children: bool = False
     expanded: bool = False

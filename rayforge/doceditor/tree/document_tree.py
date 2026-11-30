@@ -28,10 +28,6 @@ from .tree import TreeWidget
 from .workflow_node import WorkflowNode
 from .workpiece_node import WorkPieceNode
 
-# Row kinds that exist as items on the canvas. Selections spanning several
-# rows are limited to these so every selected row can be shown on the canvas.
-_CANVAS_ITEM_KINDS = frozenset({"stock", "group", "workpiece", "part"})
-
 
 class DocumentTree(Gtk.Box):
     """Shows the whole document in one tree.
@@ -335,7 +331,7 @@ class DocumentTree(Gtk.Box):
 
     @staticmethod
     def _is_multi_selectable(spec: NodeSpec) -> bool:
-        return spec.selectable and spec.kind in _CANVAS_ITEM_KINDS
+        return spec.multi_selectable
 
     def _apply_selection(self):
         for row in self._tree.rows():
