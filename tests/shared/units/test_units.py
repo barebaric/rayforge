@@ -59,6 +59,29 @@ def test_length_units():
     print("✓ Length units test passed")
 
 
+def test_direct_imperial_length_conversions():
+    """Imperial length units convert directly between each other."""
+    test_cases = [
+        (12.0, "in", "ft", 1.0),
+        (1.0, "ft", "in", 12.0),
+        (3.0, "ft", "yd", 1.0),
+        (5280.0, "ft", "mi", 1.0),
+        (1.0, "mi", "in", 63360.0),
+    ]
+
+    for value, from_unit, to_unit, expected in test_cases:
+        result, result_unit = engine.convert(value, from_unit, to_unit)
+        assert result_unit == to_unit
+        assert result == pytest.approx(expected)
+
+
+def test_direct_imperial_speed_conversions():
+    """Compound units use the same direct imperial conversions."""
+    result, result_unit = engine.convert(60.0, "in/min", "ft/min")
+    assert result_unit == "ft/min"
+    assert result == pytest.approx(5.0)
+
+
 def test_speed_units():
     """Test that speed units are properly defined and convertible."""
     print("Testing speed units...")
