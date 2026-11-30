@@ -485,6 +485,31 @@ def test_request_view_render_no_source_handle(view_manager, context):
     view_manager._task_manager.run_thread.assert_not_called()
 
 
+def test_drain_does_not_reenter_itself(view_manager, source_handle, context):
+    """Processing a valid queued view must not drain the queue again."""
+    wp_uid = str(uuid.uuid4())
+    step_uid = str(uuid.uuid4())
+    composite_id = (wp_uid, step_uid)
+
+    view_manager._current_view_context = context
+    view_manager._source_artifact_handles[composite_id] = source_handle
+    view_manager._pending_render_queue.append(composite_id)
+    view_manager._is_view_stale = MagicMock(return_value=False)
+
+    original_drain = view_manager._drain_pending_render_queue
+    drain_calls = []
+
+    def counting_drain():
+        drain_calls.append(1)
+        return original_drain()
+
+    view_manager._drain_pending_render_queue = counting_drain
+    view_manager._drain_pending_render_queue()
+
+    assert len(drain_calls) == 1
+    assert not view_manager._pending_render_queue
+
+
 @pytest.fixture
 def real_artifact_store(context_initializer):
     return context_initializer.artifact_store
