@@ -1,5 +1,5 @@
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -28,7 +28,7 @@ class TestLicenseValidator:
                 status=LicenseStatus.VALID,
                 message="Cached result",
             ),
-            datetime.now(tz=timezone.utc),
+            datetime.now(tz=UTC),
         )
 
         result = validator.validate("test_addon", {"product_ids": ["P1"]})
@@ -38,11 +38,11 @@ class TestLicenseValidator:
     def test_invalidate_cache_specific_addon(self, validator):
         validator._cache["addon1"] = (
             LicenseResult(status=LicenseStatus.VALID),
-            datetime.now(tz=timezone.utc),
+            datetime.now(tz=UTC),
         )
         validator._cache["addon2"] = (
             LicenseResult(status=LicenseStatus.VALID),
-            datetime.now(tz=timezone.utc),
+            datetime.now(tz=UTC),
         )
 
         validator.invalidate_cache("addon1")
@@ -53,11 +53,11 @@ class TestLicenseValidator:
     def test_invalidate_cache_all(self, validator):
         validator._cache["addon1"] = (
             LicenseResult(status=LicenseStatus.VALID),
-            datetime.now(tz=timezone.utc),
+            datetime.now(tz=UTC),
         )
         validator._cache["addon2"] = (
             LicenseResult(status=LicenseStatus.VALID),
-            datetime.now(tz=timezone.utc),
+            datetime.now(tz=UTC),
         )
 
         validator.invalidate_cache()

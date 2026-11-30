@@ -16,6 +16,7 @@ import logging
 from typing import TYPE_CHECKING, Optional
 
 from ...core.color import OPS_COLOR_SPEC, ColorSet, hex_to_rgba
+from ...core.workflow import Workflow
 from ...image.util.srgb import create_lut_from_color
 from ...machine.models.colors import OpsColorSet
 from ...machine.models.laser import LaserHead
@@ -81,9 +82,17 @@ class ThemeColorService:
         if doc is self._doc:
             return
         if self._doc is not None:
+            self._doc.descendant_added.disconnect(
+                self._on_doc_structure_changed
+            )
+            self._doc.descendant_removed.disconnect(
+                self._on_doc_structure_changed
+            )
             self._doc.descendant_updated.disconnect(self._on_doc_updated)
         self._doc = doc
         if doc is not None:
+            doc.descendant_added.connect(self._on_doc_structure_changed)
+            doc.descendant_removed.connect(self._on_doc_structure_changed)
             doc.descendant_updated.connect(self._on_doc_updated)
         self.mark_dirty()
 
@@ -95,6 +104,15 @@ class ThemeColorService:
 
     def _on_doc_updated(self, *args, **kwargs):
         self.mark_dirty()
+
+    def _on_doc_structure_changed(self, sender, *, origin=None, **kwargs):
+        """Invalidate when a workflow is added or removed.
+
+        Workpieces and steps are structure changes too, but they do not
+        affect the workflow colour sets.
+        """
+        if isinstance(origin, Workflow):
+            self.mark_dirty()
 
     def mark_dirty(self):
         """Mark all cached colours as stale."""

@@ -226,3 +226,69 @@ def test_flattened_groups_stay_at_the_top_level(assembler, source):
     assert items[0].matrix.get_translation() == pytest.approx((10.0, 10.0))
     assert items[0].matrix.get_abs_scale() == pytest.approx((10.0, 10.0))
     assert isinstance(items[1], WorkPiece)
+
+
+def test_group_imported_layers_wraps_all_parts(assembler, source):
+    """The import option turns the imported layers into one group."""
+    spec = PassthroughSpec(
+        layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        group_imported_layers=True,
+    )
+    geo_a = MagicMock(spec=Geometry)
+    geo_b = MagicMock(spec=Geometry)
+    plan = [
+        LayoutItem(
+            layer_id="A",
+            layer_name="A",
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 10, 10),
+        ),
+        LayoutItem(
+            layer_id="B",
+            layer_name="B",
+            world_matrix=Matrix.translation(10, 10),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(10, 10, 10, 10),
+        ),
+    ]
+
+    items, source_layers = assembler.create_items(
+        source, plan, spec, "TestFile", {"A": geo_a, "B": geo_b}
+    )
+
+    assert len(items) == 1
+    group = items[0]
+    assert isinstance(group, Group)
+    assert group.name == "TestFile"
+    assert [info.layer_id for info in source_layers] == ["A", "B"]
+    assert [child.name for child in group.children] == ["A", "B"]
+
+    # Wrapping must not move the parts in world space.
+    pos_a = group.children[0].get_world_transform()
+    assert pos_a.get_translation() == pytest.approx((0.0, 0.0))
+    assert pos_a.get_abs_scale() == pytest.approx((1.0, 1.0))
+    pos_b = group.children[1].get_world_transform()
+    assert pos_b.get_translation() == pytest.approx((10.0, 10.0))
+    assert pos_b.get_abs_scale() == pytest.approx((1.0, 1.0))
+
+
+def test_group_imported_layers_needs_multiple_parts(assembler, source):
+    """A single imported part is not wrapped in a one-child group."""
+    spec = PassthroughSpec(group_imported_layers=True)
+    plan = [
+        LayoutItem(
+            layer_id="A",
+            layer_name="A",
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 10, 10),
+        )
+    ]
+
+    items, _ = assembler.create_items(
+        source, plan, spec, "TestFile", {"A": MagicMock(spec=Geometry)}
+    )
+
+    assert len(items) == 1
+    assert isinstance(items[0], WorkPiece)

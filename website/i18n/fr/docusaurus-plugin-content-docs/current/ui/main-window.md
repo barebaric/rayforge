@@ -86,9 +86,14 @@ utilisée par un workflow ne peut pas être supprimée ; supprimez d’abord ce 
 vides affichent une courte indication au lieu de lignes enfants. Cliquez sur l’en-tête d’une section
 pour la replier ou la déplier. Faites glisser une pièce sur un workflow pour l’ajouter à toutes ses
 étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Cliquez avec le bouton droit sur une
-pièce pour la retirer de son étape ou la supprimer du document. Chaque étape stocke sa propre liste
-de pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche toutes les
-pièces et matières du document.
+pièce pour la retirer de son étape ou la supprimer du document. Cliquez sur une pièce pour la
+sélectionner, faites <kbd>shift</kbd>-clic sur une autre ligne pour étendre la sélection aux lignes
+intermédiaires, et <kbd>ctrl</kbd>-clic sur une ligne pour l’ajouter ou la retirer. Un
+<kbd>ctrl</kbd>+<kbd>shift</kbd>-clic ajoute l’intervalle à la sélection actuelle. La sélection est
+reflétée sur le canevas et dans le panneau des propriétés, de sorte que plusieurs pièces peuvent
+être déplacées, alignées, réparties ou groupées ensemble. Chaque étape stocke sa propre liste de
+pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche toutes les pièces
+et matières du document.
 
 ### 5. Propriétés de l'élément
 
@@ -116,17 +121,14 @@ sa position. Le panneau peut être déplacé lorsqu'il n'est pas nécessaire.
 Le panneau inférieur fournit des onglets ancrables qui peuvent être réorganisés par glisser-déposer
 et divisés en plusieurs colonnes. Les onglets disponibles sont :
 
-- **Calques** : Affiche tous les calques sous forme de colonnes côte à côte. Chaque colonne possède
-  un en-tête avec le nom du calque et des contrôles, un pipeline horizontal compact d'icônes
-  d'étapes représentant le flux de travail, et une liste de pièces. Les calques et les pièces
-  peuvent être réorganisés par glisser-déposer.
 - **Actifs** : Liste les éléments de stock et les croquis de votre document.
 - **Console** : Terminal interactif pour envoyer du G-code et surveiller la communication de la
   machine.
 - **Visualiseur G-code** : Affiche le G-code généré avec coloration syntaxique.
 - **Contrôles** : Contrôles de déplacement pour le positionnement manuel et la gestion du WCS.
+- **Laser** : Contrôles de mise au point et de puissance pour la tête laser active.
 
-Le temps estimé du travail est affiché dans l'en-tête de la liste des calques.
+Le temps estimé du travail est affiché en superposition dans le coin inférieur droit du canevas.
 
 Voir [Panneau inférieur](bottom-panel) pour des informations détaillées.
 

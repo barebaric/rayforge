@@ -314,7 +314,7 @@ async def test_cancel_sends_ctrl_c_and_safety_off(
         await drv.cancel()
         try:
             await asyncio.wait_for(run_task, timeout=5.0)
-        except (asyncio.TimeoutError, asyncio.CancelledError):
+        except (TimeoutError, asyncio.CancelledError):
             pass
         sent = b"".join(mock.sent())
         assert b"\x03" in sent

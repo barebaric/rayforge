@@ -3,6 +3,8 @@ from typing import ClassVar
 
 METERS_TO_INCH = 39.37007874
 METERS_TO_FEET = 3.280839895
+METERS_TO_YARD = METERS_TO_FEET / 3
+METERS_TO_MILE = METERS_TO_FEET / 5280
 KW_TO_HP = 1.34102
 MM_PER_INCH = 25.4
 
@@ -47,6 +49,8 @@ class ConversionEngine:
     _base_conversions: ClassVar[dict[tuple[str, str], float]] = {
         ("m", "in"): METERS_TO_INCH,
         ("m", "ft"): METERS_TO_FEET,
+        ("m", "yd"): METERS_TO_YARD,
+        ("m", "mi"): METERS_TO_MILE,
         ("kW", "HP"): KW_TO_HP,
         ("min", "s"): 60,
         ("hr", "s"): 3600,
@@ -85,6 +89,19 @@ class ConversionEngine:
                 for p, f in self._si_prefixes.items():
                     self.unitmap[(f"{p}m", imp_unit)] = f * factor
                     self.unitmap[(imp_unit, f"{p}m")] = 1 / (f * factor)
+
+        # Build conversions between imperial length units. Each factor
+        # is expressed as units per metre, so their ratio converts one
+        # imperial unit directly into another.
+        imperial_lengths = {
+            imp_unit: factor
+            for (si_unit, imp_unit), factor in self._base_conversions.items()
+            if si_unit == "m"
+        }
+        for unit1, factor1 in imperial_lengths.items():
+            for unit2, factor2 in imperial_lengths.items():
+                if unit1 != unit2:
+                    self.unitmap[(unit1, unit2)] = factor2 / factor1
 
         # Build time conversions
         for (t1, t2), factor in self._base_conversions.items():

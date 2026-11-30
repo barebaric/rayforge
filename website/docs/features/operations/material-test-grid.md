@@ -12,8 +12,8 @@ combination: it generates a pattern of test cells in which each cell is engraved
 slightly different setting, all in a single job. After one run you can see at a glance which
 combination produces the result you want.
 
-Create one via **Tools → Create Material Test Grid**. Rayforge adds the grid on a new layer named
-after the test, with one workpiece and a matching operation, and selects it. The grid's settings
+Create one via **Tools → Create Material Test Grid**. Rayforge adds the grid in a new setup and
+workflow named after the test, with one part and matching steps, and selects it. The grid's settings
 appear under **Test Settings** in the item properties panel on the right, so the canvas and the grid
 stay in view while you change them. Every change rebuilds the grid right away, as one step you can
 undo. Select the grid again later to bring its settings back. The
@@ -75,8 +75,8 @@ you set that constant here as well.
 ## The Linked Workpiece
 
 The **Workpieces** tab lists the parts assigned to the step. For the Material Test Grid, the
-operation is linked to the generated grid workpiece and processes only that one. Anything you add to
-the test's layer later is marked as excluded.
+operation is linked to the generated grid part and processes only that one. Anything you add to the
+test's workflow later is marked as excluded.
 
 ![Workpieces tab of the Material Test Grid settings](/screenshots/step-settings-material-test-grid-workpieces.webp)
 
@@ -133,8 +133,7 @@ those settings the next time you cut the same material.
 
 Material test grids are ordinary workpieces, so they combine freely with other operations. A common
 pattern is to add a contour operation around the finished grid and cut the test piece free from the
-stock after engraving completes. Operations you add to the test's layer stay when the grid is
-rebuilt.
+stock after engraving completes. Steps you add to the test's workflow stay when the grid is rebuilt.
 
 Running the same grid configuration on different materials is a quick way to build up a library of
 known-good settings — and recipes make that library searchable by material and thickness later.

@@ -576,8 +576,8 @@ MP-570 60W CO2 proporcionan puntos de partida para máquinas nuevas.
 
 **Ajustes de afinado de potencia:**
 
-- **Power scaling** — eleva la potencia mínima emitida a medida que la velocidad de corte de la capa
-  disminuye
+- **Power scaling** — eleva la potencia mínima emitida a medida que la velocidad de corte del flujo
+  de trabajo disminuye
 - **VECTOR power floor** — potencia mínima para la compensación de corte vectorial durante la
   aceleración y la desaceleración, reduciendo el sobre-quemado en los extremos de las líneas
 - **IMAGE power bias** — potencia añadida a las líneas de escaneo raster, ya que los tubos CO2 no

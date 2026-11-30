@@ -45,9 +45,9 @@ un desplegable de dispositivos conectados con coincidencia VID:PID, y honra el a
 Potencia de cada paso: Dinámico activa el escalado de potencia del controlador y Constante lo
 desactiva. El comportamiento de la potencia se ajusta con las opciones del controlador **Power
 Scaling**, **VECTOR power floor** e **IMAGE power bias**: el escalado de potencia eleva la potencia
-mínima emitida a medida que la velocidad de corte de la capa disminuye, el suelo de potencia vector
-compensa el sobre-quemado en los extremos de las líneas, y el sesgo de imagen compensa los tubos CO2
-que no disparan con potencias muy bajas.
+mínima emitida a medida que la velocidad de corte del flujo de trabajo disminuye, el suelo de
+potencia vector compensa el sobre-quemado en los extremos de las líneas, y el sesgo de imagen
+compensa los tubos CO2 que no disparan con potencias muy bajas.
 
 ### Epilog
 

@@ -63,15 +63,22 @@ all supported file types. The dialog allows you to:
 ### Layer Import Mode
 
 When importing files that contain multiple layers (such as SVG or PDF files with named layers), the
-dialog offers three ways to handle them:
+dialog offers three ways to map the source layers to workflows:
 
-- **Map to Existing**: Match imported layers to existing document layers. The first layer from the
-  source document is put into the first layer of your project, the second to the second and so on.
-  This is the default and works well when your document already has layers set up.
-- **New Layers**: Create a new layer in the document for each imported layer. This keeps imported
-  content separate from existing work.
-- **Flatten**: Merge all imported layers into a single layer. Useful when you want everything on one
-  layer regardless of the original structure.
+- **Map to Existing**: Match imported layers to existing workflows. The first source layer is put
+  into the first workflow of your project, the second into the second, and so on. This is the
+  default and works well when your document already has workflows set up.
+- **New Workflows**: Create a new workflow in the document for each imported layer. This keeps
+  imported content separate from existing work.
+- **Flatten**: Merge all imported layers into a single workflow. Useful when you want everything in
+  one workflow regardless of the original structure.
+
+**Group Imported Layers** is independent of that choice. When enabled, all parts imported from the
+file are placed in one group, so the graphic can be moved, scaled, aligned and flipped as a unit.
+Each part stays on the workflow of its source layer and keeps its own steps and settings, so a
+multi-layer SVG can still be cut and engraved with different workflows. Select the group and choose
+**Ungroup** when you want to edit the parts individually. The option is disabled when **Flatten**
+merges the layers into a single workpiece.
 
 ### Method 1: File Menu
 
@@ -153,7 +160,7 @@ notification summarizes what the reload changed.
 ### Manual Reload and Relinking
 
 You can also reload or relink manually at any time via **File → Reload from Disk** and **File →
-Relink Source File…**, or through the context menu of the canvas selection, the layer list, or the
+Relink Source File…**, or through the context menu of the canvas selection, the sidebar, or the
 asset browser. **Reload from Disk** re-reads the files behind the selected workpieces. When the
 linked file cannot be found, Rayforge suggests relinking it instead.
 
@@ -240,7 +247,7 @@ Disable "Use Original Vectors" to use this method.
 
 With **Use Original Vectors**, the **Select Layers** list shows one entry per named SVG layer (or
 per color when grouping by color). Shapes that lie outside any named layer are offered as an extra
-**Ungrouped** layer, enabled by default, so they are imported and cut like any other layer.
+**Ungrouped** layer, enabled by default, so they are imported and cut like any other source layer.
 Deselecting a layer excludes its geometry from both the preview and the generated toolpaths.
 
 ### Live Preview
@@ -413,8 +420,8 @@ When importing a PDF that contains vector paths, Rayforge can import them direct
 or DXF files. This gives you clean, scalable geometry without any quality loss from rasterization.
 
 If the PDF contains layers, Rayforge detects them and lets you pick which ones to import. Each layer
-becomes a separate workpiece in your document. This works the same way as SVG layer import: enable
-or disable individual layers in the import dialog before importing.
+becomes a separate workflow with its parts in your document. This works the same way as SVG layer
+import: enable or disable individual layers in the import dialog before importing.
 
 This is especially useful for PDFs exported from design software like Illustrator or Inkscape where
 the vector paths are clean and well-organized.
@@ -451,7 +458,7 @@ machines. These files contain both vector geometry and laser settings organized 
 **After import:**
 
 - **Check scale** - Verify dimensions match expected size
-- **Review layers** - Ensure all layers imported correctly
+- **Review workflows** - Ensure all source layers imported correctly
 - **Validate paths** - Confirm all cutting paths are present
 
 ### Limitations
@@ -470,7 +477,7 @@ settings.
 
 **After import:**
 
-- **Review layers** — LightBurn layers are mapped to document layers with matching names
+- **Review workflows** — LightBurn layers are mapped to workflows with matching names
 - **Check laser settings** — Power, speed, and pass settings from LightBurn layers are preserved
 - **Validate paths** — Confirm all cutting paths are present and correctly positioned
 
@@ -488,7 +495,7 @@ G-code (`.gcode`, `.ngc`, `.nc`, `.tap`, `.gc`) is imported as geometry only. Ra
 G0/G1/G2/G3 moves, G20/G21 units and G90/G91 distance modes, including I/J and R arcs. Rapid moves
 and feed moves at spindle speed zero are treated as travel, so LightBurn fill passes and overscan do
 not become cut lines. Feed, power, spindle and coolant settings are ignored and the file arrives as
-a single layer.
+a single workflow.
 
 **After import:**
 

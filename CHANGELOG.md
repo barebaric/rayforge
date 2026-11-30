@@ -9,11 +9,139 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- DXF import: each block insertion imports as a group, so repeated or
+- Sidebar: Shift-click extends the selection over the rows between the
+  previous row and the clicked row, Ctrl-click adds or removes a single
+  row, and Ctrl+Shift-click adds the range to the current selection. The
+  selected parts are mirrored on the canvas and in the item properties
+  panel, so several parts can be moved, scaled, aligned, distributed, or
+  grouped together without selecting them on the canvas
+
+## 1.15.0-beta4
+
+### Changed
+
+- Requirements: Rayforge declares Python 3.11 as its minimum version.
+  The code and raygeo already required it, so installations on 3.10
+  could not succeed before either
+
+### Fixed
+
+- Startup: the Flatpak build no longer crashes at launch with
+  `ModuleNotFoundError: No module named 'typing_extensions'`. The
+  `Self` type now comes from the standard library instead of an
+  undeclared package that had only reached the Flatpak as a
+  transitive dependency
+
+- Canvas: closing a window or document releases its canvas elements.
+  The ops cache kept strong references to workpiece elements and
+  removing an element did not remove its children, so the whole
+  canvas tree outlived the window and memory use grew across long
+  sessions. The main window also disconnects its recent-files
+  handler and stops its source reload when it is destroyed
+
+## 1.15.0-beta3
+
+### Added
+
+- UI: the document is organized as parts, setups, and workflows. The
+  new left sidebar shows one tree with Stock, Parts, Setups, and
+  Operations sections, each with a count and an add button. Parts are
+  global; a setup holds the WCS, rotary attachment, stock material and
+  the stock it can process; Operations lists the workflows in run
+  order with their steps and the parts each step operates on. Items
+  are renamed inline, parts are dragged onto a workflow to include
+  them in every step or onto a step to include them there only, and
+  context menus delete parts, remove them from a step, edit step and
+  workflow settings, enable or disable a workflow, and make a setup
+  active. The bottom panel no longer has a Layers tab; its tabs are
+  Assets, G-code Viewer, Console, Controls and Laser
+
+- UI: the workflow settings dialog is tabbed. It edits the workflow's
+  name, setup, color, enabled state and step list on one tab and the
+  workflow's post processors on another, so a workflow is configured
+  without leaving the dialog. Steps are added, reordered, renamed and
+  deleted from the same list, and step settings open from the tree,
+  the dialog and the properties panel
+
+- Contour: the Remove Inner Paths checkbox is replaced by an Operates
+  on control that combines outer contours, inner contours and open
+  paths independently. All three are on by default, and disabling a
+  class skips it. Existing projects with the old checkbox enabled
+  load as outer contours and open paths, so they cut the same
+  geometry. Use two Contour steps, one with only outer contours and
+  one with only inner contours, to control the cut order of solids
+  and holes separately
+
+- Import: each DXF block insertion imports as a group, so repeated or
   logically related parts stay together and can be moved, scaled or
-  deleted as a unit. Content outside blocks stays a separate workpiece.
-  A block whose content spans several layers stays one group, with each
-  part assigned to the workflow of its source layer
+  deleted as a unit. Content outside blocks stays a separate
+  workpiece. A block whose content spans several layers stays one
+  group, with each part assigned to the workflow of its source layer.
+  Unsupported entities inside blocks now raise an import warning
+  instead of disappearing silently
+
+- Import: the import dialog has a Group Imported Layers switch for
+  files with several layers. It wraps all imported parts in one group
+  so the whole graphic can be moved, scaled, aligned and flipped as a
+  unit, while each part stays on the workflow of its source layer and
+  keeps its own steps. Ungrouping the imported group returns the parts
+  to individual editing
+
+### Changed
+
+- Documents: existing projects are converted when opened. Every old
+  layer becomes a setup with its WCS, rotary and stock settings, and
+  its workflows move to the document level, where they run in order.
+  Each step keeps the parts of the layer it came from, and the old
+  active layer becomes the active setup. A document written by a newer
+  Rayforge version now opens with a warning that names the file's
+  schema version instead of failing or losing data silently
+
+- Hooks: Workflow Start and Workflow End are new triggers that run
+  around each workflow. Layer Start and Layer End now wrap a
+  contiguous run of workflows that share one setup, and `{layer.name}`
+  is the setup's name while the new `{workflow.name}` is the current
+  workflow. The G-code template variables use the same dotted names as
+  the rest of the editor
+
+- Import: "New Layers" in the import dialog is now "New Workflows".
+  Mapping imports to existing items targets workflows, and flattening
+  still puts everything into one workflow. Import settings saved by an
+  older version are read as the matching new mode
+
+- Colors: operation colors follow the workflow color by default, so
+  each workflow is identifiable on the canvas without extra setup. The
+  Operation Colors option in Settings → General still switches to the
+  laser color
+
+- Dependencies: raygeo 2.3.0 replaces raygeo 1.102.1 and raydriver
+  1.23.1. The drivers now ship inside raygeo, so one native package
+  provides the geometry engine, encoders and machine drivers instead
+  of two, and the `raydriver` command for a remote device host is
+  still available. The upgrade also brings the DXF block support above
+  and completes xTool Wi-Fi HTTP responses on their framing, so a
+  request cannot wait forever for a reply
+
+### Fixed
+
+- Parts: splitting a part keeps the part assignments of workflows and
+  steps in sync. Previously the assignments kept pointing at the
+  removed part, so the Operations tree no longer showed the new
+  pieces beneath their steps and the steps stopped producing toolpaths
+
+- Canvas: disabled workflows are struck through in the tree and
+  excluded from the canvas, simulation and generated G-code, and
+  G-code generated before the workflow was disabled is discarded
+  instead of being sent
+
+- Import: a file with more source layers than the document has
+  workflows now creates a workflow for each extra layer. Reusing an
+  existing workflow keeps its color instead of taking the source
+  color, and all parts of one source layer stay in one workflow
+
+- Import: parts made only of lines or points render in their base
+  image and ops overlay again. A single vertical cut line used to be
+  selectable but invisible, and its toolpath was not drawn
 
 ## 1.15.0-beta2
 

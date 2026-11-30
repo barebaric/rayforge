@@ -79,9 +79,12 @@ properties, adding a setup opens its settings dialog, and adding a workflow open
 dialog as well. A setup that is used by a workflow cannot be deleted; delete that workflow first.
 Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
 Drag a part onto a workflow to add it to every step in that workflow, or onto a step to add it only
-there. Right-click a part to remove it from its step or delete it from the document. Each step
-stores its own part list, so a step with no parts runs for no parts. The canvas shows all document
-parts and stock.
+there. Right-click a part to remove it from its step or delete it from the document. Click a part to
+select it, <kbd>shift</kbd>-click another row to extend the selection over the rows in between, and
+<kbd>ctrl</kbd>-click a row to add or remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the
+range to the current selection. The selection is mirrored on the canvas and in the properties panel,
+so several parts can be moved, aligned, distributed, or grouped together. Each step stores its own
+part list, so a step with no parts runs for no parts. The canvas shows all document parts and stock.
 
 ### 5. Item Properties Panel
 
@@ -106,15 +109,13 @@ position. The panel can be moved out of the way when not needed.
 The Bottom Panel provides dockable tabs that can be rearranged by dragging and split into multiple
 columns. The available tabs include:
 
-- **Layers**: Shows all layers as side-by-side columns. Each column has a header with the layer name
-  and controls, a compact horizontal pipeline of step icons representing the workflow, and a list of
-  workpieces. Layers and workpieces can be reordered by drag-and-drop.
 - **Assets**: Lists stock items and sketches in your document.
 - **Console**: Interactive terminal for sending G-code and monitoring machine communication.
 - **G-code Viewer**: Displays the generated G-code with syntax highlighting.
 - **Controls**: Jog controls for manual positioning and WCS management.
+- **Laser**: Focus and power controls for the active laser head.
 
-The estimated job time is shown in the layer list header.
+The estimated job time is shown as an overlay in the bottom-right corner of the canvas.
 
 See [Bottom Panel](bottom-panel) for detailed information.
 

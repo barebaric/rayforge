@@ -11,6 +11,7 @@ from .workpiece import WorkPieceElement
 
 if TYPE_CHECKING:
     from ....core.doc import Doc
+    from ..surface import WorkSurface
 
 
 logger = logging.getLogger(__name__)
@@ -83,6 +84,24 @@ class DocumentElement(CanvasElement):
 
         self.children.sort(key=sort_key)
 
+    def _create_workpiece_element(
+        self, workpiece: WorkPiece
+    ) -> WorkPieceElement:
+        """
+        Creates the element that renders a workpiece.
+
+        Subclasses override this to customize how workpieces are drawn.
+        """
+        work_surface = cast("WorkSurface", self.canvas)
+        new_elem = WorkPieceElement(
+            workpiece=workpiece,
+            view_manager=work_surface.editor.view_manager,
+            canvas=self.canvas,
+            selectable=workpiece.visible,
+        )
+        new_elem.set_base_image_visible(work_surface.are_workpieces_visible())
+        return new_elem
+
     def sync_with_model(
         self,
         sender,
@@ -112,9 +131,6 @@ class DocumentElement(CanvasElement):
             visible = element.data.visible
             element.set_visible(visible)
             element.selectable = visible
-        from ..surface import WorkSurface
-
-        work_surface = cast(WorkSurface, self.canvas)
 
         # Reconcile visual elements (workpieces and groups).
         model_items = {
@@ -138,15 +154,7 @@ class DocumentElement(CanvasElement):
         for item_data in items_to_add:
             new_elem = None
             if isinstance(item_data, WorkPiece):
-                new_elem = WorkPieceElement(
-                    workpiece=item_data,
-                    view_manager=work_surface.editor.view_manager,
-                    canvas=self.canvas,
-                    selectable=item_data.visible,
-                )
-                new_elem.set_base_image_visible(
-                    work_surface.are_workpieces_visible()
-                )
+                new_elem = self._create_workpiece_element(item_data)
             elif isinstance(item_data, Group):
                 new_elem = GroupElement(
                     group=item_data,
@@ -192,6 +200,7 @@ class DocumentElement(CanvasElement):
             if isinstance(elem, StepElement)
         }
         steps_to_add = model_steps - current_step_data
+        work_surface = cast("WorkSurface", self.canvas)
         for step_data in steps_to_add:
             step_elem = StepElement(
                 step=step_data,

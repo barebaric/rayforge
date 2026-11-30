@@ -2,7 +2,8 @@
 
 Material no Rayforge representa o material físico que você vai cortar ou gravar. O material é um
 conceito **global do documento**—seu documento pode ter um ou mais itens de material, e eles existem
-independentemente de camadas.
+independentemente de configurações e fluxos de trabalho. Uma configuração referencia o material que
+pode processar.
 
 ## Adicionando Material
 
@@ -98,7 +99,7 @@ O recurso de layout automático ajuda a organizar eficientemente seus elementos 
 limites do material:
 
 1. Selecione os itens que deseja organizar (ou deixe nada selecionado para organizar todos os itens
-   na camada ativa)
+   no documento)
 2. Clique no botão **Organizar** na barra de ferramentas e selecione **Layout Automático (empacotar
    peças)**
 3. O Rayforge organizará automaticamente os itens para otimizar o uso do material

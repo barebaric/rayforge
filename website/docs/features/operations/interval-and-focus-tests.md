@@ -7,12 +7,12 @@ description:
 # Interval and Focus Tests
 
 Next to the [Material Test Grid](material-test-grid.md), the Tools menu offers two more calibration
-jobs. All three work the same way: **Tools → Create …** adds the test with default settings on a new
-layer and selects it, and its settings appear under **Test Settings** in the item properties panel
-on the right. Every change there rebuilds the test right away, as one step you can undo, so you see
-the result while you adjust it. The test is ordinary content: you can move it, frame it and preview
-it like anything else. Each cell or line has its own operation, which you can also fine-tune by
-hand, but a later change in the Test Settings rebuilds those operations.
+jobs. All three work the same way: **Tools → Create …** adds the test with default settings in a new
+setup and workflow and selects it, and its settings appear under **Test Settings** in the item
+properties panel on the right. Every change there rebuilds the test right away, as one step you can
+undo, so you see the result while you adjust it. The test is ordinary content: you can move it,
+frame it and preview it like anything else. Each cell or line has its own operation, which you can
+also fine-tune by hand, but a later change in the Test Settings rebuilds those operations.
 
 ## Interval Test
 

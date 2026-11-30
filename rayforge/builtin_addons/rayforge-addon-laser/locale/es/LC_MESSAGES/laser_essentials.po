@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:50+0100\n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
 "PO-Revision-Date: 2025-08-08 10:00+0200\n"
 "Last-Translator: Samuel Abels\n"
 "Language-Team: Spanish <LL@li.org>\n"
@@ -876,12 +876,24 @@ msgid "Processing order for nested paths"
 msgstr "Orden de procesamiento para trayectorias anidadas"
 
 #: laser_essentials/steps/contour_step.py
-msgid "Remove Inner Paths"
-msgstr "Eliminar trayectorias internas"
+msgid "Operates on"
+msgstr "Opera sobre"
 
 #: laser_essentials/steps/contour_step.py
-msgid "If enabled, only trace the outer outline of shapes"
-msgstr "Si está habilitado, solo traza el contorno exterior de las formas."
+msgid "Contour classes this step traces"
+msgstr "Clases de contorno que traza este paso"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr "Contornos exteriores"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr "Contornos interiores"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
+msgstr "Trayectorias abiertas"
 
 #: laser_essentials/steps/contour_step.py
 msgid "Overcut"
@@ -906,6 +918,11 @@ msgstr ""
 #: laser_essentials/steps/contour_step.py
 msgid "Brightness level (0.0-1.0) to define edges"
 msgstr "Nivel de brillo (0.0-1.0) para definir bordes"
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
+msgstr "{summary} · {selection}"
 
 #: laser_essentials/steps/material_test.py
 msgid "Test Type"
@@ -1107,8 +1124,8 @@ msgid "Add {test}"
 msgstr "Añadir {test}"
 
 #: laser_essentials/commands/calibration_cmd.py
-msgid "The layer of this test no longer exists."
-msgstr "La capa de esta prueba ya no existe."
+msgid "The setup of this test no longer exists."
+msgstr "La configuración de esta prueba ya no existe."
 
 #: laser_essentials/commands/calibration_cmd.py
 #, python-brace-format

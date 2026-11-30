@@ -1,6 +1,7 @@
 # flake8: noqa: E402
 """UI tests for the laser step settings pages."""
 
+import time
 from typing import Any, cast
 
 import gi
@@ -9,7 +10,7 @@ import pytest
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
 from laser_essentials.steps import (
     EngraveStep,
     MaterialTestStep,
@@ -26,6 +27,7 @@ from laser_essentials.widgets.offset_fill_page import (
 from laser_essentials.widgets.raster_page import RasterSettingsPage
 from laser_essentials.widgets.raster_power_widget import RasterPowerWidget
 
+from rayforge.core.step_operates_on import StepOperatesOn
 from rayforge.core.step_registry import step_registry
 from rayforge.image.dither import DitherAlgorithm
 from rayforge.pipeline.stage.assembler_helpers import DepthMode
@@ -66,6 +68,7 @@ def test_contour_page_composes_step_and_laser_rows(
         "offset_mm",
         "offset_y_mm",
         "cut_order",
+        "operates_on",
         "overcut",
     ):
         _row(page, key)
@@ -78,6 +81,30 @@ def test_contour_page_composes_step_and_laser_rows(
         "air_assist",
     ):
         _row(laser_page, key)
+
+
+@pytest.mark.ui
+def test_contour_operates_on_toggles_update_step(
+    editor, laser_machine, ui_context
+):
+    step = _contour_step(ui_context)
+    page = ContourStepSettingsPage(editor, step)
+    widget = next(
+        w for w, _ in page._varset_widgets if w.row_for("operates_on")
+    )
+    adapter = widget._adapters["operates_on"]
+
+    adapter.set_value(int(StepOperatesOn.OUTERMOST | StepOperatesOn.OPEN))
+    adapter.changed.send(adapter)
+
+    expected = StepOperatesOn.OUTERMOST | StepOperatesOn.OPEN
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline and step.operates_on != expected:
+        while GLib.MainContext.default().iteration(False):
+            pass
+        time.sleep(0.01)
+
+    assert step.operates_on == expected
 
 
 @pytest.mark.ui

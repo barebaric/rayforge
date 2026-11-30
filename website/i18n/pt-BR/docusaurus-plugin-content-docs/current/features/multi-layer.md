@@ -1,116 +1,141 @@
 ---
 description:
-  "Organize trabalhos a laser em camadas com configurações diferentes. Gerencie a ordem de corte,
-  operações e materiais com o sistema multicamadas do Rayforge."
+  "Organize um documento do Rayforge em peças, configurações e fluxos de trabalho. Controle a ordem
+  de execução, a configuração da máquina e as peças em que cada passo atua."
 ---
 
-# Fluxo de trabalho multicamadas
+# Fluxos de trabalho e configurações
 
-![Painel de camadas](/screenshots/bottom-panel-layers.webp)
+![Barra lateral do documento](/screenshots/main-standard.webp)
 
-O sistema multicamadas do Rayforge permite que você organize trabalhos em estágios de processamento
-separados. Cada camada é um contêiner para peças de trabalho e tem seu próprio fluxo de trabalho —
-uma sequência de etapas, cada uma com configurações de laser independentes.
+O Rayforge organiza um documento em três tipos de itens:
 
-<!-- prettier-ignore-start -->
-:::tip[Quando você não precisa de múltiplas camadas]
-Em muitos casos, uma única camada é suficiente.
-Cada etapa dentro de uma camada tem suas próprias configurações de laser, potência, velocidade e
-outros parâmetros, então você pode gravar e contornar na mesma camada. Camadas separadas são
-necessárias apenas quando você quer contornar partes diferentes de uma imagem com configurações
-diferentes, ou quando precisa de configurações diferentes de WCS ou rotativo.
-:::
-<!-- prettier-ignore-end -->
+- **Peças** são a geometria que você importa ou desenha. Elas são globais do documento e não
+  pertencem a uma configuração.
+- **Configurações** descrevem uma configuração física da máquina: o sistema de coordenadas de
+  trabalho, o acessório rotativo, o material e os itens de material que ela pode processar.
+- **Fluxos de trabalho** são listas ordenadas de passos de operação. Cada fluxo de trabalho
+  referencia uma configuração, e cada passo guarda as peças em que atua.
 
-## Criando e gerenciando camadas
+A barra lateral esquerda lista todos em uma única árvore. O painel direito mostra as propriedades do
+item selecionado nessa árvore.
 
-### Adicionar uma camada
+## Peças
 
-Clique no botão **+** no painel de camadas. Novos documentos começam com três camadas vazias.
+A seção **Peças** lista cada peça e grupo do documento. Importar um arquivo adiciona o conteúdo dele
+aqui. A posição de uma peça é independente do seu fluxo de trabalho e configuração, então você pode
+movê-la no canvas sem alterar as configurações das operações.
 
-### Reordenar camadas
+Para executar um passo em uma peça, atribua a peça ao passo. Cada passo mantém sua própria lista de
+peças, então um fluxo de trabalho pode gravar um conjunto de peças e cortar outro:
 
-Arraste e solte camadas no painel para alterar a ordem de execução. As camadas são processadas da
-esquerda para a direita. Você pode usar **arrastar com clique do meio** para rolar dentro da lista
-de camadas.
+- Arraste uma peça para um fluxo de trabalho na seção **Operações** para adicioná-la a todos os
+  passos desse fluxo de trabalho.
+- Arraste uma peça para um único passo para adicioná-la apenas ali.
+- Clique com o botão direito em uma peça na árvore e escolha **Remover do passo** para retirá-la do
+  passo em que aparece, ou **Excluir** para removê-la do documento.
 
-### Reordenar peças de trabalho
+Um passo sem peças não é executado. O canvas sempre mostra todas as peças e materiais do documento,
+independentemente do fluxo de trabalho selecionado.
 
-Peças de trabalho dentro de uma camada podem ser reorganizadas arrastando e soltando para controlar
-sua ordem Z. Você pode selecionar múltiplas peças de trabalho com **Ctrl+clique** para alternar
-itens individuais, ou **Shift+clique** para selecionar um intervalo. Arrastar uma seleção move todos
-os itens selecionados de uma vez.
+## Configurações
 
-Peças de trabalho selecionadas são destacadas na coluna da camada e a seleção permanece sincronizada
-com a tela.
+Uma configuração é uma configuração física da máquina. Cada configuração guarda:
 
-### Excluir uma camada
+- **Sistema de coordenadas (WCS)** — a origem do sistema de coordenadas de trabalho usada pelos seus
+  fluxos de trabalho. Quando um fluxo de trabalho é executado, a máquina muda para esse WCS. Deixe
+  no padrão para seguir o WCS selecionado na barra de ferramentas.
+- **Acessório rotativo** — se a configuração usa um módulo rotativo, qual módulo e o diâmetro do
+  objeto. É assim que você mistura trabalho plano e cilíndrico em um projeto.
+- **Material** — o material atribuído ao material da configuração.
+- **Materiais** — os itens de material que esta configuração pode processar. A configuração
+  referencia itens que vivem no documento.
 
-Selecione a camada e clique no botão de exclusão. Todas as peças de trabalho da camada são
-removidas. Você pode desfazer a exclusão se necessário.
+O botão de marca de uma linha de configuração a torna a **configuração ativa**. O canvas, o
+enquadramento e a vista 3D seguem o modo e o WCS da configuração ativa. Uma configuração usada por
+um fluxo de trabalho não pode ser excluída; exclua ou reatribua primeiro esse fluxo de trabalho.
 
-## Propriedades da camada
+As configurações não afetam a ordem de execução. Elas apenas escolhem qual configuração de máquina
+um fluxo de trabalho usa.
 
-Cada camada possui as seguintes configurações, disponíveis através do ícone de engrenagem na coluna
-da camada:
+## Fluxos de trabalho
 
-- **Nome** — exibido no cabeçalho da camada
-- **Cor** — usada para renderizar as operações da camada na tela
-- **Visibilidade** — o ícone de olho alterna se a camada é exibida na tela e nas visualizações.
-  Camadas ocultas ainda são incluídas no G-code gerado.
-- **Sistema de coordenadas (WCS)** — atribui um sistema de coordenadas de trabalho a esta camada.
-  Quando definido para um WCS específico (ex.: G54, G55), a máquina muda para esse sistema de
-  coordenadas no início da camada. Selecione **Padrão** para usar o WCS global.
-- **Modo rotativo** — ativa o modo de acessório rotativo para esta camada, permitindo misturar
-  trabalho plano e cilíndrico no mesmo projeto. Configure o módulo rotativo e o diâmetro do objeto
-  nas configurações da camada.
+Um fluxo de trabalho é uma lista ordenada de passos executada de cima para baixo. Ele carrega:
 
-## Fluxos de trabalho por camada
+- **Nome e cor** — a cor identifica suas trajetórias no canvas e na árvore.
+- **Configuração** — a configuração de máquina com que o fluxo de trabalho é executado.
+- **Ativado** — se o fluxo de trabalho faz parte do trabalho gerado. Um fluxo de trabalho desativado
+  aparece riscado na árvore, é ocultado do canvas e da simulação, e seu G-code é descartado.
+- **Visibilidade** — se suas trajetórias são desenhadas no canvas. Um fluxo de trabalho oculto ainda
+  é executado.
+- **Passos** — as operações, na ordem de execução.
+- **Pós-processamento** — transformadores aplicados à trajetória de ferramenta mesclada do fluxo de
+  trabalho em coordenadas de máquina.
 
-Cada camada possui um **fluxo de trabalho** — uma sequência de etapas exibida como um pipeline de
-ícones na coluna da camada. Cada etapa define uma única operação (ex.: contorno, gravação raster)
-com suas próprias configurações de laser, potência, velocidade e outros parâmetros.
+A seção **Operações** lista os fluxos de trabalho na ordem global de execução. Arraste um fluxo de
+trabalho para movê-lo nessa ordem, e use o menu de contexto para renomeá-lo, abrir suas
+configurações, ativá-lo ou desativá-lo, ou excluí-lo. O botão **+** no cabeçalho da seção adiciona
+um fluxo de trabalho com a próxima cor da paleta; a amostra de cor ao lado permite escolher primeiro
+uma cor personalizada.
 
-Clique em uma etapa para configurá-la. Use o botão **+** no pipeline para adicionar mais etapas a
-uma camada. As etapas podem ser reordenadas arrastando e soltando.
+### Configurações do fluxo de trabalho
 
-## Importação de arquivos vetoriais
+Selecione um fluxo de trabalho e abra **Configurações do fluxo de trabalho…** no menu de contexto,
+ou clique no botão de configurações no painel de propriedades do item. O diálogo tem duas abas:
 
-Ao importar arquivos vetoriais (SVG, DXF, CorelDRAW, PDF), o diálogo de importação oferece três
-formas de lidar com as camadas do arquivo de origem:
+- **Fluxo de trabalho** — nome, configuração, cor, estado de ativação e a lista de passos. Adicione,
+  reordene, renomeie e exclua passos aqui, ou abra as configurações de um passo.
+- **Pós-processamento** — os transformadores aplicados à trajetória de ferramenta mesclada deste
+  fluxo de trabalho.
 
-- **Mapear para camadas existentes** — importa cada camada de origem para a camada do documento
-  correspondente por posição
-- **Novas camadas** — cria uma nova camada de documento para cada camada de origem
-- **Achatar** — importa tudo para a camada ativa
+![Configurações do fluxo de trabalho](/screenshots/workflow-settings.webp)
 
-Ao usar **Mapear para camadas existentes** ou **Novas camadas**, o diálogo mostra uma lista das
-camadas do arquivo de origem com interruptores para selecionar quais importar.
+O diálogo de configurações de cada passo contém o tipo de operação, a potência do laser, a
+velocidade, a assistência de ar, a largura do feixe e o pós-processamento do passo. Os valores dos
+controles deslizantes são editáveis: clique em um valor ao lado de um controle e digite o número
+exato.
 
-## Atribuir peças de trabalho a camadas
+## Mapeamento de importação
 
-**Arrastar e soltar:** Selecione peça(s) de trabalho na tela ou no painel de camadas e arraste-as
-para a camada de destino. Seleção múltipla com Ctrl+clique e Shift+clique é suportada, e você pode
-arrastar itens entre camadas.
+Ao importar um arquivo vetorial com camadas nomeadas, o diálogo de importação oferece três formas de
+mapear as camadas de origem para o documento:
 
-**Recortar e colar:** Recorte uma peça de trabalho da camada atual (Ctrl+X), selecione a camada de
-destino e cole (Ctrl+V).
+- **Mapear para existentes** — mapeia as camadas de origem para fluxos de trabalho existentes por
+  posição. A primeira camada de origem vai para o primeiro fluxo de trabalho, a segunda para o
+  segundo, e assim por diante.
+- **Novos fluxos de trabalho** — cria um fluxo de trabalho para cada camada de origem.
+- **Achatar** — importa tudo para um único fluxo de trabalho.
 
-**Menu de contexto:** Clique com o botão direito em uma peça de trabalho na aba de camadas para
-abrir um menu de contexto com opções para movê-la para outra camada, excluí-la ou abrir suas
-propriedades.
+Com **Mapear para existentes** e **Novos fluxos de trabalho**, o diálogo lista as camadas de origem
+com um interruptor para cada uma. Todas as peças de uma camada de origem permanecem no mesmo fluxo
+de trabalho. Um fluxo de trabalho reutilizado mantém sua cor existente.
 
-## Ordem de execução
+Ative **Agrupar camadas importadas** no diálogo para manter esses fluxos de trabalho por camada e,
+ao mesmo tempo, reunir todas as peças importadas em um grupo. O grupo pode ser movido, escalado,
+alinhado e invertido como uma unidade; ao desagrupar, cada peça permanece no seu fluxo de trabalho.
 
-Durante um trabalho, as camadas são processadas da esquerda para a direita. Dentro de cada camada,
-todas as peças de trabalho são processadas antes de passar para a próxima camada. O fluxo de
-trabalho padrão é gravar primeiro e cortar por último, para que as peças permaneçam no lugar durante
-a gravação.
+## Ordem de execução e hooks
+
+Os fluxos de trabalho são executados na ordem mostrada na seção **Operações**. Um hook **Início de
+camada** é executado antes do primeiro fluxo de trabalho de uma sequência contígua que compartilha
+uma configuração, e **Fim de camada** é executado após o último fluxo de trabalho dessa sequência.
+**Início de fluxo de trabalho** e **Fim de fluxo de trabalho** são executados ao redor de cada fluxo
+de trabalho. Consulte [Macros e hooks](../machine/hooks-macros.md) para os gatilhos e suas
+variáveis.
+
+## Migrar projetos antigos
+
+Documentos salvos por uma versão anterior do Rayforge são convertidos ao serem abertos. Cada camada
+antiga se torna uma configuração, seus fluxos de trabalho passam para o nível do documento, e cada
+passo mantém as peças da camada de origem. A camada ativa antiga se torna a configuração ativa. O
+documento convertido é salvo no esquema atual; um documento escrito por uma versão mais recente do
+Rayforge abre com um aviso em vez de falhar silenciosamente.
 
 ## Páginas relacionadas
 
-- [Operações](./operations/contour.md) - Tipos de operações para fluxos de trabalho por camada
-
-- [Macros e Hooks](../machine/hooks-macros.md) - Hooks em nível de camada para automação
-- [Visualização 3D](../ui/3d-preview.md) - Visualizar pilha de camadas
-- [Navegador de Ativos](../ui/bottom-panel.md) - Gerenciando ativos com menus de contexto
+- [Janela principal](../ui/main-window.md) - A barra lateral e o painel de propriedades
+- [Operações](./operations/contour.md) - Tipos de operação para os passos
+- [Macros e hooks](../machine/hooks-macros.md) - Gatilhos de fluxo de trabalho e de camada
+- [Rotativo](../machine/rotary.md) - Modo rotativo por configuração
+- [Sistemas de coordenadas](../general-info/coordinate-systems.md) - WCS por configuração
+- [Visualização 3D](../ui/3d-preview.md) - Visualizar o trabalho

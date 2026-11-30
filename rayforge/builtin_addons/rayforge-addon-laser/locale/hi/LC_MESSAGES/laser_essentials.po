@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:50+0100\n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
 "PO-Revision-Date: 2026-09-27 22:58\n"
 "Last-Translator: Samuel Abels <knipknap@gmail.com>\n"
 "Language-Team: none\n"
@@ -839,12 +839,24 @@ msgid "Processing order for nested paths"
 msgstr "नेस्टेड पाथ के लिए प्रोसेसिंग क्रम"
 
 #: laser_essentials/steps/contour_step.py
-msgid "Remove Inner Paths"
-msgstr "भीतरी पाथ हटाएँ"
+msgid "Operates on"
+msgstr "इस पर लागू"
 
 #: laser_essentials/steps/contour_step.py
-msgid "If enabled, only trace the outer outline of shapes"
-msgstr "सक्षम होने पर, आकृतियों की केवल बाहरी आउटलाइन ट्रेस करें"
+msgid "Contour classes this step traces"
+msgstr "यह चरण जिन रूपरेखा वर्गों को ट्रेस करता है"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr "बाहरी रूपरेखाएँ"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr "आंतरिक रूपरेखाएँ"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
+msgstr "खुले पथ"
 
 #: laser_essentials/steps/contour_step.py
 msgid "Overcut"
@@ -866,6 +878,11 @@ msgstr "स्रोत ज्यामिति अनदेखा करके
 #: laser_essentials/steps/contour_step.py
 msgid "Brightness level (0.0-1.0) to define edges"
 msgstr "किनारे परिभाषित करने के लिए चमक स्तर (0.0-1.0)"
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
+msgstr "{summary} · {selection}"
 
 #: laser_essentials/steps/material_test.py
 msgid "Test Type"
@@ -1066,8 +1083,8 @@ msgid "Add {test}"
 msgstr "{test} जोड़ें"
 
 #: laser_essentials/commands/calibration_cmd.py
-msgid "The layer of this test no longer exists."
-msgstr "इस टेस्ट की परत अब मौजूद नहीं है."
+msgid "The setup of this test no longer exists."
+msgstr "इस परीक्षण का सेटअप अब मौजूद नहीं है।"
 
 #: laser_essentials/commands/calibration_cmd.py
 #, python-brace-format

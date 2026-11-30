@@ -35,18 +35,18 @@ Complete reference of keyboard shortcuts in Rayforge.
 
 ## Edit & Clipboard
 
-| Shortcut            | Action           | Description                      |
-| ------------------- | ---------------- | -------------------------------- |
-| `Ctrl+Z`            | Undo             | Undo last action                 |
-| `Ctrl+Y`            | Redo             | Redo last undone action          |
-| `Ctrl+Shift+Z`      | Redo (alternate) | Alternative redo shortcut        |
-| `Ctrl+X`            | Cut              | Cut selection to clipboard       |
-| `Ctrl+C`            | Copy             | Copy selection to clipboard      |
-| `Ctrl+V`            | Paste            | Paste from clipboard             |
-| `Ctrl+A`            | Select All       | Select all items in active layer |
-| `Ctrl+D`            | Duplicate        | Duplicate selected items         |
-| `Delete`            | Remove           | Delete selected items            |
-| `Ctrl+Shift+Delete` | Clear            | Clear all items from document    |
+| Shortcut            | Action           | Description                    |
+| ------------------- | ---------------- | ------------------------------ |
+| `Ctrl+Z`            | Undo             | Undo last action               |
+| `Ctrl+Y`            | Redo             | Redo last undone action        |
+| `Ctrl+Shift+Z`      | Redo (alternate) | Alternative redo shortcut      |
+| `Ctrl+X`            | Cut              | Cut selection to clipboard     |
+| `Ctrl+C`            | Copy             | Copy selection to clipboard    |
+| `Ctrl+V`            | Paste            | Paste from clipboard           |
+| `Ctrl+A`            | Select All       | Select all items on the canvas |
+| `Ctrl+D`            | Duplicate        | Duplicate selected items       |
+| `Delete`            | Remove           | Delete selected items          |
+| `Ctrl+Shift+Delete` | Clear            | Clear all items from document  |
 
 ---
 
@@ -76,15 +76,15 @@ Complete reference of keyboard shortcuts in Rayforge.
 
 ---
 
-## Layer & Organization
+## Parts & Organization
 
-| Shortcut         | Action          | Description              |
-| ---------------- | --------------- | ------------------------ |
-| `Ctrl+G`         | Group           | Group selected items     |
-| `Ctrl+U`         | Ungroup         | Ungroup selected group   |
-| `Ctrl+Page Up`   | Move Layer Up   | Move layer up in stack   |
-| `Ctrl+Page Down` | Move Layer Down | Move layer down in stack |
-| `Ctrl+Alt+S`     | Add Stock       | Add stock/material item  |
+| Shortcut     | Action    | Description             |
+| ------------ | --------- | ----------------------- |
+| `Ctrl+G`     | Group     | Group selected items    |
+| `Ctrl+U`     | Ungroup   | Ungroup selected group  |
+| `Ctrl+Alt+S` | Add Stock | Add stock/material item |
+
+Workflows and parts are reordered by dragging them in the sidebar.
 
 ---
 

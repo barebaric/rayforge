@@ -143,7 +143,8 @@ Agora que você completou seu primeiro trabalho, explore estes recursos:
 
 - **[Posicionamento de Peça de Trabalho](../features/workpiece-positioning.md)**: Domine todos os
   métodos de posicionamento (modo foco, enquadramento, WCS, câmera)
-- **[Operações Multi-Camadas](../features/multi-layer.md)**: Atribua operações diferentes às camadas
+- **[Fluxos de trabalho e configurações](../features/multi-layer.md)**: Atribua operações e
+  configurações de máquina diferentes aos fluxos de trabalho
 - **[Abas de Fixação](../features/holding-tabs.md)**: Mantenha peças cortadas no lugar durante o
   corte
 - **[Integração com Câmera](../machine/camera.md)**: Use uma câmera para alinhamento preciso

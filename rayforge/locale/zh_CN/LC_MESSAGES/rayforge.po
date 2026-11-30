@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 22:25+0100\n"
+"POT-Creation-Date: 2026-11-29 18:54+0100\n"
 "PO-Revision-Date: 2025-07-13 11:49+0200\n"
 "Last-Translator: Samuel Abels <knipknap@gmail.com>\n"
 "Language-Team: Chinese (Simplified)\n"
@@ -65,52 +65,43 @@ msgstr "Rayforge {version} 已准备好安装。"
 msgid "Update"
 msgstr "更新"
 
-#: rayforge/core/layer.py
-#, python-brace-format
-msgid "{name} Workflow"
-msgstr "{name} 工作流"
-
-#: rayforge/core/layer.py
-msgid "Flat"
-msgstr "平面"
-
-#: rayforge/core/layer.py
-#, python-brace-format
-msgid "Rotary · {name}"
-msgstr "旋转 · {name}"
-
-#: rayforge/core/layer.py rayforge/core/capability.py
-msgid "Rotary"
-msgstr "旋转轴"
-
 #: rayforge/core/doc.py
-msgid "Layer {}"
-msgstr "图层 {}"
+msgid "Setup {}"
+msgstr "设置 {}"
 
-#: rayforge/core/doc.py rayforge/doceditor/layer_cmd.py
-msgid "Layer"
-msgstr "图层"
+#: rayforge/core/doc.py rayforge/doceditor/file_cmd.py
+msgid "Workflow 1"
+msgstr "工作流 1"
+
+#: rayforge/core/doc.py rayforge/core/doc_schema.py rayforge/core/setup.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Setup"
+msgstr "设置"
+
+#: rayforge/core/doc_schema.py
+msgid "Layer 1"
+msgstr "图层 1"
+
+#: rayforge/core/doc_schema.py
+#, python-brace-format
+msgid "Layer {number}"
+msgstr "图层 {number}"
+
+#: rayforge/core/doc_schema.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/doceditor/tree/add_workflow_button.py
+msgid "Workflow"
+msgstr "工作流"
+
+#: rayforge/core/doc_schema.py
+msgid "Setup 1"
+msgstr "设置 1"
 
 #: rayforge/core/stock.py
 #, python-brace-format
 msgid "{name} (copy)"
 msgstr "{name} (副本)"
-
-#: rayforge/core/config.py
-msgid "Hidden"
-msgstr "隐藏"
-
-#: rayforge/core/config.py
-msgid "Active Layer Workflow"
-msgstr "活动图层工作流"
-
-#: rayforge/core/config.py
-msgid "All Non-Empty Layers"
-msgstr "所有非空图层"
-
-#: rayforge/core/config.py
-msgid "All Layers"
-msgstr "所有图层"
 
 #: rayforge/core/ai/provider.py
 msgid "Bad request"
@@ -184,6 +175,10 @@ msgstr "切割速度（{value}）超过机器的最大速度（{max}）。"
 #, python-brace-format
 msgid "Travel speed ({value}) exceeds the machine's maximum ({max})."
 msgstr "移动速度（{value}）超过机器的最大速度（{max}）。"
+
+#: rayforge/core/varset/flagsvar.py
+msgid "Flags"
+msgstr "标志"
 
 #: rayforge/core/varset/choicevar.py
 msgid "Choice"
@@ -324,6 +319,40 @@ msgstr "串口不能为空。"
 msgid "Serial Port"
 msgstr "串口"
 
+#: rayforge/core/setup.py rayforge/doceditor/tree/setup_node.py
+msgid "Flat"
+msgstr "平面"
+
+#: rayforge/core/setup.py
+#, python-brace-format
+msgid "Rotary · {name}"
+msgstr "旋转 · {name}"
+
+#: rayforge/core/setup.py rayforge/core/capability.py
+#: rayforge/doceditor/tree/setup_node.py
+msgid "Rotary"
+msgstr "旋转轴"
+
+#: rayforge/core/step_operates_on.py
+msgid "All contours"
+msgstr "所有轮廓"
+
+#: rayforge/core/step_operates_on.py
+msgid "No contours"
+msgstr "无轮廓"
+
+#: rayforge/core/step_operates_on.py
+msgid "outer"
+msgstr "外部"
+
+#: rayforge/core/step_operates_on.py
+msgid "inner"
+msgstr "内部"
+
+#: rayforge/core/step_operates_on.py
+msgid "open"
+msgstr "开放"
+
 #: rayforge/core/cut_side.py
 msgid "Centerline"
 msgstr "中心线"
@@ -397,7 +426,7 @@ msgid "Core"
 msgstr "核心"
 
 #: rayforge/core/stock_asset.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Stock Material"
 msgstr "原材料"
 
@@ -559,7 +588,7 @@ msgstr "远程机器"
 #: rayforge/machine/driver/remote_driver.py
 #: rayforge/machine/driver/octoprint/octoprint_util.py
 #: rayforge/machine/driver/marlin/marlin_probe.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_probe.py
 #: rayforge/machine/driver/smoothie/smoothie_util.py
 msgid "Auto-configured via probe wizard"
@@ -927,7 +956,7 @@ msgid "Submit G-code to an OctoPrint server"
 msgstr "将G代码提交到OctoPrint服务器"
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -979,7 +1008,7 @@ msgstr ""
 "手动输入API密钥，或点击\"请求访问\"通过OctoPrint的Application Keys插件获取。"
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1032,20 +1061,20 @@ msgstr "驱动程序未连接。"
 msgid "Device is not a Marlin device."
 msgstr "设备不是 Marlin 设备。"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool (Wi-Fi)"
 msgstr "xTool (Wi-Fi)"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines with Wi-Fi (D1, D1 Pro, …)"
 msgstr "支持 Wi-Fi 的 xTool 机器（D1、D1 Pro 等）"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "Hostname"
 msgstr "主机名"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1053,25 +1082,25 @@ msgstr "主机名"
 msgid "The IP address or hostname of the device"
 msgstr "设备的IP地址或主机名"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_network.py
 msgid "HTTP Port"
 msgstr "HTTP端口"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "The HTTP API port of the device"
 msgstr "设备的 HTTP API 端口"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_network.py
 msgid "WebSocket Port"
 msgstr "WebSocket端口"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "The WebSocket notification port of the device"
 msgstr "设备的 WebSocket 通知端口"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #, python-brace-format
 msgid ""
 "No xTool machine answered at {host}:{port}. Check the IP address and make "
@@ -1079,20 +1108,20 @@ msgid ""
 msgstr ""
 "{host}:{port} 上没有 xTool 机器响应。请检查 IP 地址，并确认机器已连接到网络。"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "This device only supports homing all axes."
 msgstr "此设备仅支持所有轴一起回零。"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines do not support writing settings."
 msgstr "xTool 机器不支持写入设置。"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines do not support work coordinate offsets."
 msgstr "xTool 机器不支持工件坐标偏移。"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "This device does not support probing."
 msgstr "此设备不支持探测。"
@@ -1569,9 +1598,10 @@ msgstr "单位制"
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/settings_dialog.py
 #: rayforge/ui_gtk/machine/general_preferences_page.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "General"
 msgstr "常规"
 
@@ -1840,6 +1870,10 @@ msgid "The name of the current layer being processed."
 msgstr "当前正在处理的图层名称。"
 
 #: rayforge/machine/models/dialect_context.py
+msgid "The name of the current workflow being processed."
+msgstr "当前正在处理的工作流名称。"
+
+#: rayforge/machine/models/dialect_context.py
 msgid "The name of the current workpiece being processed."
 msgstr "当前正在处理的工件名称。"
 
@@ -1867,7 +1901,7 @@ msgstr "工件的高度。"
 #: rayforge/ui_gtk/machine/wizard_pages/rotary_page.py
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/settings_dialog.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Rotary Module"
 msgstr "旋转模块"
 
@@ -1886,11 +1920,13 @@ msgstr "刀片偏移"
 #: rayforge/ui_gtk/machine/wizard_pages/provider_page.py
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/general_preferences_page.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/pages/general.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
 #: rayforge/ui_gtk/doceditor/add_material_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/stock_properties_dialog.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
 msgid "Name"
 msgstr "名称"
 
@@ -2210,6 +2246,14 @@ msgid "Layer End"
 msgstr "图层结束"
 
 #: rayforge/machine/models/macro.py
+msgid "Workflow Start"
+msgstr "工作流开始"
+
+#: rayforge/machine/models/macro.py
+msgid "Workflow End"
+msgstr "工作流结束"
+
+#: rayforge/machine/models/macro.py
 msgid "Workpiece Start"
 msgstr "工件开始"
 
@@ -2224,6 +2268,14 @@ msgstr "处理图层之前"
 #: rayforge/machine/models/macro.py
 msgid "After processing a layer"
 msgstr "处理图层之后"
+
+#: rayforge/machine/models/macro.py
+msgid "Before processing a workflow"
+msgstr "处理工作流之前"
+
+#: rayforge/machine/models/macro.py
+msgid "After processing a workflow"
+msgstr "处理工作流之后"
 
 #: rayforge/machine/models/macro.py
 msgid "Before processing a workpiece"
@@ -2432,11 +2484,12 @@ msgstr "取消"
 #: rayforge/ui_gtk/settings/color_presets_page.py
 #: rayforge/ui_gtk/machine/dialect_list.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/recipe_list.py
 #: rayforge/ui_gtk/doceditor/material_library_list.py
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/material_list.py
+#: rayforge/doceditor/tree/document_tree.py
 msgid "Delete"
 msgstr "删除"
 
@@ -2753,6 +2806,13 @@ msgid "Step type created when this color is imported"
 msgstr "导入此颜色时创建的步骤类型"
 
 #: rayforge/ui_gtk/settings/color_presets_page.py
+msgid ""
+"On color-based SVG imports, shapes in this color are grouped into one "
+"workflow and receive the chosen step type."
+msgstr ""
+"在基于颜色的 SVG 导入中，此颜色的形状会归入一个工作流，并采用所选的步骤类型。"
+
+#: rayforge/ui_gtk/settings/color_presets_page.py
 #, python-brace-format
 msgid "Color {color}"
 msgstr "颜色 {color}"
@@ -2898,9 +2958,9 @@ msgid "Laser Color"
 msgstr "激光颜色"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Layer Color"
-msgstr "图层颜色"
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Workflow Color"
+msgstr "工作流颜色"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "System Default"
@@ -2931,16 +2991,8 @@ msgid "Operation Colors"
 msgstr "操作颜色"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Choose whether operation colors represent the laser or the layer"
-msgstr "选择操作颜色代表激光还是图层"
-
-#: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Right Panel"
-msgstr "右侧面板"
-
-#: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Choose what the right panel displays"
-msgstr "选择右侧面板显示的内容"
+msgid "Choose whether operation colors represent the laser or the workflow"
+msgstr "选择操作颜色代表激光还是工作流"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "Shop mode"
@@ -3198,15 +3250,8 @@ msgstr "旋转副本"
 msgid "Move Tab"
 msgstr "移动标签"
 
-#: rayforge/ui_gtk/canvas2d/context_menu.py
-msgid "Move Up a Layer"
-msgstr "向上移动一层"
-
-#: rayforge/ui_gtk/canvas2d/context_menu.py
-msgid "Move Down a Layer"
-msgstr "向下移动一层"
-
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
+#: rayforge/image/assembler.py
 msgid "Group"
 msgstr "编组"
 
@@ -3240,13 +3285,11 @@ msgstr "转换为材料"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Reload from Disk"
 msgstr "从磁盘重新加载"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Relink Source File…"
 msgstr "重新链接源文件…"
 
@@ -3275,7 +3318,6 @@ msgstr "导入文件…"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Paste"
 msgstr "粘贴"
 
@@ -3380,7 +3422,7 @@ msgid "Adjust image quality and appearance parameters."
 msgstr "调整图像质量和外观参数。"
 
 #: rayforge/ui_gtk/camera/image_settings_widget.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Default"
 msgstr "默认"
 
@@ -3622,6 +3664,7 @@ msgid "Display name for this camera"
 msgstr "此摄像头的显示名称"
 
 #: rayforge/ui_gtk/camera/properties_widget.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 msgid "Enabled"
 msgstr "已启用"
 
@@ -5303,8 +5346,8 @@ msgid "Offsets"
 msgstr "偏移"
 
 #: rayforge/ui_gtk/machine/shop_mode_widget.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
 msgid "Edit Offsets Manually"
 msgstr "手动编辑偏移"
 
@@ -5630,11 +5673,12 @@ msgid "Select, create and manage G-code dialect definitions."
 msgstr "选择、创建和管理G代码方言定义。"
 
 #: rayforge/ui_gtk/machine/machine_post_processors_group.py
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/pages/post_processing.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/post_processing.py
 #: rayforge/ui_gtk/doceditor/step_settings/dialog.py
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
 msgid "Post Processing"
 msgstr "后处理"
 
@@ -7640,16 +7684,8 @@ msgid "Redo the last action"
 msgstr "重做上一步操作"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
-msgid "Toggle workpiece visibility"
-msgstr "切换工件可见性"
-
-#: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle workpiece image visibility"
 msgstr "切换工件图像可见性"
-
-#: rayforge/ui_gtk/shared/visibility_overlay.py rayforge/doceditor/stock_cmd.py
-msgid "Toggle stock visibility"
-msgstr "切换毛坯可见性"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle tab visibility"
@@ -7978,17 +8014,14 @@ msgid "Redo"
 msgstr "重做"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Cut"
 msgstr "切割"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Copy"
 msgstr "复制"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Duplicate"
 msgstr "创建副本"
 
@@ -8003,6 +8036,10 @@ msgstr "清空文档"
 #: rayforge/ui_gtk/main_menu.py
 msgid "_Edit"
 msgstr "编辑(_E)"
+
+#: rayforge/ui_gtk/main_menu.py
+msgid "Show Sidebar"
+msgstr "显示侧边栏"
 
 #: rayforge/ui_gtk/main_menu.py
 msgid "Show Right Panel"
@@ -8071,14 +8108,6 @@ msgstr "添加标签"
 #: rayforge/ui_gtk/main_menu.py
 msgid "_Object"
 msgstr "对象(_O)"
-
-#: rayforge/ui_gtk/main_menu.py
-msgid "Move Selection to Layer Above"
-msgstr "将选中项移至上层"
-
-#: rayforge/ui_gtk/main_menu.py
-msgid "Move Selection to Layer Below"
-msgstr "将选中项移至下层"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/gestures/model.py
 msgid "Left"
@@ -8576,13 +8605,68 @@ msgstr "复制素材"
 msgid "Duplicate asset"
 msgstr "复制素材"
 
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Transformers applied to this workflow's merged toolpath."
+msgstr "应用于此工作流合并刀具路径的变换器。"
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Change workflow post processor"
+msgstr "更改工作流后处理器"
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Follows the machine default"
+msgstr "跟随机器默认值"
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Reset to Machine Default"
+msgstr "重置为机器默认值"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+#, python-brace-format
+msgid "{name} - Settings"
+msgstr "{name} - 设置"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Basic workflow settings such as its name and color."
+msgstr "工作流的基本设置，例如名称和颜色。"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Machine configuration used by this workflow"
+msgstr "此工作流使用的机器配置"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Color used for this workflow's operations"
+msgstr "用于此工作流操作的颜色"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Include this workflow when running the job"
+msgstr "运行作业时包含此工作流"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Steps"
+msgstr "步骤"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Steps run from top to bottom."
+msgstr "步骤从上到下运行。"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
+msgid "Add New Step…"
+msgstr "添加新步骤…"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "No steps yet — add a step to run this workflow"
+msgstr "尚无步骤 — 添加一个步骤来运行此工作流"
+
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Map to Existing"
 msgstr "映射到现有"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "New Layers"
-msgstr "新建图层"
+msgid "New Workflows"
+msgstr "新工作流"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Flatten"
@@ -8593,8 +8677,8 @@ msgid "Layer Import Mode"
 msgstr "图层导入模式"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "How imported layers are mapped to document layers"
-msgstr "导入的图层如何映射到文档图层"
+msgid "How imported layers are mapped to workflows"
+msgstr "导入的图层如何映射到工作流"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "SVG Layers"
@@ -8706,7 +8790,6 @@ msgid ""
 msgstr "两端点之间可桥接的最大间隙，单位为毫米。设为最小值可按图纸比例缩放。"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-#: rayforge/ui_gtk/doceditor/bottom_panel.py
 msgid "Layers"
 msgstr "图层"
 
@@ -8918,8 +9001,8 @@ msgid "The workpieces this step processes."
 msgstr "此步骤处理的工件。"
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/workpieces.py
-msgid "All workpieces on this layer"
-msgstr "此图层上的全部工件"
+msgid "No workpieces"
+msgstr "无工件"
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/workpieces.py
 #, python-brace-format
@@ -9172,25 +9255,81 @@ msgstr "仅支持 WebP 和 PNG 纹理图像。"
 msgid "Custom"
 msgstr "自定义"
 
-#: rayforge/ui_gtk/doceditor/layers_tab.py
-msgid "Add New Layer"
-msgstr "添加新图层"
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+#, python-brace-format
+msgid "Add step '{name}'"
+msgstr "添加步骤 '{name}'"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Transformers applied to this layer's merged toolpath."
-msgstr "应用于此图层合并刀具路径的变换器。"
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+#: rayforge/doceditor/step_cmd.py
+#, python-brace-format
+msgid "Remove step '{name}'"
+msgstr "移除步骤 '{name}'"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Change layer post processor"
-msgstr "更改图层后处理器"
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+msgid "Reorder steps"
+msgstr "重新排序步骤"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Follows the machine default"
-msgstr "跟随机器默认值"
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Close"
+msgstr "关闭"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Reset to Machine Default"
-msgstr "重置为机器默认值"
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Delete the workflow that uses this setup first."
+msgstr "请先删除使用此设置的工作流。"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Basic setup settings such as its name."
+msgstr "设置的基本选项，例如名称。"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "The work coordinate system used for this setup."
+msgstr "此设置使用的工作坐标系。"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Coordinate System"
+msgstr "坐标系"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid ""
+"The work coordinate system origin to use for this setup. By default, use the "
+"WCS selected in the main window"
+msgstr "此设置使用的工作坐标系原点。默认使用主窗口中选择的 WCS"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Rotary Attachment"
+msgstr "旋转附件"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid ""
+"Configure rotary attachment for cylindrical objects. When enabled, Y-axis "
+"movements are converted to rotational movements in degrees."
+msgstr ""
+"为圆柱形物体配置旋转附件。启用后，Y 轴运动将转换为以度为单位的旋转运动。"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Enable Rotary Mode"
+msgstr "启用旋转模式"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Convert Y-axis to rotary axis"
+msgstr "将 Y 轴转换为旋转轴"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Select the rotary module for this setup"
+msgstr "选择此设置的旋转模块"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Object Diameter"
+msgstr "物体直径"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Diameter of the cylindrical object"
+msgstr "圆柱体对象的直径"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Material rendered on the rotary object"
+msgstr "在旋转物体上渲染的材料"
 
 #: rayforge/ui_gtk/doceditor/path_tolerance_dialog.py
 msgid "Tolerance"
@@ -9300,8 +9439,8 @@ msgid "Distance in machine units"
 msgstr "以机器单位表示的距离"
 
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
-msgid "Overridden by the current layer. Change it in the layer settings."
-msgstr "已被当前图层覆盖。请在图层设置中更改。"
+msgid "Some setups override this WCS. Change it in the setup settings."
+msgstr "某些设置会覆盖此 WCS，请在设置中更改。"
 
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
 msgid "Offline - Position Unknown"
@@ -9394,47 +9533,6 @@ msgstr "选择材料"
 #: rayforge/ui_gtk/doceditor/material_selector.py
 msgid "Choose a material from the available libraries."
 msgstr "从可用库中选择材料。"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-msgid "No Operations"
-msgstr "无操作"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-msgid "Add Step"
-msgstr "添加步骤"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-msgid "Reorder steps"
-msgstr "重新排序步骤"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "Add step '{name}'"
-msgstr "添加步骤 '{name}'"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "Remove step '{name}'"
-msgstr "移除步骤 '{name}'"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Layer Settings"
-msgstr "图层设置"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Delete this layer"
-msgstr "删除此图层"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py rayforge/doceditor/layer_cmd.py
-msgid "Toggle layer visibility"
-msgstr "切换图层可见性"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Rename"
-msgstr "重命名"
 
 #: rayforge/ui_gtk/doceditor/property_providers/transform.py
 #, python-brace-format
@@ -9633,6 +9731,11 @@ msgid "Item Properties"
 msgstr "项目属性"
 
 #: rayforge/ui_gtk/doceditor/item_properties.py
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Workflow Settings…"
+msgstr "工作流设置…"
+
+#: rayforge/ui_gtk/doceditor/item_properties.py
 msgid "1 item selected"
 msgstr "选择了 1 个项目"
 
@@ -9653,67 +9756,15 @@ msgstr "工件属性"
 msgid "Group Properties"
 msgstr "组属性"
 
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
+msgid "Step Properties"
+msgstr "步骤属性"
+
+#: rayforge/ui_gtk/doceditor/item_properties.py
 #, python-brace-format
-msgid "{name} - Settings"
-msgstr "{name} - 设置"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Close"
-msgstr "关闭"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Basic layer settings such as appearance and coordinate system."
-msgstr "基本图层设置，如外观和坐标系。"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Color used for operations in this layer"
-msgstr "此图层中操作使用的颜色"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Coordinate System"
-msgstr "坐标系"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid ""
-"The work coordinate system origin to use for this layer. By default, use the "
-"WCS selected in the main window"
-msgstr "此图层使用的工作坐标系原点。默认使用主窗口中选择的WCS"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Rotary Attachment"
-msgstr "旋转附件"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid ""
-"Configure rotary attachment for cylindrical objects. When enabled, Y-axis "
-"movements are converted to rotational movements in degrees."
-msgstr ""
-"为圆柱形物体配置旋转附件。启用后，Y 轴运动将转换为以度为单位的旋转运动。"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Enable Rotary Mode"
-msgstr "启用旋转模式"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Convert Y-axis to rotary axis"
-msgstr "将 Y 轴转换为旋转轴"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Select the rotary module for this layer"
-msgstr "选择此图层的旋转模块"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Object Diameter"
-msgstr "物体直径"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Diameter of the cylindrical object"
-msgstr "圆柱体对象的直径"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Material rendered on the rotary object"
-msgstr "在旋转物体上渲染的材料"
+msgid "{n} step"
+msgid_plural "{n} steps"
+msgstr[0] "{n} 个步骤"
 
 #: rayforge/ui_gtk/doceditor/material_list.py
 msgid "No materials in selected library."
@@ -9765,20 +9816,6 @@ msgstr ""
 #: rayforge/ui_gtk/doceditor/import_handler.py
 msgid "Import All"
 msgstr "全部导入"
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-msgid "Add New Step..."
-msgstr "添加新步骤..."
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "{count} step"
-msgstr "{count} 个步骤"
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "{count} steps"
-msgstr "{count} 个步骤"
 
 #: rayforge/ui_gtk/doceditor/job_counter_dialog.py
 #, python-brace-format
@@ -10395,9 +10432,10 @@ msgstr "喷淋"
 msgid "Mist"
 msgstr "雾化"
 
-#: rayforge/doceditor/file_cmd.py rayforge/doceditor/layer_cmd.py
-msgid "Rename layer"
-msgstr "重命名图层"
+#: rayforge/doceditor/file_cmd.py rayforge/doceditor/tree/sidebar.py
+#, python-brace-format
+msgid "Workflow {number}"
+msgstr "工作流 {number}"
 
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
@@ -10480,6 +10518,16 @@ msgstr "文件未找到：{name}"
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
 msgid ""
+"This project uses document schema {version}, which is newer than this "
+"version of Rayforge supports ({supported}). Some data may not load or save "
+"correctly."
+msgstr ""
+"此项目使用文档架构 {version}，它比此版本的 Rayforge 支持的架构 ({supported}) "
+"更新。部分数据可能无法正确加载或保存。"
+
+#: rayforge/doceditor/file_cmd.py
+#, python-brace-format
+msgid ""
 "This project uses cooling methods not supported by the current machine: "
 "{methods}"
 msgstr "此项目使用的冷却方法不受当前机器支持：{methods}"
@@ -10507,6 +10555,10 @@ msgstr "无法容纳以下项目：{item_names}"
 msgid "Rename step"
 msgstr "重命名步骤"
 
+#: rayforge/doceditor/step_cmd.py
+msgid "Change step parts"
+msgstr "更改步骤零件"
+
 #: rayforge/doceditor/stock_cmd.py
 msgid "Remove Stock Asset"
 msgstr "移除材料"
@@ -10515,6 +10567,10 @@ msgstr "移除材料"
 #, python-brace-format
 msgid "Stock {count}"
 msgstr "毛坯 {count}"
+
+#: rayforge/doceditor/stock_cmd.py
+msgid "Toggle stock visibility"
+msgstr "切换毛坯可见性"
 
 #: rayforge/doceditor/stock_cmd.py
 msgid "Rename Stock Asset"
@@ -10547,35 +10603,6 @@ msgstr "切换标签"
 #: rayforge/doceditor/tab_cmd.py
 msgid "Change Tab Width"
 msgstr "更改标签宽度"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Move to another layer"
-msgstr "移动到另一图层"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Change layer post processors"
-msgstr "更改图层后处理器"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Change layer stock material"
-msgstr "更改图层毛坯材料"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Set active layer"
-msgstr "设置活动图层"
-
-#: rayforge/doceditor/layer_cmd.py
-#, python-brace-format
-msgid "Remove layer '{name}'"
-msgstr "移除图层 '{name}'"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Reorder workpieces"
-msgstr "重新排列工件"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Reorder items"
-msgstr "重新排序项目"
 
 #: rayforge/doceditor/reload_cmd.py
 #, python-brace-format
@@ -10672,6 +10699,40 @@ msgstr "转为直线"
 msgid "Move handle"
 msgstr "移动手柄"
 
+#: rayforge/doceditor/workflow_cmd.py
+#, python-brace-format
+msgid "Add workflow '{name}'"
+msgstr "添加工作流 '{name}'"
+
+#: rayforge/doceditor/workflow_cmd.py
+#, python-brace-format
+msgid "Remove workflow '{name}'"
+msgstr "移除工作流 '{name}'"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Reorder workflows"
+msgstr "重新排序工作流"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow setup"
+msgstr "更改工作流设置"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Rename workflow"
+msgstr "重命名工作流"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow color"
+msgstr "更改工作流颜色"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Toggle workflow"
+msgstr "启用或禁用工作流"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow post processors"
+msgstr "更改工作流后处理器"
+
 #: rayforge/doceditor/path_cleanup_cmd.py
 msgid "Close paths"
 msgstr "闭合路径"
@@ -10737,6 +10798,10 @@ msgstr "移除原始项目"
 msgid "Add split fragments"
 msgstr "添加分割片段"
 
+#: rayforge/doceditor/split_cmd.py
+msgid "Update step parts"
+msgstr "更新步骤零件"
+
 #: rayforge/doceditor/edit_cmd.py
 msgid "Paste item(s)"
 msgstr "粘贴项目"
@@ -10766,12 +10831,12 @@ msgid "Rename item"
 msgstr "重命名项目"
 
 #: rayforge/doceditor/edit_cmd.py
-msgid "Remove all workpieces"
-msgstr "移除所有工件"
+msgid "Toggle visibility"
+msgstr "切换可见性"
 
 #: rayforge/doceditor/edit_cmd.py
-msgid "Clear Layer Items"
-msgstr "清除图层项目"
+msgid "Remove all workpieces"
+msgstr "移除所有工件"
 
 #: rayforge/doceditor/edit_cmd.py
 msgid "Delete contour(s)"
@@ -10780,6 +10845,244 @@ msgstr "删除轮廓"
 #: rayforge/doceditor/edit_cmd.py
 msgid "Delete segment(s)"
 msgstr "删除线段"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Remove setup '{name}'"
+msgstr "移除设置 '{name}'"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Activate setup '{name}'"
+msgstr "激活设置 '{name}'"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Setup {number}"
+msgstr "设置 {number}"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Add setup '{name}'"
+msgstr "添加设置 '{name}'"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Rename setup"
+msgstr "重命名设置"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup stock material"
+msgstr "更改设置材料"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Toggle setup rotary"
+msgstr "切换设置旋转"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup rotary diameter"
+msgstr "更改设置旋转直径"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup rotary module"
+msgstr "更改设置旋转模块"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup WCS"
+msgstr "更改设置 WCS"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup stock"
+msgstr "更改设置库存"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Reorder setups"
+msgstr "重新排序设置"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign part to step"
+msgstr "将零件分配到步骤"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign part to workflow"
+msgstr "将零件分配到工作流"
+
+#: rayforge/doceditor/tree/add_workflow_button.py
+msgid "Add workflow with a custom color"
+msgstr "添加自定义颜色的工作流"
+
+#: rayforge/doceditor/tree/add_workflow_button.py
+#, python-brace-format
+msgid "Add workflow with color {color}"
+msgstr "添加颜色为 {color} 的工作流"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Setups"
+msgstr "设置"
+
+#: rayforge/doceditor/tree/document_tree.py
+#, python-brace-format
+msgid "{n} setup"
+msgid_plural "{n} setups"
+msgstr[0] "{n} 个设置"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add setup"
+msgstr "添加设置"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No setups yet"
+msgstr "尚无设置"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Stock"
+msgstr "库存"
+
+#: rayforge/doceditor/tree/document_tree.py
+#, python-brace-format
+msgid "{n} stock item"
+msgid_plural "{n} stock items"
+msgstr[0] "{n} 个库存项"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add stock"
+msgstr "添加库存"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No stock yet"
+msgstr "尚无库存"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Parts"
+msgstr "零件"
+
+#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/group_node.py
+#, python-brace-format
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} 个零件"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Import parts"
+msgstr "导入零件"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No parts yet"
+msgstr "尚无零件"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Operations"
+msgstr "操作"
+
+#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{n} workflow"
+msgid_plural "{n} workflows"
+msgstr[0] "{n} 个工作流"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add workflow"
+msgstr "添加工作流"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No workflows yet"
+msgstr "尚无工作流"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Rename"
+msgstr "重命名"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Active Setup"
+msgstr "活动设置"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Setup Settings…"
+msgstr "设置选项…"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Disable Workflow"
+msgstr "禁用工作流"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Enable Workflow"
+msgstr "启用工作流"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Step Settings…"
+msgstr "步骤设置…"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Remove from Step"
+msgstr "从步骤中移除"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Make this the active setup"
+msgstr "将此设为活动设置"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Hide"
+msgstr "隐藏"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Show"
+msgstr "显示"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Outer paths"
+msgstr "外轮廓"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Inner paths"
+msgstr "内轮廓"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Open paths"
+msgstr "开放路径"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Fills"
+msgstr "填充"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+#, python-brace-format
+msgid "{n} fill"
+msgid_plural "{n} fills"
+msgstr[0] "{n} 个填充"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+#, python-brace-format
+msgid "{n} paths"
+msgstr "{n} 条路径"
+
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{mode} · {wcs} · {workflows}"
+msgstr "{mode} · {wcs} · {workflows}"
+
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{mode} · {workflows}"
+msgstr "{mode} · {workflows}"
+
+#: rayforge/doceditor/tree/workflow_node.py
+#, python-brace-format
+msgid "{name} ({mode})"
+msgstr "{name} ({mode})"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "No steps"
+msgstr "无步骤"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "No visible steps"
+msgstr "无可见步骤"
+
+#: rayforge/doceditor/tree/workflow_node.py
+#, python-brace-format
+msgid "{steps}, … [{n} more]"
+msgstr "{steps}，… [还有 {n} 个]"
 
 #: rayforge/doceditor/layout_cmd.py
 msgid "Position at Point"

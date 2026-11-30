@@ -190,17 +190,17 @@ Les opérations de Contour de Cadrage supportent plusieurs options de post-trait
 1. Organisez toutes les pièces sur le canevas
 2. Ajoutez des opérations de contour individuelles pour les pièces
 3. Ajoutez un Contour de Cadrage autour de tout
-4. Le cadre coupe en dernier (dans un calque séparé)
+4. Le cadre coupe en dernier (dans un workflow séparé)
 
 **Ordre :** Gravure → Contours des pièces → Contour de cadrage
 
 ## Conseils & Meilleures Pratiques
 
-### Ordre des Calques
+### Ordre des workflows
 
 **Meilleure pratique :**
 
-- Placez le Contour de Cadrage dans son propre calque
+- Placez le Contour de Cadrage dans son propre workflow
 - Exécutez le cadre comme **dernière** opération
 - Cela assure que tout autre travail se termine d'abord
 
@@ -239,9 +239,9 @@ Les opérations de Contour de Cadrage supportent plusieurs options de post-trait
 
 Flux de travail typique pour une pièce finie :
 
-1. **Calque 1 :** Gravure des détails (texte, images)
-2. **Calque 2 :** Coupe de contour des pièces individuelles
-3. **Calque 3 :** Contour de cadrage (coupe libre)
+1. **Workflow 1 :** Gravure des détails (texte, images)
+2. **Workflow 2 :** Coupe de contour des pièces individuelles
+3. **Workflow 3 :** Contour de cadrage (coupe libre)
 
 **L'ordre d'exécution assure :**
 
@@ -331,5 +331,5 @@ M5                 ; Laser éteint
 - **[Coupe de Contour](contour)** - Contours d'objets individuels de coupe
 - **[Shrink Wrap](shrink-wrap)** - Limites irrégulières efficaces
 - **[Ponts de Maintien](../holding-tabs.md)** - Maintenir les pièces sécurisées pendant la coupe
-- **[Flux de Travail Multi-Couches](../multi-layer.md)** - Organiser efficacement les opérations
+- **[Workflows et configurations](../multi-layer.md)** - Organiser efficacement les opérations
 - **[Compensation de Kerf](../kerf.md)** - Améliorer la précision dimensionnelle

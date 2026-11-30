@@ -557,7 +557,7 @@ RPC 连接。Generic Ruida RPA 和 Monport MP-570 60W CO2 设备配置文件为�
 
 **功率调节设置：**
 
-- **Power scaling** — 在层的切割速度降低时提高发出的最小功率
+- **Power scaling** — 在工作流的切割速度降低时提高发出的最小功率
 - **VECTOR power floor** — 加速和减速期间矢量切割补偿的最小功率，减少线段端部的过烧
 - **IMAGE power bias** — 加到光栅扫描线上的功率，因为 CO2 激光管在极低功率下不点火
 

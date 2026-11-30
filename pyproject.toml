@@ -7,7 +7,7 @@ authors = [
 description = "A desktop application for laser cutting and engraving"
 readme = "README.md"
 license = {text = "MIT"}
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: POSIX :: Linux",
@@ -31,8 +31,15 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 include-package-data = true
 
+[tool.setuptools.exclude-package-data]
+"*" = ["tests/*"]
+
 [tool.setuptools.packages.find]
 include = ["rayforge*"]
+exclude = [
+  "rayforge.builtin_addons.*.tests",
+  "rayforge.builtin_addons.*.tests.*",
+]
 
 [tool.setuptools-git-versioning]
 enabled = true

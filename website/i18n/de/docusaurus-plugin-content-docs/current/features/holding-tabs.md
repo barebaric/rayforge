@@ -208,5 +208,5 @@ wieder aktivieren.
 ## Verwandte Seiten
 
 - [Kontur-Schneiden](operations/contour) - Primäre Operation, die Laschen verwendet
-- [Mehrschicht-Workflow](multi-layer) - Laschen über mehrere Ebenen verwalten
+- [Workflows und Setups](multi-layer) - Laschen über mehrere Workflows verwalten
 - [3D-Vorschau](../ui/3d-preview.md) - Laschen in der Vorschau visualisieren

@@ -76,7 +76,7 @@ em paisagem.
 - **Girar para a esquerda**: A área de trabalho é girada 90 graus no sentido anti-horário
 - **Girar para a direita**: A área de trabalho é girada 90 graus no sentido horário
 
-Camadas rotativas exigem a orientação **Nativo**.
+Configurações rotativas exigem a orientação **Nativo**.
 
 ## Área de Trabalho
 

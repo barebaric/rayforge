@@ -7,7 +7,7 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import Any, cast
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import __version__, const
 from ..addon_mgr.update_cmd import UpdateCommand
@@ -67,7 +67,11 @@ from .machine.unified_wizard import UnifiedWizard
 from .main_menu import MainMenu
 from .project_cmd import ProjectCmd
 from .settings.settings_dialog import SettingsWindow
-from .shared.gtk import get_monitor_geometry, report_dialog_error
+from .shared.gtk import (
+    apply_css,
+    get_monitor_geometry,
+    report_dialog_error,
+)
 from .shared.pointer_alignment_dialog import PointerAlignmentDialog
 from .shared.progress_bar import ProgressBar
 from .shared.sanity_check_dialog import SanityCheckDialog
@@ -162,6 +166,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._sidebar_selecting_canvas = False
         self._canvas_selection_uids: set[str] = set()
         self._3d_scene_update_source_id: int | None = None
+        self._recent_manager_handler_id: int = 0
         self.canvas3d: Canvas3D | None = None
         self._canvas3d_vis_overlay: VisibilityOverlay | None = None
         self._surface_vis_overlay: VisibilityOverlay | None = None
@@ -244,9 +249,10 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Set up Recent Files manager
         self.recent_manager = Gtk.RecentManager.get_default()
-        self.recent_manager.connect(
+        self._recent_manager_handler_id = self.recent_manager.connect(
             "changed", self.project_cmd.update_recent_files_menu
         )
+        self.connect("unrealize", self._on_unrealize)
         self.project_cmd.update_recent_files_menu()
 
         # Create and set the centered title widget
@@ -319,13 +325,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.content_paned.set_end_child(self._canvas_overlay)
 
         # Apply styles
-        display = Gdk.Display.get_default()
-        if display:
-            provider = Gtk.CssProvider()
-            provider.load_from_string(css)
-            Gtk.StyleContext.add_provider_for_display(
-                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-            )
+        apply_css(css)
 
         # Determine initial machine dimensions for canvases.
         context = get_context()
@@ -1852,9 +1852,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.bottom_panel.update_position_menu_sensitivity()
         self._update_actions_and_ui()
 
-    def _on_sidebar_item_selected(self, sender, item: DocItem | None):
+    def _on_sidebar_item_selected(self, sender, items: list[DocItem]):
         """Shows the sidebar selection on the canvas or in the properties."""
-        if item is None:
+        if not items:
             self._sidebar_item = None
             self.item_props_widget.set_items([])
             self.item_revealer.set_reveal_child(False)
@@ -1862,13 +1862,15 @@ class MainWindow(Adw.ApplicationWindow):
             self._apply_right_panel_visibility()
             self._update_actions_and_ui()
             return
-        if isinstance(item, (Group, WorkPiece, StockItem)):
+        canvas_items = (Group, WorkPiece, StockItem)
+        if all(isinstance(item, canvas_items) for item in items):
             self._sidebar_selecting_canvas = True
             try:
-                self.surface.select_items([item])
+                self.surface.select_items(items)
             finally:
                 self._sidebar_selecting_canvas = False
             return
+        item = items[0]
         self.surface.unselect_all()
         self._sidebar_item = item
         self.item_props_widget.set_items([item])
@@ -1905,6 +1907,17 @@ class MainWindow(Adw.ApplicationWindow):
         if self._sidebar_width_timeout_id is not None:
             GLib.source_remove(self._sidebar_width_timeout_id)
             self._sidebar_width_timeout_id = None
+
+    def _on_unrealize(self, *_args):
+        """Releases references held by process-global signal sources."""
+        if self._recent_manager_handler_id:
+            self.recent_manager.disconnect(self._recent_manager_handler_id)
+            self._recent_manager_handler_id = 0
+        self.source_reload.stop()
+
+    def destroy(self):
+        self._on_unrealize()
+        super().destroy()
 
     def _save_sidebar_width(self) -> bool:
         self._sidebar_width_timeout_id = None

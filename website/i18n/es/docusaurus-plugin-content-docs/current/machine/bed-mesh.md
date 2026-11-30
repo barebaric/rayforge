@@ -49,11 +49,12 @@ Sondear solo registra el mapa de altura; aplicarlo se controla por trabajo:
 
 - **Aplicar a los trabajos por defecto**: Activa este interruptor en la página Malla de la cama para
   compensar el eje Z de cada trabajo en esta máquina.
-- **Anulación por capa**: En los ajustes de una capa (Ajustes de capa → Posprocesamiento), el valor
-  por defecto de la máquina aparece con las acciones **Personalizar** y **Desactivar**. Personalizar
-  copia la corrección a la capa, donde puedes ajustar el **desfase de enfoque** (cuánto por encima
-  de la superficie sondeada debe estar el punto de enfoque); desactivar apaga la corrección solo
-  para esa capa. Al eliminar la entrada de la capa se vuelve al valor por defecto de la máquina.
+- **Anulación por flujo de trabajo**: En los ajustes de un flujo de trabajo (**Ajustes del flujo de
+  trabajo…** → Posprocesamiento), el valor por defecto de la máquina aparece con las acciones
+  **Personalizar** y **Desactivar**. Personalizar copia la corrección al flujo de trabajo, donde
+  puedes ajustar el **desfase de enfoque** (cuánto por encima de la superficie sondeada debe estar
+  el punto de enfoque); desactivar apaga la corrección solo para ese flujo de trabajo. Al eliminar
+  la entrada del flujo de trabajo se vuelve al valor por defecto de la máquina.
 - **Subdividir en las líneas de la cuadrícula**: Activa esta opción para dividir los cortes rectos
   en las líneas de la cuadrícula, de modo que Z siga la cama entre los puntos de sondeo. Genera más
   comandos, sobre todo al grabar imágenes rasterizadas.

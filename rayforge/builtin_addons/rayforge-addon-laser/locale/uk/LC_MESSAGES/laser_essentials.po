@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:50+0100\n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
 "PO-Revision-Date: 2026-02-23 01:17+0100\n"
 "Last-Translator: Samuel Abels <knipknap@gmail.com>\n"
 "Language-Team: Ukrainian\n"
@@ -866,12 +866,24 @@ msgid "Processing order for nested paths"
 msgstr "Порядок обробки вкладених контурів"
 
 #: laser_essentials/steps/contour_step.py
-msgid "Remove Inner Paths"
-msgstr "Видалити внутрішні контури"
+msgid "Operates on"
+msgstr "Діє на"
 
 #: laser_essentials/steps/contour_step.py
-msgid "If enabled, only trace the outer outline of shapes"
-msgstr "Якщо увімкнено, трасувати лише зовнішній контур фігур"
+msgid "Contour classes this step traces"
+msgstr "Класи контурів, які обробляє цей крок"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr "Зовнішні контури"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr "Внутрішні контури"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
+msgstr "Відкриті контури"
 
 #: laser_essentials/steps/contour_step.py
 msgid "Overcut"
@@ -894,6 +906,11 @@ msgstr "Ігнорувати вихідну геометрію і повторн
 #: laser_essentials/steps/contour_step.py
 msgid "Brightness level (0.0-1.0) to define edges"
 msgstr "Рівень яскравості (0.0-1.0) для визначення країв"
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
+msgstr "{summary} · {selection}"
 
 #: laser_essentials/steps/material_test.py
 msgid "Test Type"
@@ -1094,8 +1111,8 @@ msgid "Add {test}"
 msgstr "Додати {test}"
 
 #: laser_essentials/commands/calibration_cmd.py
-msgid "The layer of this test no longer exists."
-msgstr "Шар цього тесту більше не існує."
+msgid "The setup of this test no longer exists."
+msgstr "Налаштування цього тесту більше не існує."
 
 #: laser_essentials/commands/calibration_cmd.py
 #, python-brace-format

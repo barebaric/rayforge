@@ -29,7 +29,7 @@ from __future__ import annotations
 import time as _time
 import uuid as _uuid
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 # A call returning the value to substitute.  Callables are stored
 # zero-argument and invoked fresh per evaluation so that volatile
@@ -40,7 +40,7 @@ _REGISTRY: dict[str, TemplateFunction] = {}
 
 
 def _utcnow() -> datetime:
-    return datetime.now(tz=timezone.utc)
+    return datetime.now(tz=UTC)
 
 
 def _register_builtin(name: str, func: TemplateFunction) -> None:

@@ -82,9 +82,14 @@ werden; lösche zuerst den Workflow. Leere Bereiche zeigen statt untergeordneter
 Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Ziehe ein Teil auf
 einen Workflow, um es allen Schritten dieses Workflows hinzuzufügen, oder auf einen Schritt, um es
 nur dort hinzuzufügen. Klicke mit der rechten Maustaste auf ein Teil, um es aus seinem Schritt zu
-entfernen oder aus dem Dokument zu löschen. Jeder Schritt speichert seine eigene Teileliste; ein
-Schritt ohne Teile läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des
-Dokuments.
+entfernen oder aus dem Dokument zu löschen. Klicke auf ein Teil, um es auszuwählen; mit
+<kbd>Umschalt</kbd>-Klick auf eine weitere Zeile erweiterst du die Auswahl auf die Zeilen
+dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du eine Zeile hinzu oder entfernst sie. Mit
+<kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den Bereich zur aktuellen Auswahl hinzu. Die
+Auswahl wird auf der Canvas und im Eigenschaftenbereich gespiegelt, sodass mehrere Teile gemeinsam
+verschoben, ausgerichtet, verteilt oder gruppiert werden können. Jeder Schritt speichert seine
+eigene Teileliste; ein Schritt ohne Teile läuft für keine Teile. Die Canvas zeigt alle Teile und
+Materialstücke des Dokuments.
 
 ### 5. Elementeigenschaften
 
@@ -113,17 +118,14 @@ wird.
 Das untere Panel bietet andockbare Tabs, die durch Ziehen neu angeordnet und in mehrere Spalten
 aufgeteilt werden können. Die verfügbaren Tabs sind:
 
-- **Ebenen**: Zeigt alle Ebenen als nebeneinanderliegende Spalten an. Jede Spalte hat eine Kopfzeile
-  mit dem Ebenennamen und Steuerungen, eine kompakte horizontale Pipeline von Schritt-Symbolen, die
-  den Workflow darstellen, und eine Liste von Werkstücken. Ebenen und Werkstücke können per
-  Drag-and-Drop neu angeordnet werden.
 - **Assets**: Listet Rohmaterial und Skizzen in deinem Dokument auf.
 - **Konsole**: Interaktives Terminal zum Senden von G-code und Überwachen der
   Maschinenkommunikation.
 - **G-code-Viewer**: Zeigt den generierten G-code mit Syntaxhervorhebung an.
 - **Steuerungen**: Jog-Steuerungen zur manuellen Positionierung und WCS-Verwaltung.
+- **Laser**: Fokus- und Leistungssteuerung für den aktiven Laserkopf.
 
-Die geschätzte Auftragszeit wird in der Kopfzeile der Ebenenliste angezeigt.
+Die geschätzte Auftragszeit wird als Overlay in der unteren rechten Ecke der Canvas angezeigt.
 
 Siehe [Unteres Panel](bottom-panel) für detaillierte Informationen.
 

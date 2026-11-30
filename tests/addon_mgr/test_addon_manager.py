@@ -26,6 +26,7 @@ from rayforge.core.addon_config import (
 from rayforge.core.addon_config import (
     AddonState as ConfigAddonState,
 )
+from rayforge.core.hooks import PLUGIN_API_VERSION
 from rayforge.shared.util.versioning import UnknownVersion, parse_requirement
 
 
@@ -36,7 +37,7 @@ def create_addon_files(
     author_name: str = "Test Author",
     author_email: str = "test@example.com",
     worker: str | None = "test_plugin.worker",
-    api_version: int = 16,
+    api_version: int = PLUGIN_API_VERSION,
 ) -> Path:
     """Create a minimal valid addon directory on disk."""
     addon_dir = dest / name

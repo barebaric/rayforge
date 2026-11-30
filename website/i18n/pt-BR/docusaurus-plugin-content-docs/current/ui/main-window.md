@@ -82,9 +82,13 @@ usada por um fluxo de trabalho não pode ser excluída; exclua primeiro esse flu
 vazias mostram uma breve indicação em vez de linhas filhas. Clique no cabeçalho de uma seção para
 recolhê-la ou expandi-la. Arraste uma peça para um fluxo de trabalho para adicioná-la a todas as
 etapas desse fluxo, ou para uma etapa para adicioná-la apenas ali. Clique com o botão direito em uma
-peça para removê-la da etapa ou excluí-la do documento. Cada etapa armazena sua própria lista de
-peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças e
-materiais do documento.
+peça para removê-la da etapa ou excluí-la do documento. Clique em uma peça para selecioná-la, clique
+com <kbd>shift</kbd> em outra linha para estender a seleção até as linhas intermediárias e clique
+com <kbd>ctrl</kbd> em uma linha para adicioná-la ou removê-la. Um clique com
+<kbd>ctrl</kbd>+<kbd>shift</kbd> adiciona o intervalo à seleção atual. A seleção é refletida na tela
+e no painel de propriedades, então várias peças podem ser movidas, alinhadas, distribuídas ou
+agrupadas juntas. Cada etapa armazena sua própria lista de peças; uma etapa sem peças não é
+executada para nenhuma peça. A tela mostra todas as peças e materiais do documento.
 
 ### 5. Propriedades do Item
 
@@ -111,16 +115,13 @@ posição. O painel pode ser movido quando não for necessário.
 O Painel Inferior fornece abas acopláveis que podem ser reorganizadas arrastando e divididas em
 múltiplas colunas. As abas disponíveis incluem:
 
-- **Camadas**: Mostra todas as camadas como colunas lado a lado. Cada coluna tem um cabeçalho com o
-  nome da camada e controles, um pipeline horizontal compacto de ícones de etapas representando o
-  fluxo de trabalho, e uma lista de peças de trabalho. Camadas e peças podem ser reordenadas
-  arrastando e soltando.
 - **Ativos**: Lista itens de estoque e esboços no seu documento.
 - **Console**: Terminal interativo para enviar G-code e monitorar a comunicação da máquina.
 - **Visualizador G-code**: Exibe o G-code gerado com destaque de sintaxe.
 - **Controles**: Controles de jog para posicionamento manual e gerenciamento de WCS.
+- **Laser**: Controles de foco e potência para o cabeçote laser ativo.
 
-O tempo estimado do trabalho é mostrado no cabeçalho da lista de camadas.
+O tempo estimado do trabalho é mostrado como uma sobreposição no canto inferior direito do canvas.
 
 Veja [Painel Inferior](bottom-panel) para informação detalhada.
 

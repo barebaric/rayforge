@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import cast
 
 from raygeo.sketch.entities import TextBox as TextBoxEntity
@@ -114,7 +114,7 @@ def test_resolve_date_today():
     s.solve()
     resolved = s._resolve_text_content(box)
     assert resolved is not None
-    assert datetime.now(tz=timezone.utc).date().isoformat() in resolved
+    assert datetime.now(tz=UTC).date().isoformat() in resolved
 
 
 def test_resolve_uuid4():
@@ -291,7 +291,7 @@ def test_resolve_date_alias():
     s.solve()
     resolved = s._resolve_text_content(box)
     assert resolved is not None
-    assert datetime.now(tz=timezone.utc).date().isoformat() in resolved
+    assert datetime.now(tz=UTC).date().isoformat() in resolved
 
 
 def test_register_template_function():

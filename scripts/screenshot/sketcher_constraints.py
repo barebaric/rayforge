@@ -16,7 +16,11 @@ from rayforge_addons.sketcher.sketcher.core.commands import (
     AngleConstraintCommand,
     RemoveItemsCommand,
 )
-from rayforge_addons.sketcher.sketcher.core.constraints import (
+from rayforge_addons.sketcher.sketcher.ui_gtk import (
+    get_sketch_mode_cmd,
+    get_sketch_studio,
+)
+from raygeo.sketch.constraints import (
     AngleConstraint,
     AspectRatioConstraint,
     CoincidentConstraint,
@@ -31,15 +35,11 @@ from rayforge_addons.sketcher.sketcher.core.constraints import (
     TangentConstraint,
     VerticalConstraint,
 )
-from rayforge_addons.sketcher.sketcher.core.entities import (
+from raygeo.sketch.entities import (
     Circle,
     Line,
-    Point,
 )
-from rayforge_addons.sketcher.sketcher.ui_gtk import (
-    get_sketch_mode_cmd,
-    get_sketch_studio,
-)
+from raygeo.sketch.entities import SketchPoint as Point
 from utils import (
     DECOR_MARGIN_PX,
     DECOR_OFFSET_Y_PX,
@@ -234,11 +234,10 @@ SCENES = {
 
 def _enter_sketch_mode():
     doc = win.doc_editor.doc
-    for layer in doc.layers:
-        for wp in layer.all_workpieces:
-            if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
-                get_sketch_mode_cmd().enter_sketch_mode(wp)
-                return True
+    for wp in doc.all_workpieces:
+        if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
+            get_sketch_mode_cmd().enter_sketch_mode(wp)
+            return True
     return False
 
 
@@ -253,8 +252,8 @@ def _get_element():
 def _clear_sketch(element):
     sketch = element.sketch
     registry = sketch.registry
-    entities = list(registry.entities)
-    points = [p for p in registry.points if p.id != sketch.origin_id]
+    entities = list(registry.entities())
+    points = [p for p in registry.points() if p.id != sketch.origin_id]
     element.execute_command(
         RemoveItemsCommand(
             sketch, "Clear Sketch", points=points, entities=entities
@@ -285,7 +284,7 @@ def _stage_scene():
     )
     if TARGET.endswith(":angle"):
         registry = element.sketch.registry
-        lines = [e for e in registry.entities if isinstance(e, Line)]
+        lines = [e for e in registry.entities() if isinstance(e, Line)]
         params = AngleConstraintCommand.calculate_constraint_params(
             registry, lines[0].id, lines[1].id
         )
@@ -315,7 +314,7 @@ def _frame_view(fraction: float = FRAME_FRACTION):
     sketch = element.sketch
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -362,6 +361,22 @@ def _frame_view(fraction: float = FRAME_FRACTION):
     canvas.set_pan(new_pan_x, new_pan_y)
 
 
+def _refresh_conflicts():
+    """Re-solve so the solver marks the conflicting labels.
+
+    Staging the scene already solves it, but a later redraw can run
+    without refreshing the constraint status, leaving the dimension
+    labels in their normal color.
+    """
+    element = _get_element()
+    element.sketch.solve()
+    element.mark_dirty()
+    logger.info(
+        "Constraint statuses: %s",
+        [constraint.status for constraint in element.sketch.constraints],
+    )
+
+
 def _capture_geometry():
     canvas = _get_canvas()
     element = canvas.sketch_element
@@ -373,7 +388,7 @@ def _capture_geometry():
     )
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -439,6 +454,8 @@ def main():
     clear_window_subtitle(win)
 
     if _is_conflicts():
+        run_on_main_thread(_refresh_conflicts)
+        time.sleep(0.5)
         take_window_screenshot(win)
     else:
         _capture_geometry()

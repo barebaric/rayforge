@@ -57,16 +57,24 @@ y opciones de configuración para todos los tipos de archivo admitidos. El diál
 ### Modo de importación de capas
 
 Al importar archivos que contienen múltiples capas (como archivos SVG o PDF con capas nombradas), el
-diálogo ofrece tres formas de manejarlas:
+diálogo ofrece tres formas de asignar las capas de origen a los flujos de trabajo:
 
-- **Mapear a existentes**: Coincidir las capas importadas con las capas existentes del documento. La
-  primera capa del documento fuente se coloca en la primera capa de tu proyecto, la segunda en la
-  segunda y así sucesivamente. Esta es la opción por defecto y funciona bien cuando tu documento ya
-  tiene capas configuradas.
-- **Nuevas capas**: Crear una nueva capa en el documento por cada capa importada. Esto mantiene el
-  contenido importado separado del trabajo existente.
-- **Aplanar**: Combinar todas las capas importadas en una sola capa. Útil cuando quieres todo en una
-  capa independientemente de la estructura original.
+- **Mapear a existentes**: Asignar las capas importadas a los flujos de trabajo existentes. La
+  primera capa de origen se coloca en el primer flujo de trabajo de tu proyecto, la segunda en el
+  segundo y así sucesivamente. Esta es la opción por defecto y funciona bien cuando tu documento ya
+  tiene flujos de trabajo configurados.
+- **Nuevos flujos de trabajo**: Crear un flujo de trabajo nuevo en el documento por cada capa
+  importada. Esto mantiene el contenido importado separado del trabajo existente.
+- **Aplanar**: Combinar todas las capas importadas en un solo flujo de trabajo. Útil cuando quieres
+  todo en un flujo de trabajo independientemente de la estructura original.
+
+**Agrupar capas importadas** es independiente de esa elección. Cuando está activado, todas las
+piezas importadas del archivo se colocan en un solo grupo, de modo que el gráfico se puede mover,
+escalar, alinear y voltear como una unidad. Cada pieza permanece en el flujo de trabajo de su capa
+de origen y conserva sus propios pasos y ajustes, así que un SVG con varias capas se puede seguir
+cortando y grabando con flujos de trabajo distintos. Selecciona el grupo y elige **Desagrupar**
+cuando quieras editar las piezas por separado. La opción se desactiva cuando **Aplanar** combina las
+capas en una sola pieza.
 
 ### Método 1: Menú Archivo
 
@@ -155,8 +163,8 @@ Rayforge se dejan sin cambios. Una notificación resume lo que cambió la recarg
 
 También puedes recargar o reenlazar manualmente en cualquier momento mediante **Archivo → Recargar
 desde el disco** y **Archivo → Reenlazar archivo de origen…**, o a través del menú contextual de la
-selección en el lienzo, de la lista de capas o del explorador de activos. **Recargar desde el
-disco** vuelve a leer los archivos detrás de las piezas de trabajo seleccionadas. Cuando no se puede
+selección en el lienzo, de la barra lateral o del explorador de activos. **Recargar desde el disco**
+vuelve a leer los archivos detrás de las piezas de trabajo seleccionadas. Cuando no se puede
 encontrar el archivo enlazado, Rayforge sugiere reenlazarlo en su lugar.
 
 **Reenlazar archivo de origen…** apunta una fuente importada a un archivo diferente. Esto es útil
@@ -420,9 +428,9 @@ que archivos SVG o DXF. Esto proporciona geometría limpia y escalable sin pérd
 rasterización.
 
 Si el PDF contiene capas, Rayforge las detecta y permite seleccionar cuáles importar. Cada capa se
-convierte en una pieza de trabajo separada en tu documento. Esto funciona de la misma manera que la
-importación de capas SVG: habilita o deshabilita capas individuales en el diálogo de importación
-antes de importar.
+convierte en un flujo de trabajo separado con sus piezas en tu documento. Esto funciona de la misma
+manera que la importación de capas SVG: habilita o deshabilita capas individuales en el diálogo de
+importación antes de importar.
 
 Esto es especialmente útil para PDF exportados desde software de diseño como Illustrator o Inkscape,
 donde los trazados vectoriales son limpios y están bien organizados.
@@ -460,7 +468,7 @@ vectorial como ajustes del láser organizados en capas (colores).
 **Después de importar:**
 
 - **Verificar escala** - Comprobar que las dimensiones coinciden con el tamaño esperado
-- **Revisar capas** - Asegurar que todas las capas se importaron correctamente
+- **Revisar flujos de trabajo** - Asegurar que todas las capas de origen se importaron correctamente
 - **Validar trazados** - Confirmar que todos los trazados de corte están presentes
 
 ### Limitaciones
@@ -480,7 +488,7 @@ configuraciones láser ajustables.
 
 **Después de la importación:**
 
-- **Revisar capas** — Las capas de LightBurn se asignan a las capas del documento con nombres
+- **Revisar flujos de trabajo** — Las capas de LightBurn se asignan a flujos de trabajo con nombres
   correspondientes
 - **Verificar configuraciones láser** — Los ajustes de potencia, velocidad y pasadas de las capas de
   LightBurn se conservan
@@ -503,7 +511,7 @@ movimientos G0/G1/G2/G3, las unidades G20/G21 y los modos de distancia G90/G91, 
 I/J y R. Los movimientos rápidos y los movimientos de avance con velocidad del husillo cero se
 tratan como desplazamientos, para que las pasadas de relleno y la sobreexploración de LightBurn no
 se conviertan en líneas de corte. El avance, la potencia, el husillo y el refrigerante se ignoran y
-el archivo llega como una sola capa.
+el archivo llega como un solo flujo de trabajo.
 
 **Después de la importación:**
 

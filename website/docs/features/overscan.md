@@ -44,8 +44,8 @@ Overscan is a **transformer** in the Rayforge workflow pipeline.
 
 **To enable:**
 
-1. **Select the layer** with raster engraving
-2. **Open workflow settings** (or operation settings)
+1. **Select the workflow** with raster engraving
+2. **Open workflow settings** (or step settings)
 3. **Add Overscan transformer** if not already present
 4. **Configure distance**
 

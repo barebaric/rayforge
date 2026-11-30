@@ -1,115 +1,145 @@
 ---
 description:
-  "Organiza trabajos láser en capas con diferentes ajustes. Gestiona el orden de corte, operaciones
-  y materiales con el sistema multicapa de Rayforge."
+  "Organiza un documento de Rayforge en piezas, configuraciones y flujos de trabajo. Controla el
+  orden de ejecución, la configuración de la máquina y las piezas sobre las que opera cada paso."
 ---
 
-# Flujo de trabajo multicapa
+# Flujos de trabajo y configuraciones
 
-![Panel de capas](/screenshots/bottom-panel-layers.webp)
+![Barra lateral del documento](/screenshots/main-standard.webp)
 
-El sistema multicapa de Rayforge te permite organizar trabajos en etapas de procesamiento separadas.
-Cada capa es un contenedor para piezas de trabajo y tiene su propio flujo de trabajo — una secuencia
-de pasos, cada uno con ajustes de láser independientes.
+Rayforge organiza un documento en tres tipos de elementos:
 
-<!-- prettier-ignore-start -->
-:::tip[Cuándo no necesitas múltiples capas]
-En muchos casos, una sola capa es suficiente. Cada paso
-dentro de una capa tiene sus propios ajustes de láser, potencia, velocidad y otros parámetros, por
-lo que puedes grabar y contornear en la misma capa. Solo necesitas capas separadas cuando quieres
-contornear diferentes partes de una imagen con distintos ajustes, o cuando necesitas diferentes
-configuraciones de WCS o rotatorio.
-:::
-<!-- prettier-ignore-end -->
+- **Piezas** son la geometría que importas o dibujas. Son globales del documento y no pertenecen a
+  ninguna configuración.
+- **Configuraciones** describen una configuración física de la máquina: el sistema de coordenadas de
+  trabajo, el accesorio rotatorio, el material y las piezas de material que puede procesar.
+- **Flujos de trabajo** son listas ordenadas de pasos de operación. Cada flujo de trabajo hace
+  referencia a una configuración, y cada paso guarda las piezas sobre las que opera.
 
-## Crear y gestionar capas
+La barra lateral izquierda los muestra todos en un único árbol. El panel derecho muestra las
+propiedades del elemento seleccionado en ese árbol.
 
-### Añadir una capa
+## Piezas
 
-Haz clic en el botón **+** del panel de capas. Los documentos nuevos comienzan con tres capas
-vacías.
+La sección **Piezas** lista cada pieza y grupo del documento. Al importar un archivo, su contenido
+se añade aquí. La posición de una pieza es independiente de su flujo de trabajo y configuración, así
+que puedes moverla en el lienzo sin tocar los ajustes de las operaciones.
 
-### Reordenar capas
+Para ejecutar un paso sobre una pieza, asígnala al paso. Cada paso mantiene su propia lista de
+piezas, de modo que un flujo de trabajo puede grabar un conjunto de piezas y cortar otro:
 
-Arrastra y suelta capas en el panel para cambiar el orden de ejecución. Las capas se procesan de
-izquierda a derecha. Puedes usar **arrastrar con clic central** para desplazarte dentro de la lista
-de capas.
+- Arrastra una pieza sobre un flujo de trabajo en la sección **Operaciones** para añadirla a todos
+  los pasos de ese flujo de trabajo.
+- Arrastra una pieza sobre un solo paso para añadirla solo allí.
+- Haz clic derecho en una pieza del árbol y elige **Quitar del paso** para sacarla del paso bajo el
+  que aparece, o **Eliminar** para quitarla del documento.
 
-### Reordenar piezas de trabajo
+Un paso sin piezas no se ejecuta. El lienzo siempre muestra todas las piezas y materiales del
+documento, independientemente del flujo de trabajo seleccionado.
 
-Las piezas de trabajo dentro de una capa se pueden reorganizar arrastrando y soltando para controlar
-su orden Z. Puedes seleccionar múltiples piezas de trabajo con **Ctrl+clic** para alternar elementos
-individuales, o **Mayús+clic** para seleccionar un rango. Arrastrar una selección mueve todos los
-elementos seleccionados a la vez.
+## Configuraciones
 
-Las piezas de trabajo seleccionadas se resaltan en la columna de capas y la selección se mantiene
-sincronizada con el lienzo.
+Una configuración es una configuración física de la máquina. Cada configuración guarda:
 
-### Eliminar una capa
+- **Sistema de coordenadas (WCS)** — el origen del sistema de coordenadas de trabajo que usan sus
+  flujos de trabajo. Cuando se ejecuta un flujo de trabajo, la máquina cambia a este WCS. Déjalo en
+  el valor predeterminado para seguir el WCS seleccionado en la barra de herramientas.
+- **Accesorio rotatorio** — si la configuración usa un módulo rotatorio, qué módulo y el diámetro
+  del objeto. Así se combinan trabajos planos y cilíndricos en un mismo proyecto.
+- **Material** — el material asignado al material de la configuración.
+- **Materiales** — las piezas de material que esta configuración puede procesar. La configuración
+  hace referencia a elementos que viven en el documento.
 
-Selecciona la capa y haz clic en el botón de eliminar. Todas las piezas de trabajo de la capa se
-eliminan. Puedes deshacer la eliminación si lo necesitas.
+El botón de marca de una fila de configuración la convierte en la **configuración activa**. El
+lienzo, el encuadre y la vista 3D siguen el modo y el WCS de la configuración activa. Una
+configuración usada por un flujo de trabajo no se puede eliminar; elimina o reasigna primero ese
+flujo de trabajo.
 
-## Propiedades de capa
+Las configuraciones no afectan el orden de ejecución. Solo eligen qué configuración de máquina usa
+un flujo de trabajo.
 
-Cada capa tiene los siguientes ajustes, disponibles a través del icono de engranaje en la columna de
-la capa:
+## Flujos de trabajo
 
-- **Nombre** — se muestra en la cabecera de la capa
-- **Color** — se usa para renderizar las operaciones de la capa en el lienzo
-- **Visibilidad** — el icono del ojo alterna si la capa se muestra en el lienzo y en las vistas
-  previas. Las capas ocultas siguen incluidas en el G-code generado.
-- **Sistema de coordenadas (WCS)** — asigna un sistema de coordenadas de trabajo a esta capa. Cuando
-  se establece en un WCS específico (p. ej. G54, G55), la máquina cambia a ese sistema de
-  coordenadas al inicio de la capa. Selecciona **Predeterminado** para usar el WCS global.
-- **Modo rotatorio** — activa el modo de accesorio rotatorio para esta capa, permitiéndote mezclar
-  trabajo de cama plana y cilíndrico en el mismo proyecto. Configura el módulo rotatorio y el
-  diámetro del objeto en los ajustes de la capa.
+Un flujo de trabajo es una lista ordenada de pasos que se ejecuta de arriba abajo. Lleva:
 
-## Flujos de trabajo por capa
+- **Nombre y color** — el color identifica sus trayectorias en el lienzo y en el árbol.
+- **Configuración** — la configuración de máquina con la que se ejecuta el flujo de trabajo.
+- **Activado** — si el flujo de trabajo forma parte del trabajo generado. Un flujo de trabajo
+  desactivado aparece tachado en el árbol, se oculta del lienzo y de la simulación, y su G-code se
+  descarta.
+- **Visibilidad** — si sus trayectorias se dibujan en el lienzo. Un flujo de trabajo oculto se
+  ejecuta igualmente.
+- **Pasos** — las operaciones, en orden de ejecución.
+- **Posprocesamiento** — transformadores aplicados a la trayectoria de herramienta combinada del
+  flujo de trabajo en coordenadas de máquina.
 
-Cada capa tiene un **flujo de trabajo** — una secuencia de pasos que se muestra como una tubería de
-iconos en la columna de la capa. Cada paso define una única operación (p. ej. contorno, grabado
-ráster) con sus propios ajustes de láser, potencia, velocidad y otros parámetros.
+La sección **Operaciones** lista los flujos de trabajo en el orden global de ejecución. Arrastra un
+flujo de trabajo para moverlo en ese orden, y usa el menú contextual para renombrarlo, abrir sus
+ajustes, activarlo o desactivarlo, o eliminarlo. El botón **+** de la cabecera de la sección añade
+un flujo de trabajo con el siguiente color de la paleta; la muestra de color de al lado te permite
+elegir primero un color personalizado.
 
-Haz clic en un paso para configurarlo. Usa el botón **+** de la tubería para añadir más pasos a una
-capa. Los pasos se pueden reordenar arrastrando y soltando.
+### Ajustes del flujo de trabajo
 
-## Importación de archivos vectoriales
+Selecciona un flujo de trabajo y abre **Ajustes del flujo de trabajo…** desde su menú contextual, o
+haz clic en el botón de ajustes del panel de propiedades del elemento. El diálogo tiene dos
+pestañas:
 
-Al importar archivos vectoriales (SVG, DXF, CorelDRAW, PDF), el diálogo de importación ofrece tres
-formas de manejar las capas del archivo de origen:
+- **Flujo de trabajo** — nombre, configuración, color, estado de activación y la lista de pasos.
+  Añade, reordena, renombra y elimina pasos aquí, o abre los ajustes de un paso.
+- **Posprocesamiento** — los transformadores aplicados a la trayectoria de herramienta combinada de
+  este flujo de trabajo.
 
-- **Asignar a capas existentes** — importa cada capa de origen a la capa del documento
-  correspondiente por posición
-- **Nuevas capas** — crea una nueva capa del documento por cada capa de origen
-- **Aplanar** — importa todo a la capa activa
+![Ajustes del flujo de trabajo](/screenshots/workflow-settings.webp)
 
-Al usar **Asignar a capas existentes** o **Nuevas capas**, el diálogo muestra una lista de las capas
-del archivo de origen con interruptores para seleccionar cuáles importar.
+El diálogo de ajustes de cada paso contiene el tipo de operación, la potencia del láser, la
+velocidad, la asistencia de aire, el ancho del haz y el posprocesamiento del paso. Los valores de
+los controles deslizantes son editables: haz clic en un valor junto a un control y escribe el número
+exacto.
 
-## Asignar piezas de trabajo a capas
+## Asignación de importación
 
-**Arrastrar y soltar:** Selecciona pieza(s) de trabajo en el lienzo o panel de capas y arrástralas a
-la capa destino. La multi-selección con Ctrl+clic y Mayús+clic está soportada, y puedes arrastrar
-elementos entre capas.
+Al importar un archivo vectorial con capas nombradas, el diálogo de importación ofrece tres formas
+de asignar las capas de origen al documento:
 
-**Cortar y pegar:** Corta una pieza de trabajo de la capa actual (Ctrl+X), selecciona la capa
-destino y pega (Ctrl+V).
+- **Mapear a existentes** — asigna las capas de origen a los flujos de trabajo existentes por
+  posición. La primera capa de origen va al primer flujo de trabajo, la segunda al segundo, y así
+  sucesivamente.
+- **Nuevos flujos de trabajo** — crea un flujo de trabajo por cada capa de origen.
+- **Aplanar** — importa todo a un solo flujo de trabajo.
 
-**Menú contextual:** Haz clic derecho en una pieza de trabajo en la pestaña de capas para abrir un
-menú contextual con opciones para moverla a otra capa, eliminarla o abrir sus propiedades.
+Con **Mapear a existentes** y **Nuevos flujos de trabajo**, el diálogo lista las capas de origen con
+un interruptor para cada una. Todas las piezas de una capa de origen permanecen en el mismo flujo de
+trabajo. Un flujo de trabajo reutilizado conserva su color existente.
 
-## Orden de ejecución
+Activa **Agrupar capas importadas** en el diálogo para mantener esos flujos de trabajo por capa y, a
+la vez, reunir todas las piezas importadas en un grupo. El grupo se puede mover, escalar, alinear y
+voltear como una unidad; al desagruparlo, cada pieza permanece en su flujo de trabajo.
 
-Durante un trabajo, las capas se procesan de izquierda a derecha. Dentro de cada capa, se procesan
-todas las piezas de trabajo antes de pasar a la siguiente capa. El flujo de trabajo estándar es
-grabar primero y cortar al final, para que las piezas permanezcan en su sitio durante el grabado.
+## Orden de ejecución y hooks
+
+Los flujos de trabajo se ejecutan en el orden que muestra la sección **Operaciones**. Un hook
+**Inicio de capa** se ejecuta antes del primer flujo de trabajo de una ejecución contigua que
+comparte una configuración, y **Fin de capa** se ejecuta después del último flujo de trabajo de esa
+ejecución. **Inicio de flujo de trabajo** y **Fin de flujo de trabajo** se ejecutan alrededor de
+cada flujo de trabajo. Consulta [Macros y hooks](../machine/hooks-macros.md) para los disparadores y
+sus variables.
+
+## Migrar proyectos anteriores
+
+Los documentos guardados por una versión anterior de Rayforge se convierten al abrirlos. Cada capa
+antigua se convierte en una configuración, sus flujos de trabajo pasan al nivel del documento, y
+cada paso conserva las piezas de la capa de la que procede. La capa activa antigua se convierte en
+la configuración activa. El documento convertido se guarda con el esquema actual; un documento
+escrito por una versión más reciente de Rayforge se abre con un aviso en lugar de fallar en
+silencio.
 
 ## Páginas relacionadas
 
-- [Operaciones](./operations/contour.md) - Tipos de operaciones para flujos de trabajo por capa
-
-- [Macros y Hooks](../machine/hooks-macros.md) - Hooks a nivel de capa para automatización
-- [Vista previa 3D](../ui/3d-preview.md) - Visualizar la pila de capas
-- [Navegador de activos](../ui/bottom-panel.md) - Gestión de activos con menús contextuales
+- [Ventana principal](../ui/main-window.md) - La barra lateral y el panel de propiedades
+- [Operaciones](./operations/contour.md) - Tipos de operación para los pasos
+- [Macros y hooks](../machine/hooks-macros.md) - Disparadores de flujo de trabajo y capa
+- [Rotativo](../machine/rotary.md) - Modo rotatorio por configuración
+- [Sistemas de coordenadas](../general-info/coordinate-systems.md) - WCS por configuración
+- [Vista previa 3D](../ui/3d-preview.md) - Visualizar el trabajo

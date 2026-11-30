@@ -112,15 +112,14 @@ DXF es un formato de dibujo de AutoCAD, ampliamente utilizado para el intercambi
 - ✓ Splines (SPLINE) - convertidos a polilíneas
 - ✓ Elipses (ELLIPSE)
 - ✓ Bloques e INSERT (cada inserción se importa como un grupo)
+- ✓ Texto y MTEXT (convertidos a contornos)
 - ✓ Capas
 
 **Características no compatibles/limitadas:**
 
 - ✗ Entidades 3D (use proyección 2D)
 - ✗ Acotaciones y anotaciones (ignoradas)
-- ✗ Bloques/inserciones (pueden no instanciar correctamente)
 - ✗ Tipos de línea complejos (simplificados a línea continua)
-- ✗ Texto (ignorado, convierta a contornos primero)
 - ✗ Tramados (pueden simplificarse o ignorarse)
 
 **Notas de exportación:**
@@ -209,7 +208,7 @@ de LightBurn a Rayforge.
 - ✓ Múltiples capas de colores con nombres
 - ✓ Configuraciones láser de capas (potencia, velocidad, pasadas, orden de corte)
 - ✓ Visibilidad de capas y estado bloqueado
-- ✓ Colores de línea de capas mapeados a capas del documento
+- ✓ Colores de línea de capas mapeados a flujos de trabajo
 - ✓ Imágenes ráster incrustadas (trazadas al importar)
 
 **Limitaciones:**
@@ -235,7 +234,7 @@ soporte de capas) o renderizar y trazar **Exportación:** No compatible
 
 Los archivos PDF pueden contener trazados vectoriales reales, y Rayforge los importa directamente
 cuando están disponibles — proporcionando la misma geometría limpia que obtendría de un SVG. Si el
-PDF tiene capas, cada capa puede importarse como una pieza de trabajo separada.
+PDF tiene capas, cada capa puede importarse como un flujo de trabajo separado con sus piezas.
 
 Para PDFs sin contenido vectorial utilizable (documentos escaneados, fotos), Rayforge recurre al
 renderizado y trazado.
@@ -316,8 +315,8 @@ elegir en el diálogo de importación.
 Análisis vectorial directo **Exportación:** Salida G-code principal
 
 G-code es el lenguaje de las máquinas CNC y los láseres, y el formato que escriben LightBurn y los
-programas CAM. Rayforge importa solo la geometría: el resultado es una sola capa sin ajustes de
-avance, potencia ni herramienta.
+programas CAM. Rayforge importa solo la geometría: el resultado es un solo flujo de trabajo sin
+ajustes de avance, potencia ni herramienta.
 
 **Funciones compatibles:**
 

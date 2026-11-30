@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 22:25+0100\n"
+"POT-Creation-Date: 2026-11-29 18:54+0100\n"
 "PO-Revision-Date: 2026-02-23 01:17+0100\n"
 "Last-Translator: Samuel Abels <knipknap@gmail.com>\n"
 "Language-Team: Ukrainian\n"
@@ -66,52 +66,43 @@ msgstr "Rayforge {version} готовий до встановлення."
 msgid "Update"
 msgstr "Оновити"
 
-#: rayforge/core/layer.py
-#, python-brace-format
-msgid "{name} Workflow"
-msgstr "Робочий процес {name}"
-
-#: rayforge/core/layer.py
-msgid "Flat"
-msgstr "Плоский"
-
-#: rayforge/core/layer.py
-#, python-brace-format
-msgid "Rotary · {name}"
-msgstr "Роторний · {name}"
-
-#: rayforge/core/layer.py rayforge/core/capability.py
-msgid "Rotary"
-msgstr "Поворотний"
-
 #: rayforge/core/doc.py
-msgid "Layer {}"
-msgstr "Шар {}"
+msgid "Setup {}"
+msgstr "Налаштування {}"
 
-#: rayforge/core/doc.py rayforge/doceditor/layer_cmd.py
-msgid "Layer"
-msgstr "Шар"
+#: rayforge/core/doc.py rayforge/doceditor/file_cmd.py
+msgid "Workflow 1"
+msgstr "Робочий процес 1"
+
+#: rayforge/core/doc.py rayforge/core/doc_schema.py rayforge/core/setup.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Setup"
+msgstr "Налаштування"
+
+#: rayforge/core/doc_schema.py
+msgid "Layer 1"
+msgstr "Шар 1"
+
+#: rayforge/core/doc_schema.py
+#, python-brace-format
+msgid "Layer {number}"
+msgstr "Шар {number}"
+
+#: rayforge/core/doc_schema.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/doceditor/tree/add_workflow_button.py
+msgid "Workflow"
+msgstr "Робочий процес"
+
+#: rayforge/core/doc_schema.py
+msgid "Setup 1"
+msgstr "Налаштування 1"
 
 #: rayforge/core/stock.py
 #, python-brace-format
 msgid "{name} (copy)"
 msgstr "{name} (копія)"
-
-#: rayforge/core/config.py
-msgid "Hidden"
-msgstr "Приховано"
-
-#: rayforge/core/config.py
-msgid "Active Layer Workflow"
-msgstr "Робочий процес активного шару"
-
-#: rayforge/core/config.py
-msgid "All Non-Empty Layers"
-msgstr "Усі непорожні шари"
-
-#: rayforge/core/config.py
-msgid "All Layers"
-msgstr "Усі шари"
 
 #: rayforge/core/ai/provider.py
 msgid "Bad request"
@@ -185,6 +176,10 @@ msgstr "Швидкість різання ({value}) перевищує макс�
 #, python-brace-format
 msgid "Travel speed ({value}) exceeds the machine's maximum ({max})."
 msgstr "Швидкість переміщення ({value}) перевищує максимум машини ({max})."
+
+#: rayforge/core/varset/flagsvar.py
+msgid "Flags"
+msgstr "Прапорці"
 
 #: rayforge/core/varset/choicevar.py
 msgid "Choice"
@@ -325,6 +320,40 @@ msgstr "Послідовний порт не може бути порожнім.
 msgid "Serial Port"
 msgstr "Послідовний порт"
 
+#: rayforge/core/setup.py rayforge/doceditor/tree/setup_node.py
+msgid "Flat"
+msgstr "Плоский"
+
+#: rayforge/core/setup.py
+#, python-brace-format
+msgid "Rotary · {name}"
+msgstr "Роторний · {name}"
+
+#: rayforge/core/setup.py rayforge/core/capability.py
+#: rayforge/doceditor/tree/setup_node.py
+msgid "Rotary"
+msgstr "Поворотний"
+
+#: rayforge/core/step_operates_on.py
+msgid "All contours"
+msgstr "Усі контури"
+
+#: rayforge/core/step_operates_on.py
+msgid "No contours"
+msgstr "Жодного контуру"
+
+#: rayforge/core/step_operates_on.py
+msgid "outer"
+msgstr "зовнішній"
+
+#: rayforge/core/step_operates_on.py
+msgid "inner"
+msgstr "внутрішній"
+
+#: rayforge/core/step_operates_on.py
+msgid "open"
+msgstr "відкритий"
+
 #: rayforge/core/cut_side.py
 msgid "Centerline"
 msgstr "Центральна лінія"
@@ -398,7 +427,7 @@ msgid "Core"
 msgstr "Ядро"
 
 #: rayforge/core/stock_asset.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Stock Material"
 msgstr "Матеріал заготовки"
 
@@ -567,7 +596,7 @@ msgstr "Віддалена машина"
 #: rayforge/machine/driver/remote_driver.py
 #: rayforge/machine/driver/octoprint/octoprint_util.py
 #: rayforge/machine/driver/marlin/marlin_probe.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_probe.py
 #: rayforge/machine/driver/smoothie/smoothie_util.py
 msgid "Auto-configured via probe wizard"
@@ -958,7 +987,7 @@ msgid "Submit G-code to an OctoPrint server"
 msgstr "Надіслати G-код на сервер OctoPrint"
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1013,7 +1042,7 @@ msgstr ""
 "через плагін Application Keys OctoPrint."
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1068,20 +1097,20 @@ msgstr "Драйвер не підключено."
 msgid "Device is not a Marlin device."
 msgstr "Пристрій не є пристроєм Marlin."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool (Wi-Fi)"
 msgstr "xTool (Wi-Fi)"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines with Wi-Fi (D1, D1 Pro, …)"
 msgstr "Машини xTool з Wi-Fi (D1, D1 Pro, …)"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "Hostname"
 msgstr "Ім'я хоста"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 #: rayforge/machine/driver/grbl/grbl_telnet.py
 #: rayforge/machine/driver/grbl/grbl_network.py
@@ -1089,25 +1118,25 @@ msgstr "Ім'я хоста"
 msgid "The IP address or hostname of the device"
 msgstr "IP-адреса або ім'я хоста пристрою"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_network.py
 msgid "HTTP Port"
 msgstr "HTTP-порт"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "The HTTP API port of the device"
 msgstr "HTTP-порт API пристрою"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/grbl/grbl_network.py
 msgid "WebSocket Port"
 msgstr "WebSocket-порт"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "The WebSocket notification port of the device"
 msgstr "Порт сповіщень WebSocket пристрою"
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #, python-brace-format
 msgid ""
 "No xTool machine answered at {host}:{port}. Check the IP address and make "
@@ -1116,20 +1145,20 @@ msgstr ""
 "Жодна машина xTool не відповіла на {host}:{port}. Перевірте IP-адресу та чи "
 "підключена машина до мережі."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "This device only supports homing all axes."
 msgstr "Цей пристрій підтримує лише хоумінг усіх осей."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines do not support writing settings."
 msgstr "Машини xTool не підтримують запис налаштувань."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 msgid "xTool machines do not support work coordinate offsets."
 msgstr "Машини xTool не підтримують зміщення робочих координат."
 
-#: rayforge/machine/driver/xtool/xtool_network.py
+#: rayforge/machine/driver/xtool/xtool_d1.py
 #: rayforge/machine/driver/xtool/xtool_m2.py
 msgid "This device does not support probing."
 msgstr "Цей пристрій не підтримує зондування."
@@ -1623,9 +1652,10 @@ msgstr "Система одиниць"
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/settings_dialog.py
 #: rayforge/ui_gtk/machine/general_preferences_page.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "General"
 msgstr "Загальні"
 
@@ -1894,6 +1924,10 @@ msgid "The name of the current layer being processed."
 msgstr "Назва поточного шару, що обробляється."
 
 #: rayforge/machine/models/dialect_context.py
+msgid "The name of the current workflow being processed."
+msgstr "Назва робочого процесу, який обробляється."
+
+#: rayforge/machine/models/dialect_context.py
 msgid "The name of the current workpiece being processed."
 msgstr "Назва поточної заготовки, що обробляється."
 
@@ -1921,7 +1955,7 @@ msgstr "Висота заготовки."
 #: rayforge/ui_gtk/machine/wizard_pages/rotary_page.py
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/settings_dialog.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Rotary Module"
 msgstr "Ротаційний модуль"
 
@@ -1940,11 +1974,13 @@ msgstr "Зміщення леза"
 #: rayforge/ui_gtk/machine/wizard_pages/provider_page.py
 #: rayforge/ui_gtk/machine/rotary_module_page.py
 #: rayforge/ui_gtk/machine/general_preferences_page.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/pages/general.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
 #: rayforge/ui_gtk/doceditor/add_material_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/stock_properties_dialog.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
 msgid "Name"
 msgstr "Назва"
 
@@ -2273,6 +2309,14 @@ msgid "Layer End"
 msgstr "Кінець шару"
 
 #: rayforge/machine/models/macro.py
+msgid "Workflow Start"
+msgstr "Початок робочого процесу"
+
+#: rayforge/machine/models/macro.py
+msgid "Workflow End"
+msgstr "Кінець робочого процесу"
+
+#: rayforge/machine/models/macro.py
 msgid "Workpiece Start"
 msgstr "Початок заготовки"
 
@@ -2287,6 +2331,14 @@ msgstr "Перед обробкою шару"
 #: rayforge/machine/models/macro.py
 msgid "After processing a layer"
 msgstr "Після обробки шару"
+
+#: rayforge/machine/models/macro.py
+msgid "Before processing a workflow"
+msgstr "Перед обробкою робочого процесу"
+
+#: rayforge/machine/models/macro.py
+msgid "After processing a workflow"
+msgstr "Після обробки робочого процесу"
 
 #: rayforge/machine/models/macro.py
 msgid "Before processing a workpiece"
@@ -2505,11 +2557,12 @@ msgstr "Скасувати"
 #: rayforge/ui_gtk/settings/color_presets_page.py
 #: rayforge/ui_gtk/machine/dialect_list.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/recipe_list.py
 #: rayforge/ui_gtk/doceditor/material_library_list.py
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/material_list.py
+#: rayforge/doceditor/tree/document_tree.py
 msgid "Delete"
 msgstr "Видалити"
 
@@ -2834,6 +2887,14 @@ msgid "Step type created when this color is imported"
 msgstr "Тип кроку, створений під час імпорту цього кольору"
 
 #: rayforge/ui_gtk/settings/color_presets_page.py
+msgid ""
+"On color-based SVG imports, shapes in this color are grouped into one "
+"workflow and receive the chosen step type."
+msgstr ""
+"Під час імпорту SVG за кольором фігури цього кольору групуються в один "
+"робочий процес і отримують вибраний тип кроку."
+
+#: rayforge/ui_gtk/settings/color_presets_page.py
 #, python-brace-format
 msgid "Color {color}"
 msgstr "Колір {color}"
@@ -2985,9 +3046,9 @@ msgid "Laser Color"
 msgstr "Колір лазера"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Layer Color"
-msgstr "Колір шару"
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Workflow Color"
+msgstr "Колір робочого процесу"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "System Default"
@@ -3018,16 +3079,8 @@ msgid "Operation Colors"
 msgstr "Кольори операцій"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Choose whether operation colors represent the laser or the layer"
-msgstr "Виберіть, чи кольори операцій представляють лазер чи шар"
-
-#: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Right Panel"
-msgstr "Права панель"
-
-#: rayforge/ui_gtk/settings/general_preferences_page.py
-msgid "Choose what the right panel displays"
-msgstr "Виберіть, що відображає права панель."
+msgid "Choose whether operation colors represent the laser or the workflow"
+msgstr "Виберіть, чи кольори операцій представляють лазер або робочий процес"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "Shop mode"
@@ -3299,15 +3352,8 @@ msgstr "Обернути копії"
 msgid "Move Tab"
 msgstr "Перемістити вкладку"
 
-#: rayforge/ui_gtk/canvas2d/context_menu.py
-msgid "Move Up a Layer"
-msgstr "Перемістити на шар вгору"
-
-#: rayforge/ui_gtk/canvas2d/context_menu.py
-msgid "Move Down a Layer"
-msgstr "Перемістити на шар вниз"
-
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
+#: rayforge/image/assembler.py
 msgid "Group"
 msgstr "Згрупувати"
 
@@ -3341,13 +3387,11 @@ msgstr "Перетворити в матеріал"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Reload from Disk"
 msgstr "Перезавантажити з диска"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Relink Source File…"
 msgstr "Прив'язати вихідний файл знову…"
 
@@ -3376,7 +3420,6 @@ msgstr "Імпортувати файл…"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
 #: rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Paste"
 msgstr "Вставити"
 
@@ -3491,7 +3534,7 @@ msgid "Adjust image quality and appearance parameters."
 msgstr "Налаштувати параметри якості та зовнішнього вигляду зображення."
 
 #: rayforge/ui_gtk/camera/image_settings_widget.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 msgid "Default"
 msgstr "Типово"
 
@@ -3736,6 +3779,7 @@ msgid "Display name for this camera"
 msgstr "Відображуване ім'я цієї камери"
 
 #: rayforge/ui_gtk/camera/properties_widget.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 msgid "Enabled"
 msgstr "Увімкнено"
 
@@ -5484,8 +5528,8 @@ msgid "Offsets"
 msgstr "Зміщення"
 
 #: rayforge/ui_gtk/machine/shop_mode_widget.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
 msgid "Edit Offsets Manually"
 msgstr "Редагувати зміщення вручну"
 
@@ -5828,11 +5872,12 @@ msgid "Select, create and manage G-code dialect definitions."
 msgstr "Виберіть, створюйте та керуйте визначеннями діалектів G-коду."
 
 #: rayforge/ui_gtk/machine/machine_post_processors_group.py
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/pages/post_processing.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/step_settings/pages/post_processing.py
 #: rayforge/ui_gtk/doceditor/step_settings/dialog.py
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
 msgid "Post Processing"
 msgstr "Постобробка"
 
@@ -7920,16 +7965,8 @@ msgid "Redo the last action"
 msgstr "Повторити останню дію"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
-msgid "Toggle workpiece visibility"
-msgstr "Перемкнути видимість робочої деталі"
-
-#: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle workpiece image visibility"
 msgstr "Перемкнути видимість зображення робочої деталі"
-
-#: rayforge/ui_gtk/shared/visibility_overlay.py rayforge/doceditor/stock_cmd.py
-msgid "Toggle stock visibility"
-msgstr "Перемкнути видимість заготовки"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle tab visibility"
@@ -8270,17 +8307,14 @@ msgid "Redo"
 msgstr "Повторити"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Cut"
 msgstr "Різання"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Copy"
 msgstr "Копіювати"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/asset_browser.py
-#: rayforge/ui_gtk/doceditor/layer_column.py
 msgid "Duplicate"
 msgstr "Дублювати"
 
@@ -8295,6 +8329,10 @@ msgstr "Очистити документ"
 #: rayforge/ui_gtk/main_menu.py
 msgid "_Edit"
 msgstr "_Редагування"
+
+#: rayforge/ui_gtk/main_menu.py
+msgid "Show Sidebar"
+msgstr "Показати бічну панель"
 
 #: rayforge/ui_gtk/main_menu.py
 msgid "Show Right Panel"
@@ -8363,14 +8401,6 @@ msgstr "Додати вкладки"
 #: rayforge/ui_gtk/main_menu.py
 msgid "_Object"
 msgstr "_Об'єкт"
-
-#: rayforge/ui_gtk/main_menu.py
-msgid "Move Selection to Layer Above"
-msgstr "Перемістити вибране на шар вище"
-
-#: rayforge/ui_gtk/main_menu.py
-msgid "Move Selection to Layer Below"
-msgstr "Перемістити вибране на шар нижче"
 
 #: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/gestures/model.py
 msgid "Left"
@@ -8878,13 +8908,70 @@ msgstr "Дублювати елемент(и)"
 msgid "Duplicate asset"
 msgstr "Дублювати елемент"
 
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Transformers applied to this workflow's merged toolpath."
+msgstr ""
+"Трансформатори, застосовані до об’єднаного шляху інструмента цього робочого "
+"процесу."
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Change workflow post processor"
+msgstr "Змінити постпроцесор робочого процесу"
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Follows the machine default"
+msgstr "Дотримується стандарту машини"
+
+#: rayforge/ui_gtk/doceditor/workflow_post_processors.py
+msgid "Reset to Machine Default"
+msgstr "Скинути до стандарту машини"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+#, python-brace-format
+msgid "{name} - Settings"
+msgstr "{name} - Налаштування"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Basic workflow settings such as its name and color."
+msgstr "Базові налаштування робочого процесу, як-от назва й колір."
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Machine configuration used by this workflow"
+msgstr "Конфігурація машини, яку використовує цей робочий процес"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Color used for this workflow's operations"
+msgstr "Колір операцій цього робочого процесу"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Include this workflow when running the job"
+msgstr "Включати цей робочий процес під час виконання завдання"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Steps"
+msgstr "Кроки"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Steps run from top to bottom."
+msgstr "Кроки виконуються згори донизу."
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
+msgid "Add New Step…"
+msgstr "Додати новий крок…"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "No steps yet — add a step to run this workflow"
+msgstr "Кроків ще немає — додайте крок, щоб виконати цей робочий процес"
+
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Map to Existing"
 msgstr "Відобразити на існуючі"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "New Layers"
-msgstr "Нові шари"
+msgid "New Workflows"
+msgstr "Нові робочі процеси"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Flatten"
@@ -8895,8 +8982,8 @@ msgid "Layer Import Mode"
 msgstr "Режим імпорту шару"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "How imported layers are mapped to document layers"
-msgstr "Як імпортовані шари відображаються на шари документа"
+msgid "How imported layers are mapped to workflows"
+msgstr "Як імпортовані шари зіставляються з робочими процесами"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "SVG Layers"
@@ -9016,7 +9103,6 @@ msgstr ""
 "уміліметрах. Установіть мінімум, щоб масштабувати його до креслення."
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-#: rayforge/ui_gtk/doceditor/bottom_panel.py
 msgid "Layers"
 msgstr "Шари"
 
@@ -9236,8 +9322,8 @@ msgid "The workpieces this step processes."
 msgstr "Заготовки, які обробляє цей крок."
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/workpieces.py
-msgid "All workpieces on this layer"
-msgstr "Усі заготовки на цьому шарі"
+msgid "No workpieces"
+msgstr "Немає заготовок"
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/workpieces.py
 #, python-brace-format
@@ -9496,25 +9582,84 @@ msgstr "Підтримуються лише зображення текстур 
 msgid "Custom"
 msgstr "Власний"
 
-#: rayforge/ui_gtk/doceditor/layers_tab.py
-msgid "Add New Layer"
-msgstr "Додати новий шар"
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+#, python-brace-format
+msgid "Add step '{name}'"
+msgstr "Додати крок '{name}'"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Transformers applied to this layer's merged toolpath."
-msgstr "Трансформатори, що застосовуються до об'єднаної траєкторії цього шару."
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+#: rayforge/doceditor/step_cmd.py
+#, python-brace-format
+msgid "Remove step '{name}'"
+msgstr "Видалити крок '{name}'"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Change layer post processor"
-msgstr "Змінити постпроцесор шару"
+#: rayforge/ui_gtk/doceditor/workflow_step_list.py
+msgid "Reorder steps"
+msgstr "Змінити порядок кроків"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Follows the machine default"
-msgstr "Дотримується стандарту машини"
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Close"
+msgstr "Закрити"
 
-#: rayforge/ui_gtk/doceditor/layer_post_processors.py
-msgid "Reset to Machine Default"
-msgstr "Скинути до стандарту машини"
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Delete the workflow that uses this setup first."
+msgstr "Спершу видаліть робочий процес, який використовує це налаштування."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Basic setup settings such as its name."
+msgstr "Базові налаштування, як-от назва."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "The work coordinate system used for this setup."
+msgstr "Система координат роботи, що використовується для цього налаштування."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Coordinate System"
+msgstr "Система координат"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid ""
+"The work coordinate system origin to use for this setup. By default, use the "
+"WCS selected in the main window"
+msgstr ""
+"Початок системи координат роботи для цього налаштування. За замовчуванням "
+"використовується WCS, вибрана в головному вікні"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Rotary Attachment"
+msgstr "Ротаційна насадка"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid ""
+"Configure rotary attachment for cylindrical objects. When enabled, Y-axis "
+"movements are converted to rotational movements in degrees."
+msgstr ""
+"Налаштуйте ротаційну насадку для циліндричних об'єктів. Коли увімкнено, рухи "
+"по осі Y перетворюються на обертальні рухи в градусах."
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Enable Rotary Mode"
+msgstr "Увімкнути ротаційний режим"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Convert Y-axis to rotary axis"
+msgstr "Перетворити вісь Y на ротаційну вісь"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Select the rotary module for this setup"
+msgstr "Виберіть обертовий модуль для цього налаштування"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Object Diameter"
+msgstr "Діаметр об'єкта"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Diameter of the cylindrical object"
+msgstr "Діаметр циліндричного об'єкта"
+
+#: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
+msgid "Material rendered on the rotary object"
+msgstr "Матеріал, що відображається на роторному об'єкті"
 
 #: rayforge/ui_gtk/doceditor/path_tolerance_dialog.py
 msgid "Tolerance"
@@ -9624,8 +9769,8 @@ msgid "Distance in machine units"
 msgstr "Відстань в одиницях верстата"
 
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
-msgid "Overridden by the current layer. Change it in the layer settings."
-msgstr "Перевизначено поточним шаром. Змініть у налаштуваннях шару."
+msgid "Some setups override this WCS. Change it in the setup settings."
+msgstr "Деякі налаштування перевизначають цю WCS. Змініть її в налаштуваннях."
 
 #: rayforge/ui_gtk/doceditor/bottom_panel.py
 msgid "Offline - Position Unknown"
@@ -9726,47 +9871,6 @@ msgstr "Вибрати матеріал"
 #: rayforge/ui_gtk/doceditor/material_selector.py
 msgid "Choose a material from the available libraries."
 msgstr "Виберіть матеріал з доступних бібліотек."
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-msgid "No Operations"
-msgstr "Немає операцій"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-msgid "Add Step"
-msgstr "Додати крок"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-msgid "Reorder steps"
-msgstr "Змінити порядок кроків"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "Add step '{name}'"
-msgstr "Додати крок '{name}'"
-
-#: rayforge/ui_gtk/doceditor/workflow_row.py
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "Remove step '{name}'"
-msgstr "Видалити крок '{name}'"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Layer Settings"
-msgstr "Налаштування шару"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Delete this layer"
-msgstr "Видалити цей шар"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py rayforge/doceditor/layer_cmd.py
-msgid "Toggle layer visibility"
-msgstr "Перемкнути видимість шару"
-
-#: rayforge/ui_gtk/doceditor/layer_column.py
-msgid "Rename"
-msgstr "Перейменувати"
 
 #: rayforge/ui_gtk/doceditor/property_providers/transform.py
 #, python-brace-format
@@ -9965,6 +10069,11 @@ msgid "Item Properties"
 msgstr "Властивості елемента"
 
 #: rayforge/ui_gtk/doceditor/item_properties.py
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Workflow Settings…"
+msgstr "Налаштування робочого процесу…"
+
+#: rayforge/ui_gtk/doceditor/item_properties.py
 msgid "1 item selected"
 msgstr "1 елемент вибрано"
 
@@ -9985,71 +10094,17 @@ msgstr "Властивості робочої деталі"
 msgid "Group Properties"
 msgstr "Властивості групи"
 
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/item_properties.py
+msgid "Step Properties"
+msgstr "Властивості кроку"
+
+#: rayforge/ui_gtk/doceditor/item_properties.py
 #, python-brace-format
-msgid "{name} - Settings"
-msgstr "{name} - Налаштування"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Close"
-msgstr "Закрити"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Basic layer settings such as appearance and coordinate system."
-msgstr ""
-"Основні налаштування шару, такі як зовнішній вигляд та система координат."
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Color used for operations in this layer"
-msgstr "Колір, використовуваний для операцій у цьому шарі"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Coordinate System"
-msgstr "Система координат"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid ""
-"The work coordinate system origin to use for this layer. By default, use the "
-"WCS selected in the main window"
-msgstr ""
-"Початок системи робочих координат для цього шару. Типово використовувати "
-"WCS, вибраний у головному вікні"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Rotary Attachment"
-msgstr "Ротаційна насадка"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid ""
-"Configure rotary attachment for cylindrical objects. When enabled, Y-axis "
-"movements are converted to rotational movements in degrees."
-msgstr ""
-"Налаштуйте ротаційну насадку для циліндричних об'єктів. Коли увімкнено, рухи "
-"по осі Y перетворюються на обертальні рухи в градусах."
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Enable Rotary Mode"
-msgstr "Увімкнути ротаційний режим"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Convert Y-axis to rotary axis"
-msgstr "Перетворити вісь Y на ротаційну вісь"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Select the rotary module for this layer"
-msgstr "Виберіть ротаційний модуль для цього шару"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Object Diameter"
-msgstr "Діаметр об'єкта"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Diameter of the cylindrical object"
-msgstr "Діаметр циліндричного об'єкта"
-
-#: rayforge/ui_gtk/doceditor/layer_settings_dialog.py
-msgid "Material rendered on the rotary object"
-msgstr "Матеріал, що відображається на роторному об'єкті"
+msgid "{n} step"
+msgid_plural "{n} steps"
+msgstr[0] "{n} крок"
+msgstr[1] "{n} кроки"
+msgstr[2] "{n} кроків"
 
 #: rayforge/ui_gtk/doceditor/material_list.py
 msgid "No materials in selected library."
@@ -10106,20 +10161,6 @@ msgstr ""
 #: rayforge/ui_gtk/doceditor/import_handler.py
 msgid "Import All"
 msgstr "Імпортувати все"
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-msgid "Add New Step..."
-msgstr "Додати новий крок..."
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "{count} step"
-msgstr "{count} крок"
-
-#: rayforge/ui_gtk/doceditor/workflow_view.py
-#, python-brace-format
-msgid "{count} steps"
-msgstr "{count} кроків"
 
 #: rayforge/ui_gtk/doceditor/job_counter_dialog.py
 #, python-brace-format
@@ -10761,9 +10802,10 @@ msgstr "Заливний"
 msgid "Mist"
 msgstr "Туманний"
 
-#: rayforge/doceditor/file_cmd.py rayforge/doceditor/layer_cmd.py
-msgid "Rename layer"
-msgstr "Перейменувати шар"
+#: rayforge/doceditor/file_cmd.py rayforge/doceditor/tree/sidebar.py
+#, python-brace-format
+msgid "Workflow {number}"
+msgstr "Робочий процес {number}"
 
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
@@ -10850,6 +10892,17 @@ msgstr "Файл не знайдено: {name}"
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
 msgid ""
+"This project uses document schema {version}, which is newer than this "
+"version of Rayforge supports ({supported}). Some data may not load or save "
+"correctly."
+msgstr ""
+"Цей проєкт використовує схему документа {version}, яка новіша за "
+"підтримувану цією версією Rayforge ({supported}). Деякі дані можуть не "
+"завантажитися або зберегтися належним чином."
+
+#: rayforge/doceditor/file_cmd.py
+#, python-brace-format
+msgid ""
 "This project uses cooling methods not supported by the current machine: "
 "{methods}"
 msgstr ""
@@ -10879,6 +10932,10 @@ msgstr "Не вдалося розмістити наступні елемент
 msgid "Rename step"
 msgstr "Перейменувати крок"
 
+#: rayforge/doceditor/step_cmd.py
+msgid "Change step parts"
+msgstr "Змінити деталі кроку"
+
 #: rayforge/doceditor/stock_cmd.py
 msgid "Remove Stock Asset"
 msgstr "Видалити матеріал"
@@ -10887,6 +10944,10 @@ msgstr "Видалити матеріал"
 #, python-brace-format
 msgid "Stock {count}"
 msgstr "Заготовка {count}"
+
+#: rayforge/doceditor/stock_cmd.py
+msgid "Toggle stock visibility"
+msgstr "Перемкнути видимість заготовки"
 
 #: rayforge/doceditor/stock_cmd.py
 msgid "Rename Stock Asset"
@@ -10919,35 +10980,6 @@ msgstr "Перемкнути таби"
 #: rayforge/doceditor/tab_cmd.py
 msgid "Change Tab Width"
 msgstr "Змінити ширину табу"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Move to another layer"
-msgstr "Перемістити на інший шар"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Change layer post processors"
-msgstr "Змінити постпроцесори шару"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Change layer stock material"
-msgstr "Змінити матеріал заготовки шару"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Set active layer"
-msgstr "Встановити активний шар"
-
-#: rayforge/doceditor/layer_cmd.py
-#, python-brace-format
-msgid "Remove layer '{name}'"
-msgstr "Видалити шар '{name}'"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Reorder workpieces"
-msgstr "Перевпорядкувати деталі"
-
-#: rayforge/doceditor/layer_cmd.py
-msgid "Reorder items"
-msgstr "Змінити порядок елементів"
 
 #: rayforge/doceditor/reload_cmd.py
 #, python-brace-format
@@ -11058,6 +11090,40 @@ msgstr "Перетворити на лінію"
 msgid "Move handle"
 msgstr "Перемістити важіль"
 
+#: rayforge/doceditor/workflow_cmd.py
+#, python-brace-format
+msgid "Add workflow '{name}'"
+msgstr "Додати робочий процес '{name}'"
+
+#: rayforge/doceditor/workflow_cmd.py
+#, python-brace-format
+msgid "Remove workflow '{name}'"
+msgstr "Видалити робочий процес '{name}'"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Reorder workflows"
+msgstr "Перевпорядкувати робочі процеси"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow setup"
+msgstr "Змінити налаштування робочого процесу"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Rename workflow"
+msgstr "Перейменувати робочий процес"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow color"
+msgstr "Змінити колір робочого процесу"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Toggle workflow"
+msgstr "Увімкнути або вимкнути робочий процес"
+
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow post processors"
+msgstr "Змінити постпроцесори робочого процесу"
+
 #: rayforge/doceditor/path_cleanup_cmd.py
 msgid "Close paths"
 msgstr "Закрити шляхи"
@@ -11123,6 +11189,10 @@ msgstr "Видалити вихідний елемент"
 msgid "Add split fragments"
 msgstr "Додати фрагменти розбиття"
 
+#: rayforge/doceditor/split_cmd.py
+msgid "Update step parts"
+msgstr "Оновити деталі кроку"
+
 #: rayforge/doceditor/edit_cmd.py
 msgid "Paste item(s)"
 msgstr "Вставити елемент(и)"
@@ -11152,12 +11222,12 @@ msgid "Rename item"
 msgstr "Перейменувати елемент"
 
 #: rayforge/doceditor/edit_cmd.py
-msgid "Remove all workpieces"
-msgstr "Видалити всі робочі деталі"
+msgid "Toggle visibility"
+msgstr "Перемкнути видимість"
 
 #: rayforge/doceditor/edit_cmd.py
-msgid "Clear Layer Items"
-msgstr "Очистити елементи шару"
+msgid "Remove all workpieces"
+msgstr "Видалити всі робочі деталі"
 
 #: rayforge/doceditor/edit_cmd.py
 msgid "Delete contour(s)"
@@ -11166,6 +11236,254 @@ msgstr "Видалити контур(и)"
 #: rayforge/doceditor/edit_cmd.py
 msgid "Delete segment(s)"
 msgstr "Видалити сегмент(и)"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Remove setup '{name}'"
+msgstr "Видалити налаштування '{name}'"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Activate setup '{name}'"
+msgstr "Активувати налаштування '{name}'"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Setup {number}"
+msgstr "Налаштування {number}"
+
+#: rayforge/doceditor/setup_cmd.py
+#, python-brace-format
+msgid "Add setup '{name}'"
+msgstr "Додати налаштування '{name}'"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Rename setup"
+msgstr "Перейменувати налаштування"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup stock material"
+msgstr "Змінити матеріал налаштування"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Toggle setup rotary"
+msgstr "Увімкнути або вимкнути обертання налаштування"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup rotary diameter"
+msgstr "Змінити діаметр обертання налаштування"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup rotary module"
+msgstr "Змінити обертовий модуль налаштування"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup WCS"
+msgstr "Змінити WCS налаштування"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Change setup stock"
+msgstr "Змінити заготовки налаштування"
+
+#: rayforge/doceditor/setup_cmd.py
+msgid "Reorder setups"
+msgstr "Перевпорядкувати налаштування"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign part to step"
+msgstr "Призначити деталь кроку"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign part to workflow"
+msgstr "Призначити деталь робочому процесу"
+
+#: rayforge/doceditor/tree/add_workflow_button.py
+msgid "Add workflow with a custom color"
+msgstr "Додати робочий процес із власним кольором"
+
+#: rayforge/doceditor/tree/add_workflow_button.py
+#, python-brace-format
+msgid "Add workflow with color {color}"
+msgstr "Додати робочий процес із кольором {color}"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Setups"
+msgstr "Налаштування"
+
+#: rayforge/doceditor/tree/document_tree.py
+#, python-brace-format
+msgid "{n} setup"
+msgid_plural "{n} setups"
+msgstr[0] "{n} налаштування"
+msgstr[1] "{n} налаштування"
+msgstr[2] "{n} налаштувань"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add setup"
+msgstr "Додати налаштування"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No setups yet"
+msgstr "Налаштувань ще немає"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Stock"
+msgstr "Матеріал"
+
+#: rayforge/doceditor/tree/document_tree.py
+#, python-brace-format
+msgid "{n} stock item"
+msgid_plural "{n} stock items"
+msgstr[0] "{n} заготовка"
+msgstr[1] "{n} заготовки"
+msgstr[2] "{n} заготовок"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add stock"
+msgstr "Додати матеріал"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No stock yet"
+msgstr "Матеріалу ще немає"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Parts"
+msgstr "Деталі"
+
+#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/group_node.py
+#, python-brace-format
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} деталь"
+msgstr[1] "{n} деталі"
+msgstr[2] "{n} деталей"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Import parts"
+msgstr "Імпортувати деталі"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No parts yet"
+msgstr "Деталей ще немає"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Operations"
+msgstr "Операції"
+
+#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{n} workflow"
+msgid_plural "{n} workflows"
+msgstr[0] "{n} робочий процес"
+msgstr[1] "{n} робочі процеси"
+msgstr[2] "{n} робочих процесів"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Add workflow"
+msgstr "Додати робочий процес"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "No workflows yet"
+msgstr "Робочих процесів ще немає"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Rename"
+msgstr "Перейменувати"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Active Setup"
+msgstr "Активне налаштування"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Setup Settings…"
+msgstr "Параметри налаштування…"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Disable Workflow"
+msgstr "Вимкнути робочий процес"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Enable Workflow"
+msgstr "Увімкнути робочий процес"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Step Settings…"
+msgstr "Параметри кроку…"
+
+#: rayforge/doceditor/tree/document_tree.py
+msgid "Remove from Step"
+msgstr "Вилучити з кроку"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Make this the active setup"
+msgstr "Зробити це налаштування активним"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Hide"
+msgstr "Приховати"
+
+#: rayforge/doceditor/tree/node.py
+msgid "Show"
+msgstr "Показати"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Outer paths"
+msgstr "Зовнішні контури"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Inner paths"
+msgstr "Внутрішні контури"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Open paths"
+msgstr "Відкриті контури"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+msgid "Fills"
+msgstr "Заливки"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+#, python-brace-format
+msgid "{n} fill"
+msgid_plural "{n} fills"
+msgstr[0] "{n} заливка"
+msgstr[1] "{n} заливки"
+msgstr[2] "{n} заливок"
+
+#: rayforge/doceditor/tree/workpiece_node.py
+#, python-brace-format
+msgid "{n} paths"
+msgstr "{n} контурів"
+
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{mode} · {wcs} · {workflows}"
+msgstr "{mode} · {wcs} · {workflows}"
+
+#: rayforge/doceditor/tree/setup_node.py
+#, python-brace-format
+msgid "{mode} · {workflows}"
+msgstr "{mode} · {workflows}"
+
+#: rayforge/doceditor/tree/workflow_node.py
+#, python-brace-format
+msgid "{name} ({mode})"
+msgstr "{name} ({mode})"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "No steps"
+msgstr "Немає кроків"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "No visible steps"
+msgstr "Немає видимих кроків"
+
+#: rayforge/doceditor/tree/workflow_node.py
+#, python-brace-format
+msgid "{steps}, … [{n} more]"
+msgstr "{steps}, … [{n} ще]"
 
 #: rayforge/doceditor/layout_cmd.py
 msgid "Position at Point"

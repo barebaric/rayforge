@@ -58,8 +58,8 @@ def main():
             done_event.set()
             return
         try:
-            am = pipeline.artifact_manager
-            with am.checkout_handle(handle) as artifact:
+            store = pipeline.artifact_store
+            with store.checkout_handle(handle) as artifact:
                 if isinstance(artifact, JobArtifact):
                     ops_result["ops"] = artifact.ops
                 else:

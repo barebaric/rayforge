@@ -1,110 +1,133 @@
 ---
 description:
-  "Organize laser jobs into layers with different settings. Manage cut order, operations, and
-  materials with Rayforge's multi-layer system."
+  "Organize a Rayforge document into parts, setups, and workflows. Control the run order, machine
+  configuration, and the parts each step operates on."
 ---
 
-# Multi-Layer Workflow
+# Workflows and Setups
 
-![Layers Panel](/screenshots/bottom-panel-layers.webp)
+![Document sidebar](/screenshots/main-standard.webp)
 
-Rayforge's multi-layer system lets you organize jobs into separate processing stages. Each layer is
-a container for workpieces and has its own workflow — a sequence of steps, each with independent
-laser settings.
+Rayforge organizes a document into three kinds of items:
 
-<!-- prettier-ignore-start -->
-:::tip[When You Don't Need Multiple Layers]
-In many cases a single layer is enough. Each step within
-a layer has its own laser, power, speed, and other settings, so you can engrave and contour in the
-same layer. Separate layers are only needed when you want to contour different parts of one image
-with different settings, or when you need different WCS or rotary configurations.
-:::
-<!-- prettier-ignore-end -->
+- **Parts** are the geometry you import or draw. They are document-global and do not belong to a
+  setup.
+- **Setups** describe one physical machine configuration: the work coordinate system, the rotary
+  attachment, the stock material, and the stock items it can process.
+- **Workflows** are ordered lists of operation steps. Every workflow references one setup, and every
+  step stores the parts it operates on.
 
-## Creating and Managing Layers
+The left sidebar lists all of them in one tree. The right panel shows the properties of whatever is
+selected in that tree.
 
-### Adding a Layer
+## Parts
 
-Click the **+** button in the Layers panel. New documents start with three empty layers.
+The **Parts** section lists every workpiece and group in the document. Importing a file adds its
+content here. A part's position is independent of its workflow and setup, so you can move it on the
+canvas without touching the operation settings.
 
-### Reordering Layers
+To run a step on a part, assign the part to the step. Every step keeps its own part list, so one
+workflow can engrave one set of parts and cut another:
 
-Drag and drop layers in the panel to change the execution order. Layers are processed from left to
-right. You can use **middle-click drag** to pan within the layer list.
+- Drag a part onto a workflow in the **Operations** section to add it to every step of that
+  workflow.
+- Drag a part onto a single step to add it only to that step.
+- Right-click a part in the tree and choose **Remove from Step** to take it out of the step it is
+  listed under, or **Delete** to remove the part from the document.
 
-### Reordering Workpieces
+A step with no parts does not run. The canvas always shows all parts and stock of the document,
+regardless of which workflow is selected.
 
-Workpieces within a layer can be rearranged by drag-and-drop to control their z-order. You can
-select multiple workpieces with **Ctrl+click** to toggle individual items, or **Shift+click** to
-select a range. Dragging a selection moves all selected items at once.
+## Setups
 
-Selected workpieces are highlighted in the layer column and the selection stays in sync with the
-canvas.
+A setup is a physical configuration of the machine. Each setup stores:
 
-### Deleting a Layer
+- **Coordinate System (WCS)** — the work coordinate system origin used by its workflows. When a
+  workflow runs, the machine switches to this WCS. Leave it on the default to follow the WCS
+  selected in the toolbar.
+- **Rotary Attachment** — whether the setup uses a rotary module, which module, and the object
+  diameter. This is how you mix flat and cylindrical work in one project.
+- **Stock Material** — the material assigned to the setup's stock.
+- **Stock** — the stock items this setup can process. The setup references stock items that live in
+  the document.
 
-Select the layer and click the delete button. All workpieces in the layer are removed. You can undo
-the deletion if needed.
+The check button on a setup row makes it the **active setup**. The canvas, framing and the 3D view
+follow the active setup's mode and WCS. A setup that is used by a workflow cannot be deleted; delete
+or reassign that workflow first.
 
-## Layer Properties
+Setups do not affect the run order. They only choose which machine configuration a workflow uses.
 
-Each layer has the following settings, available through the gear icon on the layer column:
+## Workflows
 
-- **Name** — shown in the layer header
-- **Color** — used for rendering the layer's operations on the canvas
-- **Visibility** — the eye icon toggles whether the layer is shown on the canvas and in previews.
-  Hidden layers are still included in the generated G-code.
-- **Coordinate System (WCS)** — assigns a Work Coordinate System to this layer. When set to a
-  specific WCS (e.g. G54, G55), the machine switches to that coordinate system at the start of the
-  layer. Select **Default** to use the global WCS instead.
-- **Rotary Mode** — enables rotary attachment mode for this layer, allowing you to mix flat-bed and
-  cylindrical work in the same project. Configure the rotary module and object diameter in the layer
-  settings.
+A workflow is an ordered list of steps that runs from top to bottom. It carries:
 
-## Layer Workflows
+- **Name and color** — the color identifies its toolpaths on the canvas and in the tree.
+- **Setup** — the machine configuration the workflow runs with.
+- **Enabled** — whether the workflow is part of the generated job. A disabled workflow is struck
+  through in the tree, hidden from the canvas and simulation, and its G-code is discarded.
+- **Visibility** — whether its toolpaths are drawn on the canvas. A hidden workflow still runs.
+- **Steps** — the operations, in execution order.
+- **Post Processing** — transformers applied to the workflow's merged toolpath in machine
+  coordinates.
 
-Each layer has a **workflow** — a sequence of steps displayed as a pipeline of icons in the layer
-column. Each step defines a single operation (e.g. contour, raster engrave) with its own laser,
-power, speed, and other settings.
+The **Operations** section lists the workflows in global run order. Drag a workflow to move it in
+that order, and use the context menu to rename it, open its settings, enable or disable it, or
+delete it. The **+** button in the section header adds a workflow with the next palette color; the
+color swatch next to it lets you pick a custom color first.
 
-Click a step to configure it. Use the **+** button in the pipeline to add more steps to a layer.
-Steps can be reordered by drag-and-drop.
+### Workflow Settings
 
-## Vector File Import
+Select a workflow and open **Workflow Settings…** from its context menu, or click the settings
+button in the Item Properties panel. The dialog has two tabs:
 
-When importing vector files (SVG, DXF, CorelDRAW, PDF), the import dialog offers three ways to
-handle layers from the source file:
+- **Workflow** — name, setup, color, enabled state, and the step list. Add, reorder, rename and
+  delete steps here, or open a step's own settings.
+- **Post Processing** — the transformers applied to this workflow's merged toolpath.
 
-- **Map to existing layers** — imports each source layer into the corresponding document layer by
-  position
-- **New layers** — creates a new document layer for each source layer
-- **Flatten** — imports everything into the active layer
+![Workflow Settings](/screenshots/workflow-settings.webp)
 
-When using **Map to existing layers** or **New layers**, the dialog shows a list of layers from the
-source file with toggle switches to select which ones to import.
+Each step's settings dialog holds the operation type, laser power, speed, air assist, beam width,
+and step-level post-processing. Slider values are editable: click a value next to a slider and type
+the exact number.
 
-## Assigning Workpieces to Layers
+## Import Mapping
 
-**Drag and drop:** Select workpiece(s) in the canvas or layer panel and drag them to the target
-layer. Multi-selection with Ctrl+click and Shift-click is supported, and you can drag items across
-layers.
+When importing a vector file with named layers, the import dialog offers three ways to map the
+source layers to the document:
 
-**Cut and paste:** Cut a workpiece from the current layer (Ctrl+X), select the target layer, and
-paste (Ctrl+V).
+- **Map to Existing** — match the source layers to existing workflows by position. The first source
+  layer goes to the first workflow, the second to the second, and so on.
+- **New Workflows** — create a workflow for every source layer.
+- **Flatten** — import everything into one workflow.
 
-**Context menu:** Right-click a workpiece in the layer tab to open a context menu with options to
-move it to another layer, delete it, or open its properties.
+With **Map to Existing** and **New Workflows**, the dialog lists the source layers with a switch for
+each one. All parts of one source layer stay in the same workflow. Reusing a workflow keeps its
+existing color.
 
-## Execution Order
+Enable **Group Imported Layers** in the dialog to keep those per-layer workflows and still wrap
+every imported part in one group. The group can be moved, scaled, aligned and flipped as a unit, and
+ungrouping it leaves each part on its workflow.
 
-During a job, layers are processed left to right. Within each layer, all workpieces are processed
-before moving to the next layer. The standard workflow is to engrave first and cut last, so pieces
-stay in place during engraving.
+## Run Order and Hooks
+
+Workflows run in the order shown in the **Operations** section. A **Layer Start** hook runs before
+the first workflow of a contiguous run that shares one setup, and **Layer End** runs after the last
+workflow of that run. **Workflow Start** and **Workflow End** run around every workflow. See
+[Macros & Hooks](../machine/hooks-macros.md) for the triggers and their variables.
+
+## Migrating Older Projects
+
+Documents saved by an older Rayforge version are converted when you open them. Each old layer
+becomes a setup, its workflows move to the document level, and each step keeps the parts of the
+layer it came from. The old active layer becomes the active setup. The converted document is saved
+in the current schema; a document written by a newer Rayforge version opens with a warning instead
+of failing silently.
 
 ## Related Pages
 
-- [Operations](./operations/contour.md) - Operation types for layer workflows
-
-- [Macros & Hooks](../machine/hooks-macros.md) - Layer-level hooks for automation
-- [3D Preview](../ui/3d-preview.md) - Visualize layer stack
-- [Asset Browser](../ui/bottom-panel.md) - Managing assets with context menus
+- [Main Window](../ui/main-window.md) - The sidebar and the properties panel
+- [Operations](./operations/contour.md) - Operation types for workflow steps
+- [Macros & Hooks](../machine/hooks-macros.md) - Workflow and layer triggers
+- [Rotary](../machine/rotary.md) - Per-setup rotary mode
+- [Coordinate Systems](../general-info/coordinate-systems.md) - Per-setup WCS
+- [3D Preview](../ui/3d-preview.md) - Visualize the job

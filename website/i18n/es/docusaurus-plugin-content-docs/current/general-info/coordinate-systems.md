@@ -173,22 +173,23 @@ Cuando ejecutas un trabajo, Rayforge usa el WCS activo para posicionar tu trabaj
 
 El mismo trabajo puede ejecutarse en diferentes posiciones simplemente cambiando el WCS activo.
 
-### WCS por capa
+### WCS por configuración
 
-Cada capa puede tener asignado su propio Sistema de Coordenadas de Trabajo de forma independiente.
-Cuando una capa tiene un WCS asignado, las operaciones de esa capa se posicionan relativas al WCS de
-la capa en lugar del global. Esto significa que puedes:
+Cada configuración puede tener asignado su propio Sistema de Coordenadas de Trabajo de forma
+independiente. Un flujo de trabajo usa el WCS de su configuración, por lo que sus operaciones se
+posicionan relativas a ese WCS en lugar del global. Esto significa que puedes:
 
-- Ejecutar diferentes capas en diferentes posiciones de la cama en un solo trabajo
-- Configurar múltiples fijaciones y asignarlas a capas específicas
+- Ejecutar diferentes flujos de trabajo en diferentes posiciones de la cama en un solo trabajo
+- Configurar múltiples fijaciones y asignarlas a configuraciones específicas
 - Combinar trabajo plano y rotativo en el mismo proyecto, cada uno con su propio origen de
   coordenadas
 
-Para asignar un WCS a una capa, abre la configuración de la capa y usa el selector de WCS. Un botón
-de edición rápida junto al selector te permite ajustar los desplazamientos sin salir del diálogo.
+Para asignar un WCS a una configuración, selecciónala en la sección **Configuraciones** de la barra
+lateral y abre **Ajustes de la configuración…**. El selector de WCS del diálogo incluye un botón de
+edición rápida para ajustar los desplazamientos sin salir del diálogo.
 
-Las capas sin una asignación explícita de WCS usan el WCS activo global del menú desplegable de la
-barra de herramientas.
+Las configuraciones que se dejan en el valor predeterminado usan el WCS activo global del menú
+desplegable de la barra de herramientas.
 
 ## Flujos de Trabajo Prácticos
 

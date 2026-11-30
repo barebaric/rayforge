@@ -144,7 +144,7 @@ Configure a configuração física da máquina:
 - **Eixo Z** — se a máquina tem um eixo Z (motor de foco, mesa móvel); quando ausente, nenhum
   movimento Z é gerado e o canvas 3D distribui o conteúdo no plano de gravação
 - **Orientação do painel** — gira a área de trabalho plana como apresentada na tela (Nativo, Girar
-  para a esquerda, Girar para a direita); camadas rotativas exigem Nativo
+  para a esquerda, Girar para a direita); configurações rotativas exigem Nativo
 - **Área de Trabalho** — margens ao redor do espaço inutilizável da superfície de trabalho
 - **Limites de Software** — limites de segurança opcionais para jog
 - **Velocidades** — velocidade máxima de deslocamento, velocidade máxima de corte e aceleração

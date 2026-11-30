@@ -15,6 +15,7 @@ import inspect
 import logging
 import math
 import random
+import threading
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from functools import partial
@@ -58,6 +59,7 @@ from rayforge.machine.driver.ruidarpa.rpa_encoder import (
 )
 from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.transport import TransportStatus
+from rayforge.shared.tasker import task_mgr
 
 if TYPE_CHECKING:
     from raygeo.ops import Ops
@@ -498,7 +500,21 @@ class RuidaRPAAdapter(Driver):
         while the machine still holds the framework defaults (i.e. the
         user has never configured them). set_max_* early-returns when
         unchanged and fires machine.changed for persistence.
+
+        Driver setup runs on the task manager thread, while
+        machine.changed listeners update GTK widgets. Mutating the
+        machine there would emit the signal off the main thread, so
+        the update is scheduled on the main thread instead.
         """
+        if threading.current_thread() is threading.main_thread():
+            self._apply_machine_speed_defaults()
+        else:
+            task_mgr.schedule_on_main_thread(
+                self._apply_machine_speed_defaults
+            )
+
+    def _apply_machine_speed_defaults(self) -> None:
+        """Apply the Ruida speed defaults to an unconfigured machine."""
         if self._machine.max_cut_speed == _UNCONFIGURED_MAX_CUT_SPEED_MMPM:
             self._machine.set_max_cut_speed(DEFAULT_MAX_CUT_SPEED_MMPM)
             logger.debug(

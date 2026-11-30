@@ -35,7 +35,7 @@ class Sidebar(Gtk.Box):
     """The document tree with stock, parts, setups, and operations.
 
     Model edits go through the editor's undoable commands; the current
-    selection is reported via :attr:`item_selected`.
+    selection is reported as a list of items via :attr:`item_selected`.
     """
 
     def __init__(self, editor: DocEditor):
@@ -177,7 +177,7 @@ class Sidebar(Gtk.Box):
         if not self.editor.setup.delete_setup(setup):
             return
         self.set_selected_items([])
-        self.item_selected.send(self, item=None)
+        self.item_selected.send(self, items=[])
 
     # ── Stock actions ─────────────────────────────────────────────
 
@@ -229,7 +229,7 @@ class Sidebar(Gtk.Box):
         elif isinstance(item, Step) and isinstance(item.parent, Workflow):
             self.tree.expand(item.parent.uid)
         self.set_selected_items([item])
-        self.item_selected.send(self, item=item)
+        self.item_selected.send(self, items=[item])
 
     def start_rename(self, uid: str) -> bool:
         """Starts inline renaming of a row."""
@@ -241,16 +241,18 @@ class Sidebar(Gtk.Box):
 
     # ── Tree callbacks ────────────────────────────────────────────
 
-    def _on_selection_changed(self, sender, spec):
+    def _on_selection_changed(self, sender, specs):
         if self._doc is None:
             return
-        item = self._doc.find_descendant_by_uid(spec.uid)
-        if item is None:
-            return
+        items: list[DocItem] = []
+        for spec in specs:
+            item = self._doc.find_descendant_by_uid(spec.uid)
+            if item is not None:
+                items.append(item)
         self._selected_ops_part = None
-        if spec.kind == "part":
-            self._selected_ops_part = self.tree.part_assignment(spec.uid)
-        self.item_selected.send(self, item=item)
+        if len(specs) == 1 and specs[0].kind == "part":
+            self._selected_ops_part = self.tree.part_assignment(specs[0].uid)
+        self.item_selected.send(self, items=items)
 
     def _on_rename_requested(self, sender, uid: str, name: str):
         if self._doc is None:
@@ -325,7 +327,7 @@ class Sidebar(Gtk.Box):
     def _on_workflow_settings_deleted(self, dialog):
         if self._workflow_settings_dialog is dialog:
             self.set_selected_items([])
-            self.item_selected.send(self, item=None)
+            self.item_selected.send(self, items=[])
 
     def _close_workflow_settings(self):
         if self._workflow_settings_dialog is not None:
@@ -342,7 +344,7 @@ class Sidebar(Gtk.Box):
         self._selected_ops_part = None
         self.editor.edit.remove_items([workpiece])
         self.set_selected_items([])
-        self.item_selected.send(self, item=None)
+        self.item_selected.send(self, items=[])
 
     def remove_selected_part_assignment(self) -> bool:
         """Removes the selected operation part from its step assignment.
@@ -410,7 +412,7 @@ class Sidebar(Gtk.Box):
     def _on_workflow_delete_requested(self, sender, workflow: Workflow):
         self.editor.workflow.delete_workflow(workflow)
         self.set_selected_items([])
-        self.item_selected.send(self, item=None)
+        self.item_selected.send(self, items=[])
 
     def _on_step_settings_requested(self, sender, step: Step):
         root = self.get_root()
@@ -423,4 +425,4 @@ class Sidebar(Gtk.Box):
     def _on_step_delete_requested(self, sender, step: Step):
         self.editor.step.delete_step(step)
         self.set_selected_items([])
-        self.item_selected.send(self, item=None)
+        self.item_selected.send(self, items=[])

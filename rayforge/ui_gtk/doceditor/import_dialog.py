@@ -89,7 +89,19 @@ class ImportDialog(PatchedDialogWindow):
             selected=0,
         )
         self.layer_import_mode_row.connect(
-            "notify::selected", self._schedule_preview_update
+            "notify::selected", self._on_layer_import_mode_changed
+        )
+
+        self.group_import_switch = Adw.SwitchRow(
+            title=_("Group Imported Layers"),
+            subtitle=_(
+                "Move, scale and align the imported parts as one unit "
+                "while each keeps its workflow"
+            ),
+            active=False,
+        )
+        self.group_import_switch.connect(
+            "notify::active", self._schedule_preview_update
         )
 
         config = get_context().config
@@ -526,6 +538,15 @@ class ImportDialog(PatchedDialogWindow):
                 self._get_layer_source()
             )
 
+    def _on_layer_import_mode_changed(self, row, *args):
+        self._update_group_import_sensitivity()
+        self._schedule_preview_update()
+
+    def _update_group_import_sensitivity(self):
+        """Grouping is pointless when flatten merges every layer anyway."""
+        is_flatten = self._get_layer_import_mode() == LayerImportMode.FLATTEN
+        self.group_import_switch.set_sensitive(not is_flatten)
+
     @staticmethod
     def _color_rules_exist() -> bool:
         """Returns True if the user has defined any color rules."""
@@ -621,6 +642,8 @@ class ImportDialog(PatchedDialogWindow):
             self._layer_widgets[switch] = layer_info.id
 
         expander.add_row(self.layer_import_mode_row)
+        expander.add_row(self.group_import_switch)
+        self._update_group_import_sensitivity()
 
     def _get_active_layer_ids(self) -> list[str] | None:
         if not self._layer_widgets:
@@ -649,13 +672,18 @@ class ImportDialog(PatchedDialogWindow):
             ImporterFeature.DIRECT_VECTOR in self.features
             and self.use_vectors_switch.get_active()
         ):
+            mode = self._get_layer_import_mode()
             return PassthroughSpec(
                 active_layer_ids=self._get_active_layer_ids(),
-                layer_import_mode=self._get_layer_import_mode(),
+                layer_import_mode=mode,
                 layer_source=self._get_layer_source(),
                 flatten_z=self.flatten_z_switch.get_active(),
                 repair_outlines=self.repair_switch.get_active(),
                 repair_tolerance_mm=self._repair_tolerance_mm(),
+                group_imported_layers=(
+                    self.group_import_switch.get_active()
+                    and mode is not LayerImportMode.FLATTEN
+                ),
                 ppi=ppi,
             )
         else:
@@ -695,6 +723,7 @@ class ImportDialog(PatchedDialogWindow):
                 }
                 idx = mode_map.get(spec.layer_import_mode, 0)
                 self.layer_import_mode_row.set_selected(idx)
+                self.group_import_switch.set_active(spec.group_imported_layers)
                 self.flatten_z_switch.set_active(spec.flatten_z)
                 self.repair_switch.set_active(spec.repair_outlines)
                 if spec.repair_tolerance_mm is not None:

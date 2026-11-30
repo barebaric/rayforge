@@ -12,7 +12,7 @@ from utils import (
     load_project,
     restore_config,
     set_window_size,
-    take_cropped_screenshot,
+    take_workpiece_closeup,
     wait_for_settled,
 )
 
@@ -37,13 +37,8 @@ def main():
     clear_window_subtitle(win)
     time.sleep(0.25)
 
-    logger.info("Taking cropped screenshot: operations-offset-fill.webp")
-    take_cropped_screenshot(
-        from_left=880,
-        from_right=880,
-        from_top=590,
-        from_bottom=810,
-    )
+    logger.info("Taking close-up screenshot: operations-offset-fill.webp")
+    take_workpiece_closeup(win)
 
     time.sleep(0.25)
     app.quit_idle()

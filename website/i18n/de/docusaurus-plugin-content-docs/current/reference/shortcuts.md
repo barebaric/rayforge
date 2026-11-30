@@ -29,18 +29,18 @@ Vollständige Referenz der Tastaturkürzel in Rayforge.
 
 ## Bearbeiten & Zwischenablage
 
-| Kürzel               | Aktion             | Beschreibung                             |
-| -------------------- | ------------------ | ---------------------------------------- |
-| `Strg+Z`             | Rückgängig         | Letzte Aktion rückgängig machen          |
-| `Strg+Y`             | Wiederholen        | Letzte rückgängige Aktion wiederholen    |
-| `Strg+Umschalt+Z`    | Wiederholen (alt.) | Alternative Wiederholen-Verknüpfung      |
-| `Strg+X`             | Ausschneiden       | Auswahl in Zwischenablage ausschneiden   |
-| `Strg+C`             | Kopieren           | Auswahl in Zwischenablage kopieren       |
-| `Strg+V`             | Einfügen           | Aus Zwischenablage einfügen              |
-| `Strg+A`             | Alles auswählen    | Alle Elemente in aktiver Ebene auswählen |
-| `Strg+D`             | Duplizieren        | Ausgewählte Elemente duplizieren         |
-| `Entf`               | Entfernen          | Ausgewählte Elemente löschen             |
-| `Strg+Umschalt+Entf` | Löschen            | Alle Elemente aus Dokument entfernen     |
+| Kürzel               | Aktion             | Beschreibung                                  |
+| -------------------- | ------------------ | --------------------------------------------- |
+| `Strg+Z`             | Rückgängig         | Letzte Aktion rückgängig machen               |
+| `Strg+Y`             | Wiederholen        | Letzte rückgängige Aktion wiederholen         |
+| `Strg+Umschalt+Z`    | Wiederholen (alt.) | Alternative Wiederholen-Verknüpfung           |
+| `Strg+X`             | Ausschneiden       | Auswahl in Zwischenablage ausschneiden        |
+| `Strg+C`             | Kopieren           | Auswahl in Zwischenablage kopieren            |
+| `Strg+V`             | Einfügen           | Aus Zwischenablage einfügen                   |
+| `Strg+A`             | Alles auswählen    | Alle Elemente auf der Zeichenfläche auswählen |
+| `Strg+D`             | Duplizieren        | Ausgewählte Elemente duplizieren              |
+| `Entf`               | Entfernen          | Ausgewählte Elemente löschen                  |
+| `Strg+Umschalt+Entf` | Löschen            | Alle Elemente aus Dokument entfernen          |
 
 ---
 
@@ -70,15 +70,15 @@ Vollständige Referenz der Tastaturkürzel in Rayforge.
 
 ---
 
-## Ebene & Organisation
+## Teile & Organisation
 
-| Kürzel        | Aktion                 | Beschreibung                    |
-| ------------- | ---------------------- | ------------------------------- |
-| `Strg+G`      | Gruppieren             | Ausgewählte Elemente gruppieren |
-| `Strg+U`      | Gruppierung aufheben   | Ausgewählte Gruppe auflösen     |
-| `Strg+Bild ↑` | Ebene nach oben        | Ebene im Stapel nach oben       |
-| `Strg+Bild ↓` | Ebene nach unten       | Ebene im Stapel nach unten      |
-| `Strg+Alt+S`  | Rohmaterial hinzufügen | Rohmaterial/Material hinzufügen |
+| Kürzel       | Aktion                 | Beschreibung                    |
+| ------------ | ---------------------- | ------------------------------- |
+| `Strg+G`     | Gruppieren             | Ausgewählte Elemente gruppieren |
+| `Strg+U`     | Gruppierung aufheben   | Ausgewählte Gruppe auflösen     |
+| `Strg+Alt+S` | Rohmaterial hinzufügen | Rohmaterial/Material hinzufügen |
+
+Workflows und Teile werden per Drag-and-Drop in der Seitenleiste neu angeordnet.
 
 ---
 

@@ -43,5 +43,6 @@ class PartNode(NodeRow):
             label=workpiece.name,
             icon=_PART_ICON,
             on=workpiece.visible,
+            multi_selectable=True,
             selected=workpiece.uid in selected,
         )

@@ -98,15 +98,17 @@ Controls the order in which nested paths are processed:
 
 **Recommended:** Inside-Outside (default)
 
-#### Remove Inner Paths
+#### Operates on
 
-For designs with holes or internal cutouts, you can choose to trace only the outermost boundary:
+Choose which contour classes this step traces. The options combine:
 
-- **Remove Inner Paths**: When enabled, only the outermost contour is traced
-- Internal holes and cutouts are ignored
+- **Outer contours**: outer closed paths, such as part outlines
+- **Inner contours**: nested closed paths, such as holes and cutouts
+- **Open paths**: paths that are not closed
 
-This is useful when you want to cut out a shape but preserve the interior, such as creating a frame
-or outline without cutting internal details.
+All three are enabled by default. Disable a class to skip it. For example, use two Contour steps on
+the same part: one with only **Outer contours**, another with only **Inner contours**, and place
+them in different workflows to control the cut order.
 
 #### Overcut
 

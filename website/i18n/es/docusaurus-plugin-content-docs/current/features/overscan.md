@@ -39,8 +39,8 @@ Overscan es un **transformador** en el flujo de trabajo pipeline de Rayforge.
 
 **Para habilitar:**
 
-1. **Selecciona la capa** con grabado raster
-2. **Abre configuración de flujo de trabajo** (o configuración de operación)
+1. **Selecciona el flujo de trabajo** con grabado raster
+2. **Abre configuración de flujo de trabajo** (o configuración del paso)
 3. **Añade transformador Overscan** si no está ya presente
 4. **Configura la distancia**
 

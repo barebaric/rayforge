@@ -49,7 +49,7 @@ tons, et les autres modifications comme Invert Image gardent leur place.
 ## Projets plus anciens
 
 Avant cette extension, Inverser était un réglage de l'opération de gravure. Lorsque vous ouvrez un
-ancien projet qui l'utilisait, Rayforge déplace le réglage vers les pièces de cette couche, afin que
+ancien projet qui l'utilisait, Rayforge déplace le réglage vers les pièces de ce workflow, afin que
 le résultat reste le même.
 
 ## Lorsque l'extension est désactivée

@@ -1,117 +1,141 @@
 ---
 description:
-  "Organisez les travaux laser en calques avec différents réglages. Gérez l'ordre de coupe, les
-  opérations et les matériaux avec le système multi-calques de Rayforge."
+  "Organisez un document Rayforge en pièces, configurations et workflows. Contrôlez l’ordre
+  d’exécution, la configuration de la machine et les pièces sur lesquelles chaque étape agit."
 ---
 
-# Flux de travail multi-calques
+# Workflows et configurations
 
-![Panneau des calques](/screenshots/bottom-panel-layers.webp)
+![Barre latérale du document](/screenshots/main-standard.webp)
 
-Le système multi-calques de Rayforge vous permet d'organiser les travaux en étapes de traitement
-séparées. Chaque calque est un conteneur pour les pièces et possède son propre flux de travail — une
-séquence d'étapes, chacune avec des réglages laser indépendants.
+Rayforge organise un document en trois types d’éléments :
 
-<!-- prettier-ignore-start -->
-:::tip[Quand vous n'avez pas besoin de plusieurs calques]
-Dans de nombreux cas, un seul calque
-suffit. Chaque étape au sein d'un calque dispose de ses propres réglages de laser, puissance,
-vitesse et autres paramètres, ce qui vous permet de graver et contourner dans le même calque. Des
-calques séparés ne sont nécessaires que lorsque vous souhaitez contourner différentes parties d'une
-image avec des réglages différents, ou lorsque vous avez besoin de configurations WCS ou rotatives
-différentes.
-:::
-<!-- prettier-ignore-end -->
+- **Pièces** : la géométrie que vous importez ou dessinez. Elles sont globales au document et
+  n’appartiennent à aucune configuration.
+- **Configurations** : une configuration physique de la machine (système de coordonnées de travail,
+  accessoire rotatif, matière et stock qu’elle peut usiner).
+- **Workflows** : des listes ordonnées d’étapes d’opération. Chaque workflow référence une
+  configuration, et chaque étape stocke les pièces sur lesquelles elle agit.
 
-## Créer et gérer les calques
+La barre latérale gauche les affiche toutes dans un seul arbre. Le panneau de droite montre les
+propriétés de l’élément sélectionné dans cet arbre.
 
-### Ajouter un calque
+## Pièces
 
-Cliquez sur le bouton **+** dans le panneau des calques. Les nouveaux documents commencent avec
-trois calques vides.
+La section **Pièces** liste chaque pièce et groupe du document. L’import d’un fichier ajoute son
+contenu ici. La position d’une pièce est indépendante de son workflow et de sa configuration ; vous
+pouvez donc la déplacer sur le canevas sans toucher aux réglages des opérations.
 
-### Réorganiser les calques
+Pour exécuter une étape sur une pièce, affectez la pièce à l’étape. Chaque étape garde sa propre
+liste de pièces, si bien qu’un workflow peut graver un ensemble de pièces et en découper un autre :
 
-Glissez-déposez les calques dans le panneau pour modifier l'ordre d'exécution. Les calques sont
-traités de gauche à droite. Vous pouvez utiliser le **glisser avec le clic du milieu** pour faire
-défiler la liste des calques.
+- Faites glisser une pièce sur un workflow dans la section **Opérations** pour l’ajouter à toutes
+  les étapes de ce workflow.
+- Faites glisser une pièce sur une seule étape pour l’ajouter uniquement à celle-ci.
+- Cliquez avec le bouton droit sur une pièce dans l’arbre et choisissez **Retirer de l’étape** pour
+  la sortir de l’étape sous laquelle elle figure, ou **Supprimer** pour la retirer du document.
 
-### Réorganiser les pièces
+Une étape sans pièces ne s’exécute pas. Le canevas affiche toujours toutes les pièces et matières du
+document, quel que soit le workflow sélectionné.
 
-Les pièces au sein d'un calque peuvent être réorganisées par glisser-déposer pour contrôler leur
-ordre Z. Vous pouvez sélectionner plusieurs pièces avec **Ctrl+clic** pour basculer des éléments
-individuels, ou **Maj+clic** pour sélectionner une plage. Glisser une sélection déplace tous les
-éléments sélectionnés en une seule fois. Les pièces sélectionnées sont mises en surbrillance dans la
-colonne du calque et la sélection reste synchronisée avec le canevas.
+## Configurations
 
-### Supprimer un calque
+Une configuration est une configuration physique de la machine. Chaque configuration stocke :
 
-Sélectionnez le calque et cliquez sur le bouton de suppression. Toutes les pièces du calque sont
-supprimées. Vous pouvez annuler la suppression si nécessaire.
+- **Système de coordonnées (WCS)** — l’origine du système de coordonnées de travail utilisée par ses
+  workflows. À l’exécution d’un workflow, la machine bascule sur ce WCS. Laissez la valeur par
+  défaut pour suivre le WCS sélectionné dans la barre d’outils.
+- **Accessoire rotatif** — si la configuration utilise un module rotatif, lequel, et le diamètre de
+  l’objet. C’est ainsi que vous mélangez travail plat et cylindrique dans un même projet.
+- **Matière** — la matière affectée au stock de la configuration.
+- **Stock** — les éléments de stock que cette configuration peut usiner. La configuration référence
+  des éléments qui vivent dans le document.
 
-## Propriétés du calque
+Le bouton de coche d’une ligne de configuration en fait la **configuration active**. Le canevas, le
+cadre et la vue 3D suivent le mode et le WCS de la configuration active. Une configuration utilisée
+par un workflow ne peut pas être supprimée ; supprimez ou réaffectez d’abord ce workflow.
 
-Chaque calque possède les réglages suivants, accessibles via l'icône d'engrenage dans la colonne du
-calque :
+Les configurations n’affectent pas l’ordre d’exécution. Elles choisissent seulement la configuration
+de machine utilisée par un workflow.
 
-- **Nom** — affiché dans l'en-tête du calque
-- **Couleur** — utilisée pour le rendu des opérations du calque sur le canevas
-- **Visibilité** — l'icône en forme d'œil bascule l'affichage du calque sur le canevas et dans les
-  aperçus. Les calques masqués sont toujours inclus dans le G-code généré.
-- **Système de coordonnées (WCS)** — assigne un système de coordonnées de travail à ce calque.
-  Lorsqu'il est défini sur un WCS spécifique (par ex. G54, G55), la machine bascule vers ce système
-  de coordonnées au début du calque. Sélectionnez **Par défaut** pour utiliser le WCS global à la
-  place.
-- **Mode rotatif** — active le mode d'accessoire rotatif pour ce calque, vous permettant de mélanger
-  le travail sur lit plat et cylindrique dans le même projet. Configurez le module rotatif et le
-  diamètre de l'objet dans les réglages du calque.
+## Workflows
 
-## Flux de travail des calques
+Un workflow est une liste ordonnée d’étapes qui s’exécute de haut en bas. Il porte :
 
-Chaque calque possède un **flux de travail** — une séquence d'étapes affichée comme un pipeline
-d'icônes dans la colonne du calque. Chaque étape définit une seule opération (par ex. contour,
-gravure raster) avec ses propres réglages de laser, puissance, vitesse et autres paramètres.
+- **Nom et couleur** — la couleur identifie ses trajectoires sur le canevas et dans l’arbre.
+- **Configuration** — la configuration de machine avec laquelle le workflow s’exécute.
+- **Activé** — si le workflow fait partie du travail généré. Un workflow désactivé est barré dans
+  l’arbre, masqué du canevas et de la simulation, et son G-code est écarté.
+- **Visibilité** — si ses trajectoires sont dessinées sur le canevas. Un workflow masqué s’exécute
+  quand même.
+- **Étapes** — les opérations, dans l’ordre d’exécution.
+- **Post-traitement** — les transformateurs appliqués à la trajectoire d’outil fusionnée du workflow
+  en coordonnées machine.
 
-Cliquez sur une étape pour la configurer. Utilisez le bouton **+** du pipeline pour ajouter des
-étapes à un calque. Les étapes peuvent être réorganisées par glisser-déposer.
+La section **Opérations** liste les workflows dans l’ordre global d’exécution. Faites glisser un
+workflow pour le déplacer dans cet ordre, et utilisez le menu contextuel pour le renommer, ouvrir
+ses paramètres, l’activer ou le désactiver, ou le supprimer. Le bouton **+** de l’en-tête de section
+ajoute un workflow avec la couleur suivante de la palette ; la pastille de couleur à côté permet
+d’abord de choisir une couleur personnalisée.
 
-## Import de fichiers vectoriels
+### Paramètres du workflow
 
-Lors de l'importation de fichiers vectoriels (SVG, DXF, CorelDRAW, PDF), le dialogue d'importation
-propose trois façons de gérer les calques du fichier source :
+Sélectionnez un workflow et ouvrez **Paramètres du workflow…** depuis son menu contextuel, ou
+cliquez sur le bouton des paramètres dans le panneau des propriétés de l’élément. La boîte de
+dialogue a deux onglets :
 
-- **Mapper vers les calques existants** — importe chaque calque source dans le calque de document
-  correspondant par position
-- **Nouveaux calques** — crée un nouveau calque de document pour chaque calque source
-- **Aplatir** — importe tout dans le calque actif
+- **Workflow** — nom, configuration, couleur, état d’activation et liste des étapes. Ajoutez,
+  réorganisez, renommez et supprimez les étapes ici, ou ouvrez les paramètres d’une étape.
+- **Post-traitement** — les transformateurs appliqués à la trajectoire d’outil fusionnée de ce
+  workflow.
 
-Lors de l'utilisation de **Mapper vers les calques existants** ou **Nouveaux calques**, le dialogue
-affiche une liste des calques du fichier source avec des interrupteurs pour sélectionner lesquels
-importer.
+![Paramètres du workflow](/screenshots/workflow-settings.webp)
 
-## Assigner des pièces aux calques
+La boîte de dialogue de chaque étape contient le type d’opération, la puissance du laser, la
+vitesse, l’assistance par air, la largeur du faisceau et le post-traitement de l’étape. Les valeurs
+des curseurs sont modifiables : cliquez sur une valeur à côté d’un curseur et saisissez le nombre
+exact.
 
-**Glisser-déposer :** Sélectionnez les pièce(s) sur le canevas ou dans le panneau des calques et
-glissez-les vers le calque cible. La multi-sélection avec Ctrl+clic et Maj+clic est prise en charge,
-et vous pouvez glisser des éléments entre les calques.
+## Mappage à l’import
 
-**Couper-coller :** Coupez une pièce du calque actuel (Ctrl+X), sélectionnez le calque cible et
-collez (Ctrl+V).
+Lors de l’import d’un fichier vectoriel avec des calques nommés, la boîte de dialogue propose trois
+façons d’affecter les calques source au document :
 
-**Menu contextuel :** Faites un clic droit sur une pièce dans l'onglet des calques pour ouvrir un
-menu contextuel avec des options pour la déplacer vers un autre calque, la supprimer ou ouvrir ses
-propriétés.
+- **Mapper à l’existant** — affecte les calques source aux workflows existants par position. Le
+  premier calque source va au premier workflow, le deuxième au deuxième, et ainsi de suite.
+- **Nouveaux workflows** — crée un workflow pour chaque calque source.
+- **Aplatir** — importe tout dans un seul workflow.
 
-## Ordre d'exécution
+Avec **Mapper à l’existant** et **Nouveaux workflows**, la boîte de dialogue liste les calques
+source avec un interrupteur pour chacun. Toutes les pièces d’un calque source restent dans le même
+workflow. Un workflow réutilisé conserve sa couleur existante.
 
-Pendant un travail, les calques sont traités de gauche à droite. Au sein de chaque calque, toutes
-les pièces sont traitées avant de passer au calque suivant. Le flux de travail standard consiste à
-graver en premier et couper en dernier, afin que les pièces restent en place pendant la gravure.
+Active **Grouper les calques importés** dans la boîte de dialogue pour conserver ces workflows par
+calque tout en réunissant toutes les pièces importées dans un groupe. Le groupe peut être déplacé,
+mis à l’échelle, aligné et retourné comme une unité ; après l’avoir dégroupé, chaque pièce reste sur
+son workflow.
+
+## Ordre d’exécution et hooks
+
+Les workflows s’exécutent dans l’ordre affiché dans la section **Opérations**. Un hook **Début de
+calque** s’exécute avant le premier workflow d’une série contiguë qui partage une configuration, et
+**Fin de calque** s’exécute après le dernier workflow de cette série. **Début de workflow** et **Fin
+de workflow** s’exécutent autour de chaque workflow. Voir
+[Macros et hooks](../machine/hooks-macros.md) pour les déclencheurs et leurs variables.
+
+## Migrer les anciens projets
+
+Les documents enregistrés par une ancienne version de Rayforge sont convertis à l’ouverture. Chaque
+ancien calque devient une configuration, ses workflows passent au niveau du document, et chaque
+étape conserve les pièces du calque d’origine. L’ancien calque actif devient la configuration
+active. Le document converti est enregistré dans le schéma actuel ; un document écrit par une
+version plus récente de Rayforge s’ouvre avec un avertissement au lieu d’échouer silencieusement.
 
 ## Pages associées
 
-- [Opérations](./operations/contour.md) - Types d'opérations pour les flux de travail par calque
-
-- [Macros et Hooks](../machine/hooks-macros.md) - Hooks au niveau du calque pour l'automatisation
-- [Navigateur d'actifs](../ui/bottom-panel.md) - Gérer les actifs avec les menus contextuels
-- [Aperçu 3D](../ui/3d-preview.md) - Visualiser la pile de calques
+- [Fenêtre principale](../ui/main-window.md) - La barre latérale et le panneau de propriétés
+- [Opérations](./operations/contour.md) - Types d’opération pour les étapes
+- [Macros et hooks](../machine/hooks-macros.md) - Déclencheurs de workflow et de calque
+- [Rotatif](../machine/rotary.md) - Mode rotatif par configuration
+- [Systèmes de coordonnées](../general-info/coordinate-systems.md) - WCS par configuration
+- [Aperçu 3D](../ui/3d-preview.md) - Visualiser le travail

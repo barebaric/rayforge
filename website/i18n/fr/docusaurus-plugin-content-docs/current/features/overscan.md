@@ -40,7 +40,7 @@ L'overscan est un **transformateur** dans le pipeline de flux de travail Rayforg
 
 **Pour activer :**
 
-1. **Sélectionnez le calque** avec la gravure raster
+1. **Sélectionnez le workflow** avec la gravure raster
 2. **Ouvrez les paramètres de flux de travail** (ou paramètres d'opération)
 3. **Ajoutez le transformateur Overscan** s'il n'est pas déjà présent
 4. **Configurez la distance**

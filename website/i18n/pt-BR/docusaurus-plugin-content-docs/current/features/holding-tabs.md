@@ -204,5 +204,5 @@ Alterne abas ligado/desligado sem excluí-las:
 ## Páginas Relacionadas
 
 - [Corte de Contorno](operations/contour) - Operação primária que usa abas
-- [Fluxo de Trabalho Multi-Camadas](multi-layer) - Gerenciando abas através de múltiplas camadas
+- [Fluxos de trabalho e configurações](multi-layer) - Gerenciando abas em vários fluxos de trabalho
 - [Visualização 3D](../ui/3d-preview.md) - Visualizando abas na pré-visualização

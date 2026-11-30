@@ -1,6 +1,6 @@
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
@@ -622,7 +622,7 @@ class TestGetGitTagVersion:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             earlier = now - timedelta(hours=1)
 
             tag1 = Mock()
@@ -647,7 +647,7 @@ class TestGetGitTagVersion:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             earlier = now - timedelta(hours=1)
             earliest = now - timedelta(hours=2)
 

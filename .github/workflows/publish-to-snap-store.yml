@@ -39,6 +39,21 @@ jobs:
       - name: Compile Translations
         run: pixi run --frozen -e build compile-translations
 
+      # Snapcraft's LXD base instance talks to archive.ubuntu.com and
+      # security.ubuntu.com, which are unreachable from some GitHub
+      # runners. Pre-create the project so its default profile can point
+      # apt at the Azure mirror before the base instance is built.
+      - name: Configure LXD Azure apt mirror
+        run: |
+          sudo snap install lxd
+          sudo lxd init --auto
+          sudo iptables -P FORWARD ACCEPT
+          sudo lxc project create snapcraft || true
+          sudo lxc profile copy default default \
+            --project default --target-project snapcraft --refresh
+          sudo lxc profile set default cloud-init.user-data - \
+            --project snapcraft < .github/lxd-azure-mirror.yaml
+
       - name: Build snap
         uses: snapcore/action-build@v1
         id: build
@@ -60,6 +75,15 @@ jobs:
           echo "::group::LXD status"
           sudo lxc list --project snapcraft 2>&1 || true
           sudo lxc storage list 2>&1 || true
+          echo "::endgroup::"
+          echo "::group::LXD apt sources"
+          for instance in $(sudo lxc list --project snapcraft \
+              --format csv -c n); do
+            echo "=== $instance ==="
+            sudo lxc exec --project snapcraft "$instance" -- \
+              sh -c 'cat /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null' \
+              || true
+          done
           echo "::endgroup::"
           echo "::group::System resources"
           free -h

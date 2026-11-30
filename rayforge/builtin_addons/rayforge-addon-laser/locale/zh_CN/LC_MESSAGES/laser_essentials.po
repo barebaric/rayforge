@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:50+0100\n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
 "PO-Revision-Date: 2025-07-13 11:49+0200\n"
 "Last-Translator: Samuel Abels <knipknap@gmail.com>\n"
 "Language-Team: Chinese (Simplified)\n"
@@ -822,12 +822,24 @@ msgid "Processing order for nested paths"
 msgstr "嵌套路径的处理顺序"
 
 #: laser_essentials/steps/contour_step.py
-msgid "Remove Inner Paths"
-msgstr "移除内部路径"
+msgid "Operates on"
+msgstr "作用于"
 
 #: laser_essentials/steps/contour_step.py
-msgid "If enabled, only trace the outer outline of shapes"
-msgstr "如果启用，仅描摹形状的外部轮廓"
+msgid "Contour classes this step traces"
+msgstr "此步骤描摹的轮廓类别"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr "外轮廓"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr "内轮廓"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
+msgstr "开放路径"
 
 #: laser_essentials/steps/contour_step.py
 msgid "Overcut"
@@ -849,6 +861,11 @@ msgstr "忽略源几何图形并在工件内重新描摹"
 #: laser_essentials/steps/contour_step.py
 msgid "Brightness level (0.0-1.0) to define edges"
 msgstr "定义边缘的亮度级别 (0.0-1.0)"
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
+msgstr "{summary} · {selection}"
 
 #: laser_essentials/steps/material_test.py
 msgid "Test Type"
@@ -1048,8 +1065,8 @@ msgid "Add {test}"
 msgstr "添加 {test}"
 
 #: laser_essentials/commands/calibration_cmd.py
-msgid "The layer of this test no longer exists."
-msgstr "此测试的图层已不存在。"
+msgid "The setup of this test no longer exists."
+msgstr "此测试的设置已不存在。"
 
 #: laser_essentials/commands/calibration_cmd.py
 #, python-brace-format

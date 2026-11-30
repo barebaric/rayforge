@@ -87,6 +87,7 @@ def test_stock_spec(doc):
     assert spec.label == "Balsa 3 mm"
     assert spec.detail == "3.0 mm"
     assert spec.eye is True and spec.on is True
+    assert spec.multi_selectable is True
     assert spec.has_children is False
 
     stock.visible = False
@@ -107,6 +108,7 @@ def test_group_spec(doc):
     assert spec.label == "Ribs"
     assert spec.detail == "2 parts"
     assert spec.eye is True and spec.on is True
+    assert spec.multi_selectable is True
     assert spec.has_children is True
     assert spec.expanded is False
 
@@ -124,6 +126,7 @@ def test_workpiece_spec(doc):
     assert spec.label == "Rib L"
     assert spec.detail == "70 × 40 mm"
     assert spec.eye is True and spec.on is True
+    assert spec.multi_selectable is True
     assert spec.has_children is False
     assert spec.expanded is False
 
@@ -168,6 +171,7 @@ def test_step_spec(doc):
     assert spec.icon == "cut-symbolic"
     assert spec.detail == ""
     assert spec.on is True
+    assert spec.multi_selectable is False
     assert spec.has_children is True
     assert spec.expanded is False
 
@@ -197,6 +201,7 @@ def test_workflow_spec(doc):
     assert spec.color == workflow.color
     assert spec.detail == ""
     assert spec.subtitle == "Contour outer, Contour inner"
+    assert spec.multi_selectable is False
     assert spec.has_children is True
     assert spec.expanded is False
 
@@ -250,6 +255,7 @@ def test_part_spec(doc):
     assert spec.kind == "part"
     assert spec.label == "Rib L"
     assert spec.icon == "model-symbolic"
+    assert spec.multi_selectable is True
     assert spec.detail == ""
 
     spec = PartNode.build_spec(fuselage, 2)

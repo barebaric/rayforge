@@ -8,7 +8,7 @@ Rayforge convierte tus diseños en código G a través de un proceso de múltipl
 
 ```mermaid
 flowchart TD
-    A[Diseño - Piezas + Capas] --> B[Operaciones - Contorno, Grabado, etc.]
+    A[Diseño - Piezas + Flujos de trabajo] --> B[Operaciones - Contorno, Grabado, etc.]
     B --> C[Trayectorias - Líneas, arcos, puntos]
     C --> D[Comandos de Código G - Dialecto GRBL]
     D --> E[Archivo de Salida - .gcode]

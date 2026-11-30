@@ -206,7 +206,7 @@ Fluxo de trabalho comum:
 - Primeiro: Corta detalhes nas peças (enquanto fixadas)
 - Por último: Shrink wrap corta grupo livre
 
-Veja [Fluxo de Trabalho Multi-Camadas](../multi-layer.md) para detalhes.
+Veja [Fluxos de trabalho e configurações](../multi-layer.md) para detalhes.
 
 ### Shrink Wrap + Raster
 
@@ -388,7 +388,7 @@ O caminho do limite é otimizado para:
 ## Tópicos Relacionados
 
 - **[Corte de Contorno](contour)** - Cortando contornos de objetos individuais
-- **[Fluxo de Trabalho Multi-Camadas](../multi-layer.md)** - Combinando operações de forma eficaz
+- **[Fluxos de trabalho e configurações](../multi-layer.md)** - Combinando operações de forma eficaz
 - **[Abas de Fixação](../holding-tabs.md)** - Mantendo peças seguras durante o corte
 - **[Visualização 3D](../../ui/3d-preview.md)** - Pré-visualizando caminhos de corte
 - **[Grade de Teste de Material](material-test-grid)** - Encontrando configurações de corte ideais

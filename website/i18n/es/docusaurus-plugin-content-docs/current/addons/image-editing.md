@@ -49,8 +49,8 @@ ediciones como Invert Image mantienen su lugar.
 ## Proyectos antiguos
 
 Antes de este complemento, Invertir era un ajuste de la operación de grabado. Cuando abres un
-proyecto antiguo que lo usaba, Rayforge mueve el ajuste a las piezas de esa capa, para que el
-resultado sea el mismo.
+proyecto antiguo que lo usaba, Rayforge mueve el ajuste a las piezas de ese flujo de trabajo, para
+que el resultado sea el mismo.
 
 ## Cuando el complemento está desactivado
 

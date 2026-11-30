@@ -14,7 +14,7 @@ long_description: |
   Requires the Tool Library addon for cutting-tool definitions.
 screenshots:
   - website/static/screenshots/addon-cnc-adaptive-clearing.webp
-api_version: 20
+api_version: 25
 requires:
   - post_processors
 author:

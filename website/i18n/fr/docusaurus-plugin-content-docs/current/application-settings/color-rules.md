@@ -2,16 +2,16 @@
 
 Les règles de couleur vous permettent d'associer un type d'étape à une couleur spécifique afin que
 la bonne opération soit choisie automatiquement lorsque vous importez un SVG, un PDF ou un autre
-fichier vectoriel. Au lieu de créer manuellement des étapes pour chaque calque importé, Rayforge lit
-la couleur de chaque forme et applique la règle correspondante.
+fichier vectoriel. Au lieu de créer manuellement des étapes pour chaque calque source importé,
+Rayforge lit la couleur de chaque forme et applique la règle correspondante.
 
 ## Fonctionnement
 
 Lorsque vous importez un fichier vectoriel, Rayforge peut regrouper les formes entrantes par
-couleur. Chaque couleur distincte devient un calque. Si une règle de couleur existe pour cette
-couleur, le calque se voit attribuer automatiquement le type d'étape de la règle. Les couleurs sans
-règle reçoivent le comportement par défaut (Contour pour les contours, plus Gravure si les formes
-ont des remplissages).
+couleur. Chaque couleur distincte devient un workflow. Si une règle de couleur existe pour cette
+couleur, le workflow se voit attribuer automatiquement le type d'étape de la règle. Les couleurs
+sans règle reçoivent le comportement par défaut (Contour pour les contours, plus Gravure si les
+formes ont des remplissages).
 
 Une fois le type d'étape attribué, le système normal de [correspondance de recettes](recipes)
 s'applique par-dessus — les règles de couleur déterminent donc _quelle_ opération est exécutée, et
@@ -66,8 +66,8 @@ boutons de modification/suppression.
 - **Supprimer** — Supprime définitivement la règle.
 - **Types d'étape indisponibles** — Si l'addon du type d'étape a été désinstallé, une icône
   d'avertissement apparaît à côté de la règle. La règle est conservée afin que vous puissiez la
-  corriger ou réinstaller l'addon. Lors de l'importation, les calques correspondant à une règle dont
-  le type d'étape est indisponible reviennent au comportement par défaut.
+  corriger ou réinstaller l'addon. Lors de l'importation, les workflows correspondant à une règle
+  dont le type d'étape est indisponible reviennent au comportement par défaut.
 
 ## Comportement d'importation
 
@@ -75,9 +75,9 @@ boutons de modification/suppression.
 
 Lorsque des règles de couleur existent, la boîte de dialogue d'importation bascule automatiquement
 sur **Couleurs** comme source de calques pour les fichiers contenant des couleurs distinctes. Cela
-garantit que chaque couleur devient son propre calque afin que les règles puissent s'appliquer. Vous
-pouvez toujours revenir à **Calques SVG** ou à d'autres sources dans la boîte de dialogue si vous
-préférez.
+garantit que chaque couleur devient son propre workflow afin que les règles puissent s'appliquer.
+Vous pouvez toujours revenir à **Calques SVG** ou à d'autres sources dans la boîte de dialogue si
+vous préférez.
 
 ### Qu'est-ce qui déclenche une règle
 
@@ -132,5 +132,5 @@ vitesse de coupe et la bonne puissance.
 
 - [Recettes](recipes) - Appliquer des préréglages de puissance, vitesse et paramètres
 - [Importer des fichiers](../files/importing.md) - Options d'importation SVG et vectorielle
-- [Flux de travail multi-calques](../features/multi-layer.md) - Organisation des calques
+- [Workflows et configurations](../features/multi-layer.md) - Organisation des workflows
 - [Opérations](../features/operations/contour.md) - Référence des types d'étape

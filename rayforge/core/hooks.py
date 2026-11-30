@@ -3,13 +3,34 @@ import pluggy
 hookspec = pluggy.HookspecMarker("rayforge")
 hookimpl = pluggy.HookimplMarker("rayforge")
 
-MINIMUM_API_VERSION = 16
-PLUGIN_API_VERSION = 24
+MINIMUM_API_VERSION = 25
+PLUGIN_API_VERSION = 25
 
 
 """
 API Changelog
 =============
+
+Version 25
+----------
+The document model is flat. ``rayforge.core.layer.Layer`` and the
+``Doc.layers``, ``Doc.active_layer``, and ``Doc.active_layer_changed``
+APIs are removed; parts, groups, workflows, setups, and stock are
+children of the ``Doc`` itself. Query them with ``Doc.all_workpieces``,
+``Doc.content_items``, ``Doc.workflows``, ``Doc.enabled_workflows``,
+``Doc.steps``, ``Doc.setups``, and ``Doc.stock_items``, and add items
+with ``Doc.add_child``. ``WorkPiece.layer`` is gone: a step renders
+the parts listed in its ``Step.workpiece_uids``. Workflow-level
+settings (color, visibility, post-processors) stay on the
+``Workflow``; WCS and rotary settings moved to the new
+``rayforge.core.setup.Setup``. In the canvas, ``LayerElement`` was
+replaced by ``DocumentElement``
+(``rayforge.ui_gtk.canvas2d.elements.document``), which manages all
+document parts and the steps of every workflow.
+
+This is a breaking change: ``MINIMUM_API_VERSION`` is raised to 25,
+so addons declaring an older ``api_version`` no longer load. After
+migrating, set ``api_version: 25`` in the addon manifest.
 
 Version 24
 ----------

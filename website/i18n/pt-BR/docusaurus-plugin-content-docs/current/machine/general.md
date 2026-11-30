@@ -44,9 +44,9 @@ suspenso de dispositivos conectados com correspondência VID:PID, e ele respeita
 de Potência de cada etapa — Dinâmico ativa o escalonamento de potência do controlador e Constante o
 desativa. O comportamento da potência é ajustado com as opções do driver **Power Scaling**, **VECTOR
 power floor** e **IMAGE power bias**: o escalonamento de potência eleva a potência mínima emitida
-conforme a velocidade de corte da camada diminui, o piso de potência vector compensa a queima
-excessiva nas extremidades das linhas, e o viés de imagem compensa tubos CO2 que não disparam com
-potências muito baixas.
+conforme a velocidade de corte do fluxo de trabalho diminui, o piso de potência vector compensa a
+queima excessiva nas extremidades das linhas, e o viés de imagem compensa tubos CO2 que não disparam
+com potências muito baixas.
 
 ### Epilog
 

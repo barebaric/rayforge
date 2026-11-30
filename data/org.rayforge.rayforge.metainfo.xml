@@ -93,6 +93,101 @@
   </screenshots>
 
   <releases>
+    <release version="1.15.0~beta4" date="2026-11-30">
+      <description>
+        <p>Fixes for the Flatpak startup crash and canvas resources
+        that outlived a closed window, plus the declared Python
+        version</p>
+        <p>Changes:</p>
+        <ul>
+          <li>Requirements: Rayforge declares Python 3.11 as its
+          minimum version, matching what the code and raygeo already
+          required</li>
+        </ul>
+        <p>Bug Fixes:</p>
+        <ul>
+          <li>Startup: the Flatpak build no longer crashes at launch
+          with ModuleNotFoundError: No module named
+          'typing_extensions'. Self now comes from the standard
+          library instead of an undeclared package that had only
+          reached the Flatpak as a transitive dependency</li>
+          <li>Canvas: closing a window or document releases its canvas
+          elements. The ops cache kept strong references to workpiece
+          elements and removing an element did not remove its
+          children, so the whole canvas tree outlived the window and
+          memory use grew across long sessions. The main window also
+          disconnects its recent-files handler and stops its source
+          reload when it is destroyed</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.15.0~beta3" date="2026-11-29">
+      <description>
+        <p>A parts, setups and workflows document model with a new
+        sidebar, tabbed workflow settings, combinable contour classes,
+        DXF blocks, and raygeo 2.3.0</p>
+        <p>New Features:</p>
+        <ul>
+          <li>UI: the document sidebar shows Stock, Parts, Setups and
+          Operations in one tree. Parts are global, a setup holds the
+          WCS, rotary attachment and stock configuration, and
+          Operations lists the workflows in run order with their
+          steps and parts. Items are renamed inline, parts are dragged
+          onto a workflow or a single step, and context menus edit,
+          delete, enable or disable items and make a setup active.
+          The bottom panel no longer has a Layers tab</li>
+          <li>UI: the workflow settings dialog is tabbed and edits the
+          workflow's name, setup, color, enabled state and steps on
+          one tab and its post processors on another. Steps are added,
+          reordered, renamed and deleted in place</li>
+          <li>Contour: an Operates on control combines outer contours,
+          inner contours and open paths independently, replacing the
+          Remove Inner Paths checkbox. Existing projects keep their
+          previous geometry</li>
+          <li>Import: each DXF block insertion imports as a group that
+          can be moved, scaled or deleted as a unit. Unsupported
+          entities inside blocks are reported</li>
+        </ul>
+        <p>Changes:</p>
+        <ul>
+          <li>Documents: existing projects convert their layers into
+          setups and workflows when opened, keeping each step's parts
+          and making the old active layer the active setup. Documents
+          from a newer schema open with a warning</li>
+          <li>Hooks: Workflow Start and Workflow End are new triggers;
+          Layer Start and Layer End wrap a contiguous run of workflows
+          that share one setup. {layer.name} is the setup name and
+          {workflow.name} is the current workflow</li>
+          <li>Import: "New Layers" is now "New Workflows", and older
+          import settings are read as the matching new mode</li>
+          <li>Colors: operation colors follow the workflow color by
+          default; Settings → General still switches to the laser
+          color</li>
+          <li>Dependencies: raygeo 2.3.0 replaces raygeo 1.102.1 and
+          raydriver 1.23.1. Drivers ship inside raygeo now, so one
+          native package provides geometry, encoders and drivers. The
+          upgrade adds DXF block support and fixes xTool Wi-Fi HTTP
+          requests that could hang</li>
+        </ul>
+        <p>Bug Fixes:</p>
+        <ul>
+          <li>Parts: splitting a part keeps the part assignments of
+          workflows and steps in sync, so the new pieces still appear
+          under their steps and produce toolpaths</li>
+          <li>Canvas: disabled workflows are struck through in the
+          tree and excluded from the canvas, simulation and generated
+          G-code, and stale G-code is discarded</li>
+          <li>Import: extra source layers each get a workflow, a
+          reused workflow keeps its color, and all parts of one source
+          layer stay in one workflow</li>
+          <li>Import: parts made only of lines or points render again
+          instead of being selectable but invisible</li>
+        </ul>
+        <p>New documentation covers the document sidebar, setups,
+        workflows, step part assignment, contour classes, DXF blocks,
+        and the updated hook triggers</p>
+      </description>
+    </release>
     <release version="1.15.0~beta2" date="2026-11-26">
       <description>
         <p>CorelDRAW import and export, in-app updates on Windows,

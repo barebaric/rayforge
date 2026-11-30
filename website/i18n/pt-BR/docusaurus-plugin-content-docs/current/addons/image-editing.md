@@ -49,8 +49,8 @@ Invert Image mantêm seu lugar.
 ## Projetos mais antigos
 
 Antes deste addon, Inverter era uma configuração da operação de gravação. Quando você abre um
-projeto mais antigo que a usava, o Rayforge move a configuração para as peças dessa camada, para que
-o resultado continue o mesmo.
+projeto mais antigo que a usava, o Rayforge move a configuração para as peças desse fluxo de
+trabalho, para que o resultado continue o mesmo.
 
 ## Quando o addon está desativado
 

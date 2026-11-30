@@ -25,7 +25,7 @@ from raygeo.cnc.execution.specs import (
 )
 from raygeo.geo import Geometry, Matrix
 from raygeo.ops.assembly import Assembler
-from raygeo.ops.assembly.contour import ContourSpec
+from raygeo.ops.assembly.contour import ContourSelection, ContourSpec
 from raygeo.ops.axis import Axis
 from raygeo.ops.convert import Encoder, GcodeSpec, PythonEncoder
 from raygeo.ops.material.spec import CylinderStock, MaterialFoldSpec
@@ -42,6 +42,7 @@ from rayforge.core.doc import Doc
 from rayforge.core.image_edit import ImageEditStep
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
+from rayforge.core.step_operates_on import StepOperatesOn
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.tab import Tab
@@ -540,6 +541,30 @@ def test_contour_spec_reflects_step_params(
     after = IntentBuilder(machine=machine).build(doc)
     after_t = next(n.version_token for n in after if n.key == wpk)
     assert after_t != wp_node.version_token
+
+
+def test_contour_spec_reflects_operates_on(
+    contour_step_class, test_machine_and_config
+):
+    """The step's contour selection reaches ContourSpec and the token."""
+    machine, context = test_machine_and_config
+    step = contour_step_class.create(context, name="cut")
+    wp = WorkPiece(name="wp")
+    doc = _make_doc(step, wp)
+
+    before = IntentBuilder(machine=machine).build(doc)
+    wpk = workpiece_key(wp.uid, step.uid)
+    before_node = next(n for n in before if n.key == wpk)
+
+    step.set_operates_on(StepOperatesOn.NESTED | StepOperatesOn.OPEN)
+    after = IntentBuilder(machine=machine).build(doc)
+    after_node = next(n for n in after if n.key == wpk)
+
+    spec = after_node.stage.params.assembler.spec
+    assert spec.operates_on == (
+        ContourSelection.NESTED | ContourSelection.OPEN
+    )
+    assert after_node.version_token != before_node.version_token
 
 
 def test_compute_token_changes_on_machine_arc_tolerance(
@@ -1218,7 +1243,6 @@ def _build_rotary_pipeline(
     cs = ContourSpec(
         cut_side="centerline",
         cut_order="inside_outside",
-        remove_inner=False,
         offset_mm=0.0,
         overcut=0.0,
     )

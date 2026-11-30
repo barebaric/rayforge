@@ -111,15 +111,14 @@ DXF ist ein AutoCAD-Zeichnungsformat, weit verbreitet für CAD-Datenaustausch.
 - ✓ Splines (SPLINE) - konvertiert zu Polylinien
 - ✓ Ellipsen (ELLIPSE)
 - ✓ Blöcke und INSERTs (jede Einfügung wird als Gruppe importiert)
+- ✓ Text und MTEXT (in Umrisse umgewandelt)
 - ✓ Ebenen
 
 **Nicht unterstützte/Eingeschränkte Funktionen:**
 
 - ✗ 3D-Entitäten (2D-Projektion verwenden)
 - ✗ Bemaßungen und Anmerkungen (ignoriert)
-- ✗ Blöcke/Einfügungen (instanziieren sich möglicherweise nicht korrekt)
 - ✗ Komplexe Linientypen (vereinfacht zu durchgehend)
-- ✗ Text (ignoriert, zuerst in Umrisse konvertieren)
 - ✗ Schraffuren (können vereinfacht oder ignoriert werden)
 
 **Export-Hinweise:**
@@ -208,7 +207,7 @@ LightBurn zu Rayforge wechseln.
 - ✓ Mehrere farbige Ebenen mit Namen
 - ✓ Laser-Einstellungen pro Ebene (Leistung, Geschwindigkeit, Durchgänge, Schnittreihenfolge)
 - ✓ Ebenensichtbarkeit und Sperrstatus
-- ✓ Ebenenfarben, die auf Dokumentebenen abgebildet werden
+- ✓ Ebenenfarben, die auf Workflows abgebildet werden
 - ✓ Eingebettete Rasterbilder (werden beim Import getraced)
 
 **Einschränkungen:**
@@ -315,7 +314,7 @@ auswählen kannst.
 Direkte Vektoranalyse **Export:** Primäre G-code-Ausgabe
 
 G-code ist die Sprache von CNC-Maschinen und Lasern und das Format, das LightBurn und CAM-Programme
-schreiben. Rayforge importiert nur die Geometrie: Das Ergebnis ist eine einzelne Ebene ohne
+schreiben. Rayforge importiert nur die Geometrie: Das Ergebnis ist ein einzelner Workflow ohne
 Vorschub-, Leistungs- oder Werkzeugeinstellungen.
 
 **Unterstützte Funktionen:**

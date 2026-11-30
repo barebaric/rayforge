@@ -1,118 +1,145 @@
 ---
 description:
-  "Organisiere Laser-Aufträge in Ebenen mit unterschiedlichen Einstellungen. Verwalte
-  Schnittreihenfolge, Operationen und Materialien mit dem Multi-Ebenen-System von Rayforge."
+  "Organisiere ein Rayforge-Dokument in Teile, Setups und Workflows. Steuere die
+  Ausführungsreihenfolge, die Maschinenkonfiguration und die Teile, auf denen jeder Schritt
+  arbeitet."
 ---
 
-# Multi-Ebenen-Workflow
+# Workflows und Setups
 
-![Ebenen-Panel](/screenshots/bottom-panel-layers.webp)
+![Dokument-Seitenleiste](/screenshots/main-standard.webp)
 
-Das Multi-Ebenen-System von Rayforge ermöglicht es dir, Aufträge in separate Verarbeitungsschritte
-zu organisieren. Jede Ebene ist ein Container für Werkstücke und hat ihren eigenen Workflow — eine
-Abfolge von Schritten, jeder mit unabhängigen Lasereinstellungen.
+Rayforge organisiert ein Dokument in drei Arten von Elementen:
 
-<!-- prettier-ignore-start -->
-:::tip[Wann du keine mehreren Ebenen brauchst]
-In vielen Fällen reicht eine einzige Ebene. Jeder
-Schritt innerhalb einer Ebene hat eigene Laser-, Leistungs-, Geschwindigkeits- und andere
-Einstellungen, sodass du gravieren und konturieren in derselben Ebene kannst. Separate Ebenen sind
-nur nötig, wenn du verschiedene Teile eines Bildes mit unterschiedlichen Einstellungen konturieren
-willst oder wenn du unterschiedliche WCS- oder Rotationskonfigurationen brauchst.
-:::
-<!-- prettier-ignore-end -->
+- **Teile** sind die Geometrie, die du importierst oder zeichnest. Sie sind dokumentglobal und
+  gehören zu keinem Setup.
+- **Setups** beschreiben eine physische Maschinenkonfiguration: das Arbeitskoordinatensystem, den
+  Rotationsvorsatz, das Material und die Materialstücke, die es verarbeiten kann.
+- **Workflows** sind geordnete Listen von Operationsschritten. Jeder Workflow verweist auf ein
+  Setup, und jeder Schritt speichert die Teile, auf denen er arbeitet.
 
-## Ebenen erstellen und verwalten
+Die linke Seitenleiste listet alle in einem Baum auf. Das rechte Panel zeigt die Eigenschaften des
+Elements, das in diesem Baum ausgewählt ist.
 
-### Ebene hinzufügen
+## Teile
 
-Klicke auf die **+**-Schaltfläche im Ebenen-Panel. Neue Dokumente starten mit drei leeren Ebenen.
+Der Bereich **Teile** listet jedes Werkstück und jede Gruppe im Dokument. Beim Importieren einer
+Datei wird deren Inhalt hier hinzugefügt. Die Position eines Teils ist unabhängig von seinem
+Workflow und Setup, du kannst es also auf der Canvas verschieben, ohne die Operationseinstellungen
+anzufassen.
 
-### Ebenen neu anordnen
+Damit ein Schritt auf einem Teil läuft, weise das Teil dem Schritt zu. Jeder Schritt behält seine
+eigene Teileliste, sodass ein Workflow einen Satz Teile gravieren und einen anderen schneiden kann:
 
-Ziehe Ebenen per Drag-and-Drop im Panel, um die Ausführungsreihenfolge zu ändern. Ebenen werden von
-links nach rechts verarbeitet. Du kannst **Mittelklick-Ziehen** verwenden, um in der Ebenenliste zu
-scrollen.
+- Ziehe ein Teil im Bereich **Operationen** auf einen Workflow, um es allen Schritten dieses
+  Workflows hinzuzufügen.
+- Ziehe ein Teil auf einen einzelnen Schritt, um es nur dort hinzuzufügen.
+- Klicke mit der rechten Maustaste auf ein Teil im Baum und wähle **Aus Schritt entfernen**, um es
+  aus dem Schritt zu nehmen, unter dem es aufgeführt ist, oder **Löschen**, um es aus dem Dokument
+  zu entfernen.
 
-### Werkstücke neu anordnen
+Ein Schritt ohne Teile läuft nicht. Die Canvas zeigt immer alle Teile und Materialstücke des
+Dokuments, unabhängig davon, welcher Workflow ausgewählt ist.
 
-Werkstücke innerhalb einer Ebene können per Drag-and-Drop neu angeordnet werden, um ihre
-Z-Reihenfolge zu steuern.
+## Setups
 
-Du kannst mehrere Werkstücke mit **Strg+Klick** auswählen, um einzelne Elemente umzuschalten, oder
-**Umschalt+Klick**, um einen Bereich auszuwählen. Das Ziehen einer Auswahl verschiebt alle
-ausgewählten Elemente gleichzeitig.
+Ein Setup ist eine physische Konfiguration der Maschine. Jedes Setup speichert:
 
-Ausgewählte Werkstücke werden in der Ebenenspalte hervorgehoben, und die Auswahl bleibt mit der
-Canvas synchronisiert.
+- **Koordinatensystem (WCS)** — den Ursprung des Arbeitskoordinatensystems, den seine Workflows
+  verwenden. Wenn ein Workflow läuft, schaltet die Maschine auf dieses WCS um. Lass es auf Standard,
+  um dem in der Werkzeugleiste gewählten WCS zu folgen.
+- **Rotationsvorsatz** — ob das Setup ein Rotationsmodul verwendet, welches Modul und den
+  Objektdurchmesser. So mischst du flache und zylindrische Arbeit in einem Projekt.
+- **Material** — das Material, das dem Materialstück des Setups zugewiesen ist.
+- **Materialstücke** — die Materialstücke, die dieses Setup verarbeiten kann. Das Setup verweist auf
+  Materialstücke, die im Dokument liegen.
 
-### Ebene löschen
+Die Häkchen-Schaltfläche in einer Setup-Zeile macht dieses Setup zum **aktiven Setup**. Canvas,
+Rahmen und 3D-Ansicht folgen Modus und WCS des aktiven Setups. Ein Setup, das von einem Workflow
+verwendet wird, kann nicht gelöscht werden; lösche oder ändere zuerst diesen Workflow.
 
-Wähle die Ebene aus und klicke auf die Löschen-Schaltfläche. Alle Werkstücke in der Ebene werden
-entfernt. Du kannst die Löschung bei Bedarf rückgängig machen.
+Setups beeinflussen die Ausführungsreihenfolge nicht. Sie wählen nur die Maschinenkonfiguration, die
+ein Workflow verwendet.
 
-## Ebenen-Eigenschaften
+## Workflows
 
-Jede Ebene hat die folgenden Einstellungen, die über das Zahnrad-Symbol in der Ebenenspalte
-erreichbar sind:
+Ein Workflow ist eine geordnete Liste von Schritten, die von oben nach unten läuft. Er trägt:
 
-- **Name** — wird in der Ebenenüberschrift angezeigt
-- **Farbe** — wird zum Rendern der Operationen der Ebene auf der Arbeitsfläche verwendet
-- **Sichtbarkeit** — das Augensymbol schaltet um, ob die Ebene auf der Arbeitsfläche und in
-  Vorschauen angezeigt wird. Ausgeblendete Ebenen sind weiterhin im erzeugten G-code enthalten.
-- **Koordinatensystem (WCS)** — weist dieser Ebene ein Arbeitskoordinatensystem zu. Wenn auf ein
-  bestimmtes WCS (z. B. G54, G55) gesetzt, schaltet die Maschine am Anfang der Ebene auf dieses
-  Koordinatensystem um. Wähle **Standard**, um stattdessen das globale WCS zu verwenden.
-- **Rotationsmodus** — aktiviert den Rotationsvorsatz-Modus für diese Ebene, sodass du Flachbett-
-  und zylindrische Bearbeitung im selben Projekt mischen kannst. Konfiguriere das Rotationsmodul und
-  den Objektdurchmesser in den Ebeneneinstellungen.
+- **Name und Farbe** — die Farbe kennzeichnet seine Werkzeugwege auf der Canvas und im Baum.
+- **Setup** — die Maschinenkonfiguration, mit der der Workflow läuft.
+- **Aktiviert** — ob der Workflow Teil des erzeugten Auftrags ist. Ein deaktivierter Workflow wird
+  im Baum durchgestrichen, von Canvas und Simulation ausgeblendet und sein G-code verworfen.
+- **Sichtbarkeit** — ob seine Werkzeugwege auf der Canvas gezeichnet werden. Ein ausgeblendeter
+  Workflow läuft trotzdem.
+- **Schritte** — die Operationen in Ausführungsreihenfolge.
+- **Nachbearbeitung** — Transformatoren, die auf den zusammengeführten Werkzeugweg des Workflows in
+  Maschinenkoordinaten angewendet werden.
 
-## Ebenen-Workflows
+Der Bereich **Operationen** listet die Workflows in globaler Ausführungsreihenfolge. Ziehe einen
+Workflow, um ihn in dieser Reihenfolge zu verschieben, und verwende das Kontextmenü, um ihn
+umzubenennen, seine Einstellungen zu öffnen, ihn zu aktivieren oder zu deaktivieren oder ihn zu
+löschen. Die **+**-Schaltfläche im Bereichskopf fügt einen Workflow mit der nächsten Farbe der
+Palette hinzu; das Farbfeld daneben lässt dich zuerst eine eigene Farbe wählen.
 
-Jede Ebene hat einen **Workflow** — eine Abfolge von Schritten, die als Pipeline von Symbolen in der
-Ebenenspalte angezeigt wird. Jeder Schritt definiert eine einzelne Operation (z. B. Kontur,
-Rastergravur) mit eigenen Laser-, Leistungs-, Geschwindigkeits- und anderen Einstellungen.
+### Workflow-Einstellungen
 
-Klicke auf einen Schritt, um ihn zu konfigurieren. Verwende die **+**-Schaltfläche in der Pipeline,
-um weitere Schritte zu einer Ebene hinzuzufügen. Schritte können per Drag-and-Drop neu angeordnet
-werden.
+Wähle einen Workflow und öffne **Workflow-Einstellungen…** im Kontextmenü oder klicke auf die
+Einstellungen-Schaltfläche im Panel „Elementeigenschaften“. Der Dialog hat zwei Tabs:
 
-## Vektordatei-Import
+- **Workflow** — Name, Setup, Farbe, Aktivierungsstatus und die Schrittliste. Füge hier Schritte
+  hinzu, ordne sie neu an, benenne sie um oder lösche sie, oder öffne die Einstellungen eines
+  Schritts.
+- **Nachbearbeitung** — die Transformatoren, die auf den zusammengeführten Werkzeugweg dieses
+  Workflows angewendet werden.
 
-Beim Importieren von Vektordateien (SVG, DXF, CorelDRAW, PDF) bietet der Import-Dialog drei
-Möglichkeiten, um Ebenen aus der Quelldatei zu behandeln:
+![Workflow-Einstellungen](/screenshots/workflow-settings.webp)
 
-- **Bestehenden Ebenen zuordnen** — importiert jede Quell-Ebene in die entsprechende Dokument-Ebene
-  nach Position
-- **Neue Ebenen** — erstellt eine neue Dokument-Ebene für jede Quell-Ebene
-- **Abflachen** — importiert alles in die aktive Ebene
+Der Einstellungsdialog jedes Schritts enthält den Operationstyp, die Laserleistung, die
+Geschwindigkeit, Air Assist, die Strahlbreite und die schrittbezogene Nachbearbeitung.
+Schieberegler-Werte sind bearbeitbar: Klicke auf einen Wert neben einem Schieberegler und gib die
+genaue Zahl ein.
 
-Bei Verwendung von **Bestehenden Ebenen zuordnen** oder **Neue Ebenen** zeigt der Dialog eine Liste
-der Ebenen aus der Quelldatei mit Schaltern, um auszuwählen, welche importiert werden sollen.
+## Import-Zuordnung
 
-## Werkstücke Ebenen zuordnen
+Beim Importieren einer Vektordatei mit benannten Ebenen bietet der Importdialog drei Möglichkeiten,
+die Quell-Ebenen dem Dokument zuzuordnen:
 
-**Drag-and-Drop:** Wähle Werkstück(e) auf der Arbeitsfläche oder im Ebenen-Panel aus und ziehe sie
-auf die Zielebene. Mehrfachauswahl mit Strg+Klick und Umschalt+Klick wird unterstützt, und du kannst
-Elemente über Ebenen hinweg ziehen.
+- **Vorhandenen zuordnen** — ordnet die Quell-Ebenen vorhandenen Workflows nach Position zu. Die
+  erste Quell-Ebene kommt in den ersten Workflow, die zweite in den zweiten und so weiter.
+- **Neue Workflows** — erstellt für jede Quell-Ebene einen Workflow.
+- **Flach zusammenführen** — importiert alles in einen Workflow.
 
-**Ausschneiden und Einfügen:** Schneide ein Werkstück aus der aktuellen Ebene aus (Ctrl+X), wähle
-die Zielebene und füge es ein (Ctrl+V).
+Bei **Vorhandenen zuordnen** und **Neue Workflows** listet der Dialog die Quell-Ebenen mit einem
+Schalter für jede auf. Alle Teile einer Quell-Ebene bleiben im selben Workflow. Ein
+wiederverwendeter Workflow behält seine vorhandene Farbe.
 
-**Kontextmenü:** Rechtsklicke auf ein Werkstück im Ebenen-Tab, um ein Kontextmenü mit Optionen zu
-öffnen, um es in eine andere Ebene zu verschieben, zu löschen oder seine Eigenschaften zu öffnen.
+Aktiviere im Dialog **Importierte Ebenen gruppieren**, um die Workflows pro Ebene beizubehalten und
+trotzdem alle importierten Teile in einer Gruppe zusammenzufassen. Die Gruppe lässt sich als Einheit
+verschieben, skalieren, ausrichten und spiegeln; nach dem Aufheben der Gruppierung bleibt jedes Teil
+in seinem Workflow.
 
-## Ausführungsreihenfolge
+## Ausführungsreihenfolge und Hooks
 
-Während eines Auftrags werden Ebenen von links nach rechts verarbeitet. Innerhalb jeder Ebene werden
-alle Werkstücke verarbeitet, bevor zur nächsten Ebene gewechselt wird. Der Standard-Workflow ist,
-zuerst zu gravieren und zuletzt zu schneiden, damit die Teile während der Gravur an ihrem Platz
-bleiben.
+Workflows laufen in der Reihenfolge, die im Bereich **Operationen** angezeigt wird. Ein
+**Ebenen-Start**-Hook läuft vor dem ersten Workflow eines zusammenhängenden Laufs, der sich ein
+Setup teilt, und **Ebenen-Ende** läuft nach dem letzten Workflow dieses Laufs. **Workflow-Start**
+und **Workflow-Ende** laufen um jeden Workflow herum. Siehe
+[Makros & Hooks](../machine/hooks-macros.md) für die Auslöser und ihre Variablen.
+
+## Ältere Projekte migrieren
+
+Dokumente, die von einer älteren Rayforge-Version gespeichert wurden, werden beim Öffnen
+umgewandelt. Jede alte Ebene wird zu einem Setup, ihre Workflows wandern auf die Dokumentebene, und
+jeder Schritt behält die Teile der Ebene, aus der er stammt. Die alte aktive Ebene wird zum aktiven
+Setup. Das umgewandelte Dokument wird im aktuellen Schema gespeichert; ein Dokument, das von einer
+neueren Rayforge-Version geschrieben wurde, öffnet sich mit einer Warnung statt stillschweigend zu
+scheitern.
 
 ## Verwandte Seiten
 
-- [Operationen](./operations/contour.md) - Operationstypen für Ebenen-Workflows
-
-- [Makros & Hooks](../machine/hooks-macros.md) - Ebenenbezogene Hooks zur Automatisierung
-- [3D-Vorschau](../ui/3d-preview.md) - Ebenen-Stack visualisieren
-- [Asset-Browser](../ui/bottom-panel.md) - Assets mit Kontextmenüs verwalten
+- [Hauptfenster](../ui/main-window.md) - Seitenleiste und Eigenschaftenpanel
+- [Operationen](./operations/contour.md) - Operationstypen für Workflow-Schritte
+- [Makros & Hooks](../machine/hooks-macros.md) - Workflow- und Ebenen-Auslöser
+- [Rotationsmodus](../machine/rotary.md) - Rotation pro Setup
+- [Koordinatensysteme](../general-info/coordinate-systems.md) - WCS pro Setup
+- [3D-Vorschau](../ui/3d-preview.md) - Den Auftrag visualisieren

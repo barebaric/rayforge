@@ -19,14 +19,12 @@ from rayforge_addons.sketcher.sketcher.core.commands import (
     RectangleCommand,
     RemoveItemsCommand,
 )
-from rayforge_addons.sketcher.sketcher.core.constraints import (
-    DistanceConstraint,
-)
-from rayforge_addons.sketcher.sketcher.core.entities import Line
 from rayforge_addons.sketcher.sketcher.ui_gtk import (
     get_sketch_mode_cmd,
     get_sketch_studio,
 )
+from raygeo.sketch.constraints import DistanceConstraint
+from raygeo.sketch.entities import Line
 from utils import (
     DECOR_MARGIN_PX,
     DECOR_OFFSET_Y_PX,
@@ -58,11 +56,10 @@ RECT_END = (50.0, 30.0)
 def _enter_sketch_mode():
     """Opens the sketch editor for the first sketch-backed workpiece."""
     doc = win.doc_editor.doc
-    for layer in doc.layers:
-        for wp in layer.all_workpieces:
-            if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
-                get_sketch_mode_cmd().enter_sketch_mode(wp)
-                return wp
+    for wp in doc.all_workpieces:
+        if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
+            get_sketch_mode_cmd().enter_sketch_mode(wp)
+            return wp
     return None
 
 
@@ -77,8 +74,8 @@ def _get_canvas():
 def _clear_sketch(element):
     sketch = element.sketch
     registry = sketch.registry
-    entities = list(registry.entities)
-    points = [p for p in registry.points if p.id != sketch.origin_id]
+    entities = list(registry.entities())
+    points = [p for p in registry.points() if p.id != sketch.origin_id]
     element.execute_command(
         RemoveItemsCommand(
             sketch, "Clear Sketch", points=points, entities=entities
@@ -200,7 +197,7 @@ def _stage_expression_scene(element):
     # dimension, and the left edge (vertical) for the expression one.
     top = None
     left = None
-    for entity in registry.entities:
+    for entity in registry.entities():
         if not isinstance(entity, Line):
             continue
         p1 = registry.get_point(entity.p1_idx)
@@ -249,7 +246,7 @@ def _frame_view(fraction: float = 0.5):
     sketch = element.sketch
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -292,7 +289,7 @@ def _capture_geometry(target: str, margin: int = 100) -> bool:
     )
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -403,10 +400,9 @@ def main():
         def _stage_mainwindow():
             doc = win.doc_editor.doc
             candidates = [
-                w
-                for layer in doc.layers
-                for w in layer.all_workpieces
-                if isinstance(w, WorkPiece) and w.geometry_provider_uid
+                wp
+                for wp in doc.all_workpieces
+                if isinstance(wp, WorkPiece) and wp.geometry_provider_uid
             ]
             if not candidates:
                 return False

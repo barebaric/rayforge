@@ -14,7 +14,7 @@ Rayforge आपके डिज़ाइनों को बहु-चरण प
 
 ```mermaid
 flowchart TD
-    A[Design - Workpieces + Layers] --> B[Operations - Contour, Engrave, etc.]
+    A[डिज़ाइन - भाग + वर्कफ़्लो] --> B[ऑपरेशन - कॉन्टूर, उत्कीर्णन, आदि]
     B --> C[Toolpaths - Lines, arcs, points]
     C --> D[G-code Commands - GRBL dialect]
     D --> E[Output File - .gcode]

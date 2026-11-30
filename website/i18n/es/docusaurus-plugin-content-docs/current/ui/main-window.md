@@ -85,9 +85,13 @@ configuración usada por un flujo de trabajo no se puede eliminar; elimina prime
 trabajo. Las secciones vacías muestran una breve indicación en lugar de filas secundarias. Haz clic
 en el encabezado de una sección para plegarla o desplegarla. Arrastra una pieza a un flujo de
 trabajo para añadirla a todos sus pasos, o a un paso para añadirla solo allí. Haz clic derecho en
-una pieza para quitarla de su paso o eliminarla del documento. Cada paso guarda su propia lista de
-piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las piezas y
-materiales del documento.
+una pieza para quitarla de su paso o eliminarla del documento. Haz clic en una pieza para
+seleccionarla, haz clic con <kbd>shift</kbd> en otra fila para ampliar la selección a las filas
+intermedias, y haz clic con <kbd>ctrl</kbd> en una fila para añadirla o quitarla. Con
+<kbd>ctrl</kbd>+<kbd>shift</kbd>-clic añades un intervalo a la selección actual. La selección se
+refleja en el lienzo y en el panel de propiedades, por lo que varias piezas se pueden mover,
+alinear, distribuir o agrupar juntas. Cada paso guarda su propia lista de piezas; un paso sin piezas
+no se ejecuta para ninguna. El lienzo muestra todas las piezas y materiales del documento.
 
 ### 5. Propiedades del elemento
 
@@ -114,16 +118,14 @@ nombre y la posición. El panel se puede mover cuando no se necesita.
 El Panel Inferior proporciona pestañas acoplables que se pueden reorganizar arrastrando y dividir en
 múltiples columnas. Las pestañas disponibles son:
 
-- **Capas**: Muestra todas las capas como columnas lado a lado. Cada columna tiene un encabezado con
-  el nombre de la capa y controles, una canalización horizontal compacta de iconos de pasos que
-  representan el flujo de trabajo, y una lista de piezas de trabajo. Las capas y piezas de trabajo
-  se pueden reordenar arrastrando y soltando.
 - **Activos**: Lista elementos de material y bosquejos en tu documento.
 - **Consola**: Terminal interactiva para enviar G-code y monitorear la comunicación de la máquina.
 - **Visor de G-code**: Muestra el G-code generado con resaltado de sintaxis.
 - **Controles**: Controles de desplazamiento para posicionamiento manual y gestión de WCS.
+- **Láser**: Controles de enfoque y potencia para el cabezal láser activo.
 
-El tiempo estimado del trabajo se muestra en el encabezado de la lista de capas.
+El tiempo estimado del trabajo se muestra como una superposición en la esquina inferior derecha del
+lienzo.
 
 Ver [Panel Inferior](bottom-panel) para información detallada.
 

@@ -63,6 +63,7 @@ class DocumentTree(Gtk.Box):
         self._collapsed_workflows: set[str] = set()
         self._collapsed_sections: set[str] = set()
         self._selected: set[str] = set()
+        self._anchor_row: NodeRow | None = None
         self._tree = TreeWidget()
         self._bar = WorkflowBar()
         self._bar.workflow_requested.connect(self._on_workflow_requested)
@@ -79,6 +80,7 @@ class DocumentTree(Gtk.Box):
         if doc is not None:
             self._connect(doc)
         self._selected.clear()
+        self._anchor_row = None
         self.refresh()
 
     def do_destroy(self):
@@ -313,23 +315,120 @@ class DocumentTree(Gtk.Box):
 
     def set_selected_items(self, items: list[DocItem]):
         """Highlights the given model items, expanding their ancestors."""
+        self._anchor_row = self._row_for_item(items[0]) if items else None
         uids = {item.uid for item in items}
         if uids == self._selected:
             return
         self._selected = uids
         self._apply_selection()
 
+    def _row_for_item(self, item: DocItem) -> NodeRow | None:
+        """The row that represents the item, when it can join a range."""
+        row = self.find_row(item.uid)
+        if row is None or not self._is_multi_selectable(row.spec):
+            return None
+        return row
+
+    @staticmethod
+    def _is_multi_selectable(spec: NodeSpec) -> bool:
+        return spec.multi_selectable
+
     def _apply_selection(self):
         for row in self._tree.rows():
             row.set_selected(row.spec.uid in self._selected)
 
-    def on_row_activated(self, spec: NodeSpec):
-        self._selected = {spec.uid}
-        self._apply_selection()
-        self.selection_changed.send(self, spec=spec)
+    def _selected_specs(
+        self, clicked: NodeSpec | None = None
+    ) -> list[NodeSpec]:
+        """The specs of the selected rows, in the order they are shown.
 
-    def on_row_double_clicked(self, spec: NodeSpec):
-        self.on_row_activated(spec)
+        ``clicked`` is the row that was activated. It takes precedence over
+        the first visible row with the same uid, so a part row under a step
+        keeps its step assignment even when the same part is also listed
+        under Parts.
+        """
+        specs: list[NodeSpec] = []
+        seen: set[str] = set()
+        for row in self._tree.rows():
+            uid = row.spec.uid
+            if uid not in self._selected or uid in seen:
+                continue
+            seen.add(uid)
+            if clicked is not None and clicked.uid == uid:
+                specs.append(clicked)
+            else:
+                specs.append(row.spec)
+        return specs
+
+    def _uids_in_range(
+        self, anchor: NodeRow, target: NodeRow
+    ) -> set[str] | None:
+        """The selectable canvas items between two visible rows."""
+        rows = list(self._tree.rows())
+        try:
+            start = rows.index(anchor)
+            end = rows.index(target)
+        except ValueError:
+            return None
+        if start > end:
+            start, end = end, start
+        return {
+            row.spec.uid
+            for row in rows[start : end + 1]
+            if self._is_multi_selectable(row.spec)
+        }
+
+    def on_row_activated(
+        self,
+        spec: NodeSpec,
+        row: NodeRow | None = None,
+        extend: bool = False,
+        toggle: bool = False,
+    ):
+        """Updates the selection for a plain, Shift, or Ctrl click.
+
+        Shift replaces the selection with the range from the anchor; Ctrl
+        toggles a single row; Ctrl+Shift adds the range to the selection.
+        """
+        if not spec.selectable:
+            return
+        row = row if row is not None else self.find_row(spec.uid)
+        multi = self._is_multi_selectable(spec)
+        if (
+            extend
+            and multi
+            and self._anchor_row is not None
+            and row is not None
+        ):
+            range_uids = self._uids_in_range(self._anchor_row, row)
+            if range_uids is not None:
+                if toggle:
+                    self._selected |= range_uids
+                else:
+                    self._selected = range_uids
+            else:
+                self._selected = {spec.uid}
+                self._anchor_row = row
+        else:
+            if toggle and multi:
+                if spec.uid in self._selected:
+                    self._selected.discard(spec.uid)
+                else:
+                    self._selected.add(spec.uid)
+            else:
+                self._selected = {spec.uid}
+            self._anchor_row = row if multi else None
+        self._apply_selection()
+        self.selection_changed.send(self, specs=self._selected_specs(spec))
+
+    def on_row_double_clicked(
+        self,
+        spec: NodeSpec,
+        row: NodeRow | None = None,
+        extend: bool = False,
+        toggle: bool = False,
+    ):
+        self.on_row_activated(spec, row=row, extend=extend, toggle=toggle)
         if spec.kind == "setup":
             setup = self._setup_by_uid(spec.uid)
             if setup is not None:

@@ -8,7 +8,7 @@ Rayforge convertit vos conceptions en G-code via un processus en plusieurs étap
 
 ```mermaid
 flowchart TD
-    A[Conception - Pièces + Calques] --> B[Opérations - Contour, Gravure, etc.]
+    A[Conception - Pièces + Workflows] --> B[Opérations - Contour, Gravure, etc.]
     B --> C[Trajets d'outil - Lignes, arcs, points]
     C --> D[Commandes G-code - Dialecte GRBL]
     D --> E[Fichier de sortie - .gcode]

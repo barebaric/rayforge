@@ -43,11 +43,10 @@ def _enter_sketch_mode():
     from rayforge.core.workpiece import WorkPiece
 
     doc = win.doc_editor.doc
-    for layer in doc.layers:
-        for wp in layer.all_workpieces:
-            if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
-                get_sketch_mode_cmd().enter_sketch_mode(wp)
-                return True
+    for wp in doc.all_workpieces:
+        if isinstance(wp, WorkPiece) and wp.geometry_provider_uid:
+            get_sketch_mode_cmd().enter_sketch_mode(wp)
+            return True
     return False
 
 
@@ -68,7 +67,7 @@ def _select_all_entities():
     element = _get_sketch_element()
     sketch = element.sketch
     element.selection.clear()
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         element.selection.select_entity(entity, is_multi=True)
@@ -89,7 +88,7 @@ def _get_geometry_screen_rect():
     )
     xs: list[float] = []
     ys: list[float] = []
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.construction or entity.invisible:
             continue
         for x, y in entity.to_polyline(sketch.registry, 0.5):
@@ -163,7 +162,7 @@ def _apply_offset():
     element.execute_command(cmd)
     element.selection.clear()
     element.set_tool("select")
-    for entity in sketch.registry.entities:
+    for entity in sketch.registry.entities():
         if entity.type == "polygon":
             element.selection.select_entity(entity, is_multi=True)
     element.mark_dirty()

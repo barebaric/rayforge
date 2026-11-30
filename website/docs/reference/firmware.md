@@ -546,7 +546,7 @@ provide starting points for new machines.
 
 **Power tuning settings:**
 
-- **Power scaling** — raises the emitted minimum power as the layer's cut speed decreases
+- **Power scaling** — raises the emitted minimum power as the workflow's cut speed decreases
 - **VECTOR power floor** — minimum power for vector cut compensation during acceleration and
   deceleration, reducing over-burn at the ends of lines
 - **IMAGE power bias** — power added to raster scan lines, since CO2 tubes do not fire at very low

@@ -172,22 +172,22 @@ Wenn du einen Job ausführst, verwendet Rayforge das aktive WCS zur Positionieru
 Derselbe Job kann an verschiedenen Positionen ausgeführt werden, indem einfach das aktive WCS
 geändert wird.
 
-### WCS pro Ebene
+### WCS pro Setup
 
-Jede Ebene kann ihr eigenes Arbeitskoordinatensystem unabhängig zugewiesen bekommen. Wenn einer
-Ebene ein WCS zugewiesen ist, werden die Operationen dieser Ebene relativ zum WCS der Ebene statt
-zum globalen positioniert. Das bedeutet, du kannst:
+Jedem Setup kann unabhängig ein eigenes Arbeitskoordinatensystem zugewiesen werden. Ein Workflow
+verwendet das WCS seines Setups, daher werden seine Operationen relativ zu diesem WCS statt zum
+globalen positioniert. Das bedeutet, du kannst:
 
-- Verschiedene Ebenen an verschiedenen Positionen auf dem Bett in einem Auftrag ausführen
-- Mehrere Vorrichtungen einrichten und sie bestimmten Ebenen zuweisen
+- Verschiedene Workflows an verschiedenen Positionen auf dem Bett in einem Auftrag ausführen
+- Mehrere Vorrichtungen einrichten und sie bestimmten Setups zuweisen
 - Flachbett- und Dreharbeit im selben Projekt kombinieren, jedes mit seinem eigenen
   Koordinatenursprung
 
-Um einer Ebene ein WCS zuzuweisen, öffne die Ebeneneinstellungen und verwende den WCS-Wähler. Eine
-Schnellbearbeitungs-Schaltfläche neben dem Wähler ermöglicht dir, Offsets anzupassen, ohne den
-Dialog zu verlassen.
+Um einem Setup ein WCS zuzuweisen, wähle es im Bereich **Setups** der Seitenleiste und öffne
+**Setup-Einstellungen…**. Der WCS-Wähler im Dialog enthält eine Schnellbearbeitungs-Schaltfläche,
+mit der du Offsets anpassen kannst, ohne den Dialog zu verlassen.
 
-Ebenen ohne explizite WCS-Zuweisung verwenden das global aktive WCS aus dem Dropdown in der
+Setups, die auf Standard stehen, verwenden das global aktive WCS aus dem Dropdown in der
 Symbolleiste.
 
 ## Praktische Workflows

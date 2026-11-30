@@ -56,14 +56,15 @@ Roller-type rotary attachments (where the object rests on rollers rather than be
 their own settings page. If your rotary uses rollers instead of a chuck, select the roller type in
 the rotary configuration and enter the roller parameters.
 
-## Per-Layer Rotary Mode
+## Per-Setup Rotary Mode
 
-If your document has multiple layers, you can enable or disable rotary mode independently for each
-layer. This is useful when you want to combine flat and cylindrical work in a single project, or
-when you have different rotary settings for different parts of the job.
+If your document has multiple setups, you can enable or disable rotary mode independently for each
+one. This is useful when you want to combine flat and cylindrical work in a single project, or when
+you have different rotary settings for different parts of the job.
 
-When rotary mode is active on a layer, a small rotary icon appears next to that layer in the layer
-list so you can tell at a glance which layers will run in rotary mode.
+A workflow uses the rotary mode of its setup. When rotary mode is active, the setup row in the
+sidebar shows **Rotary** in its subtitle, so you can tell at a glance which workflows run in rotary
+mode.
 
 ## 3D Preview in Rotary Mode
 
@@ -101,6 +102,6 @@ across multiple passes.
 
 ## Related Pages
 
-- [Multi-Layer Workflow](../features/multi-layer.md) - Per-layer settings including rotary
+- [Workflows and Setups](../features/multi-layer.md) - Per-setup settings including rotary
 - [3D View](../ui/3d-preview.md) - Preview toolpaths in 3D
 - [Machine Settings](general) - General machine configuration
