@@ -15,6 +15,8 @@ from rayforge.core.varset import ChoiceVar
 from rayforge.core.varset.labeledchoicevar import LabeledChoiceVar
 from rayforge.ui_gtk.varset.adapter import create_row_for_var
 
+pytestmark = pytest.mark.ui
+
 
 def _model_strings(row: Adw.ComboRow) -> list:
     model = row.get_model()
