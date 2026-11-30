@@ -47,6 +47,7 @@ class GroupNode(NodeRow):
             ),
             eye=True,
             on=group.visible,
+            multi_selectable=True,
             selected=group.uid in selected,
             has_children=bool(members),
             expanded=group.uid in expanded,

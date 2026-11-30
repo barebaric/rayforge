@@ -36,6 +36,7 @@ class StockNode(NodeRow):
             detail=_thickness_detail(stock),
             eye=True,
             on=stock.visible,
+            multi_selectable=True,
             selected=stock.uid in selected,
         )
 
