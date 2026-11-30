@@ -272,22 +272,19 @@ EOF
     # Prefer a native MSYS2 wheel when raygeo publishes one. Otherwise
     # PyPI's abi3 win_amd64 wheel is compatible, but MSYS2's mingw
     # Python carries wheel tags that do not match it, so pip needs the
-    # same platform override as for OpenCV. Only compile from source as
-    # a last resort; that takes several minutes.
+    # same platform override as for OpenCV. There is deliberately no
+    # source-build fallback: a missing wheel should fail loudly instead
+    # of silently spending several minutes compiling.
     echo "Installing raygeo wheel..."
     if $PYTHON_BIN_PATH -m pip install --only-binary=:all: --no-deps \
         "raygeo$(req_version raygeo)" \
         --break-system-packages; then
         echo "Installed native raygeo wheel."
-    elif retry $PYTHON_BIN_PATH -m pip install \
-        --only-binary=:all: --platform win_amd64 --no-deps \
-        --target="$MSYS2_PATH/ucrt64/lib/$PYTHON_VERSION/site-packages" \
-        "raygeo$(req_version raygeo)" \
-        --break-system-packages; then
-        echo "Installed PyPI win_amd64 raygeo wheel."
     else
-        echo "No compatible raygeo wheel; building from source."
+        echo "No native raygeo wheel; installing PyPI win_amd64 wheel."
         retry $PYTHON_BIN_PATH -m pip install \
+            --only-binary=:all: --platform win_amd64 --no-deps \
+            --target="$MSYS2_PATH/ucrt64/lib/$PYTHON_VERSION/site-packages" \
             "raygeo$(req_version raygeo)" \
             --break-system-packages
     fi
