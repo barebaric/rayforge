@@ -792,7 +792,7 @@ class TestMachineCmdLaserPower:
 
     @pytest.mark.asyncio
     async def test_set_focus_power_uses_explicit_machine(
-        self, machine_cmd, machine, mocker, task_mgr
+        self, machine_cmd, doc_editor, machine, mocker, task_mgr
     ):
         head = machine.get_default_head()
         set_focus_power_mock = mocker.patch.object(
@@ -805,9 +805,13 @@ class TestMachineCmdLaserPower:
 
         set_focus_power_mock.assert_called_once_with(head, 0.25)
 
+        # Setting up the machine arms a debounced intent rebuild. Settle
+        # the editor so the rebuild cannot outlive the test.
+        await doc_editor.wait_until_settled()
+
     @pytest.mark.asyncio
     async def test_set_power_uses_explicit_machine(
-        self, machine_cmd, machine, mocker, task_mgr
+        self, machine_cmd, doc_editor, machine, mocker, task_mgr
     ):
         head = machine.get_default_head()
         set_power_mock = mocker.patch.object(
@@ -820,9 +824,13 @@ class TestMachineCmdLaserPower:
 
         set_power_mock.assert_called_once_with(head, 0.5)
 
+        # Setting up the machine arms a debounced intent rebuild. Settle
+        # the editor so the rebuild cannot outlive the test.
+        await doc_editor.wait_until_settled()
+
     @pytest.mark.asyncio
     async def test_set_focus_power_reports_success(
-        self, machine_cmd, machine, mocker, task_mgr
+        self, machine_cmd, doc_editor, machine, mocker, task_mgr
     ):
         head = machine.get_default_head()
         mocker.patch.object(
@@ -838,9 +846,13 @@ class TestMachineCmdLaserPower:
         assert len(done) == 1
         assert done[0].get_status() == "completed"
 
+        # Setting up the machine arms a debounced intent rebuild. Settle
+        # the editor so the rebuild cannot outlive the test.
+        await doc_editor.wait_until_settled()
+
     @pytest.mark.asyncio
     async def test_set_focus_power_reports_failure(
-        self, machine_cmd, machine, mocker, task_mgr
+        self, machine_cmd, doc_editor, machine, mocker, task_mgr
     ):
         head = machine.get_default_head()
         mocker.patch.object(
@@ -857,6 +869,10 @@ class TestMachineCmdLaserPower:
 
         assert len(done) == 1
         assert done[0].get_status() == "failed"
+
+        # Setting up the machine arms a debounced intent rebuild. Settle
+        # the editor so the rebuild cannot outlive the test.
+        await doc_editor.wait_until_settled()
 
 
 def _frame_corners() -> list[FrameCorner]:
