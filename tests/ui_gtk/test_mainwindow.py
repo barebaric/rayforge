@@ -488,6 +488,36 @@ def test_sidebar_selection_drives_the_canvas_selection(app_and_window):
 
 
 @pytest.mark.ui
+def test_sidebar_shift_click_selects_parts_on_the_canvas(app_and_window):
+    _app, win = app_and_window
+    first, second, third = (
+        WorkPiece("First"),
+        WorkPiece("Second"),
+        WorkPiece("Third"),
+    )
+    for part in (first, second, third):
+        win.doc_editor.doc.add_child(part)
+    process_events_for_duration(0.3)
+
+    rows = [
+        win.sidebar.tree.find_row(part.uid) for part in (first, second, third)
+    ]
+    assert all(row is not None for row in rows)
+
+    win.sidebar.tree.on_row_activated(rows[0].spec, row=rows[0])
+    process_events_for_duration(0.2)
+    win.sidebar.tree.on_row_activated(rows[2].spec, row=rows[2], extend=True)
+    process_events_for_duration(0.2)
+
+    selected = list(win.surface.get_selected_items())
+    assert set(selected) == {first, second, third}
+    assert set(win.item_props_widget.items) == {first, second, third}
+    for part in (first, second, third):
+        row = win.sidebar.tree.find_row(part.uid)
+        assert row is not None and row.has_css_class("selected-row")
+
+
+@pytest.mark.ui
 def test_toggle_sidebar_action_hides_and_restores_it(app_and_window):
     _app, win = app_and_window
     action = win.action_manager.get_action("toggle_sidebar")

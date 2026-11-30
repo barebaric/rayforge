@@ -259,10 +259,12 @@ class NodeRow(Gtk.ListBoxRow):
 
     Subclasses build their :class:`NodeSpec` from a model item and pass
     it, together with the owning tab (``callbacks``), to this base. The
-    callbacks object provides ``on_row_activated(spec)``,
+    callbacks object provides ``on_row_activated(spec, row, extend,
+    toggle)``, ``on_row_double_clicked(spec, row, extend, toggle)``,
     ``on_eye_toggled(spec)``, ``on_twisty_toggled(spec)``,
     ``on_row_renamed(spec, name)``, ``on_section_add(spec)`` and
-    ``on_setup_activated(spec)``.
+    ``on_setup_activated(spec)``. ``extend`` reports a Shift-click and
+    ``toggle`` a Ctrl-click; both are set for Ctrl+Shift-click.
     """
 
     def __init__(self, spec: NodeSpec, callbacks):
@@ -427,10 +429,17 @@ class NodeRow(Gtk.ListBoxRow):
     def _on_clicked(self, gesture, n_press, x, y):
         if not self.spec.selectable:
             return
+        state = gesture.get_current_event_state()
+        extend = bool(state & Gdk.ModifierType.SHIFT_MASK)
+        toggle = bool(state & Gdk.ModifierType.CONTROL_MASK)
         if n_press == 2:
-            self._callbacks.on_row_double_clicked(self.spec)
+            self._callbacks.on_row_double_clicked(
+                self.spec, row=self, extend=extend, toggle=toggle
+            )
         else:
-            self._callbacks.on_row_activated(self.spec)
+            self._callbacks.on_row_activated(
+                self.spec, row=self, extend=extend, toggle=toggle
+            )
 
     def _on_context_pressed(self, gesture, n_press, x, y):
         if not self.spec.selectable:

@@ -82,9 +82,13 @@ usada por um fluxo de trabalho não pode ser excluída; exclua primeiro esse flu
 vazias mostram uma breve indicação em vez de linhas filhas. Clique no cabeçalho de uma seção para
 recolhê-la ou expandi-la. Arraste uma peça para um fluxo de trabalho para adicioná-la a todas as
 etapas desse fluxo, ou para uma etapa para adicioná-la apenas ali. Clique com o botão direito em uma
-peça para removê-la da etapa ou excluí-la do documento. Cada etapa armazena sua própria lista de
-peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças e
-materiais do documento.
+peça para removê-la da etapa ou excluí-la do documento. Clique em uma peça para selecioná-la, clique
+com <kbd>shift</kbd> em outra linha para estender a seleção até as linhas intermediárias e clique
+com <kbd>ctrl</kbd> em uma linha para adicioná-la ou removê-la. Um clique com
+<kbd>ctrl</kbd>+<kbd>shift</kbd> adiciona o intervalo à seleção atual. A seleção é refletida na tela
+e no painel de propriedades, então várias peças podem ser movidas, alinhadas, distribuídas ou
+agrupadas juntas. Cada etapa armazena sua própria lista de peças; uma etapa sem peças não é
+executada para nenhuma peça. A tela mostra todas as peças e materiais do documento.
 
 ### 5. Propriedades do Item
 
