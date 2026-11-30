@@ -5,6 +5,29 @@ All notable changes to Rayforge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.15.0-beta4
+
+### Changed
+
+- Requirements: Rayforge declares Python 3.11 as its minimum version.
+  The code and raygeo already required it, so installations on 3.10
+  could not succeed before either
+
+### Fixed
+
+- Startup: the Flatpak build no longer crashes at launch with
+  `ModuleNotFoundError: No module named 'typing_extensions'`. The
+  `Self` type now comes from the standard library instead of an
+  undeclared package that had only reached the Flatpak as a
+  transitive dependency
+
+- Canvas: closing a window or document releases its canvas elements.
+  The ops cache kept strong references to workpiece elements and
+  removing an element did not remove its children, so the whole
+  canvas tree outlived the window and memory use grew across long
+  sessions. The main window also disconnects its recent-files
+  handler and stops its source reload when it is destroyed
+
 ## 1.15.0-beta3
 
 ### Added
