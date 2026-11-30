@@ -218,6 +218,22 @@ def clean_context_singleton():
     gc.collect()
 
 
+async def _drain_tasks(task_mgr, timeout: float = 2.0) -> bool:
+    """
+    Waits for tasks that are still winding down after a test finished.
+
+    Teardown can schedule work itself (for example context shutdown
+    triggers a final intent rebuild), and parallel workers can delay the
+    callbacks that unregister completed tasks. Returns True if all tasks
+    settled within the timeout.
+    """
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while task_mgr.has_tasks() and loop.time() < deadline:
+        await asyncio.sleep(0.01)
+    return not task_mgr.has_tasks()
+
+
 @pytest_asyncio.fixture(scope="function")
 async def task_mgr():
     """
@@ -238,7 +254,7 @@ async def task_mgr():
     )
 
     yield tm
-    if tm.has_tasks():
+    if not await _drain_tasks(tm):
         pytest.fail("Task manager still has tasks at end of test.")
     tm.shutdown()
 
@@ -280,14 +296,9 @@ async def context_initializer(tmp_path, task_mgr, monkeypatch):
     yield context
 
     # 4. Teardown: shutdown and fully reset the context singleton and globals
-    # This is crucial for test isolation. Give tasks that were still winding
-    # down when the test finished a chance to complete (parallel workers can
-    # delay them), but still fail if they never settle.
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + 2.0
-    while task_mgr.has_tasks() and loop.time() < deadline:
-        await asyncio.sleep(0.01)
-    if task_mgr.has_tasks():
+    # This is crucial for test isolation. Settle tasks before shutdown so
+    # the context does not tear down while a rebuild still runs.
+    if not await _drain_tasks(task_mgr):
         pytest.fail("Task manager still has tasks at end of test.")
 
     await context.shutdown()
