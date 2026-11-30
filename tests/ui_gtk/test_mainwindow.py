@@ -49,24 +49,6 @@ from rayforge.ui_gtk.mainwindow import MainWindow
 
 logger = logging.getLogger(__name__)
 
-_TEST_TIMING = os.environ.get("RAYFORGE_TEST_TIMING")
-
-
-def _log_setup_phase(label: str, started: float):
-    if not _TEST_TIMING:
-        return
-    elapsed = time.monotonic() - started
-    logger.info("app_and_window setup: %s took %.2fs", label, elapsed)
-    try:
-        timings = Path(".test-timings")
-        timings.mkdir(exist_ok=True)
-        worker = os.environ.get("PYTEST_XDIST_WORKER", "local")
-        path = timings / f"{worker}.log"
-        with path.open("a", encoding="utf-8") as f:
-            f.write(f"app_and_window {label} {elapsed:.2f}\n")
-    except OSError:
-        logger.debug("Could not write timing file", exc_info=True)
-
 
 def _find_entry(widget):
     """Finds the inline rename entry inside a row."""
@@ -151,7 +133,6 @@ def app_and_window(ui_context_initializer, request, monkeypatch):
     """Sets up the Adw.Application and MainWindow without blocking."""
     from rayforge.ui_gtk import sim3d
 
-    started = time.monotonic()
     sim3d.initialize()
     assert sim3d.initialized, "Canvas3D failed to initialize"
 
@@ -170,52 +151,39 @@ def app_and_window(ui_context_initializer, request, monkeypatch):
     settings = Gtk.Settings.get_default()
     if settings is not None:
         settings.set_property("gtk-enable-animations", False)
-    _log_setup_phase("prelude", started)
 
     registry_baseline = registry.live_element_count()
     win = None
 
     class TestApp(Adw.Application):
+        win: MainWindow | None = None
+
         def do_activate(self):
             nonlocal win
-            started = time.monotonic()
             win = MainWindow(application=self)
-            _log_setup_phase("construct", started)
             win.set_default_size(1280, 800)
             self.win = win
 
     test_name = request.node.name.replace("_", "-")
     app_id = f"org.rayforge.rayforge.test.{test_name}"
     app = TestApp(application_id=app_id)
-
-    started = time.monotonic()
     app.register(None)
-    _log_setup_phase("register", started)
-
-    started = time.monotonic()
     app.activate()
-    _log_setup_phase("activate", started)
-
-    started = time.monotonic()
     process_events_for_duration(0.5)
-    _log_setup_phase("pump_after_activate", started)
 
     assert hasattr(app, "win") and app.win is not None
     win = app.win
-
-    started = time.monotonic()
     win.present()
-    _log_setup_phase("present", started)
-
-    started = time.monotonic()
     process_events_for_duration(0.5)
-    _log_setup_phase("pump_after_present", started)
 
     yield app, win
 
     # Teardown
     if win:
         win.doc_editor.cleanup()
+        # Drop the test app's strong reference so the window can be
+        # collected after it is destroyed.
+        app.win = None
         # Destroying avoids the unsaved-changes dialog, whose save
         # response would open a file chooser.
         win.destroy()
