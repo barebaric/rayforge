@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from raygeo.formats.svg.color import ColorAttr
 
+from rayforge.core.group import Group
 from rayforge.core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
@@ -142,6 +143,37 @@ def test_layer_separation_and_positioning():
 
     # Position (90,90), Y-inverted: 100 - (90+10) = 0
     wx2, wy2 = wp2.get_world_transform().transform_point((0, 0))
+    assert wx2 == pytest.approx(90.0, abs=1e-4)
+    assert wy2 == pytest.approx(0.0, abs=1e-4)
+
+
+def test_group_imported_layers_wraps_svg_layers():
+    """The import option keeps the layers' positions in one group."""
+    importer = SvgVectorImporter(SVG_GROUPS, Path("groups.svg"))
+    manifest = importer.scan()
+    layer_ids = [layer.id for layer in manifest.layers]
+    spec = PassthroughSpec(
+        active_layer_ids=layer_ids,
+        layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        group_imported_layers=True,
+    )
+    import_result = importer.get_doc_items(vectorization_spec=spec)
+    assert import_result is not None
+    payload = import_result.payload
+
+    assert payload is not None
+    assert len(payload.items) == 1
+    group = payload.items[0]
+    assert isinstance(group, Group)
+    assert group.name == "groups"
+    assert [info.name for info in payload.source_layers] == ["g1", "g2"]
+
+    children = {child.name: child for child in group.children}
+    assert set(children) == {"g1", "g2"}
+    wx1, wy1 = children["g1"].get_world_transform().transform_point((0, 0))
+    assert wx1 == pytest.approx(0.0, abs=1e-4)
+    assert wy1 == pytest.approx(90.0, abs=1e-4)
+    wx2, wy2 = children["g2"].get_world_transform().transform_point((0, 0))
     assert wx2 == pytest.approx(90.0, abs=1e-4)
     assert wy2 == pytest.approx(0.0, abs=1e-4)
 

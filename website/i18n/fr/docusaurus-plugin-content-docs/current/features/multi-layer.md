@@ -110,6 +110,11 @@ Avec **Mapper à l’existant** et **Nouveaux workflows**, la boîte de dialogue
 source avec un interrupteur pour chacun. Toutes les pièces d’un calque source restent dans le même
 workflow. Un workflow réutilisé conserve sa couleur existante.
 
+Active **Grouper les calques importés** dans la boîte de dialogue pour conserver ces workflows par
+calque tout en réunissant toutes les pièces importées dans un groupe. Le groupe peut être déplacé,
+mis à l’échelle, aligné et retourné comme une unité ; après l’avoir dégroupé, chaque pièce reste sur
+son workflow.
+
 ## Ordre d’exécution et hooks
 
 Les workflows s’exécutent dans l’ordre affiché dans la section **Opérations**. Un hook **Début de

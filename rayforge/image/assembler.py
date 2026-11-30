@@ -95,9 +95,11 @@ class ItemAssembler:
 
         Returns:
             A (items, source_layers) tuple. items is the list of
-            WorkPieces ready for insertion into the document; may be
-            empty if layout_plan is empty. source_layers carries the
-            per-source-layer metadata in import order.
+            WorkPieces ready for insertion into the document; it holds
+            one Group instead when the spec asks to group the imported
+            layers. May be empty if layout_plan is empty.
+            source_layers carries the per-source-layer metadata in
+            import order.
 
         Frame of Reference:
         ------------------
@@ -211,6 +213,20 @@ class ItemAssembler:
         # other DocItem, so their children become relative to that square.
         for group in groups_by_key.values():
             self._fit_group_to_children(group)
+
+        # 6. Wrap the imported content in one group when the spec asks
+        # for it. Parts keep their source layer, so each still lands on
+        # its own workflow, but the graphic moves and scales as a unit
+        # until the user ungroups it.
+        if (
+            isinstance(spec, PassthroughSpec)
+            and spec.group_imported_layers
+            and len(items) > 1
+        ):
+            imported_group = Group(name=source_name)
+            imported_group.set_children(items)
+            self._fit_group_to_children(imported_group)
+            items = [imported_group]
 
         return items, source_layers
 

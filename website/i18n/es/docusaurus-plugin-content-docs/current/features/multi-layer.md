@@ -113,6 +113,10 @@ Con **Mapear a existentes** y **Nuevos flujos de trabajo**, el diálogo lista la
 un interruptor para cada una. Todas las piezas de una capa de origen permanecen en el mismo flujo de
 trabajo. Un flujo de trabajo reutilizado conserva su color existente.
 
+Activa **Agrupar capas importadas** en el diálogo para mantener esos flujos de trabajo por capa y, a
+la vez, reunir todas las piezas importadas en un grupo. El grupo se puede mover, escalar, alinear y
+voltear como una unidad; al desagruparlo, cada pieza permanece en su flujo de trabajo.
+
 ## Orden de ejecución y hooks
 
 Los flujos de trabajo se ejecutan en el orden que muestra la sección **Operaciones**. Un hook

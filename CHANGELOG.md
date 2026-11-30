@@ -69,6 +69,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Unsupported entities inside blocks now raise an import warning
   instead of disappearing silently
 
+- Import: the import dialog has a Group Imported Layers switch for
+  files with several layers. It wraps all imported parts in one group
+  so the whole graphic can be moved, scaled, aligned and flipped as a
+  unit, while each part stays on the workflow of its source layer and
+  keeps its own steps. Ungrouping the imported group returns the parts
+  to individual editing
+
 ### Changed
 
 - Documents: existing projects are converted when opened. Every old
