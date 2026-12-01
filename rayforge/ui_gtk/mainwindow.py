@@ -160,6 +160,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._eta_timeout_id: int | None = None
         self._last_bottom_panel_height = 200
         self._saved_bottom_panel_visible = False
+        self._saved_sidebar_visible = False
         self._old_doc = None  # Track previous document for signal reconnection
         self._sidebar_item: DocItem | None = None
         self._sidebar_selecting_canvas = False
@@ -264,15 +265,24 @@ class MainWindow(Adw.ApplicationWindow):
         self.machine_selector = MachineDropdown()
         self.header_bar.pack_end(self.machine_selector)
 
-        # Create a vertical paned for main content and bottom control panel
-        self.vertical_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
-        self.vertical_paned.set_resize_start_child(True)
-        self.vertical_paned.set_resize_end_child(False)
-        self.vertical_paned.set_shrink_start_child(False)
-        self.vertical_paned.set_shrink_end_child(False)
+        # A horizontal paned holds the document sidebar and the main area.
+        # The sidebar spans the full height of the window, so the bottom
+        # panel only occupies the area next to it.
+        self.content_paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        self.content_paned.set_resize_start_child(False)
+        self.content_paned.set_resize_end_child(True)
+        self.content_paned.set_shrink_start_child(False)
+        self.content_paned.set_shrink_end_child(False)
+        self.sidebar = Sidebar(self.doc_editor)
+        self.content_paned.set_start_child(self.sidebar)
+        self._sidebar_width_timeout_id: int | None = None
+        self.content_paned.connect(
+            "notify::position", self._on_sidebar_position_changed
+        )
+        self.connect("unmap", self._on_sidebar_unmapped)
 
         self._status_overlay = Gtk.Overlay()
-        self._status_overlay.set_child(self.vertical_paned)
+        self._status_overlay.set_child(self.content_paned)
 
         self._status_message_label = Gtk.Label(
             halign=Gtk.Align.END,
@@ -285,6 +295,15 @@ class MainWindow(Adw.ApplicationWindow):
         self._status_overlay.add_overlay(self._status_message_label)
 
         vbox.append(self._status_overlay)
+
+        # Create a vertical paned for the main content and the bottom
+        # control panel. It is the end child of the horizontal paned.
+        self.vertical_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
+        self.vertical_paned.set_resize_start_child(True)
+        self.vertical_paned.set_resize_end_child(False)
+        self.vertical_paned.set_shrink_start_child(False)
+        self.vertical_paned.set_shrink_end_child(False)
+        self.content_paned.set_end_child(self.vertical_paned)
 
         # Create a stack for switching between main view and addon pages
         self.main_stack = Gtk.Stack()
@@ -303,25 +322,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._connect_toolbar_signals()
         main_ui_box.append(self.toolbar)
 
-        # A horizontal paned holds the document sidebar and the canvas.
-        self.content_paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
-        self.content_paned.set_resize_start_child(False)
-        self.content_paned.set_resize_end_child(True)
-        self.content_paned.set_shrink_start_child(False)
-        self.content_paned.set_shrink_end_child(False)
-        self.sidebar = Sidebar(self.doc_editor)
-        self.content_paned.set_start_child(self.sidebar)
-        self._sidebar_width_timeout_id: int | None = None
-        self.content_paned.connect(
-            "notify::position", self._on_sidebar_position_changed
-        )
-        self.connect("unmap", self._on_sidebar_unmapped)
-        main_ui_box.append(self.content_paned)
-
         # Create an overlay so the right panel can float above the canvas.
         self._canvas_overlay = Gtk.Overlay()
         self._canvas_overlay.set_vexpand(True)
-        self.content_paned.set_end_child(self._canvas_overlay)
+        main_ui_box.append(self._canvas_overlay)
 
         # Apply styles
         apply_css(css)
@@ -929,6 +933,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._saved_bottom_panel_visible = self.bottom_panel.get_visible()
         if self._saved_bottom_panel_visible:
             self.bottom_panel.set_visible(False)
+        self._saved_sidebar_visible = self.sidebar.get_visible()
+        if self._saved_sidebar_visible:
+            self.sidebar.set_visible(False)
         self.main_stack.set_visible_child_name(name)
 
     def close_modal_page(self):
@@ -938,6 +945,9 @@ class MainWindow(Adw.ApplicationWindow):
         """
         if self._saved_bottom_panel_visible:
             self.bottom_panel.set_visible(True)
+        if self._saved_sidebar_visible:
+            self.sidebar.set_visible(True)
+            GLib.idle_add(self._restore_sidebar_width)
         self.main_stack.set_visible_child_name("main")
 
     def on_add_child(self, sender):
