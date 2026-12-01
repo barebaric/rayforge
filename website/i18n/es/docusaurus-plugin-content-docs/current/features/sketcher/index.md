@@ -49,9 +49,10 @@ herramientas arriba.
 La barra de herramientas reúne las herramientas de nivel de sesión: deshacer y rehacer, alternadores
 para la visibilidad de restricciones y geometría de construcción, colores de relleno y línea,
 espejado, y los botones **Finalizar** y **Cancelar**. **Finalizar** guarda el boceto de nuevo en el
-documento; **Cancelar** descarta los cambios hechos en esta sesión. Para volver a editar un boceto
-existente más tarde, haga doble clic en él en el espacio de trabajo principal, o selecciónelo y
-elija **Editar boceto** en el menú contextual.
+documento y lo asigna al primer paso del primer flujo de trabajo, de modo que un flujo de trabajo
+existente lo procese sin configuración adicional; **Cancelar** descarta los cambios hechos en esta
+sesión. Para volver a editar un boceto existente más tarde, haga doble clic en él en el espacio de
+trabajo principal, o selecciónelo y elija **Editar boceto** en el menú contextual.
 
 El editor está pensado para el teclado. La barra de estado de la parte inferior siempre muestra los
 atajos que se aplican a la herramienta y selección actuales, de modo que las teclas relevantes están

@@ -16,6 +16,7 @@ from ..core.vectorization_spec import LayerSource, PassthroughSpec
 if TYPE_CHECKING:
     from ..core.recipe import Recipe
     from ..core.step import Step
+    from ..core.workpiece import WorkPiece
     from .editor import DocEditor
 
 
@@ -192,6 +193,23 @@ class StepCmd:
             coalesce=False,
         )
         self._editor.history_manager.execute(cmd)
+
+    def assign_workpiece_to_first_step(self, workpiece: WorkPiece) -> None:
+        """Adds a part to the first step of the first workflow, if any.
+
+        Newly created parts (e.g. a freshly drawn sketch) join the first
+        step so the document's existing workflow processes them without
+        manual assignment. Does nothing when the document has no step
+        yet.
+        """
+        workflows = self._editor.doc.workflows
+        if not workflows:
+            return
+        steps = workflows[0].steps
+        if not steps:
+            return
+        step = steps[0]
+        self.set_step_workpieces(step, [*step.workpiece_uids, workpiece.uid])
 
     def initialize_default_steps(self):
         """

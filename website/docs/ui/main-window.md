@@ -78,13 +78,15 @@ item directly: stock, imported parts, a setup, or a workflow. Double-click a sto
 properties, adding a setup opens its settings dialog, and adding a workflow opens its settings
 dialog as well. A setup that is used by a workflow cannot be deleted; delete that workflow first.
 Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
-Drag a part onto a workflow to add it to every step in that workflow, or onto a step to add it only
-there. Right-click a part to remove it from its step or delete it from the document. Click a part to
-select it, <kbd>shift</kbd>-click another row to extend the selection over the rows in between, and
-<kbd>ctrl</kbd>-click a row to add or remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the
-range to the current selection. The selection is mirrored on the canvas and in the properties panel,
-so several parts can be moved, aligned, distributed, or grouped together. Each step stores its own
-part list, so a step with no parts runs for no parts. The canvas shows all document parts and stock.
+Workflows and their steps start unfolded, so the parts each step operates on are visible right away;
+click a workflow or step header to fold or unfold it. Drag a part onto a workflow to add it to every
+step in that workflow, or onto a step to add it only there. Right-click a part to remove it from its
+step or delete it from the document. Click a part to select it, <kbd>shift</kbd>-click another row
+to extend the selection over the rows in between, and <kbd>ctrl</kbd>-click a row to add or remove
+it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the range to the current selection. The selection
+is mirrored on the canvas and in the properties panel, so several parts can be moved, aligned,
+distributed, or grouped together. Each step stores its own part list, so a step with no parts runs
+for no parts. The canvas shows all document parts and stock.
 
 ### 5. Item Properties Panel
 

@@ -33,8 +33,9 @@ class DocumentTree(Gtk.Box):
     """Shows the whole document in one tree.
 
     Sections appear in order: stock, parts, setups, and operations.
-    Sections, groups, workflows, and steps are foldable. Workflows are
-    globally ordered; parts and stock are document-global.
+    Sections, groups, workflows, and steps are foldable. Workflows and
+    steps start unfolded; workflows are globally ordered, while parts
+    and stock are document-global.
     """
 
     def __init__(self):
@@ -61,6 +62,7 @@ class DocumentTree(Gtk.Box):
         self._doc: Doc | None = None
         self._expanded: set[str] = set()
         self._collapsed_workflows: set[str] = set()
+        self._collapsed_steps: set[str] = set()
         self._collapsed_sections: set[str] = set()
         self._selected: set[str] = set()
         self._anchor_row: NodeRow | None = None
@@ -110,6 +112,7 @@ class DocumentTree(Gtk.Box):
     def expand(self, uid: str):
         """Expands the row with the given uid and refreshes."""
         self._collapsed_workflows.discard(uid)
+        self._collapsed_steps.discard(uid)
         self._expanded.add(uid)
         self.refresh()
 
@@ -129,6 +132,9 @@ class DocumentTree(Gtk.Box):
         for workflow in self._doc.workflows:
             if workflow.uid not in self._collapsed_workflows:
                 expanded.add(workflow.uid)
+            for step in workflow.steps:
+                if step.uid not in self._collapsed_steps:
+                    expanded.add(step.uid)
         return expanded
 
     def on_twisty_toggled(self, spec: NodeSpec):
@@ -145,6 +151,12 @@ class DocumentTree(Gtk.Box):
                 self._collapsed_workflows.discard(spec.uid)
             else:
                 self._collapsed_workflows.add(spec.uid)
+        elif spec.kind == "step":
+            if spec.uid in self._collapsed_steps:
+                self._collapsed_steps.discard(spec.uid)
+            else:
+                self._collapsed_steps.add(spec.uid)
+                self._expanded.discard(spec.uid)
         elif spec.uid in self._expanded:
             self._expanded.discard(spec.uid)
         else:
