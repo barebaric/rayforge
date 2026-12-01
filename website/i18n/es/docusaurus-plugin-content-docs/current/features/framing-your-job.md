@@ -34,6 +34,19 @@ movimientos de entrada y salida a potencia cero que dan espacio a la cabeza para
 que el contorno trazado puede extenderse más allá de su diseño, principalmente en X. Desactive el
 interruptor para trazar solo la envolvente que el láser realmente quema.
 
+### Enmarcar el contorno
+
+El botón **Enmarcar contorno**, junto a **Enmarcar** en la barra de herramientas y en el menú
+**Máquina**, sigue el contorno convexo del diseño en lugar de su rectángulo delimitador: la forma
+que tomaría una banda elástica alrededor de todo lo que se corta. Úselo en posavasos redondos,
+rodajas de tronco y recortes, donde las esquinas del rectángulo sobresalen del material mucho antes
+que el propio diseño.
+
+El contorno sigue solo los cortes, no los movimientos de desplazamiento. Las partes curvas se trazan
+como tramos rectos cortos que quedan justo fuera del diseño, de modo que todo el diseño siempre
+queda dentro del marco. El interruptor **Incluir el margen de overscan** del menú emergente y la
+configuración de enmarcado de abajo se aplican a ambos botones.
+
 ### Método 2: Vista previa con baja potencia
 
 Algunas máquinas soportan enmarcado a baja potencia con un haz visible:

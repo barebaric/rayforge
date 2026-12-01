@@ -34,6 +34,19 @@ d'entrée et de sortie à puissance nulle qui laissent à la tête la place d'ac
 le contour tracé peut dépasser votre design, principalement en X. Désactivez le commutateur pour ne
 tracer que l'enveloppe que le laser brûle réellement.
 
+### Cadrage du contour
+
+Le bouton **Cadrer le contour**, à côté de **Cadrer** dans la barre d'outils et dans le menu
+**Machine**, suit le contour convexe du design au lieu de son rectangle de délimitation : la forme
+qu'une bande élastique prendrait autour de tout ce qui est coupé. Utilisez-le pour les dessous de
+verre ronds, les rondelles de tronc et les chutes, où les coins du rectangle dépassent du matériau
+bien avant le design lui-même.
+
+Le contour suit uniquement les coupes, pas les déplacements. Les parties courbes sont tracées comme
+de courts segments droits qui restent juste à l'extérieur du design, de sorte que tout le design
+reste toujours à l'intérieur du cadre. Le commutateur **Inclure la marge d'overscan** de la fenêtre
+contextuelle et les paramètres de cadrage ci-dessous s'appliquent aux deux boutons.
+
 ### Méthode 2 : Aperçu à faible puissance
 
 Certaines machines prennent en charge le cadrage à faible puissance avec un faisceau visible :

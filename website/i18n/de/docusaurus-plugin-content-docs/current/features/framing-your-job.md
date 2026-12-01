@@ -34,6 +34,19 @@ null Leistung, die dem Kopf Platz zum Beschleunigen geben –, daher kann der na
 über dein Design hinausragen, hauptsächlich in X. Schalte den Schalter aus, um nur die Hülle
 nachzuzeichnen, die der Laser tatsächlich brennt.
 
+### Den Umriss einrahmen
+
+Die Taste **Umriss einrahmen** neben **Rahmen** in der Symbolleiste und im Menü **Maschine** folgt
+dem konvexen Umriss des Designs statt seines Begrenzungsrechtecks: die Form, die ein Gummiband um
+alles Geschnittene bilden würde. Verwende sie für runde Untersetzer, Baumscheiben und Reststücke,
+bei denen die Ecken des Rechtecks weit über das Material hinausragen, lange bevor es das Design
+selbst tut.
+
+Der Umriss folgt nur den Schnitten, nicht den Verfahrwegen. Gekrümmte Teile werden als kurze gerade
+Strecken nachgezeichnet, die knapp außerhalb des Designs bleiben, sodass das gesamte Design immer
+innerhalb des Rahmens liegt. Der Schalter **Overscan-Marge einschließen** im Popover und die
+Rahmen-Einstellungen unten gelten für beide Tasten.
+
 ### Methode 2: Niedrigleistungs-Vorschau
 
 Einige Maschinen unterstützen Niederleistungs-Einrahmen mit sichtbarem Strahl:

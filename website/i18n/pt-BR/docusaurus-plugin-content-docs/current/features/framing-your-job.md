@@ -34,6 +34,18 @@ potência zero que dão espaço à cabeça para acelerar —, portanto o contorn
 o seu design, principalmente em X. Desative a chave para traçar apenas o envelope que o laser
 realmente queima.
 
+### Enquadrar o contorno
+
+O botão **Enquadrar contorno**, ao lado de **Enquadrar** na barra de ferramentas e no menu
+**Máquina**, segue o contorno convexo do design em vez do retângulo delimitador: a forma que um
+elástico assumiria ao redor de tudo o que é cortado. Use-o em porta-copos redondos, fatias de tronco
+e retalhos, onde os cantos do retângulo ultrapassam o material muito antes do próprio design.
+
+O contorno segue apenas os cortes, não os movimentos de deslocamento. As partes curvas são traçadas
+como trechos retos curtos que ficam logo fora do design, de modo que o design inteiro permaneça
+sempre dentro do quadro. A chave **Incluir a margem de overscan** do popover e as configurações de
+enquadramento abaixo se aplicam aos dois botões.
+
 ### Método 2: Visualização em baixa potência
 
 Algumas máquinas suportam enquadramento em baixa potência com um feixe visível:
