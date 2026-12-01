@@ -28,11 +28,22 @@ Traçar o limite do trabalho sem ligar o laser:
 4. **Observe a cabeça do laser** traçar o retângulo delimitador
 5. **Verifique o posicionamento** e ajuste o material se necessário
 
-O botão Enquadrar abre um pequeno popover com a chave **Incluir a margem de overscan**. O caminho
-completo da máquina inclui a margem de overscan do raster — os movimentos de entrada e saída com
-potência zero que dão espaço à cabeça para acelerar —, portanto o contorno traçado pode ultrapassar
-o seu design, principalmente em X. Desative a chave para traçar apenas o envelope que o laser
-realmente queima.
+O botão Enquadrar é um botão dividido: a parte principal repete a última variante de enquadramento
+escolhida, e a seta abre um menu com as quatro variantes. **Enquadrar** traça o retângulo
+delimitador ao redor da área queimada. **Enquadrar com overscan** traça o caminho completo da
+máquina, incluindo as margens de overscan do raster a potência zero que dão espaço à cabeça para
+acelerar. As quatro variantes também estão disponíveis no menu **Máquina**.
+
+### Enquadrar o contorno
+
+**Enquadrar contorno** segue o contorno convexo do design em vez do retângulo delimitador: a forma
+que um elástico assumiria ao redor de tudo o que é cortado. Use-o em porta-copos redondos, fatias de
+tronco e retalhos, onde os cantos do retângulo ultrapassam o material muito antes do próprio design.
+**Enquadrar contorno com overscan** aplica o mesmo contorno ao caminho completo da máquina.
+
+O contorno segue apenas os cortes, não os movimentos de deslocamento. As partes curvas são traçadas
+como trechos retos curtos que ficam logo fora do design, de modo que o design inteiro permaneça
+sempre dentro do quadro. As configurações de enquadramento abaixo se aplicam às quatro variantes.
 
 ### Método 2: Visualização em baixa potência
 
@@ -58,12 +69,17 @@ Configure o comportamento do enquadramento nas configurações da cabeça do las
   definida por cabeça do laser, então se sua máquina tem múltiplos lasers você pode usar velocidades
   diferentes para cada um.
 - **Potência de enquadramento**: Potência do laser durante o enquadramento (0 para desligado, %
-  baixa para traço visível)
+  baixa para traço visível). Máquinas que enquadram com movimentos sem feixe, como a Ruida, ignoram
+  esta configuração.
 - **Tempo de pausa nos cantos**: Uma breve pausa em cada canto do contorno do enquadramento. Isso
   lhe dá um momento para ver exatamente onde cada canto fica — especialmente útil em velocidades de
   enquadramento mais altas.
 - **Número de repetições**: Quantas vezes o contorno é traçado. Definir um valor maior que um pode
   tornar o caminho mais fácil de seguir visualmente.
+
+Nem todo driver consegue enquadrar. Controladores G-code traçam o contorno com a velocidade e a
+potência configuradas. Controladores que enquadram com movimentos sem feixe, como a Ruida, traçam o
+mesmo polígono sem acionar o laser. Drivers sem suporte a enquadramento relatam um erro.
 
 <!-- prettier-ignore-start -->
 :::note[Enquadramento controlado pela máquina]

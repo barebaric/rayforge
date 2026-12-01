@@ -33,10 +33,22 @@ Trace the job boundary without turning on the laser:
 4. **Watch the laser head** trace the boundary rectangle
 5. **Verify positioning** and adjust material if needed
 
-The Frame button opens a small popover with an **Include Overscan Margin** switch. The full machine
-path includes the raster overscan margin — the zero-power lead-in and lead-out moves that give the
-head room to accelerate — so the traced outline can extend past your artwork, mainly in X. Turn the
-switch off to trace only the envelope the laser actually burns.
+The Frame button is a split button: the main part repeats the last frame variant you selected, and
+the arrow opens a menu with all four variants. **Frame** traces the bounding rectangle around the
+burned area. **Frame with Overscan** traces the full machine path, including the zero-power raster
+overscan margins that give the head room to accelerate. All four variants are also available in the
+**Machine** menu.
+
+### Framing the Outline
+
+**Frame Outline** follows the convex outline of the design instead of its bounding rectangle: the
+shape a rubber band would take around everything that is cut. Use it on round coasters, log slices
+and offcuts, where the corners of the rectangle stick out past the material long before the design
+itself does. **Frame Outline with Overscan** applies the same outline to the full machine path.
+
+The outline follows the cuts only, not the travel moves. Curved parts are traced as short straight
+stretches that stay just outside the design, so the whole design is always inside the frame. The
+frame settings below apply to all four variants.
 
 ### Method 2: Low Power Preview
 
@@ -60,11 +72,16 @@ Configure framing behavior in your machine's laser head settings:
 
 - **Frame speed**: How fast the laser head moves during framing. This is set per laser head, so if
   your machine has multiple lasers you can use different speeds for each.
-- **Frame power**: Laser power during framing (0 for off, low % for visible trace)
+- **Frame power**: Laser power during framing (0 for off, low % for visible trace). Machines that
+  frame with beam-off moves, such as Ruida, ignore this setting.
 - **Corner dwell time**: A brief pause at each corner of the frame outline. This gives you a moment
   to see exactly where each corner lands — especially helpful at higher frame speeds.
 - **Repeat count**: Number of times to trace the outline. Setting this higher than one can make the
   frame path easier to follow by eye.
+
+Not every driver can frame. G-code controllers trace the outline with the configured speed and
+power. Controllers that frame with beam-off moves, such as Ruida, trace the same polygon without
+firing the laser. Drivers without framing support report an error instead.
 
 <!-- prettier-ignore-start -->
 :::note[Machine-Controlled Framing]

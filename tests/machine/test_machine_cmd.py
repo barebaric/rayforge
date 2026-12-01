@@ -931,13 +931,16 @@ class TestBuildFrameOps:
         assert moves == [
             (10.0, 20.0, 0.0),
             (10.0, 40.0, 0.0),
-            (10.0, 40.0, 0.0),
             (30.0, 40.0, 0.0),
-            (30.0, 40.0, 0.0),
-            (30.0, 20.0, 0.0),
             (30.0, 20.0, 0.0),
             (10.0, 20.0, 0.0),
         ]
+
+    def test_trace_runs_without_stops_between_corners(self):
+        ops = build_frame_ops(_frame_corners(), 6000, "head0")
+
+        moving = [ops.command_type(i) for i in range(7, ops.len() - 3)]
+        assert moving == [CommandType.MOVE_TO] + [CommandType.LINE_TO] * 4
 
     def test_rotary_extra_axes_are_carried(self):
         corners = [
@@ -956,8 +959,9 @@ class TestBuildFrameOps:
         ]
         assert moves[0] == ((0.0, 0.0, 0.0), {Axis.A: 0.0})
         assert moves[1] == ((10.0, 0.0, 0.0), {Axis.A: 90.0})
-        assert moves[2] == ((10.0, 0.0, 0.0), {Axis.A: 90.0})
-        assert moves[3] == ((10.0, 5.0, 0.0), {Axis.A: 180.0})
+        assert moves[2] == ((10.0, 5.0, 0.0), {Axis.A: 180.0})
+        assert moves[3] == ((0.0, 5.0, 0.0), {Axis.A: 270.0})
+        assert moves[4] == ((0.0, 0.0, 0.0), {Axis.A: 0.0})
 
     def test_corner_pause_emits_dwell(self):
         ops = build_frame_ops(
@@ -987,7 +991,8 @@ class TestBuildFrameOps:
         assert count(CommandType.WORKPIECE_END) == 1
         assert count(CommandType.LAYER_END) == 1
         assert count(CommandType.JOB_END) == 1
-        assert count(CommandType.MOVE_TO) == 12
+        assert count(CommandType.MOVE_TO) == 1
+        assert count(CommandType.LINE_TO) == 12
 
 
 class TestFrameTrace:
@@ -1003,7 +1008,9 @@ class TestFrameTrace:
         ]
 
     def test_trace_is_moves_only(self):
-        trace = _build_frame_trace((0.0, 0.0, 10.0, 10.0), 1)
+        trace = _build_frame_trace(
+            _frame_rect_corners((0.0, 0.0, 10.0, 10.0)), 1
+        )
 
         assert all(
             trace.command_type(i) == CommandType.MOVE_TO
@@ -1011,7 +1018,9 @@ class TestFrameTrace:
         )
 
     def test_trace_repeats_the_outline(self):
-        trace = _build_frame_trace((0.0, 0.0, 10.0, 10.0), 3)
+        trace = _build_frame_trace(
+            _frame_rect_corners((0.0, 0.0, 10.0, 10.0)), 3
+        )
 
         moves = sum(
             1
@@ -1021,7 +1030,9 @@ class TestFrameTrace:
         assert moves == 15
 
     def test_trace_corners_read_back_in_order(self):
-        trace = _build_frame_trace((0.0, 0.0, 10.0, 10.0), 2)
+        trace = _build_frame_trace(
+            _frame_rect_corners((0.0, 0.0, 10.0, 10.0)), 2
+        )
 
         corners = _frame_trace_corners(trace, corner_count=5)
 
@@ -1120,6 +1131,109 @@ class TestFrameOverscan:
             40.0,
         )
         ops.rect.assert_called_with()
+
+
+class TestFrameAction:
+    """The frame action hands the rectangle or the outline to the driver."""
+
+    @staticmethod
+    def _triangle_artifact(machine) -> JobArtifact:
+        ops = Ops()
+        ops.move_to(10, 10, 0)
+        ops.set_power(0.8)
+        ops.line_to(30, 10, 0)
+        ops.line_to(20, 25, 0)
+        ops.line_to(10, 10, 0)
+        encoded = encode_gcode(ops, machine, Doc())
+        return JobArtifact(
+            ops=ops,
+            distance=ops.distance(),
+            generation_id=1,
+            encoded_output=encoded,
+        )
+
+    async def _frame_corners(
+        self, machine_cmd, machine, mocker, outline
+    ) -> list[FrameCorner]:
+        frame_mock = mocker.patch.object(
+            machine.driver, "frame", new_callable=AsyncMock
+        )
+        await machine_cmd._run_frame_action(
+            self._triangle_artifact(machine),
+            machine,
+            None,
+            outline=outline,
+        )
+        await asyncio.sleep(0)
+        assert frame_mock.await_count == 1
+        return frame_mock.await_args.args[0]
+
+    @pytest.mark.asyncio
+    async def test_rectangle_by_default(self, machine_cmd, machine, mocker):
+        corners = await self._frame_corners(
+            machine_cmd, machine, mocker, outline=False
+        )
+
+        assert len(corners) == 5
+
+    @pytest.mark.asyncio
+    async def test_outline_follows_the_hull(
+        self, machine_cmd, machine, mocker
+    ):
+        corners = await self._frame_corners(
+            machine_cmd, machine, mocker, outline=True
+        )
+
+        assert len(corners) == 4
+        assert corners[0] == corners[-1]
+
+    @pytest.mark.asyncio
+    async def test_outline_falls_back_to_rectangle_for_a_line(
+        self, machine_cmd, machine, mocker
+    ):
+        ops = Ops()
+        ops.move_to(10, 10, 0)
+        ops.set_power(0.8)
+        ops.line_to(30, 10, 0)
+        artifact = JobArtifact(
+            ops=ops,
+            distance=ops.distance(),
+            generation_id=1,
+            encoded_output=encode_gcode(ops, machine, Doc()),
+        )
+        frame_mock = mocker.patch.object(
+            machine.driver, "frame", new_callable=AsyncMock
+        )
+
+        await machine_cmd._run_frame_action(
+            artifact, machine, None, outline=True
+        )
+        await asyncio.sleep(0)
+
+        corners = frame_mock.await_args.args[0]
+        assert len(corners) == 5
+
+    @pytest.mark.asyncio
+    async def test_frame_job_without_job_notifies(
+        self, machine_cmd, machine, mocker
+    ):
+        mocker.patch.object(
+            machine_cmd._editor.pipeline,
+            "can_generate_job",
+            return_value=False,
+        )
+        start_job = mocker.patch.object(
+            machine_cmd, "_start_job", new_callable=AsyncMock
+        )
+        notification_spy = MagicMock()
+        machine_cmd._editor.notification_requested.connect(notification_spy)
+
+        await machine_cmd.frame_job(machine)
+
+        start_job.assert_not_awaited()
+        notification_spy.assert_called_once()
+        message = notification_spy.call_args.kwargs["message"]
+        assert "nothing to frame" in message
 
 
 class TestDriverFrameDefault:

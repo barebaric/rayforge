@@ -248,13 +248,15 @@ class MachineCmd:
         machine: Machine,
         on_progress: Callable[[dict], None] | None,
         include_overscan: bool = False,
+        outline: bool = False,
     ):
         """The specific machine action for a framing job.
 
         Builds the frame outline in command space — through the same
         transforms a job gets — and hands the corners to the driver,
         which frames in whatever way fits the controller (see
-        Driver.frame()).
+        Driver.frame()). The outline is the job's bounding rectangle,
+        or with *outline* the convex hull of its cutting moves.
 
         With *include_overscan* the frame traces the whole machine
         path; otherwise it is built from the envelope the laser
@@ -277,8 +279,19 @@ class MachineCmd:
 
         # A moves-only trace carrying the outline through the same
         # transforms a job gets.
-        frame_rect = _job_frame_rect(artifact.ops, include_overscan)
-        frame_ops = _build_frame_trace(frame_rect, repeat_count)
+        if outline:
+            frame_corners = artifact.ops.get_frame_outline(
+                include_zero_power=include_overscan
+            )
+            if not frame_corners:
+                frame_corners = _frame_rect_corners(
+                    _job_frame_rect(artifact.ops, include_overscan)
+                )
+        else:
+            frame_corners = _frame_rect_corners(
+                _job_frame_rect(artifact.ops, include_overscan)
+            )
+        frame_ops = _build_frame_trace(frame_corners, repeat_count)
 
         # Apply the first runnable setup's rotary mapping so the frame
         # drives the rotary axis instead of the physical Y axis (issue
@@ -331,9 +344,7 @@ class MachineCmd:
                 target_axis=rotary_module.axis,
             )
 
-        corners = _frame_trace_corners(
-            frame_ops, len(_frame_rect_corners(frame_rect))
-        )
+        corners = _frame_trace_corners(frame_ops, len(frame_corners))
 
         async def execute(
             on_command_done: Callable[[int], None | Awaitable[None]] | None,
@@ -465,21 +476,34 @@ class MachineCmd:
         machine: Machine,
         on_progress: Callable[[dict], None] | None = None,
         include_overscan: bool = False,
+        outline: bool = False,
     ):
         """
-        Asynchronously generates ops and runs a framing job.
-        This is an awaitable coroutine.
+        Asynchronously generates ops and runs a framing job: the job's
+        bounding rectangle, or with *outline* the convex hull of its
+        cutting moves. This is an awaitable coroutine.
 
         When *include_overscan* is set, the frame traces the full
         machine path including the overscan acceleration margins;
         otherwise it traces the area the laser actually burns.
         """
+        if not self._editor.pipeline.can_generate_job():
+            self._editor.notification_requested.send(
+                self,
+                message=_(
+                    "There is nothing to frame: the document has no "
+                    "steps that produce a job."
+                ),
+            )
+            return
+
         try:
             await self._start_job(
                 machine,
                 final_job_action=partial(
                     self._run_frame_action,
                     include_overscan=include_overscan,
+                    outline=outline,
                 ),
                 on_progress=on_progress,
             )
@@ -796,7 +820,7 @@ def _frame_rect_corners(
 
 
 def _build_frame_trace(
-    rect: tuple[float, float, float, float],
+    corners: list[tuple[float, float]],
     repeat_count: int,
 ) -> Ops:
     """Build the frame outline as a moves-only trace.
@@ -806,7 +830,6 @@ def _build_frame_trace(
     stream from the traced corners (see ``Driver.frame``).
     """
     trace = Ops()
-    corners = _frame_rect_corners(rect)
     for _repeat in range(max(1, repeat_count)):
         for corner in corners:
             trace.move_to(*corner)

@@ -28,11 +28,24 @@ Den Job-Grenzrahmen nachzeichnen, ohne den Laser einzuschalten:
 4. **Den Laserkopf beobachten**, wie er das Begrenzungsrechteck nachzeichnet
 5. **Positionierung verifizieren** und Material bei Bedarf anpassen
 
-Die Rahmen-Taste öffnet ein kleines Popover mit dem Schalter **Overscan-Marge einschließen**. Der
-vollständige Maschinenpfad enthält die Raster-Overscan-Marge – die Anlauf- und Auslaufbewegungen mit
-null Leistung, die dem Kopf Platz zum Beschleunigen geben –, daher kann der nachgezeichnete Umriss
-über dein Design hinausragen, hauptsächlich in X. Schalte den Schalter aus, um nur die Hülle
-nachzuzeichnen, die der Laser tatsächlich brennt.
+Die Rahmen-Taste ist eine geteilte Schaltfläche: Der Hauptteil wiederholt die zuletzt gewählte
+Rahmenvariante, und der Pfeil öffnet ein Menü mit allen vier Varianten. **Rahmen** zeichnet das
+Begrenzungsrechteck um den gebrannten Bereich nach. **Rahmen mit Overscan** zeichnet den
+vollständigen Maschinenpfad einschließlich der Raster-Overscan-Margen mit null Leistung nach, die
+dem Kopf Platz zum Beschleunigen geben. Alle vier Varianten stehen auch im Menü **Maschine** zur
+Verfügung.
+
+### Den Umriss einrahmen
+
+**Umriss einrahmen** folgt dem konvexen Umriss des Designs statt seines Begrenzungsrechtecks: die
+Form, die ein Gummiband um alles Geschnittene bilden würde. Verwende es für runde Untersetzer,
+Baumscheiben und Reststücke, bei denen die Ecken des Rechtecks weit über das Material hinausragen,
+lange bevor es das Design selbst tut. **Umriss mit Overscan einrahmen** wendet denselben Umriss auf
+den vollständigen Maschinenpfad an.
+
+Der Umriss folgt nur den Schnitten, nicht den Verfahrwegen. Gekrümmte Teile werden als kurze gerade
+Strecken nachgezeichnet, die knapp außerhalb des Designs bleiben, sodass das gesamte Design immer
+innerhalb des Rahmens liegt. Die Rahmen-Einstellungen unten gelten für alle vier Varianten.
 
 ### Methode 2: Niedrigleistungs-Vorschau
 
@@ -59,12 +72,18 @@ Konfiguriere das Rahmen-Verhalten in den Laserkopf-Einstellungen deiner Maschine
   wird pro Laserkopf eingestellt, sodass du bei Maschinen mit mehreren Lasern unterschiedliche
   Geschwindigkeiten für jeden verwenden kannst.
 - **Rahmen-Leistung**: Laserleistung während des Einrahmens (0 für aus, niedrig % für sichtbare
-  Spur)
+  Spur). Maschinen, die mit Strahl-aus-Bewegungen einrahmen, etwa Ruida, ignorieren diese
+  Einstellung.
 - **Eck-Verweilzeit**: Eine kurze Pause an jeder Ecke des Rahmen-Umrisses. Dies gibt dir einen
   Moment, genau zu sehen, wo jede Ecke landet — besonders hilfreich bei höheren
   Rahmen-Geschwindigkeiten.
 - **Wiederholungsanzahl**: Anzahl der Male, den Umriss nachzuzeichnen. Ein Wert größer als eins kann
   den Rahmen-Pfad leichter visuell verfolgbar machen.
+
+Nicht jeder Treiber kann einrahmen. G-code-Controller zeichnen den Umriss mit der eingestellten
+Geschwindigkeit und Leistung nach. Controller, die mit Strahl-aus-Bewegungen einrahmen, etwa Ruida,
+zeichnen dasselbe Polygon nach, ohne den Laser zu zünden. Treiber ohne Rahmen-Unterstützung melden
+einen Fehler.
 
 <!-- prettier-ignore-start -->
 :::note[Maschinengesteuertes Einrahmen]
