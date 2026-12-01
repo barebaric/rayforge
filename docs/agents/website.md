@@ -13,5 +13,10 @@
   screenshots: pick the matching target from the `TARGETS` registry in
   `scripts/screenshot/cli.py` and run `pixi run screenshot <target>`; the
   images are written to `website/static/screenshots`
+- `pixi run screenshot website:hero` composites the standard main-window
+  scene into the laptop screen of the hero photo and writes
+  `website/static/images/hero.webp`. The photo in
+  `website/static/images/hero.png` is only read, never modified; the screen
+  corners in the photo are kept in `scripts/screenshot/website_hero.py`
 - Run `pixi run site-format` after editing website markdown so Prettier
   formatting stays consistent

@@ -294,16 +294,15 @@ def _add_window_decorations(img: Image.Image) -> Image.Image:
     return canvas
 
 
-def capture_app_window() -> Image.Image | None:
-    """Capture the app's topmost toplevel window as an image.
+def capture_window_content() -> Image.Image | None:
+    """Capture the app's topmost toplevel window content as an image.
 
     The full screen is captured and cropped to the window's content
     box, so neither the pointer position nor which window the
     capture tool considers active can displace the captured
-    content, and the desktop behind the window cannot bleed into
-    the transparent CSD shadow margins. A synthetic frame with
-    rounded corners and a drop shadow is drawn around the content,
-    which also masks the corners GTK rounds off.
+    content, and the desktop behind the window cannot bleed into the
+    transparent CSD shadow margins. The result holds the bare window
+    content, without any frame or drop shadow.
     """
     img = capture_full_screen()
     if img is None:
@@ -315,7 +314,20 @@ def capture_app_window() -> Image.Image | None:
     if box is None:
         return None
     x, y, w, h = box
-    return _add_window_decorations(img.crop((x, y, x + w, y + h)))
+    return img.crop((x, y, x + w, y + h))
+
+
+def capture_app_window() -> Image.Image | None:
+    """Capture the app's topmost toplevel window as an image.
+
+    A synthetic frame with rounded corners and a drop shadow is
+    drawn around the window content, which also masks the corners
+    GTK rounds off.
+    """
+    content = capture_window_content()
+    if content is None:
+        return None
+    return _add_window_decorations(content)
 
 
 # ---------------------------------------------------------------------------

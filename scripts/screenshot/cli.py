@@ -176,6 +176,7 @@ TARGETS = {
     "step-settings:wavefront:general": "step_settings",
     "step-settings:wavefront:laser": "step_settings",
     "step-settings:wavefront:post": "step_settings",
+    "website:hero": "website_hero",
     "workflow-settings": "workflow_settings",
 }
 
