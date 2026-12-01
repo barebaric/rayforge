@@ -114,7 +114,7 @@ class PdfRenderer(RasterRenderer):
                 return info.width_pt, info.height_pt
         except PdfInfoError as e:
             logger.warning(
-                "Failed to read PDF page dimensions via PyMuPDF: %s", e
+                "Failed to read PDF page dimensions via raygeo: %s", e
             )
 
         try:
