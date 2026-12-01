@@ -2153,6 +2153,33 @@ def test_fold_node_token_changes_on_thickness_change(isolated_machine):
     assert before_t != after_t
 
 
+def test_fold_node_token_changes_on_workpiece_move(isolated_machine):
+    """Moving a workpiece changes the stock's fold node token.
+
+    A pure move leaves the upstream compute token of a
+    non-position-sensitive step unchanged, but the fold bakes the
+    workpiece's world placement into the surface map. Without the
+    placement in the fold token, the cached burn stays at the old
+    position.
+    """
+    step = _TestStep(name="s1")
+    wp = _wp_with_geometry()
+    doc, item = _make_doc_with_stock_and_wp(step, wp)
+    # DocItem matrices carry the physical size; give the stock its
+    # 100×80 mm footprint so the moved workpiece still overlaps it.
+    item.matrix = Matrix.scale(100.0, 80.0)
+    sk = stock_key(item.uid)
+
+    before = IntentBuilder(machine=isolated_machine).build(doc)
+    # Move the workpiece but keep it over the stock so the entry set
+    # (and therefore the upstream source keys) stays the same.
+    wp.matrix = Matrix.translation(10.0, 10.0) @ wp.matrix
+    after = IntentBuilder(machine=isolated_machine).build(doc)
+    before_t = next(n.version_token for n in before if n.key == sk)
+    after_t = next(n.version_token for n in after if n.key == sk)
+    assert before_t != after_t
+
+
 def test_fold_node_no_intersecting_workpieces_skipped(isolated_machine):
     """A stock item with no intersecting workpiece emits no fold node."""
     step = _TestStep(name="s1")
@@ -2346,6 +2373,24 @@ def test_rotary_fold_node_includes_far_workpieces(isolated_machine):
     assert {e.source_key for e in spec.entries} == {
         workpiece_key(wp.uid, step.uid)
     }
+
+
+def test_rotary_fold_node_token_changes_on_workpiece_move(
+    isolated_machine,
+):
+    """Moving a rotary workpiece changes the rotary fold node token."""
+    _with_default_rotary(isolated_machine)
+    step = _TestStep(name="s1")
+    wp = _wp_with_geometry()
+    doc = _make_doc_with_rotary_wp(step, wp)
+    sk = stock_key(doc.setups[0].uid)
+
+    before = IntentBuilder(machine=isolated_machine).build(doc)
+    wp.matrix = Matrix.translation(10.0, 10.0) @ wp.matrix
+    after = IntentBuilder(machine=isolated_machine).build(doc)
+    before_t = next(n.version_token for n in before if n.key == sk)
+    after_t = next(n.version_token for n in after if n.key == sk)
+    assert before_t != after_t
 
 
 def test_flat_stock_node_not_emitted_for_rotary_layer(isolated_machine):
