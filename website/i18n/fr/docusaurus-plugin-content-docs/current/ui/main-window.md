@@ -84,16 +84,18 @@ Double-cliquez sur une matière pour modifier ses propriétés ; l’ajout d’u
 boîte de dialogue de réglages, et l’ajout d’un workflow ouvre également la sienne. Une configuration
 utilisée par un workflow ne peut pas être supprimée ; supprimez d’abord ce workflow. Les sections
 vides affichent une courte indication au lieu de lignes enfants. Cliquez sur l’en-tête d’une section
-pour la replier ou la déplier. Faites glisser une pièce sur un workflow pour l’ajouter à toutes ses
-étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Cliquez avec le bouton droit sur une
-pièce pour la retirer de son étape ou la supprimer du document. Cliquez sur une pièce pour la
-sélectionner, faites <kbd>shift</kbd>-clic sur une autre ligne pour étendre la sélection aux lignes
-intermédiaires, et <kbd>ctrl</kbd>-clic sur une ligne pour l’ajouter ou la retirer. Un
-<kbd>ctrl</kbd>+<kbd>shift</kbd>-clic ajoute l’intervalle à la sélection actuelle. La sélection est
-reflétée sur le canevas et dans le panneau des propriétés, de sorte que plusieurs pièces peuvent
-être déplacées, alignées, réparties ou groupées ensemble. Chaque étape stocke sa propre liste de
-pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche toutes les pièces
-et matières du document.
+pour la replier ou la déplier. Les workflows et leurs étapes sont dépliés par défaut, afin que les
+pièces sur lesquelles agit chaque étape soient visibles immédiatement ; cliquez sur l’en-tête d’un
+workflow ou d’une étape pour le replier ou le déplier. Faites glisser une pièce sur un workflow pour
+l’ajouter à toutes ses étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Cliquez avec
+le bouton droit sur une pièce pour la retirer de son étape ou la supprimer du document. Cliquez sur
+une pièce pour la sélectionner, faites <kbd>shift</kbd>-clic sur une autre ligne pour étendre la
+sélection aux lignes intermédiaires, et <kbd>ctrl</kbd>-clic sur une ligne pour l’ajouter ou la
+retirer. Un <kbd>ctrl</kbd>+<kbd>shift</kbd>-clic ajoute l’intervalle à la sélection actuelle. La
+sélection est reflétée sur le canevas et dans le panneau des propriétés, de sorte que plusieurs
+pièces peuvent être déplacées, alignées, réparties ou groupées ensemble. Chaque étape stocke sa
+propre liste de pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche
+toutes les pièces et matières du document.
 
 ### 5. Propriétés de l'élément
 
