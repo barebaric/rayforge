@@ -1,16 +1,11 @@
 """Camera wizard page: choose and print the calibration pattern."""
 
 import logging
-import os
 from gettext import gettext as _
 
 import cv2
-
-try:
-    import pymupdf
-except ImportError:
-    import fitz as pymupdf
 from gi.repository import Adw, GLib, Gtk
+from raygeo.formats.pdf import write_image_page
 
 from ....camera.calibration import (
     available_target_types,
@@ -623,19 +618,19 @@ class CardPage(CameraWizardPage):
         page_w = card_w_mm / 25.4 * 72
         page_h = card_h_mm / 25.4 * 72
 
-        doc = pymupdf.open()
-        page = doc.new_page(width=page_w, height=page_h)
+        if image.ndim == 2:
+            pixels = image.tobytes()
+            channels = 1
+        else:
+            pixels = image[:, :, ::-1].tobytes()
+            channels = 3
 
-        temp_path = filepath.replace(".pdf", "_temp.png")
-        cv2.imwrite(temp_path, image)
+        pdf_data = write_image_page(
+            pixels, img_w, img_h, page_w, page_h, channels
+        )
+        with open(filepath, "wb") as output:
+            output.write(pdf_data)
 
-        rect = pymupdf.Rect(0, 0, page_w, page_h)
-        page.insert_image(rect, filename=temp_path)
-
-        doc.save(filepath)
-        doc.close()
-
-        os.remove(temp_path)
         logger.info(f"Calibration pattern saved to {filepath}")
 
         self.wizard.show_toast(_("Calibration card saved"))

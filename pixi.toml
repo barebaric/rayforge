@@ -36,7 +36,7 @@ rust = "==1.100.0"
 patchelf = "==0.19.3"
 
 [feature.app.pypi-dependencies]
-raygeo = "==2.3.2"
+raygeo = "==2.4.0"
 rayforge = { editable = true, path = "." }
 ruida-pa = "==0.24.0"
 aiohttp = "==3.14.5"
@@ -45,7 +45,6 @@ blinker = "==1.9.0"
 build = "==1.6.1"
 GitPython = "==3.2.1"
 platformdirs = "==4.14.9"
-pymupdf = "==1.28.2"
 pyserial = "==3.5"
 pyvips = "==3.2.0"
 PyYAML = "==6.0.4"
