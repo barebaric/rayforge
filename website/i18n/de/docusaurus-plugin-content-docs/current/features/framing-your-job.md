@@ -28,24 +28,24 @@ Den Job-Grenzrahmen nachzeichnen, ohne den Laser einzuschalten:
 4. **Den Laserkopf beobachten**, wie er das Begrenzungsrechteck nachzeichnet
 5. **Positionierung verifizieren** und Material bei Bedarf anpassen
 
-Die Rahmen-Taste öffnet ein kleines Popover mit dem Schalter **Overscan-Marge einschließen**. Der
-vollständige Maschinenpfad enthält die Raster-Overscan-Marge – die Anlauf- und Auslaufbewegungen mit
-null Leistung, die dem Kopf Platz zum Beschleunigen geben –, daher kann der nachgezeichnete Umriss
-über dein Design hinausragen, hauptsächlich in X. Schalte den Schalter aus, um nur die Hülle
-nachzuzeichnen, die der Laser tatsächlich brennt.
+Die Rahmen-Taste ist eine geteilte Schaltfläche: Der Hauptteil wiederholt die zuletzt gewählte
+Rahmenvariante, und der Pfeil öffnet ein Menü mit allen vier Varianten. **Rahmen** zeichnet das
+Begrenzungsrechteck um den gebrannten Bereich nach. **Rahmen mit Overscan** zeichnet den
+vollständigen Maschinenpfad einschließlich der Raster-Overscan-Margen mit null Leistung nach, die
+dem Kopf Platz zum Beschleunigen geben. Alle vier Varianten stehen auch im Menü **Maschine** zur
+Verfügung.
 
 ### Den Umriss einrahmen
 
-Die Taste **Umriss einrahmen** neben **Rahmen** in der Symbolleiste und im Menü **Maschine** folgt
-dem konvexen Umriss des Designs statt seines Begrenzungsrechtecks: die Form, die ein Gummiband um
-alles Geschnittene bilden würde. Verwende sie für runde Untersetzer, Baumscheiben und Reststücke,
-bei denen die Ecken des Rechtecks weit über das Material hinausragen, lange bevor es das Design
-selbst tut.
+**Umriss einrahmen** folgt dem konvexen Umriss des Designs statt seines Begrenzungsrechtecks: die
+Form, die ein Gummiband um alles Geschnittene bilden würde. Verwende es für runde Untersetzer,
+Baumscheiben und Reststücke, bei denen die Ecken des Rechtecks weit über das Material hinausragen,
+lange bevor es das Design selbst tut. **Umriss mit Overscan einrahmen** wendet denselben Umriss auf
+den vollständigen Maschinenpfad an.
 
 Der Umriss folgt nur den Schnitten, nicht den Verfahrwegen. Gekrümmte Teile werden als kurze gerade
 Strecken nachgezeichnet, die knapp außerhalb des Designs bleiben, sodass das gesamte Design immer
-innerhalb des Rahmens liegt. Der Schalter **Overscan-Marge einschließen** im Popover und die
-Rahmen-Einstellungen unten gelten für beide Tasten.
+innerhalb des Rahmens liegt. Die Rahmen-Einstellungen unten gelten für alle vier Varianten.
 
 ### Methode 2: Niedrigleistungs-Vorschau
 

@@ -11,7 +11,6 @@
   <defs
      id="defs1" />
   <path
-     d="M 12,2.5 20.5,7.4 V 16.6 L 12,21.5 3.5,16.6 V 7.4 Z"
-     id="path1"
-     style="fill:none;stroke:#000000;stroke-width:1.8;stroke-linejoin:round;stroke-dasharray:3.6,2.1" />
+     d="M 12,2 21,7 21,17 12,22 3,17 3,7 Z M 12,4.5 5.2,8.4 v 7.2 L 12,19.5 18.8,15.6 V 8.4 Z"
+     id="path1" />
 </svg>

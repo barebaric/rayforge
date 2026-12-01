@@ -28,24 +28,23 @@ Trazar el límite del trabajo sin encender el láser:
 4. **Observe la cabeza láser** trazar el rectángulo delimitador
 5. **Verifique la posición** y ajuste el material si es necesario
 
-El botón Enmarcar abre un pequeño menú emergente con el interruptor **Incluir el margen de
-overscan**. La trayectoria completa de la máquina incluye el margen de overscan del ráster —los
-movimientos de entrada y salida a potencia cero que dan espacio a la cabeza para acelerar—, por lo
-que el contorno trazado puede extenderse más allá de su diseño, principalmente en X. Desactive el
-interruptor para trazar solo la envolvente que el láser realmente quema.
+El botón Enmarcar es un botón dividido: la parte principal repite la última variante de enmarcado
+que eligió, y la flecha abre un menú con las cuatro variantes. **Enmarcar** traza el rectángulo
+delimitador alrededor del área quemada. **Enmarcar con overscan** traza la trayectoria completa de
+la máquina, incluidos los márgenes de overscan del ráster a potencia cero que dan espacio a la
+cabeza para acelerar. Las cuatro variantes también están disponibles en el menú **Máquina**.
 
 ### Enmarcar el contorno
 
-El botón **Enmarcar contorno**, junto a **Enmarcar** en la barra de herramientas y en el menú
-**Máquina**, sigue el contorno convexo del diseño en lugar de su rectángulo delimitador: la forma
-que tomaría una banda elástica alrededor de todo lo que se corta. Úselo en posavasos redondos,
+**Enmarcar contorno** sigue el contorno convexo del diseño en lugar de su rectángulo delimitador: la
+forma que tomaría una banda elástica alrededor de todo lo que se corta. Úselo en posavasos redondos,
 rodajas de tronco y recortes, donde las esquinas del rectángulo sobresalen del material mucho antes
-que el propio diseño.
+que el propio diseño. **Enmarcar contorno con overscan** aplica el mismo contorno a la trayectoria
+completa de la máquina.
 
 El contorno sigue solo los cortes, no los movimientos de desplazamiento. Las partes curvas se trazan
 como tramos rectos cortos que quedan justo fuera del diseño, de modo que todo el diseño siempre
-queda dentro del marco. El interruptor **Incluir el margen de overscan** del menú emergente y la
-configuración de enmarcado de abajo se aplican a ambos botones.
+queda dentro del marco. La configuración de enmarcado de abajo se aplica a las cuatro variantes.
 
 ### Método 2: Vista previa con baja potencia
 

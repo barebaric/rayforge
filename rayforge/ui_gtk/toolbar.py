@@ -144,21 +144,31 @@ class MainToolbar(Gtk.Box):
         self.home_button.set_action_name("win.machine-home")
         self.append(self.home_button)
 
-        self.frame_button = Gtk.Button(child=get_icon("frame-symbolic"))
-        self.frame_button.set_tooltip_text(
-            _("Cycle laser head around the occupied area")
-        )
-        self.frame_button.set_action_name("win.machine-frame")
-        self.append(self.frame_button)
-
-        self.frame_outline_button = Gtk.Button(
-            child=get_icon("frame-outline-symbolic")
-        )
-        self.frame_outline_button.set_tooltip_text(
-            _("Cycle laser head around the outline of the design")
-        )
-        self.frame_outline_button.set_action_name("win.machine-frame-outline")
-        self.append(self.frame_outline_button)
+        frame_actions = [
+            (
+                _("Frame"),
+                "frame-symbolic",
+                "win.machine-frame",
+            ),
+            (
+                _("Frame with Overscan"),
+                "frame-symbolic",
+                "win.machine-frame-overscan",
+            ),
+            (
+                _("Frame Outline"),
+                "frame-outline-symbolic",
+                "win.machine-frame-outline",
+            ),
+            (
+                _("Frame Outline with Overscan"),
+                "frame-outline-symbolic",
+                "win.machine-frame-outline-overscan",
+            ),
+        ]
+        self.frame_menu_button = SplitMenuButton(actions=frame_actions)
+        self.frame_menu_button.set_tooltip_text(_("Frame the job"))
+        self.append(self.frame_menu_button)
 
         self.send_button = Gtk.Button(child=get_icon("send-symbolic"))
         self.send_button.set_tooltip_text(_("Send to machine"))

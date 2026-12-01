@@ -28,24 +28,24 @@ Tracer la limite du travail sans allumer le laser :
 4. **Observez la tête laser** tracer le rectangle de délimitation
 5. **Vérifiez le positionnement** et ajustez le matériau si nécessaire
 
-Le bouton Cadrer ouvre une petite fenêtre contextuelle avec le commutateur **Inclure la marge
-d'overscan**. Le trajet complet de la machine inclut la marge d'overscan du raster — les mouvements
-d'entrée et de sortie à puissance nulle qui laissent à la tête la place d'accélérer —, de sorte que
-le contour tracé peut dépasser votre design, principalement en X. Désactivez le commutateur pour ne
-tracer que l'enveloppe que le laser brûle réellement.
+Le bouton Cadrer est un bouton divisé : la partie principale répète la dernière variante de cadrage
+choisie, et la flèche ouvre un menu avec les quatre variantes. **Cadrer** trace le rectangle de
+délimitation autour de la zone brûlée. **Cadrer avec overscan** trace le trajet complet de la
+machine, y compris les marges d'overscan du raster à puissance nulle qui laissent à la tête la place
+d'accélérer. Les quatre variantes sont aussi disponibles dans le menu **Machine**.
 
 ### Cadrage du contour
 
-Le bouton **Cadrer le contour**, à côté de **Cadrer** dans la barre d'outils et dans le menu
-**Machine**, suit le contour convexe du design au lieu de son rectangle de délimitation : la forme
-qu'une bande élastique prendrait autour de tout ce qui est coupé. Utilisez-le pour les dessous de
-verre ronds, les rondelles de tronc et les chutes, où les coins du rectangle dépassent du matériau
-bien avant le design lui-même.
+**Cadrer le contour** suit le contour convexe du design au lieu de son rectangle de délimitation :
+la forme qu'une bande élastique prendrait autour de tout ce qui est coupé. Utilisez-le pour les
+dessous de verre ronds, les rondelles de tronc et les chutes, où les coins du rectangle dépassent du
+matériau bien avant le design lui-même. **Cadrer le contour avec overscan** applique le même contour
+au trajet complet de la machine.
 
 Le contour suit uniquement les coupes, pas les déplacements. Les parties courbes sont tracées comme
 de courts segments droits qui restent juste à l'extérieur du design, de sorte que tout le design
-reste toujours à l'intérieur du cadre. Le commutateur **Inclure la marge d'overscan** de la fenêtre
-contextuelle et les paramètres de cadrage ci-dessous s'appliquent aux deux boutons.
+reste toujours à l'intérieur du cadre. Les paramètres de cadrage ci-dessous s'appliquent aux quatre
+variantes.
 
 ### Méthode 2 : Aperçu à faible puissance
 
