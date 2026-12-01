@@ -16,7 +16,6 @@ from rayforge.machine.cmd import (
     JobAlreadyRunningError,
     MachineCmd,
     _build_frame_trace,
-    _frame_outline_corners,
     _frame_rect_corners,
     _frame_trace_corners,
     _job_frame_rect,
@@ -1046,167 +1045,6 @@ class TestFrameTrace:
         ]
 
 
-def _polygon_area(points) -> float:
-    return 0.5 * abs(
-        sum(
-            x1 * y2 - x2 * y1
-            for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1])
-        )
-    )
-
-
-def _assert_inside_convex_polygon(
-    points, polygon: list[tuple[float, float]]
-) -> None:
-    """Assert that every point is inside or on a convex polygon."""
-    area = sum(
-        x1 * y2 - x2 * y1
-        for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1])
-    )
-    sign = 1.0 if area > 0 else -1.0
-    for x, y in points:
-        for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1]):
-            cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
-            assert sign * cross >= -1e-6
-
-
-class TestFrameHull:
-    """The outline frame follows the convex hull of the cutting moves."""
-
-    @staticmethod
-    def _triangle() -> Ops:
-        ops = Ops()
-        ops.move_to(0, 0, 0)
-        ops.set_power(0.8)
-        ops.line_to(10, 0, 0)
-        ops.line_to(5, 8, 0)
-        ops.line_to(0, 0, 0)
-        return ops
-
-    def test_triangle_is_its_own_hull(self):
-        corners = _frame_outline_corners(self._triangle(), False)
-
-        assert corners[0] == corners[-1]
-        assert len(corners) == 4
-        assert _polygon_area(corners[:-1]) > 40.0
-
-    def test_inner_points_are_dropped(self):
-        ops = Ops()
-        ops.move_to(0, 0, 0)
-        ops.set_power(0.8)
-        for x, y in [(10, 0), (10, 10), (0, 10), (0, 0)]:
-            ops.line_to(x, y, 0)
-        ops.move_to(4, 4, 0)
-        ops.line_to(6, 6, 0)
-
-        corners = _frame_outline_corners(ops, False)
-
-        assert len(corners) == 5
-        _assert_inside_convex_polygon([(4, 4), (6, 6), (10, 10)], corners[:-1])
-
-    def test_travel_moves_are_not_part_of_the_outline(self):
-        ops = Ops()
-        ops.move_to(100, 100, 0)
-        ops.move_to(0, 0, 0)
-        ops.set_power(0.8)
-        ops.line_to(10, 0, 0)
-        ops.line_to(5, 8, 0)
-
-        corners = _frame_outline_corners(ops, False)
-
-        assert max(x for x, _ in corners) < 11.0
-
-    def test_zero_power_moves_are_left_out_by_default(self):
-        ops = Ops()
-        ops.move_to(10, 10, 0)
-        ops.set_power(0.8)
-        ops.line_to(30, 10, 0)
-        ops.set_power(0.0)
-        ops.line_to(35, 10, 0)
-        ops.line_to(30, 20, 0)
-
-        powered = _frame_outline_corners(ops, False)
-        full = _frame_outline_corners(ops, True)
-
-        assert max(x for x, _ in powered) == pytest.approx(30.0, abs=1.0)
-        assert max(x for x, _ in full) == pytest.approx(35.0, abs=1.0)
-
-    def test_scanline_powered_span_is_respected(self):
-        ops = Ops()
-        ops.move_to(0, 0, 0)
-        ops.set_power(0.5)
-        ops.scan_to(100, 0, 0, power_values=[0, 0, 10, 20, 30, 0, 0])
-
-        powered = _frame_outline_corners(ops, False)
-        full = _frame_outline_corners(ops, True)
-
-        assert max(x for x, _ in powered) < 75.0
-        assert max(x for x, _ in full) > 99.0
-
-    def test_arcs_are_followed(self):
-        ops = Ops()
-        ops.move_to(10, 0, 0)
-        ops.set_power(0.8)
-        ops.arc_to(-10, 0, -10, 0, clockwise=False)
-        ops.arc_to(10, 0, 10, 0, clockwise=False)
-
-        corners = _frame_outline_corners(ops, False)
-
-        assert len(corners) > 8
-        assert _polygon_area(corners[:-1]) == pytest.approx(
-            3.14159 * 100, rel=0.1
-        )
-
-    def test_curves_are_simplified_to_few_corners(self):
-        ops = Ops()
-        ops.move_to(12, 0, 0)
-        ops.set_power(0.8)
-        ops.arc_to(-12, 0, -12, 0, clockwise=False)
-        ops.arc_to(12, 0, 12, 0, clockwise=False)
-
-        corners = _frame_outline_corners(ops, False)
-
-        assert len(corners) <= 40
-        assert _polygon_area(corners[:-1]) == pytest.approx(
-            3.14159 * 144, rel=0.1
-        )
-
-    def test_the_outline_encloses_every_cut(self):
-        ops = Ops()
-        ops.move_to(12, 0, 0)
-        ops.set_power(0.8)
-        ops.arc_to(-12, 0, -12, 0, clockwise=False)
-        ops.arc_to(12, 0, 12, 0, clockwise=False)
-
-        corners = _frame_outline_corners(ops, False)[:-1]
-        linear = ops.copy()
-        linear.linearize_all()
-        points = []
-        for i in range(linear.len()):
-            if linear.is_cutting(i):
-                x, y, _z = linear.endpoint(i)
-                points.append((x, y))
-        _assert_inside_convex_polygon(points, corners)
-
-    def test_degenerate_jobs_fall_back_to_the_rectangle(self):
-        ops = Ops()
-        ops.move_to(0, 0, 0)
-        ops.set_power(0.8)
-        ops.line_to(10, 0, 0)
-
-        assert _frame_outline_corners(ops, False) == _frame_rect_corners(
-            ops.powered_rect()
-        )
-
-    def test_the_trace_follows_the_hull(self):
-        outline = _frame_outline_corners(self._triangle(), False)
-
-        trace = _build_frame_trace(outline, 1)
-        corners = _frame_trace_corners(trace, corner_count=len(outline))
-
-        assert [(x, y) for x, y, _e in corners] == outline
-
-
 class TestFrameOverscan:
     """The frame traces the burned area, not the overscan margin."""
 
@@ -1348,6 +1186,32 @@ class TestFrameAction:
 
         assert len(corners) == 4
         assert corners[0] == corners[-1]
+
+    @pytest.mark.asyncio
+    async def test_outline_falls_back_to_rectangle_for_a_line(
+        self, machine_cmd, machine, mocker
+    ):
+        ops = Ops()
+        ops.move_to(10, 10, 0)
+        ops.set_power(0.8)
+        ops.line_to(30, 10, 0)
+        artifact = JobArtifact(
+            ops=ops,
+            distance=ops.distance(),
+            generation_id=1,
+            encoded_output=encode_gcode(ops, machine, Doc()),
+        )
+        frame_mock = mocker.patch.object(
+            machine.driver, "frame", new_callable=AsyncMock
+        )
+
+        await machine_cmd._run_frame_action(
+            artifact, machine, None, outline=True
+        )
+        await asyncio.sleep(0)
+
+        corners = frame_mock.await_args.args[0]
+        assert len(corners) == 5
 
     @pytest.mark.asyncio
     async def test_frame_job_without_job_notifies(

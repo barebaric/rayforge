@@ -72,12 +72,18 @@ Konfiguriere das Rahmen-Verhalten in den Laserkopf-Einstellungen deiner Maschine
   wird pro Laserkopf eingestellt, sodass du bei Maschinen mit mehreren Lasern unterschiedliche
   Geschwindigkeiten für jeden verwenden kannst.
 - **Rahmen-Leistung**: Laserleistung während des Einrahmens (0 für aus, niedrig % für sichtbare
-  Spur)
+  Spur). Maschinen, die mit Strahl-aus-Bewegungen einrahmen, etwa Ruida, ignorieren diese
+  Einstellung.
 - **Eck-Verweilzeit**: Eine kurze Pause an jeder Ecke des Rahmen-Umrisses. Dies gibt dir einen
   Moment, genau zu sehen, wo jede Ecke landet — besonders hilfreich bei höheren
   Rahmen-Geschwindigkeiten.
 - **Wiederholungsanzahl**: Anzahl der Male, den Umriss nachzuzeichnen. Ein Wert größer als eins kann
   den Rahmen-Pfad leichter visuell verfolgbar machen.
+
+Nicht jeder Treiber kann einrahmen. G-code-Controller zeichnen den Umriss mit der eingestellten
+Geschwindigkeit und Leistung nach. Controller, die mit Strahl-aus-Bewegungen einrahmen, etwa Ruida,
+zeichnen dasselbe Polygon nach, ohne den Laser zu zünden. Treiber ohne Rahmen-Unterstützung melden
+einen Fehler.
 
 <!-- prettier-ignore-start -->
 :::note[Maschinengesteuertes Einrahmen]

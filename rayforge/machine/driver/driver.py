@@ -699,6 +699,12 @@ class Driver(ABC):
         with protocol-native commands override this; e.g. the Ruida
         driver frames with beam-off absolute moves.
 
+        All drivers receive the same corner list, so the rectangle and
+        hull variants look identical from the UI. A driver may ignore
+        *power_fraction* when its controller cannot modulate the beam
+        while framing (Ruida always frames with the beam off), or reject
+        framing when its protocol cannot receive a job at all (xTool M2).
+
         Args:
             corners: Absolute positions to trace, in order.
             speed_mm_per_min: Trace speed in mm/min.
