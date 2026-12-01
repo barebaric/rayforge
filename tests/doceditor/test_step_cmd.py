@@ -5,6 +5,8 @@ from rayforge.context import get_context
 from rayforge.core.doc import Doc
 from rayforge.core.recipe import Recipe
 from rayforge.core.step import Step
+from rayforge.core.workflow import Workflow
+from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.step_cmd import StepCmd
 
 
@@ -79,6 +81,75 @@ def test_set_step_workpieces_deduplicates(step_cmd, doc_editor):
     step_cmd.set_step_workpieces(step, ["part-a", "part-a"])
 
     assert step.workpiece_uids == ["part-a"]
+
+
+def test_assign_workpiece_to_first_step(step_cmd, doc_editor):
+    """A new part joins the first step of the first workflow."""
+    workflow = doc_editor.doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_step(step)
+    workpiece = WorkPiece(name="Sketch")
+
+    step_cmd.assign_workpiece_to_first_step(workpiece)
+
+    assert step.workpiece_uids == [workpiece.uid]
+
+    doc_editor.history_manager.undo()
+    assert step.workpiece_uids == []
+
+
+def test_assign_workpiece_keeps_existing_parts(step_cmd, doc_editor):
+    """Already assigned parts keep their place in the step's list."""
+    workflow = doc_editor.doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_workpiece_uids(["part-a"])
+    workflow.add_step(step)
+    workpiece = WorkPiece(name="Sketch")
+
+    step_cmd.assign_workpiece_to_first_step(workpiece)
+
+    assert step.workpiece_uids == ["part-a", workpiece.uid]
+
+
+def test_assign_workpiece_uses_first_workflow_only(step_cmd, doc_editor):
+    """Later workflows do not receive the new part."""
+    doc = doc_editor.doc
+    first_workflow = doc.workflows[0]
+    first_step = Step(typelabel="Contour", name="Cut")
+    first_workflow.add_step(first_step)
+
+    second_workflow = Workflow("Workflow 2")
+    second_step = Step(typelabel="Contour", name="Cut 2")
+    second_workflow.add_step(second_step)
+    doc.add_child(second_workflow)
+
+    workpiece = WorkPiece(name="Sketch")
+
+    step_cmd.assign_workpiece_to_first_step(workpiece)
+
+    assert first_step.workpiece_uids == [workpiece.uid]
+    assert second_step.workpiece_uids == []
+
+
+def test_assign_workpiece_without_steps_is_noop(step_cmd, doc_editor):
+    """A workflow without steps leaves the new part unassigned."""
+    doc = doc_editor.doc
+    assert doc.workflows[0].steps == []
+    workpiece = WorkPiece(name="Sketch")
+
+    step_cmd.assign_workpiece_to_first_step(workpiece)
+
+    assert not doc_editor.history_manager.can_undo()
+
+
+def test_assign_workpiece_without_workflows_is_noop(step_cmd, doc_editor):
+    """A document without workflows leaves the new part unassigned."""
+    doc_editor.doc.set_children([])
+    workpiece = WorkPiece(name="Sketch")
+
+    step_cmd.assign_workpiece_to_first_step(workpiece)
+
+    assert not doc_editor.history_manager.can_undo()
 
 
 def test_set_step_param_no_change(step_cmd):

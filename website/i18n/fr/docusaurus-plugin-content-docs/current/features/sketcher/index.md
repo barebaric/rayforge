@@ -50,9 +50,11 @@ une barre d'outils en haut.
 La barre d'outils regroupe les outils de session — annuler et rétablir, les bascules de visibilité
 des contraintes et de la géométrie de construction, les couleurs de remplissage et de ligne, la mise
 en miroir — ainsi que les boutons **Terminer** et **Annuler**. **Terminer** enregistre l'esquisse
-dans le document ; **Annuler** abandonne les modifications faites pendant cette session. Pour
-modifier à nouveau une esquisse existante plus tard, double-cliquez dessus dans l'espace de travail
-principal, ou sélectionnez-la et choisissez **Modifier l'esquisse** dans le menu contextuel.
+dans le document et l'affecte à la première étape du premier flux de travail, afin qu'un flux de
+travail existant la traite sans configuration supplémentaire ; **Annuler** abandonne les
+modifications faites pendant cette session. Pour modifier à nouveau une esquisse existante plus
+tard, double-cliquez dessus dans l'espace de travail principal, ou sélectionnez-la et choisissez
+**Modifier l'esquisse** dans le menu contextuel.
 
 L'éditeur privilégie le clavier. La barre d'état en bas affiche toujours les raccourcis applicables
 à l'outil et à la sélection courants, de sorte que les touches pertinentes sont à l'écran exactement
