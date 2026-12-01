@@ -632,7 +632,6 @@ class IntentBuilder:
         stock_polygons = stock_geo.to_polygons()
 
         entries: list[FoldEntry] = []
-        source_keys: list[str] = []
         for wp_key, wp in wp_compute_keys:
             wp_rect = self._workpiece_world_aabb(wp)
             if wp_rect is None:
@@ -647,13 +646,12 @@ class IntentBuilder:
                     effects=[],  # filled at runtime by MaterialFoldCompute
                 )
             )
-            source_keys.append(wp_key)
 
         if not entries:
             return
 
         key = stock_key(stock_item.uid)
-        token = self._stock_fold_token(stock_item, source_keys)
+        token = self._stock_fold_token(stock_item, entries)
         wavelength_nm, max_power_watts = self._active_laser_physics()
         spec = MaterialFoldSpec(
             stock=PrismaticStock(
@@ -718,7 +716,6 @@ class IntentBuilder:
         circumference = math.pi * diameter
 
         entries: list[FoldEntry] = []
-        source_keys: list[str] = []
         for wp in setup.workpieces:
             wp_key = keys_by_wp_uid.get(wp.uid)
             if wp_key is None:
@@ -731,7 +728,6 @@ class IntentBuilder:
                     effects=[],  # filled at runtime by MaterialFoldCompute
                 )
             )
-            source_keys.append(wp_key)
 
         if not entries:
             logger.debug(
@@ -741,7 +737,7 @@ class IntentBuilder:
             return
 
         key = stock_key(setup.uid)
-        token = self._rotary_fold_token(setup, max_length, source_keys)
+        token = self._rotary_fold_token(setup, max_length, entries)
         wavelength_nm, max_power_watts = self._active_laser_physics()
         spec = MaterialFoldSpec(
             stock=CylinderStock(diameter=diameter, length=max_length),
@@ -787,15 +783,16 @@ class IntentBuilder:
         return _hash_int({"kind": "stock", "items": payload})
 
     def _stock_fold_token(
-        self, stock_item: StockItem, source_keys: list[str]
+        self, stock_item: StockItem, entries: Sequence[FoldEntry]
     ) -> int:
         """Version token for a stock fold node.
 
-        Folds in stock identity, world transform, thickness, and the
-        set of upstream source keys. Does NOT fold in upstream compute
-        tokens — the pipeline's dependency-based invalidation handles
-        that: if an upstream compute token changes, the fold node's
-        deps change and it re-executes regardless of its own token.
+        Folds in stock identity, world transform, thickness, and every
+        entry's source key plus world placement. The placements are
+        part of the fold input even when the upstream compute tokens
+        are unchanged: a pure move does not invalidate a
+        non-position-sensitive step's compute result, but the fold
+        bakes the placement into the surface map.
         """
         thickness = stock_item.thickness
         payload = {
@@ -804,28 +801,29 @@ class IntentBuilder:
             "stock_asset_uid": stock_item.stock_asset_uid,
             "stock_matrix": stock_item.matrix.to_list(),
             "thickness": thickness if thickness is not None else 0.0,
-            "source_keys": sorted(source_keys),
+            "entries": _fold_entry_token_payload(entries),
         }
         return _hash_int(payload)
 
     def _rotary_fold_token(
-        self, setup: Setup, max_length: float, source_keys: list[str]
+        self,
+        setup: Setup,
+        max_length: float,
+        entries: Sequence[FoldEntry],
     ) -> int:
         """Version token for a rotary setup's fold node.
 
         Folds in the setup identity, diameter, and fold-domain length
-        plus the set of upstream source keys. Does NOT fold in
-        upstream compute tokens — the pipeline's dependency-based
-        invalidation handles that: if an upstream compute token
-        changes, the fold node's deps change and it re-executes
-        regardless of its own token.
+        plus every entry's source key and world placement. As with
+        flat stocks, placements must invalidate the fold cache even
+        when a pure move leaves the upstream compute tokens unchanged.
         """
         payload = {
             "kind": "stock_fold_rotary",
             "setup_uid": setup.uid,
             "diameter": float(setup.rotary_diameter),
             "length": max_length,
-            "source_keys": sorted(source_keys),
+            "entries": _fold_entry_token_payload(entries),
         }
         return _hash_int(payload)
 
@@ -1666,6 +1664,28 @@ def _workpiece_placement_matrix_obj(wp: WorkPiece) -> Matrix:
     world = wp.get_world_transform()
     tx, ty, angle, _sx, sy, skew = world.decompose()
     return Matrix.compose(tx, ty, angle, 1.0, math.copysign(1.0, sy), skew)
+
+
+def _fold_entry_token_payload(
+    entries: Sequence[FoldEntry],
+) -> list[dict[str, Any]]:
+    """Canonical per-entry fold inputs for a fold node's version token.
+
+    The fold bakes each entry's world placement into the stock's
+    surface map. A pure move does not invalidate the upstream compute
+    token for non-position-sensitive steps, so the placement has to be
+    part of the fold token; otherwise a moved workpiece keeps its old
+    burn position until some unrelated stock edit forces a re-fold.
+    Entries are sorted by source key so the token is independent of
+    the upstream node ordering.
+    """
+    return [
+        {
+            "source_key": entry.source_key,
+            "placement": entry.placement.to_4x4_list(),
+        }
+        for entry in sorted(entries, key=lambda e: e.source_key)
+    ]
 
 
 def _aabb_intersects(
