@@ -535,6 +535,15 @@ def test_toggle_sidebar_action_hides_and_restores_it(app_and_window):
     assert win.sidebar.get_visible()
     assert config.sidebar_visible is True
 
+    win.main_stack.add_named(Gtk.Box(), "test-modal")
+    win.open_modal_page("test-modal")
+    process_events_for_duration(0.2)
+    assert not win.sidebar.get_visible()
+
+    win.close_modal_page()
+    process_events_for_duration(0.2)
+    assert win.sidebar.get_visible()
+
 
 @pytest.mark.ui
 def test_part_visibility_hides_the_canvas_element(app_and_window):

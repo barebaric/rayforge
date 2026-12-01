@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   panel, so several parts can be moved, scaled, aligned, distributed, or
   grouped together without selecting them on the canvas
 
+### Changed
+
+- Layout: the document sidebar spans the full window height, so the
+  bottom panel now only occupies the area next to it instead of the
+  entire window width
+
 ## 1.15.0-beta4
 
 ### Changed
