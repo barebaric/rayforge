@@ -236,8 +236,9 @@ support) or render-and-trace **Export:** Not supported
 **What is PDF Import?**
 
 PDF files can contain actual vector paths, and Rayforge imports them directly when available —
-giving you the same clean geometry you would get from an SVG. If the PDF has layers, each layer can
-be imported as a separate workpiece.
+giving you the same clean geometry you would get from an SVG. Text is converted to its glyph
+outlines, using the fonts embedded in the PDF when present. If the PDF has layers, each layer can be
+imported as a separate workpiece.
 
 For PDFs without usable vector content (scanned documents, photos), Rayforge falls back to rendering
 and tracing.
@@ -245,13 +246,16 @@ and tracing.
 **Capabilities:**
 
 - ✓ **Direct vector import** for vector-based PDFs
+- ✓ **Text converted to outlines** with the embedded font or a system substitute
 - ✓ **Layer detection and selection** — pick which layers to import
 - ✓ Fallback render-and-trace for raster content
 
 **Limitations:**
 
 - First page only — multi-page PDFs import page 1
-- Text may need to be converted to outlines in the source application
+- Text in Type3 fonts, vertical writing, or fonts with a non-Identity CMap is skipped
+- Text that uses a font the system does not have and the PDF does not embed may use a substitute
+  shape
 
 **When to Use:**
 
