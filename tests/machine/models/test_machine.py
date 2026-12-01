@@ -768,13 +768,13 @@ class TestMachine:
         encoded = run_spy.call_args.args[0]
         machine_code = encoded.text
 
-        # Each frame cycle traces a rectangle (4 sides). With
-        # frame_repeat_count=3, the laser should turn on 4*3=12 times.
-        # Framing always uses constant power (M3): on stock Grbl with
-        # laser mode enabled a stationary M4 emits no beam at all.
+        # The outline is traced continuously, so the laser turns on
+        # once for all repeats. Framing always uses constant power
+        # (M3): on stock Grbl with laser mode enabled a stationary M4
+        # emits no beam at all.
         laser_on_count = machine_code.count("M3 S")
-        assert laser_on_count == 12, (
-            f"Expected 12 laser-on commands (4 sides × 3 cycles), "
+        assert laser_on_count == 1, (
+            f"Expected one laser-on command for the continuous trace, "
             f"but got {laser_on_count}"
         )
         assert "M4 S" not in machine_code
@@ -786,6 +786,17 @@ class TestMachine:
             for line in machine_code.strip().splitlines()
             if line.strip()
         ]
+        # Each cycle still traces a rectangle (4 sides); the repeat
+        # count is visible in the number of cutting moves.
+        cut_moves = sum(
+            1
+            for line in lines
+            if line.startswith("G1") and ("X" in line or "Y" in line)
+        )
+        assert cut_moves == 12, (
+            f"Expected 12 cutting moves (4 sides × 3 cycles), "
+            f"but got {cut_moves}"
+        )
         last_line = lines[-1]
         assert not last_line.startswith(("G1", "G2", "G3")), (
             f"Laser left on after framing. Last G-code line: '{last_line}'"

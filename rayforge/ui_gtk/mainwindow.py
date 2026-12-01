@@ -2163,7 +2163,7 @@ class MainWindow(Adw.ApplicationWindow):
 
             can_frame = (
                 active_machine.can_frame()
-                and doc.has_result()
+                and self.doc_editor.pipeline.can_generate_job()
                 and not is_job_or_task_active
             )
             am.get_action("machine-frame").set_enabled(can_frame)

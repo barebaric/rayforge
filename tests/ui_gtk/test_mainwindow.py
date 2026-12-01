@@ -16,6 +16,7 @@ from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
+from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.machine import Machine
 from rayforge.ui_gtk.canvas2d.ops_cache_registry import registry
 
@@ -1240,6 +1241,37 @@ def test_machine_with_unavailable_driver_shows_warning_banner(app_and_window):
     tooltip = win.toolbar.machine_warning_box.get_tooltip_text()
     assert "RemovedAddonDriver" in tooltip
     assert "Missing driver" in tooltip
+
+
+@pytest.mark.ui
+def test_frame_actions_follow_pipeline_job_capability(app_and_window, mocker):
+    """Frame actions stay disabled when no job can be assembled.
+
+    ``doc.has_result()`` only asks whether a result is possible; the
+    pipeline additionally requires enabled workflows and matching
+    workpiece selections. Enabling the frame actions from the looser
+    check let a click reach a job assembly that raised.
+    """
+    _app, win = app_and_window
+    context = get_context()
+    machine = _add_machine(context.machine_mgr, context, "Frame machine")
+    machine.add_head(LaserHead())
+    context.config.set_machine(machine)
+    mocker.patch.object(win.doc_editor.doc, "has_result", return_value=True)
+    mocker.patch.object(
+        win.doc_editor.pipeline, "can_generate_job", return_value=False
+    )
+
+    win._update_actions_and_ui()
+
+    for action_name in (
+        "machine-frame",
+        "machine-frame-overscan",
+        "machine-frame-outline",
+        "machine-frame-outline-overscan",
+    ):
+        action = win.action_manager.get_action(action_name)
+        assert not action.get_enabled()
 
 
 @pytest.mark.ui

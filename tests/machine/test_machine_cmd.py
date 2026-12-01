@@ -932,13 +932,16 @@ class TestBuildFrameOps:
         assert moves == [
             (10.0, 20.0, 0.0),
             (10.0, 40.0, 0.0),
-            (10.0, 40.0, 0.0),
             (30.0, 40.0, 0.0),
-            (30.0, 40.0, 0.0),
-            (30.0, 20.0, 0.0),
             (30.0, 20.0, 0.0),
             (10.0, 20.0, 0.0),
         ]
+
+    def test_trace_runs_without_stops_between_corners(self):
+        ops = build_frame_ops(_frame_corners(), 6000, "head0")
+
+        moving = [ops.command_type(i) for i in range(7, ops.len() - 3)]
+        assert moving == [CommandType.MOVE_TO] + [CommandType.LINE_TO] * 4
 
     def test_rotary_extra_axes_are_carried(self):
         corners = [
@@ -957,8 +960,9 @@ class TestBuildFrameOps:
         ]
         assert moves[0] == ((0.0, 0.0, 0.0), {Axis.A: 0.0})
         assert moves[1] == ((10.0, 0.0, 0.0), {Axis.A: 90.0})
-        assert moves[2] == ((10.0, 0.0, 0.0), {Axis.A: 90.0})
-        assert moves[3] == ((10.0, 5.0, 0.0), {Axis.A: 180.0})
+        assert moves[2] == ((10.0, 5.0, 0.0), {Axis.A: 180.0})
+        assert moves[3] == ((0.0, 5.0, 0.0), {Axis.A: 270.0})
+        assert moves[4] == ((0.0, 0.0, 0.0), {Axis.A: 0.0})
 
     def test_corner_pause_emits_dwell(self):
         ops = build_frame_ops(
@@ -988,7 +992,8 @@ class TestBuildFrameOps:
         assert count(CommandType.WORKPIECE_END) == 1
         assert count(CommandType.LAYER_END) == 1
         assert count(CommandType.JOB_END) == 1
-        assert count(CommandType.MOVE_TO) == 12
+        assert count(CommandType.MOVE_TO) == 1
+        assert count(CommandType.LINE_TO) == 12
 
 
 class TestFrameTrace:
@@ -1343,6 +1348,28 @@ class TestFrameAction:
 
         assert len(corners) == 4
         assert corners[0] == corners[-1]
+
+    @pytest.mark.asyncio
+    async def test_frame_job_without_job_notifies(
+        self, machine_cmd, machine, mocker
+    ):
+        mocker.patch.object(
+            machine_cmd._editor.pipeline,
+            "can_generate_job",
+            return_value=False,
+        )
+        start_job = mocker.patch.object(
+            machine_cmd, "_start_job", new_callable=AsyncMock
+        )
+        notification_spy = MagicMock()
+        machine_cmd._editor.notification_requested.connect(notification_spy)
+
+        await machine_cmd.frame_job(machine)
+
+        start_job.assert_not_awaited()
+        notification_spy.assert_called_once()
+        message = notification_spy.call_args.kwargs["message"]
+        assert "nothing to frame" in message
 
 
 class TestDriverFrameDefault:

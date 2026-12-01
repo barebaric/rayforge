@@ -244,14 +244,18 @@ def build_frame_ops(
     # constant power (M3).
     frame_ops.set_power_mode(PowerMode.CONSTANT)
     frame_ops.set_feed_rate(speed_mm_per_min)
+    # Travel to the first corner once, then trace the closed outline
+    # continuously. A move_to between segments would turn the laser
+    # off and on at every corner, which the controller turns into a
+    # visible stop-and-go (most obvious on the many-corner hull
+    # frame).
+    first = corners[0]
+    frame_ops.move_to(first[0], first[1], extra=first[2])
     for _repeat in range(max(1, repeat_count)):
-        prev = corners[0]
         for corner in corners[1:]:
-            frame_ops.move_to(prev[0], prev[1], extra=prev[2])
             frame_ops.line_to(corner[0], corner[1], extra=corner[2])
             if corner_pause_s > 0:
                 frame_ops.dwell(corner_pause_s * 1000)
-            prev = corner
     frame_ops.workpiece_end(FRAME_WORKPIECE_UID)
     frame_ops.layer_end(FRAME_LAYER_UID)
     frame_ops.job_end()

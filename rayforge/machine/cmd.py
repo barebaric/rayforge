@@ -488,6 +488,16 @@ class MachineCmd:
         machine path including the overscan acceleration margins;
         otherwise it traces the area the laser actually burns.
         """
+        if not self._editor.pipeline.can_generate_job():
+            self._editor.notification_requested.send(
+                self,
+                message=_(
+                    "There is nothing to frame: the document has no "
+                    "steps that produce a job."
+                ),
+            )
+            return
+
         try:
             await self._start_job(
                 machine,
