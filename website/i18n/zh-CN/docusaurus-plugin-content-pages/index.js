@@ -63,7 +63,7 @@ function HeroSection() {
             <span className={styles.heroTitleLine2}>做出真实作品</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Rayforge 是你的激光切割机创作套件。设计、准备、制作——尽在这一款免费开源应用中。
+            Rayforge 是你的激光切割机、CNC 铣床和刀具切割机创作套件。设计、准备、制作——尽在这一款免费开源应用中。
           </p>
           <div className={styles.heroCtaButtons}>
             <Link to={downloadTo} className={styles.buttonDark}>
@@ -105,7 +105,7 @@ const capabilities = [
   },
   {
     icon: mdiLayersOutline,
-    label: '多层任务',
+    label: '工作流与设置',
     to: '/docs/features/multi-layer',
   },
   {
@@ -183,7 +183,7 @@ function FeatureCardsSection() {
     },
     {
       title: '创作',
-      subtitle: '自信地运行激光与 CNC 任务。快速。精准。可靠。',
+      subtitle: '自信地运行激光、CNC 与刀具切割任务。快速。精准。可靠。',
       image: '/screenshots/main-3d-bee.webp',
     },
   ];
@@ -300,7 +300,7 @@ export default function Home() {
   return (
     <Layout
       title="免费开源激光切割软件"
-      description="Rayforge 是适用于 GRBL 机器的免费开源激光切割与雕刻软件。用 AI 设计、3D 模拟并控制你的激光机——LightBurn 的替代品。"
+      description="Rayforge 是免费开源的激光切割、CNC 铣削和刀具切割软件，支持 GRBL、Marlin、Ruida、Smoothieware 和 xTool 机器。用 AI 设计、3D 模拟并控制你的机器——LightBurn 的替代品。"
     >
       <main className={styles.pageWrapper}>
 

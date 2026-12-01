@@ -1,0 +1,35 @@
+uid: basswood
+name:
+  default: Basswood
+  de: Lindenholz
+  es: Tilo
+  fr: Tilleul
+  pt: Tília
+  uk: Липа
+  zh_CN: 椴木
+description:
+  default: Light, fine-grained hardwood favored for laser cutting and carving
+  de: Leichtes, feinkörniges Hartholz, beliebt zum Laserschneiden und Gravieren
+  es: Madera dura ligera de grano fino, apreciada para corte y grabado láser
+  fr: Bois dur léger à grain fin, apprécié pour la découpe et la gravure au laser
+  pt: Madeira dura leve de grão fino, apreciada para corte e gravação a laser
+  uk: Легка дрібнозерниста тверда деревина, популярна для лазерного різання та гравіювання
+  zh_CN: 轻质细纹硬木，适合激光切割和雕刻
+category:
+  default: Wood
+  de: Holz
+  es: Madera
+  fr: Bois
+  pt: Madeira
+  uk: Деревина
+  zh_CN: 木材
+appearance:
+  absorption:
+    blue: 0.7
+    ir: 0.25
+    co2: 0.9
+  pattern: wood_grain
+  texture: basswood.webp
+  texture_size_mm: 300
+  roughness: 0.6
+  metallic: 0.0

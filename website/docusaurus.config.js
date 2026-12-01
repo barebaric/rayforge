@@ -1,6 +1,7 @@
 module.exports = {
   title: 'Rayforge',
-  tagline: 'Free open-source laser cutter software — the LightBurn alternative for GRBL-based laser cutting and engraving',
+  tagline:
+    'Free open-source laser cutter, CNC, and knife cutting software — the LightBurn alternative for GRBL, Marlin, Ruida, Smoothieware, and xTool machines',
   url: 'https://rayforge.org',
   baseUrl: '/',
   onBrokenLinks: 'warn',
@@ -137,7 +138,8 @@ module.exports = {
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
         name: 'Rayforge',
-        description: 'Free open-source laser cutter software for GRBL-based machines. Design, simulate, and control your laser cutter or engraver with AI-powered tools, 3D preview, and a built-in sketcher.',
+        description:
+          'Free open-source laser cutter, CNC, and knife cutting software for GRBL, Marlin, Ruida, Smoothieware, and xTool machines. Design, simulate, and control your machine with AI-powered tools, 3D preview, and a built-in sketcher.',
         url: 'https://rayforge.org',
         applicationCategory: 'DesignApplication',
         operatingSystem: 'Linux, Windows, macOS',
@@ -156,11 +158,12 @@ module.exports = {
           'AI-powered design generation',
           '3D simulation and preview',
           'Parametric 2D sketcher',
-          'GRBL and Smoothieware support',
+          'GRBL, Marlin, Ruida, Smoothieware, and xTool support',
+          'CNC and knife cutting',
           'Rotary axis support',
           'Material and recipe management',
           'Path optimization',
-          'Multi-layer support',
+          'Multi-step workflows and setups',
           'Camera calibration',
         ].join(', '),
         license: 'https://github.com/barebaric/rayforge/blob/main/LICENSE',
@@ -203,7 +206,11 @@ module.exports = {
 
   themeConfig: {
     metadata: [
-      { name: 'keywords', content: 'laser cutter software, laser engraving software, LightBurn alternative, free laser software, open source laser software, GRBL, laser cutting software, laser control software, G-code sender, Rayforge' },
+      {
+        name: 'keywords',
+        content:
+          'laser cutter software, laser engraving software, LightBurn alternative, free laser software, open source laser software, GRBL, Marlin, Ruida, xTool, CNC software, knife cutting software, laser cutting software, laser control software, G-code sender, Rayforge',
+      },
       { name: 'author', content: 'Rayforge Contributors' },
       { name: 'robots', content: 'index, follow' },
       { property: 'og:type', content: 'website' },
@@ -214,7 +221,11 @@ module.exports = {
       { property: 'og:image:alt', content: 'Rayforge - Free Open Source Laser Cutter Software' },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: 'Rayforge - Free Open Source Laser Cutter Software' },
-      { name: 'twitter:description', content: 'The complete creative studio for your laser cutter. Design, simulate, and control — with AI-powered tools, 3D preview, and a built-in sketcher.' },
+      {
+        name: 'twitter:description',
+        content:
+          'The complete creative studio for your laser cutter, CNC router, and knife cutter. Design, simulate, and control — with AI-powered tools, 3D preview, and a built-in sketcher.',
+      },
       { name: 'twitter:image', content: 'https://rayforge.org/images/social.webp' },
       { name: 'twitter:image:alt', content: 'Rayforge - Free Open Source Laser Cutter Software' },
     ],
