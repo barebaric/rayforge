@@ -436,11 +436,17 @@ import: enable or disable individual layers in the import dialog before importin
 This is especially useful for PDFs exported from design software like Illustrator or Inkscape where
 the vector paths are clean and well-organized.
 
+### Text
+
+Text is imported as glyph outlines, so it cuts and engraves like the rest of the drawing. Rayforge
+uses the font embedded in the PDF when there is one; otherwise it substitutes the closest system
+font. Type3 fonts, vertical writing and fonts that use a non-Identity CMap are skipped.
+
 ### Fallback: Render and Trace
 
-For PDFs that do not contain usable vector data — scanned documents, embedded photos, or PDFs where
-text has not been converted to outlines — Rayforge can fall back to rendering the PDF to an image
-and tracing it. This works the same way as raster image import.
+For PDFs that do not contain usable vector data — scanned documents or embedded photos — Rayforge
+can fall back to rendering the PDF to an image and tracing it. This works the same way as raster
+image import.
 
 ### PDF Import Tips
 
@@ -452,8 +458,9 @@ and tracing it. This works the same way as raster image import.
 2. **Check for layers**: If your PDF has layers, you will see them listed in the import dialog.
    Select only the layers you need.
 
-3. **For documents with text**: Export as SVG with fonts converted to paths for the best quality, or
-   use the render-and-trace fallback.
+3. **For documents with text**: Embedded fonts give the closest outlines. If the text uses a font
+   the PDF does not embed, Rayforge substitutes a system font; convert the text to outlines in the
+   source application if the exact letterforms matter.
 
 4. **Use the import dialog preview**: Adjust threshold and invert settings when using trace mode.
    The preview shows exactly how the PDF will be traced.
