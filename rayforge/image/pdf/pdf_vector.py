@@ -4,7 +4,7 @@ import logging
 from gettext import gettext as _
 from pathlib import Path
 from types import SimpleNamespace
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from raygeo.formats.pdf import read_info, read_layers
 from raygeo.importing import (
@@ -47,9 +47,12 @@ class PdfVectorImporter(Importer):
     Imports vector data directly from PDF files using raygeo.
 
     Raygeo interprets the page's content stream and returns the painted
-    paths, the optional-content layers, and the layout matrices for the
-    resulting workpieces. Text, images and fills are ignored, matching
-    the previous reader's behaviour.
+    geometry, the optional-content layers and the layout matrices for the
+    resulting workpieces. Text is converted to glyph outlines, using the
+    font embedded in the file where present; images and fills are ignored.
+    Pages are read in their displayed frame, so the crop box and rotation
+    are applied. Content the reader skips or approximates is reported as
+    structured notices and turned into translated warnings here.
     """
 
     label = "PDF (Vector Strategy)"
@@ -60,8 +63,44 @@ class PdfVectorImporter(Importer):
         ImporterFeature.LAYER_SELECTION,
     }
 
-    def __init__(self, data: bytes, source_file: Path | None = None):
-        super().__init__(data, source_file)
+    #: English notice texts of the reader that have a translation here.
+    #: Anything without an entry is shown untranslated.
+    NOTICE_TRANSLATIONS: ClassVar[dict[str, str]] = {
+        "content_damaged": _(
+            "Unreadable tokens were skipped in the page content."
+        ),
+        "page_too_complex": _(
+            "The page is too complex; part of it was not read."
+        ),
+        "form_recursion": _("A form XObject invokes itself and was skipped."),
+        "graphics_state_depth": _("The graphics state is nested too deeply."),
+        "dotted_lines": _(
+            "Dotted lines (zero-length dashes) are not imported."
+        ),
+        "inline_images": _("Images are not imported."),
+        "page_box_defaulted": _(
+            "The page has no usable MediaBox; a default size was assumed."
+        ),
+        "font_not_embedded": _(
+            "Font {detail} is not embedded; using a system font."
+        ),
+        "font_unsupported": _(
+            "The font program of {detail} could not be read; using a "
+            "system font."
+        ),
+        "text_unsupported": _("Text could not be imported: {detail}."),
+        "glyph_missing": _(
+            "Some glyphs of {detail} are not available in the embedded "
+            "font; a system font was used."
+        ),
+        "no_vector_geometry": _("PDF contains no vector geometry."),
+        "no_pages": _("PDF file contains no pages."),
+        "encrypted": _("Could not read PDF: it is encrypted."),
+        "import_failed": _("Could not read PDF: {detail}"),
+        "trace_unsupported": _(
+            "PDF trace vectorization is not part of the format reader."
+        ),
+    }
 
     def scan(self) -> ImportManifest:
         try:
@@ -176,22 +215,61 @@ class PdfVectorImporter(Importer):
         )
 
     def _run_import(self, spec: VectorizationSpec):
-        try:
-            result = import_pdf(self.raw_data, self._to_import_spec(spec))
-        except (ValueError, RuntimeError, TypeError) as e:
-            logger.exception("Failed to import PDF")
-            self.add_error(_("Failed to parse PDF: {}").format(e))
-            result = SimpleNamespace(
-                manifest=None,
-                parsed=None,
-                vectorized=None,
-                layout=[],
-                warnings=[],
-                errors=[str(e)],
+        key = self._import_cache_key(spec)
+        if key not in self._import_cache:
+            try:
+                result = import_pdf(self.raw_data, self._to_import_spec(spec))
+            except (ValueError, RuntimeError, TypeError) as e:
+                logger.exception("Failed to import PDF")
+                self.add_error(_("Failed to parse PDF: {}").format(e))
+                result = SimpleNamespace(
+                    manifest=None,
+                    parsed=None,
+                    vectorized=None,
+                    layout=[],
+                    warnings=[],
+                    errors=[],
+                )
+            self._record_notices(result.warnings, result.errors)
+            self._import_cache[key] = result
+        return self._import_cache[key]
+
+    @staticmethod
+    def _import_cache_key(spec: VectorizationSpec) -> tuple:
+        if isinstance(spec, PassthroughSpec):
+            return (
+                spec.layer_import_mode,
+                tuple(spec.active_layer_ids or ()),
+                spec.group_imported_layers,
+                spec.ppi,
             )
-        self._warnings.extend(result.warnings)
-        self._errors.extend(result.errors)
-        return result
+        return (None,)
+
+    def __init__(self, data: bytes, source_file: Path | None = None):
+        super().__init__(data, source_file)
+        self._import_cache: dict[tuple, Any] = {}
+
+    def _record_notices(self, warnings, errors) -> None:
+        """Turns the reader's notices into de-duplicated messages."""
+        for notice in warnings:
+            message = self._translate_notice(notice)
+            if message not in self._warnings:
+                self._warnings.append(message)
+        for notice in errors:
+            message = self._translate_notice(notice)
+            if message not in self._errors:
+                self._errors.append(message)
+
+    @classmethod
+    def _translate_notice(cls, notice) -> str:
+        template = cls.NOTICE_TRANSLATIONS.get(notice.code)
+        if template is None:
+            return notice.message
+        if "{detail}" in template:
+            if not notice.detail:
+                return notice.message
+            return template.format(detail=notice.detail)
+        return template
 
     @staticmethod
     def _to_import_spec(spec: VectorizationSpec) -> ImportSpec:

@@ -248,6 +248,8 @@ and tracing.
 - ✓ **Direct vector import** for vector-based PDFs
 - ✓ **Text converted to outlines** with the embedded font or a system substitute
 - ✓ **Layer detection and selection** — pick which layers to import
+- ✓ Pages are read as displayed: crop box and rotation are applied, and content outside
+  the page is not imported
 - ✓ Fallback render-and-trace for raster content
 
 **Limitations:**
@@ -256,6 +258,8 @@ and tracing.
 - Text in Type3 fonts, vertical writing, or fonts with a non-Identity CMap is skipped
 - Text that uses a font the system does not have and the PDF does not embed may use a substitute
   shape
+- Dotted lines (dashes of zero length) are not imported
+- Password-protected PDFs cannot be imported as vectors; use the render-and-trace fallback
 
 **When to Use:**
 
