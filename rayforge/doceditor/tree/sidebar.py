@@ -42,6 +42,7 @@ class Sidebar(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.editor = editor
         self.item_selected = Signal()
+        self.group_hovered = Signal()
         self.import_requested = Signal()
 
         self._doc: Doc | None = None
@@ -59,6 +60,7 @@ class Sidebar(Gtk.Box):
 
         self.tree.add_requested.connect(self._on_section_add_requested)
         self.tree.selection_changed.connect(self._on_selection_changed)
+        self.tree.group_hovered.connect(self._on_group_hovered)
         self.tree.rename_requested.connect(self._on_rename_requested)
         self.tree.visibility_toggled.connect(self._on_visibility_toggled)
         self.tree.workflow_requested.connect(self._on_workflow_requested)
@@ -253,6 +255,9 @@ class Sidebar(Gtk.Box):
         if len(specs) == 1 and specs[0].kind == "part":
             self._selected_ops_part = self.tree.part_assignment(specs[0].uid)
         self.item_selected.send(self, items=items)
+
+    def _on_group_hovered(self, sender, group):
+        self.group_hovered.send(self, group=group)
 
     def _on_rename_requested(self, sender, uid: str, name: str):
         if self._doc is None:

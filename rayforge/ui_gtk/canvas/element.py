@@ -178,6 +178,7 @@ class CanvasElement:
 
         # UI interaction state
         self.hovered: bool = False
+        self._hover_sources: set[str] = set()
         self._is_under_interactive_transform: bool = False
 
         if matrix is not None:
@@ -190,6 +191,31 @@ class CanvasElement:
     def is_hovered(self) -> bool:
         """Returns True if the mouse is currently hovering over the element."""
         return self.hovered
+
+    def set_hovered(self, hovered: bool, source: str):
+        """
+        Adds or removes a hover source and updates the element's state.
+
+        Several UI parts can hover the same element at once, for example
+        the canvas and the document tree. The element counts as hovered
+        while at least one source is active.
+
+        Args:
+            hovered: Whether the source currently hovers the element.
+            source: A stable name identifying the hovering UI part.
+        """
+        if hovered:
+            self._hover_sources.add(source)
+        else:
+            self._hover_sources.discard(source)
+
+        now_hovered = bool(self._hover_sources)
+        if self.hovered == now_hovered:
+            return
+
+        self.hovered = now_hovered
+        if self.canvas:
+            self.canvas.queue_draw()
 
     def _rebuild_transform(self):
         """

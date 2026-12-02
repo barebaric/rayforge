@@ -111,6 +111,7 @@ class WorkSurface(WorldSurface):
         self._nogo_zone_elements: dict[str, NogoZoneElement] = {}
         self._nogo_zones_visible = True
         self._projection = CanvasProjection()
+        self._hovered_group_element: GroupElement | None = None
 
         # Initialize the base WorldSurface with machine dimensions
         super().__init__(
@@ -1796,3 +1797,22 @@ class WorkSurface(WorldSurface):
                 elem.selected = True
 
         self._finalize_selection_state()
+
+    def set_hovered_group(self, group: Group | None):
+        """
+        Shows the dashed bounds of the given group, or hides them again.
+
+        The document tree uses this while the pointer is over a group row.
+
+        Args:
+            group: The group to emphasize, or None to clear the hover.
+        """
+        element = self.find_by_data(group) if group is not None else None
+        new_element = element if isinstance(element, GroupElement) else None
+        if self._hovered_group_element is new_element:
+            return
+        if self._hovered_group_element is not None:
+            self._hovered_group_element.set_hovered(False, "sidebar")
+        self._hovered_group_element = new_element
+        if new_element is not None:
+            new_element.set_hovered(True, "sidebar")

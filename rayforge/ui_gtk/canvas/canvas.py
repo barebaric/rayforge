@@ -32,6 +32,7 @@ from .region import (
     SHEAR_HANDLES,
     ElementRegion,
 )
+from .shrinkwrap import ShrinkWrapGroup
 
 if TYPE_CHECKING:
     from raygeo.geo.types import Point, Rect
@@ -458,6 +459,11 @@ class Canvas(Gtk.DrawingArea):
             self._hovered_region != new_hovered_region
             or self._hovered_elem is not new_hovered_elem
         )
+        if self._hovered_elem is not new_hovered_elem:
+            if isinstance(self._hovered_elem, ShrinkWrapGroup):
+                self._hovered_elem.set_hovered(False, "canvas")
+            if isinstance(new_hovered_elem, ShrinkWrapGroup):
+                new_hovered_elem.set_hovered(True, "canvas")
         self._hovered_region = new_hovered_region
         self._hovered_elem = new_hovered_elem
 
@@ -693,6 +699,8 @@ class Canvas(Gtk.DrawingArea):
         ):
             return
 
+        if isinstance(self._hovered_elem, ShrinkWrapGroup):
+            self._hovered_elem.set_hovered(False, "canvas")
         self._hovered_elem = None
         self._group_hovered = False
         self._hovered_region = ElementRegion.NONE

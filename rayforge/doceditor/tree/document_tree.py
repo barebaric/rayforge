@@ -41,6 +41,7 @@ class DocumentTree(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.selection_changed = Signal()
+        self.group_hovered = Signal()
         self.add_requested = Signal()
         self.rename_requested = Signal()
         self.visibility_toggled = Signal()
@@ -348,6 +349,15 @@ class DocumentTree(Gtk.Box):
     def _apply_selection(self):
         for row in self._tree.rows():
             row.set_selected(row.spec.uid in self._selected)
+
+    def on_row_hover(self, spec: NodeSpec, hovered: bool):
+        """Reports a hovered group row so the canvas can outline it."""
+        if spec.kind != "group" or self._doc is None:
+            return
+        group = self._doc.find_descendant_by_uid(spec.uid)
+        self.group_hovered.send(
+            self, group=group if hovered and isinstance(group, Group) else None
+        )
 
     def _selected_specs(
         self, clicked: NodeSpec | None = None

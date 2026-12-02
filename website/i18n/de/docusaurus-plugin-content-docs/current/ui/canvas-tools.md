@@ -158,6 +158,9 @@ Formen kombinieren oder subtrahieren:
 5. **Verwandte Objekte gruppieren**: Leichter zu bewegen und organisieren (<kbd>Strg+g</kbd> zum
    Gruppieren)
 
+Die gestrichelte Umrandung einer Gruppe wird nur angezeigt, während Sie mit der Maus auf der Gruppe
+auf der Leinwand oder auf ihrer Zeile im Baum „Teile“ stehen.
+
 ## Vektorbearbeitung
 
 Doppelklicke auf ein importiertes Werkstück auf der Arbeitsfläche, um in den Vektorbearbeitungsmodus
