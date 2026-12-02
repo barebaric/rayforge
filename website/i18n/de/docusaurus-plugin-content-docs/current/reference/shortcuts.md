@@ -72,11 +72,15 @@ Vollständige Referenz der Tastaturkürzel in Rayforge.
 
 ## Teile & Organisation
 
-| Kürzel       | Aktion                 | Beschreibung                    |
-| ------------ | ---------------------- | ------------------------------- |
-| `Strg+G`     | Gruppieren             | Ausgewählte Elemente gruppieren |
-| `Strg+U`     | Gruppierung aufheben   | Ausgewählte Gruppe auflösen     |
-| `Strg+Alt+S` | Rohmaterial hinzufügen | Rohmaterial/Material hinzufügen |
+| Kürzel       | Aktion                  | Beschreibung                                                                              |
+| ------------ | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `Strg+G`     | Gruppieren              | Ausgewählte Elemente gruppieren                                                           |
+| `Strg+U`     | Gruppierung aufheben    | Ausgewählte Gruppe auflösen                                                               |
+| `Strg+Alt+S` | Rohmaterial hinzufügen  | Rohmaterial/Material hinzufügen                                                           |
+| `Leertaste`  | Sichtbarkeit umschalten | Ausgewählte Teile, Gruppen, Rohmaterial und Workflows in der Seitenleiste ein-/ausblenden |
+
+Das Kürzel `Leertaste` gilt, wenn die Dokument-Seitenleiste den Fokus hat. Auf der Zeichenfläche
+hältst du stattdessen `Leertaste` gedrückt und ziehst, um zu schwenken.
 
 Workflows und Teile werden per Drag-and-Drop in der Seitenleiste neu angeordnet.
 

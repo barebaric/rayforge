@@ -89,9 +89,10 @@ Clique em uma peça para selecioná-la, clique com <kbd>shift</kbd> em outra lin
 seleção até as linhas intermediárias e clique com <kbd>ctrl</kbd> em uma linha para adicioná-la ou
 removê-la. Um clique com <kbd>ctrl</kbd>+<kbd>shift</kbd> adiciona o intervalo à seleção atual. A
 seleção é refletida na tela e no painel de propriedades, então várias peças podem ser movidas,
-alinhadas, distribuídas ou agrupadas juntas. Cada etapa armazena sua própria lista de peças; uma
-etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças e materiais do
-documento.
+alinhadas, distribuídas ou agrupadas juntas. Pressione <kbd>espaço</kbd> enquanto a barra lateral
+estiver em foco para ocultar ou mostrar os itens selecionados. Cada etapa armazena sua própria lista
+de peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças e
+materiais do documento.
 
 ### 5. Propriedades do Item
 

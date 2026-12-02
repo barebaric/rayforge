@@ -85,8 +85,9 @@ step or delete it from the document. Click a part to select it, <kbd>shift</kbd>
 to extend the selection over the rows in between, and <kbd>ctrl</kbd>-click a row to add or remove
 it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the range to the current selection. The selection
 is mirrored on the canvas and in the properties panel, so several parts can be moved, aligned,
-distributed, or grouped together. Each step stores its own part list, so a step with no parts runs
-for no parts. The canvas shows all document parts and stock.
+distributed, or grouped together. Press <kbd>space</kbd> while the sidebar has focus to hide or show
+the selected items. Each step stores its own part list, so a step with no parts runs for no parts.
+The canvas shows all document parts and stock.
 
 ### 5. Item Properties Panel
 

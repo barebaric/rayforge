@@ -92,9 +92,10 @@ eliminarla del documento. Haz clic en una pieza para seleccionarla, haz clic con
 otra fila para ampliar la selección a las filas intermedias, y haz clic con <kbd>ctrl</kbd> en una
 fila para añadirla o quitarla. Con <kbd>ctrl</kbd>+<kbd>shift</kbd>-clic añades un intervalo a la
 selección actual. La selección se refleja en el lienzo y en el panel de propiedades, por lo que
-varias piezas se pueden mover, alinear, distribuir o agrupar juntas. Cada paso guarda su propia
-lista de piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las piezas y
-materiales del documento.
+varias piezas se pueden mover, alinear, distribuir o agrupar juntas. Pulsa <kbd>espacio</kbd>
+mientras la barra lateral tiene el foco para mostrar u ocultar los elementos seleccionados. Cada
+paso guarda su propia lista de piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo
+muestra todas las piezas y materiales del documento.
 
 ### 5. Propiedades del elemento
 

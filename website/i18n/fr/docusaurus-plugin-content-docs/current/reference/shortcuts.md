@@ -72,11 +72,15 @@ Référence complète des raccourcis clavier dans Rayforge.
 
 ## Pièces et organisation
 
-| Raccourci    | Action              | Description                          |
-| ------------ | ------------------- | ------------------------------------ |
-| `Ctrl+G`     | Grouper             | Grouper les éléments sélectionnés    |
-| `Ctrl+U`     | Dissocier           | Dissocier le groupe sélectionné      |
-| `Ctrl+Alt+S` | Ajouter du matériel | Ajouter un élément de stock/matériau |
+| Raccourci    | Action                 | Description                                                                                               |
+| ------------ | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Ctrl+G`     | Grouper                | Grouper les éléments sélectionnés                                                                         |
+| `Ctrl+U`     | Dissocier              | Dissocier le groupe sélectionné                                                                           |
+| `Ctrl+Alt+S` | Ajouter du matériel    | Ajouter un élément de stock/matériau                                                                      |
+| `Espace`     | Basculer la visibilité | Afficher/masquer les éléments sélectionnés dans la barre latérale (pièces, groupes, matière et workflows) |
+
+Le raccourci `Espace` s'applique lorsque la barre latérale du document a le focus. Sur le canevas,
+maintenez `Espace` et faites glisser pour panoramiquer.
 
 Les workflows et les pièces se réorganisent par glisser-déposer dans la barre latérale.
 

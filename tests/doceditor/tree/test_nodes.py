@@ -255,12 +255,14 @@ def test_part_spec(doc):
     assert spec.kind == "part"
     assert spec.label == "Rib L"
     assert spec.icon == "model-symbolic"
+    assert spec.eye is True and spec.on is True
     assert spec.multi_selectable is True
     assert spec.detail == ""
 
     spec = PartNode.build_spec(fuselage, 2)
     assert spec.label == "Fuselage"
     assert spec.icon == "model-symbolic"
+    assert spec.eye is True
     assert spec.detail == ""
 
     fuselage.visible = False
