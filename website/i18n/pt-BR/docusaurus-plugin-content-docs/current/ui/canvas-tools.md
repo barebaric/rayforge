@@ -158,6 +158,9 @@ Combine ou subtraia formas:
 4. **Meça primeiro**: Verifique dimensões antes de gerar G-code
 5. **Agrupe objetos relacionados**: Mais fácil de mover e organizar (<kbd>ctrl+g</kbd> para agrupar)
 
+O contorno tracejado de um grupo só aparece enquanto você passa o mouse sobre o grupo na tela ou
+sobre sua linha na árvore de Peças.
+
 ## Edição de Vetores
 
 Clique duas vezes em uma peça de trabalho importada na tela para entrar no modo de edição de

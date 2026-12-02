@@ -158,6 +158,9 @@ Combina o sustrae formas:
 4. **Mide primero**: Verifica dimensiones antes de generar código G
 5. **Agrupa objetos relacionados**: Más fácil de mover y organizar (<kbd>ctrl+g</kbd> para agrupar)
 
+El contorno discontinuo de un grupo solo aparece mientras pasas el cursor sobre el grupo en el
+lienzo o sobre su fila en el árbol de Piezas.
+
 ## Edición de Vectores
 
 Haz doble clic en una pieza de trabajo importada en el lienzo para entrar al modo de edición de

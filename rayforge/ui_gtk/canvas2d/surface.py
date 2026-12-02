@@ -19,7 +19,7 @@ from ...machine.models.machine import Machine
 from ...machine.models.machine_panel import MachinePanel
 from ...pipeline.artifact import RenderContext
 from ...shared.units.formatter import get_preferred_unit_factor
-from ..canvas import Canvas, CanvasElement, WorldSurface
+from ..canvas import Canvas, CanvasElement, HoverSource, WorldSurface
 from ..shared.keyboard import is_primary_modifier
 from . import context_menu
 from .elements.axis_extent_frame import (
@@ -111,6 +111,7 @@ class WorkSurface(WorldSurface):
         self._nogo_zone_elements: dict[str, NogoZoneElement] = {}
         self._nogo_zones_visible = True
         self._projection = CanvasProjection()
+        self._hovered_group_element: GroupElement | None = None
 
         # Initialize the base WorldSurface with machine dimensions
         super().__init__(
@@ -1796,3 +1797,25 @@ class WorkSurface(WorldSurface):
                 elem.selected = True
 
         self._finalize_selection_state()
+
+    def set_hovered_group(self, group: Group | None):
+        """
+        Shows the dashed bounds of the given group, or hides them again.
+
+        Allows UI parts outside the canvas to emphasize a group without
+        moving the pointer over it.
+
+        Args:
+            group: The group to emphasize, or None to clear the hover.
+        """
+        element = self.find_by_data(group) if group is not None else None
+        new_element = element if isinstance(element, GroupElement) else None
+        if self._hovered_group_element is new_element:
+            return
+        if self._hovered_group_element is not None:
+            self._hovered_group_element.set_hovered(
+                False, HoverSource.EXTERNAL
+            )
+        self._hovered_group_element = new_element
+        if new_element is not None:
+            new_element.set_hovered(True, HoverSource.EXTERNAL)

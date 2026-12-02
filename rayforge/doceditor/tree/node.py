@@ -262,9 +262,10 @@ class NodeRow(Gtk.ListBoxRow):
     callbacks object provides ``on_row_activated(spec, row, extend,
     toggle)``, ``on_row_double_clicked(spec, row, extend, toggle)``,
     ``on_eye_toggled(spec)``, ``on_twisty_toggled(spec)``,
-    ``on_row_renamed(spec, name)``, ``on_section_add(spec)`` and
-    ``on_setup_activated(spec)``. ``extend`` reports a Shift-click and
-    ``toggle`` a Ctrl-click; both are set for Ctrl+Shift-click.
+    ``on_row_renamed(spec, name)``, ``on_row_hover(spec, hovered)``,
+    ``on_section_add(spec)`` and ``on_setup_activated(spec)``. ``extend``
+    reports a Shift-click and ``toggle`` a Ctrl-click; both are set for
+    Ctrl+Shift-click.
     """
 
     def __init__(self, spec: NodeSpec, callbacks):
@@ -340,6 +341,18 @@ class NodeRow(Gtk.ListBoxRow):
         context.set_button(3)
         context.connect("pressed", self._on_context_pressed)
         self.add_controller(context)
+
+        if spec.kind == "group":
+            motion = Gtk.EventControllerMotion()
+            motion.connect("enter", self._on_motion_enter)
+            motion.connect("leave", self._on_motion_leave)
+            self.add_controller(motion)
+
+    def _on_motion_enter(self, controller, x, y):
+        self._callbacks.on_row_hover(self.spec, True)
+
+    def _on_motion_leave(self, controller):
+        self._callbacks.on_row_hover(self.spec, False)
 
     def _build_placeholder_row(self, spec: NodeSpec):
         """Builds a centered hint for an empty section."""

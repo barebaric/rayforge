@@ -19,7 +19,7 @@ from ...core.color import ColorRGBA
 from ..shared.keyboard import is_primary_keyval, is_primary_modifier
 from . import transform
 from .cursor import get_cursor_for_region
-from .element import CanvasElement
+from .element import CanvasElement, HoverSource
 from .intersect import obb_intersects_aabb
 from .multiselect import MultiSelectionGroup
 from .overlays import render_selection_frame, render_selection_handles
@@ -32,6 +32,7 @@ from .region import (
     SHEAR_HANDLES,
     ElementRegion,
 )
+from .shrinkwrap import ShrinkWrapGroup
 
 if TYPE_CHECKING:
     from raygeo.geo.types import Point, Rect
@@ -458,6 +459,11 @@ class Canvas(Gtk.DrawingArea):
             self._hovered_region != new_hovered_region
             or self._hovered_elem is not new_hovered_elem
         )
+        if self._hovered_elem is not new_hovered_elem:
+            if isinstance(self._hovered_elem, ShrinkWrapGroup):
+                self._hovered_elem.set_hovered(False, HoverSource.CANVAS)
+            if isinstance(new_hovered_elem, ShrinkWrapGroup):
+                new_hovered_elem.set_hovered(True, HoverSource.CANVAS)
         self._hovered_region = new_hovered_region
         self._hovered_elem = new_hovered_elem
 
@@ -693,6 +699,8 @@ class Canvas(Gtk.DrawingArea):
         ):
             return
 
+        if isinstance(self._hovered_elem, ShrinkWrapGroup):
+            self._hovered_elem.set_hovered(False, HoverSource.CANVAS)
         self._hovered_elem = None
         self._group_hovered = False
         self._hovered_region = ElementRegion.NONE

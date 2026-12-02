@@ -100,6 +100,9 @@ Transform objects numerically for precision.
 2. **Master pan and zoom**: Essential for large or detailed designs
 3. **Group related objects**: Easier to move and organize (<kbd>ctrl+g</kbd> to group)
 
+A group's dashed outline appears only while you hover over the group on the canvas or over its row
+in the Parts tree.
+
 ## Vector Editing
 
 Double-click an imported workpiece on the canvas to enter vector editing mode. In this mode, you can
