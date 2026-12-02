@@ -204,7 +204,6 @@ class DocumentTree(Gtk.Box):
     # ── Refresh ───────────────────────────────────────────────────
 
     def refresh(self):
-        focus_uid = self._focused_row_uid()
         if self._doc is None:
             self._tree.show([])
             self._update_visibility_action()
@@ -219,31 +218,6 @@ class DocumentTree(Gtk.Box):
         self._install_drag_and_drop(rows)
         self.refresh_quick_colors()
         self._update_visibility_action()
-        self._restore_row_focus(focus_uid)
-
-    def _focused_row_uid(self) -> str | None:
-        """The uid of the row that currently has keyboard focus.
-
-        The rows are rebuilt on every refresh, so the focused row must be
-        captured before it is torn down and restored afterwards.
-        """
-        root = self.get_root()
-        if not isinstance(root, Gtk.Window):
-            return None
-        widget = root.get_focus()
-        uid = None
-        while widget is not None and widget is not self:
-            if isinstance(widget, NodeRow):
-                uid = widget.spec.uid
-            widget = widget.get_parent()
-        return uid if widget is self else None
-
-    def _restore_row_focus(self, uid: str | None):
-        if uid is None:
-            return
-        row = self.find_row(uid)
-        if row is not None:
-            row.grab_focus()
 
     def _update_visibility_action(self):
         """Enables Space only while items with an eye toggle are selected."""
