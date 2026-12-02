@@ -286,19 +286,36 @@ export default function Sponsor() {
             </p>
             <div className={styles.sponsorsGrid}>
               {[
-                'starlynx.dev',
-                'old-man-and-the-seam',
-                'Dave-SYS',
-              ].map((name) => (
-                <div className={styles.sponsorCard} key={name}>
-                  <Icon
-                    path={mdiPatreon}
-                    size={1}
-                    className={styles.sponsorIcon}
-                  />
-                  {name}
-                </div>
-              ))}
+                { name: 'starlynx.dev' },
+                { name: 'My Pet Laser', url: 'https://mypetlaser.app' },
+                { name: 'Dave-SYS' },
+              ].map(({ name, url }) => {
+                const card = (
+                  <>
+                    <Icon
+                      path={mdiPatreon}
+                      size={1}
+                      className={styles.sponsorIcon}
+                    />
+                    {name}
+                  </>
+                );
+                return url ? (
+                  <a
+                    className={styles.sponsorCard}
+                    href={url}
+                    key={name}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {card}
+                  </a>
+                ) : (
+                  <div className={styles.sponsorCard} key={name}>
+                    {card}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
