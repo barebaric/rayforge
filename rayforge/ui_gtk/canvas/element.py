@@ -5,6 +5,7 @@ import os
 from collections.abc import Generator
 from concurrent.futures import Future, ThreadPoolExecutor
 from copy import deepcopy
+from enum import Enum, auto
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -34,6 +35,13 @@ logger = logging.getLogger(__name__)
 max_workers = max(1, (os.cpu_count() or 1) - 2)
 # Define a maximum dimension for our rendering buffers to prevent cairo errors.
 MAX_BUFFER_DIM = 8192
+
+
+class HoverSource(Enum):
+    """Identifies the UI part that hovers a canvas element."""
+
+    CANVAS = auto()
+    EXTERNAL = auto()
 
 
 class CanvasElement:
@@ -178,7 +186,7 @@ class CanvasElement:
 
         # UI interaction state
         self.hovered: bool = False
-        self._hover_sources: set[str] = set()
+        self._hover_sources: set[HoverSource] = set()
         self._is_under_interactive_transform: bool = False
 
         if matrix is not None:
@@ -192,7 +200,7 @@ class CanvasElement:
         """Returns True if the mouse is currently hovering over the element."""
         return self.hovered
 
-    def set_hovered(self, hovered: bool, source: str):
+    def set_hovered(self, hovered: bool, source: HoverSource):
         """
         Adds or removes a hover source and updates the element's state.
 
@@ -202,7 +210,7 @@ class CanvasElement:
 
         Args:
             hovered: Whether the source currently hovers the element.
-            source: A stable name identifying the hovering UI part.
+            source: The UI part that hovers the element.
         """
         if hovered:
             self._hover_sources.add(source)

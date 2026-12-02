@@ -10,6 +10,7 @@ from rayforge.core.group import Group
 from rayforge.doceditor.tree.document_tree import DocumentTree
 from rayforge.doceditor.tree.group_node import GroupNode
 from rayforge.ui_gtk.canvas.canvas import Canvas, SelectionMode
+from rayforge.ui_gtk.canvas.element import HoverSource
 from rayforge.ui_gtk.canvas.region import ElementRegion
 from rayforge.ui_gtk.canvas.shrinkwrap import ShrinkWrapGroup
 
@@ -40,7 +41,7 @@ class TestGroupOutlineVisibility:
 
     def test_outline_is_drawn_while_hovered(self):
         group, _canvas = _make_group()
-        group.set_hovered(True, "canvas")
+        group.set_hovered(True, HoverSource.CANVAS)
         ctx = MagicMock()
 
         group.draw(ctx)
@@ -49,16 +50,16 @@ class TestGroupOutlineVisibility:
 
     def test_outline_stays_while_any_source_hovers(self):
         group, _canvas = _make_group()
-        group.set_hovered(True, "canvas")
-        group.set_hovered(True, "sidebar")
-        group.set_hovered(False, "canvas")
+        group.set_hovered(True, HoverSource.CANVAS)
+        group.set_hovered(True, HoverSource.EXTERNAL)
+        group.set_hovered(False, HoverSource.CANVAS)
         ctx = MagicMock()
 
         group.draw(ctx)
 
         ctx.stroke.assert_called_once()
 
-        group.set_hovered(False, "sidebar")
+        group.set_hovered(False, HoverSource.EXTERNAL)
         ctx.reset_mock()
 
         group.draw(ctx)
@@ -68,7 +69,7 @@ class TestGroupOutlineVisibility:
     def test_selected_group_hides_outline_when_hovered(self):
         group, _canvas = _make_group()
         group.selected = True
-        group.set_hovered(True, "canvas")
+        group.set_hovered(True, HoverSource.CANVAS)
         ctx = MagicMock()
 
         group.draw(ctx)

@@ -19,7 +19,7 @@ from ...machine.models.machine import Machine
 from ...machine.models.machine_panel import MachinePanel
 from ...pipeline.artifact import RenderContext
 from ...shared.units.formatter import get_preferred_unit_factor
-from ..canvas import Canvas, CanvasElement, WorldSurface
+from ..canvas import Canvas, CanvasElement, HoverSource, WorldSurface
 from ..shared.keyboard import is_primary_modifier
 from . import context_menu
 from .elements.axis_extent_frame import (
@@ -1802,7 +1802,8 @@ class WorkSurface(WorldSurface):
         """
         Shows the dashed bounds of the given group, or hides them again.
 
-        The document tree uses this while the pointer is over a group row.
+        Allows UI parts outside the canvas to emphasize a group without
+        moving the pointer over it.
 
         Args:
             group: The group to emphasize, or None to clear the hover.
@@ -1812,7 +1813,9 @@ class WorkSurface(WorldSurface):
         if self._hovered_group_element is new_element:
             return
         if self._hovered_group_element is not None:
-            self._hovered_group_element.set_hovered(False, "sidebar")
+            self._hovered_group_element.set_hovered(
+                False, HoverSource.EXTERNAL
+            )
         self._hovered_group_element = new_element
         if new_element is not None:
-            new_element.set_hovered(True, "sidebar")
+            new_element.set_hovered(True, HoverSource.EXTERNAL)
