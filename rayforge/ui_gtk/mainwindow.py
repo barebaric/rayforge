@@ -616,12 +616,7 @@ class MainWindow(Adw.ApplicationWindow):
             config.has_consented_tracking or config.has_declined_tracking
         )
         if config.has_consented_tracking:
-            get_usage_tracker().set_enabled(True)
-            get_usage_tracker().track_app()
-            get_usage_tracker().track_page_view("/view/2d", "2D View")
-            get_usage_tracker().track_machines(
-                get_context().machine_mgr.get_machines()
-            )
+            self._start_usage_tracking()
         elif config.has_declined_tracking:
             pass  # Explicitly do nothing, respecting the user's choice
         else:
@@ -648,7 +643,18 @@ class MainWindow(Adw.ApplicationWindow):
             return
         GLib.idle_add(self._maybe_present_first_run_wizard)
 
+    def _start_usage_tracking(self):
+        """Starts reporting the current session and configured machines.
+        Called both on startup with saved consent and immediately after
+        the user accepts the consent dialog."""
+        tracker = get_usage_tracker()
+        tracker.set_enabled(True)
+        tracker.track_page_view("/view/2d", "2D View")
+        tracker.track_machines(get_context().machine_mgr.get_machines())
+
     def _on_consent_responded(self, dialog, response_id):
+        if response_id == "accept":
+            self._start_usage_tracking()
         GLib.idle_add(self._maybe_present_first_run_wizard)
 
     def _maybe_present_first_run_wizard(self) -> bool:

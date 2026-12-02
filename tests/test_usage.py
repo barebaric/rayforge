@@ -83,28 +83,26 @@ def test_page_view_omits_screen_when_unknown():
     assert "screen" not in payload
 
 
+def test_page_view_reports_app_version_as_tag():
+    tracker = UsageTracker()
+    tracker.set_enabled(True)
+    payload = _capture_payload(tracker, "track_page_view", "/view/2d")
+    assert payload["tag"] == tracker._version
+    assert payload["data"] == {"os": tracker._os}
+
+
 def test_track_machines_reports_machine_types():
     tracker = UsageTracker()
     tracker.set_enabled(True)
     payload = _capture_payload(tracker, "track_machines", [_FakeMachine()])
     assert payload["name"] == "machine"
+    assert payload["tag"] == tracker._version
     assert payload["data"] == {
         "driver": "GrblSerialDriver",
         "laser": "diode",
         "power_w": "20",
         "bed": "430x400",
         "rotary": "false",
-    }
-
-
-def test_track_app_reports_version_and_os():
-    tracker = UsageTracker()
-    tracker.set_enabled(True)
-    payload = _capture_payload(tracker, "track_app")
-    assert payload["name"] == "app"
-    assert payload["data"] == {
-        "app_version": tracker._version,
-        "os": tracker._os,
     }
 
 
@@ -118,4 +116,26 @@ def test_track_machines_skips_placeholder_machines():
         patch.object(UsageTracker, "_send_event") as send_event,
     ):
         tracker.track_machines([placeholder])
+    send_event.assert_not_called()
+
+
+def test_track_machines_requires_enabled_tracking():
+    tracker = UsageTracker()
+    tracker.set_enabled(False)
+    with (
+        patch.dict(os.environ, {}, clear=True),
+        patch.object(UsageTracker, "_send_event") as send_event,
+    ):
+        tracker.track_machines([_FakeMachine()])
+    send_event.assert_not_called()
+
+
+def test_track_machines_honors_disable_env_var():
+    tracker = UsageTracker()
+    tracker.set_enabled(True)
+    with (
+        patch.dict(os.environ, {"RAYFORGE_NO_USAGE_TRACKING": "1"}),
+        patch.object(UsageTracker, "_send_event") as send_event,
+    ):
+        tracker.track_machines([_FakeMachine()])
     send_event.assert_not_called()
