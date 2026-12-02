@@ -117,3 +117,25 @@ def test_track_machines_skips_placeholder_machines():
     ):
         tracker.track_machines([placeholder])
     send_event.assert_not_called()
+
+
+def test_track_machines_requires_enabled_tracking():
+    tracker = UsageTracker()
+    tracker.set_enabled(False)
+    with (
+        patch.dict(os.environ, {}, clear=True),
+        patch.object(UsageTracker, "_send_event") as send_event,
+    ):
+        tracker.track_machines([_FakeMachine()])
+    send_event.assert_not_called()
+
+
+def test_track_machines_honors_disable_env_var():
+    tracker = UsageTracker()
+    tracker.set_enabled(True)
+    with (
+        patch.dict(os.environ, {"RAYFORGE_NO_USAGE_TRACKING": "1"}),
+        patch.object(UsageTracker, "_send_event") as send_event,
+    ):
+        tracker.track_machines([_FakeMachine()])
+    send_event.assert_not_called()

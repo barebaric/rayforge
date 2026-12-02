@@ -124,6 +124,12 @@ class UsageTracker:
         else:
             logger.info("Usage tracking disabled")
 
+    def _is_active(self) -> bool:
+        """Returns whether usage data may be collected right now."""
+        if not self._enabled:
+            return False
+        return not os.environ.get("RAYFORGE_NO_USAGE_TRACKING")
+
     def _base_payload(self, title: str, url: str) -> dict:
         # Umami derives the session from website, IP, user agent and
         # the payload's "id" field; a "sessionId" field is ignored.
@@ -144,9 +150,7 @@ class UsageTracker:
         return payload
 
     def track_page_view(self, url: str, title: str | None = None):
-        if not self._enabled:
-            return
-        if os.environ.get("RAYFORGE_NO_USAGE_TRACKING"):
+        if not self._is_active():
             return
         if not url.startswith("/"):
             url = "/" + url
@@ -159,6 +163,8 @@ class UsageTracker:
         event, so the analytics dashboard can break usage down by
         driver, laser type and bed size. Machine names and identifiers
         are never sent."""
+        if not self._is_active():
+            return
         for machine in machines:
             if machine.placeholder:
                 continue
