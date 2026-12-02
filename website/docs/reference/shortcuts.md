@@ -78,11 +78,15 @@ Complete reference of keyboard shortcuts in Rayforge.
 
 ## Parts & Organization
 
-| Shortcut     | Action    | Description             |
-| ------------ | --------- | ----------------------- |
-| `Ctrl+G`     | Group     | Group selected items    |
-| `Ctrl+U`     | Ungroup   | Ungroup selected group  |
-| `Ctrl+Alt+S` | Add Stock | Add stock/material item |
+| Shortcut     | Action            | Description                                                |
+| ------------ | ----------------- | ---------------------------------------------------------- |
+| `Ctrl+G`     | Group             | Group selected items                                       |
+| `Ctrl+U`     | Ungroup           | Ungroup selected group                                     |
+| `Ctrl+Alt+S` | Add Stock         | Add stock/material item                                    |
+| `Space`      | Toggle Visibility | Hide/show the selected parts, groups, stock, and workflows |
+
+The `Space` shortcut applies while the document sidebar has focus. On the canvas, hold `Space` and
+drag to pan instead.
 
 Workflows and parts are reordered by dragging them in the sidebar.
 

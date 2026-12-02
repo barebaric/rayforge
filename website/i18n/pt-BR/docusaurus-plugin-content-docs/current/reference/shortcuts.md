@@ -72,13 +72,17 @@ Referência completa de atalhos de teclado no Rayforge.
 
 ## Peças e organização
 
-| Atalho           | Ação                    | Descrição                          |
-| ---------------- | ----------------------- | ---------------------------------- |
-| `Ctrl+G`         | Agrupar                 | Agrupar itens selecionados         |
-| `Ctrl+U`         | Desagrupar              | Desagrupar grupo selecionado       |
-| `Ctrl+Page Up`   | Mover Camada para Cima  | Mover camada para cima na pilha    |
-| `Ctrl+Page Down` | Mover Camada para Baixo | Mover camada para baixo na pilha   |
-| `Ctrl+Alt+S`     | Adicionar Estoque       | Adicionar item de estoque/material |
+| Atalho           | Ação                    | Descrição                                                                                            |
+| ---------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Ctrl+G`         | Agrupar                 | Agrupar itens selecionados                                                                           |
+| `Ctrl+U`         | Desagrupar              | Desagrupar grupo selecionado                                                                         |
+| `Ctrl+Page Up`   | Mover Camada para Cima  | Mover camada para cima na pilha                                                                      |
+| `Ctrl+Page Down` | Mover Camada para Baixo | Mover camada para baixo na pilha                                                                     |
+| `Ctrl+Alt+S`     | Adicionar Estoque       | Adicionar item de estoque/material                                                                   |
+| `Espaço`         | Alternar visibilidade   | Mostrar/ocultar os itens selecionados na barra lateral (peças, grupos, estoque e fluxos de trabalho) |
+
+O atalho `Espaço` se aplica quando a barra lateral do documento está em foco. Na tela, mantenha
+`Espaço` pressionado e arraste para deslocar a visualização.
 
 ---
 

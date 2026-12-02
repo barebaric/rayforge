@@ -93,9 +93,10 @@ une pièce pour la sélectionner, faites <kbd>shift</kbd>-clic sur une autre lig
 sélection aux lignes intermédiaires, et <kbd>ctrl</kbd>-clic sur une ligne pour l’ajouter ou la
 retirer. Un <kbd>ctrl</kbd>+<kbd>shift</kbd>-clic ajoute l’intervalle à la sélection actuelle. La
 sélection est reflétée sur le canevas et dans le panneau des propriétés, de sorte que plusieurs
-pièces peuvent être déplacées, alignées, réparties ou groupées ensemble. Chaque étape stocke sa
-propre liste de pièces ; une étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche
-toutes les pièces et matières du document.
+pièces peuvent être déplacées, alignées, réparties ou groupées ensemble. Appuyez sur
+<kbd>espace</kbd> pendant que la barre latérale a le focus pour afficher ou masquer les éléments
+sélectionnés. Chaque étape stocke sa propre liste de pièces ; une étape sans pièce ne s’exécute pour
+aucune pièce. Le canevas affiche toutes les pièces et matières du document.
 
 ### 5. Propriétés de l'élément
 

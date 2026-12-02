@@ -61,6 +61,9 @@ class Sidebar(Gtk.Box):
         self.tree.selection_changed.connect(self._on_selection_changed)
         self.tree.rename_requested.connect(self._on_rename_requested)
         self.tree.visibility_toggled.connect(self._on_visibility_toggled)
+        self.tree.visibility_toggle_requested.connect(
+            self._on_visibility_toggle_requested
+        )
         self.tree.workflow_requested.connect(self._on_workflow_requested)
         self.tree.workflow_enabled_toggled.connect(
             self._on_workflow_enabled_toggled
@@ -266,6 +269,15 @@ class Sidebar(Gtk.Box):
             self.editor.stock.toggle_stock_visibility(item)
         else:
             self.editor.edit.set_item_visibility(item, on)
+
+    def _on_visibility_toggle_requested(
+        self, sender, items: list[DocItem], visible: bool
+    ):
+        with self.editor.doc.history_manager.transaction(
+            _("Toggle visibility")
+        ):
+            for item in items:
+                self.editor.edit.set_item_visibility(item, visible)
 
     def _on_workflow_requested(self, sender, color: str):
         if self._doc is None:

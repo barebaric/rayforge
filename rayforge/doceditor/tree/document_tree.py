@@ -5,11 +5,11 @@ from gettext import gettext as _
 from gettext import ngettext
 
 from blinker import Signal
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, Gio, Gtk
 
 from ...core.doc import Doc
 from ...core.group import Group
-from ...core.item import DocItem
+from ...core.item import DocItem, VisibleMixin
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
@@ -44,6 +44,7 @@ class DocumentTree(Gtk.Box):
         self.add_requested = Signal()
         self.rename_requested = Signal()
         self.visibility_toggled = Signal()
+        self.visibility_toggle_requested = Signal()
         self.workflow_requested = Signal()
         self.workflow_enabled_toggled = Signal()
         self.workflow_settings_requested = Signal()
@@ -70,6 +71,43 @@ class DocumentTree(Gtk.Box):
         self._bar = WorkflowBar()
         self._bar.workflow_requested.connect(self._on_workflow_requested)
         self.append(self._tree)
+        self._install_visibility_shortcut()
+
+    # ── Visibility shortcut ───────────────────────────────────────
+
+    def _install_visibility_shortcut(self):
+        """Binds Space to toggling the selected workpieces' visibility.
+
+        The controller's local scope keeps the shortcut inside the tree,
+        so Space still pans the canvas when the canvas has focus.
+        """
+        self._visibility_action = Gio.SimpleAction.new(
+            "toggle-visibility", None
+        )
+        self._visibility_action.set_enabled(False)
+        self._visibility_action.connect("activate", self._on_visibility_action)
+        actions = Gio.SimpleActionGroup()
+        actions.add_action(self._visibility_action)
+        self.insert_action_group("tree", actions)
+
+        controller = Gtk.ShortcutController()
+        controller.set_scope(Gtk.ShortcutScope.LOCAL)
+        controller.add_shortcut(
+            Gtk.Shortcut.new(
+                Gtk.ShortcutTrigger.parse_string("space"),
+                Gtk.NamedAction.new("tree.toggle-visibility"),
+            )
+        )
+        self.add_controller(controller)
+
+    def _on_visibility_action(self, action, param):
+        items = self._selected_visibility_items()
+        if not items:
+            return
+        visible = not any(item.visible for item in items)
+        self.visibility_toggle_requested.send(
+            self, items=items, visible=visible
+        )
 
     # ── Document lifecycle ────────────────────────────────────────
 
@@ -168,6 +206,7 @@ class DocumentTree(Gtk.Box):
     def refresh(self):
         if self._doc is None:
             self._tree.show([])
+            self._update_visibility_action()
             return
         expanded = self._expanded_uids()
         rows: list[Gtk.Widget] = []
@@ -178,6 +217,13 @@ class DocumentTree(Gtk.Box):
         self._tree.show(rows, tail=self._bar)
         self._install_drag_and_drop(rows)
         self.refresh_quick_colors()
+        self._update_visibility_action()
+
+    def _update_visibility_action(self):
+        """Enables Space only while items with an eye toggle are selected."""
+        self._visibility_action.set_enabled(
+            bool(self._selected_visibility_items())
+        )
 
     def _append_setups(self, rows: list[Gtk.Widget]):
         doc = self._doc
@@ -348,6 +394,20 @@ class DocumentTree(Gtk.Box):
     def _apply_selection(self):
         for row in self._tree.rows():
             row.set_selected(row.spec.uid in self._selected)
+        self._update_visibility_action()
+
+    def _selected_visibility_items(self) -> list[VisibleMixin]:
+        """The selected items whose rows have a visibility toggle."""
+        if self._doc is None:
+            return []
+        items: list[VisibleMixin] = []
+        for spec in self._selected_specs():
+            if not spec.eye:
+                continue
+            item = self._doc.find_descendant_by_uid(spec.uid)
+            if isinstance(item, VisibleMixin):
+                items.append(item)
+        return items
 
     def _selected_specs(
         self, clicked: NodeSpec | None = None

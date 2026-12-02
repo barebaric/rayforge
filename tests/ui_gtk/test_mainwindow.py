@@ -567,6 +567,33 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
 
 
 @pytest.mark.ui
+def test_space_toggles_visibility_of_selected_parts(app_and_window):
+    """Space hides and shows the parts selected in the tree."""
+    _app, win = app_and_window
+    wp = WorkPiece("Space part")
+    win.doc_editor.doc.add_child(wp)
+    process_events_for_duration(0.2)
+    tree = win.sidebar.tree
+    row = tree.find_row(wp.uid)
+    assert row is not None
+    tree.on_row_activated(row.spec, row=row)
+    row.grab_focus()
+    process_events_for_duration(0.1)
+
+    assert tree.activate_action("tree.toggle-visibility", None)
+    process_events_for_duration(0.3)
+
+    assert wp.visible is False
+    focused = win.get_focus()
+    assert focused is not None and focused.spec.uid == wp.uid
+
+    assert tree.activate_action("tree.toggle-visibility", None)
+    process_events_for_duration(0.3)
+
+    assert wp.visible is True
+
+
+@pytest.mark.ui
 def test_sidebar_sections_are_in_expected_order(app_and_window):
     _app, win = app_and_window
 

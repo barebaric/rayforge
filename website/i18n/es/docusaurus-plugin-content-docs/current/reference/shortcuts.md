@@ -72,11 +72,15 @@ Referencia completa de atajos de teclado en Rayforge.
 
 ## Piezas y Organización
 
-| Atajo        | Acción       | Descripción                       |
-| ------------ | ------------ | --------------------------------- |
-| `Ctrl+G`     | Agrupar      | Agrupar elementos seleccionados   |
-| `Ctrl+U`     | Desagrupar   | Desagrupar grupo seleccionado     |
-| `Ctrl+Alt+S` | Añadir Stock | Añadir elemento de stock/material |
+| Atajo        | Acción               | Descripción                                                                                                 |
+| ------------ | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Ctrl+G`     | Agrupar              | Agrupar elementos seleccionados                                                                             |
+| `Ctrl+U`     | Desagrupar           | Desagrupar grupo seleccionado                                                                               |
+| `Ctrl+Alt+S` | Añadir Stock         | Añadir elemento de stock/material                                                                           |
+| `Espacio`    | Alternar visibilidad | Mostrar/ocultar los elementos seleccionados en la barra lateral (piezas, grupos, stock y flujos de trabajo) |
+
+El atajo `Espacio` se aplica cuando la barra lateral del documento tiene el foco. En el lienzo,
+mantén `Espacio` y arrastra para desplazarte.
 
 Los flujos de trabajo y las piezas se reordenan arrastrándolos en la barra lateral.
 

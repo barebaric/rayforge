@@ -42,6 +42,7 @@ class PartNode(NodeRow):
             depth=depth,
             label=workpiece.name,
             icon=_PART_ICON,
+            eye=True,
             on=workpiece.visible,
             multi_selectable=True,
             selected=workpiece.uid in selected,

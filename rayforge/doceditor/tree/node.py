@@ -429,6 +429,7 @@ class NodeRow(Gtk.ListBoxRow):
     def _on_clicked(self, gesture, n_press, x, y):
         if not self.spec.selectable:
             return
+        self.grab_focus()
         state = gesture.get_current_event_state()
         extend = bool(state & Gdk.ModifierType.SHIFT_MASK)
         toggle = bool(state & Gdk.ModifierType.CONTROL_MASK)

@@ -89,9 +89,10 @@ Teil, um es auszuwählen; mit <kbd>Umschalt</kbd>-Klick auf eine weitere Zeile e
 Auswahl auf die Zeilen dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du eine Zeile hinzu oder
 entfernst sie. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den Bereich zur aktuellen
 Auswahl hinzu. Die Auswahl wird auf der Canvas und im Eigenschaftenbereich gespiegelt, sodass
-mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden können. Jeder
-Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft für keine Teile. Die Canvas
-zeigt alle Teile und Materialstücke des Dokuments.
+mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden können. Drücke
+<kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, um die ausgewählten Elemente ein- oder
+auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft für
+keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
 
 ### 5. Elementeigenschaften
 
