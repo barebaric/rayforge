@@ -154,16 +154,18 @@ class WorkPiece(DocItem, VisibleMixin):
         # shared source segment.
         self._edited_boundaries: Geometry | None = None
 
-        # The cache for rendered vips images. Key is (width, height).
-        self._render_cache: LruCache[tuple[int, int], pyvips.Image] = (
+        # The cache for rendered vips images. Key is
+        # (width, height, minimum stroke width in pixels).
+        self._render_cache: LruCache[tuple[int, int, float], pyvips.Image] = (
             new_image_cache()
         )
 
         # The non-destructive image edit stack and the cache of rendered
-        # images with that stack applied. Key is (width, height, size).
+        # images with that stack applied. Key is
+        # (width, height, minimum stroke width, size).
         self._image_edits: tuple[ImageEditStep, ...] = ()
         self._processed_cache: LruCache[
-            tuple[int, int, tuple[float, float]], pyvips.Image
+            tuple[int, int, float, tuple[float, float]], pyvips.Image
         ] = new_image_cache()
 
         # Transient attributes for deserialized instances in subprocesses
@@ -1096,18 +1098,26 @@ class WorkPiece(DocItem, VisibleMixin):
         return processed_image
 
     def get_processed_image(
-        self, width: int, height: int
+        self,
+        width: int,
+        height: int,
+        min_stroke_px: float = 0.0,
     ) -> pyvips.Image | None:
         """
         The image as the user sees it: the render with the image edit
         stack applied. Everything that consumes the workpiece's pixels
         (canvas, pipeline, previews) goes through here.
+
+        *min_stroke_px* asks vector renderers to keep strokes at least
+        that many pixels wide in the output image. It is meant for
+        display at low zoom, where hairline strokes would otherwise
+        shrink below one pixel and become invisible.
         """
-        image = self._get_vips_image(width, height)
+        image = self._get_vips_image(width, height, min_stroke_px)
         if image is None or not self._image_edits:
             return image
         size = self.size
-        key = (width, height, size)
+        key = (width, height, min_stroke_px, size)
         processed = self._processed_cache.get(key)
         if processed is None:
             processed = apply_image_edits(
@@ -1116,12 +1126,17 @@ class WorkPiece(DocItem, VisibleMixin):
             self._processed_cache.put(key, processed)
         return processed
 
-    def _get_vips_image(self, width: int, height: int) -> pyvips.Image | None:
+    def _get_vips_image(
+        self,
+        width: int,
+        height: int,
+        min_stroke_px: float = 0.0,
+    ) -> pyvips.Image | None:
         """
         Renders the unedited vips image for this workpiece.
         Orchestrates data retrieval, rendering, cropping, and masking.
         """
-        key = (width, height)
+        key = (width, height, min_stroke_px)
         cached = self._render_cache.get(key)
         if cached is not None:
             return cached
@@ -1138,14 +1153,22 @@ class WorkPiece(DocItem, VisibleMixin):
         spec = ctx.renderer.compute_render_spec(
             self.source_segment, (width, height), ctx
         )
+        if min_stroke_px > 0:
+            # Renderers that support it receive the minimum as a keyword
+            # argument; the others ignore unknown kwargs.
+            spec.kwargs["min_stroke_px"] = min_stroke_px
 
         # 3. Render (with SourceAsset-level cache for shared base images)
         source = self.source
         raw_image = None
 
-        if source is not None and not spec.kwargs:
+        # A min_stroke_px request is safe to share between workpieces; any
+        # other renderer kwargs make the result specific to this workpiece.
+        cacheable = not spec.kwargs or spec.kwargs.keys() == {"min_stroke_px"}
+
+        if source is not None and cacheable:
             raw_image = source.get_cached_base_image(
-                id(spec.data), spec.width, spec.height
+                id(spec.data), spec.width, spec.height, min_stroke_px
             )
 
         if raw_image is None:
@@ -1155,9 +1178,13 @@ class WorkPiece(DocItem, VisibleMixin):
             if not raw_image:
                 logger.warning(f"WP {self.uid[:8]}: Renderer returned None.")
                 return None
-            if source is not None and not spec.kwargs:
+            if source is not None and cacheable:
                 source.cache_base_image(
-                    id(spec.data), spec.width, spec.height, raw_image
+                    id(spec.data),
+                    spec.width,
+                    spec.height,
+                    raw_image,
+                    min_stroke_px,
                 )
 
         # 4. Process (Crop/Mask/Resize) based on the spec
@@ -1403,12 +1430,15 @@ class WorkPiece(DocItem, VisibleMixin):
         return width_mm, height_mm
 
     def render_to_pixels(
-        self, width: int, height: int
+        self,
+        width: int,
+        height: int,
+        min_stroke_px: float = 0.0,
     ) -> cairo.ImageSurface | None:
         from ..image import util
 
         # This now uses the central hub for rendering.
-        final_image = self.get_processed_image(width, height)
+        final_image = self.get_processed_image(width, height, min_stroke_px)
         if not final_image:
             return None
         normalized_image = util.normalize_to_rgba(final_image)

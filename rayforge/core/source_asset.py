@@ -73,15 +73,24 @@ class SourceAsset(IAsset):
         self._name = self.source_file.name
 
     def get_cached_base_image(
-        self, data_id: int, width: int, height: int
+        self,
+        data_id: int,
+        width: int,
+        height: int,
+        min_stroke_px: float = 0.0,
     ) -> pyvips.Image | None:
-        key = (data_id, width, height)
+        key = (data_id, width, height, min_stroke_px)
         return self._base_image_cache.get(key)
 
     def cache_base_image(
-        self, data_id: int, width: int, height: int, image: pyvips.Image
+        self,
+        data_id: int,
+        width: int,
+        height: int,
+        image: pyvips.Image,
+        min_stroke_px: float = 0.0,
     ) -> None:
-        key = (data_id, width, height)
+        key = (data_id, width, height, min_stroke_px)
         if self._base_image_cache.get(key) is None:
             self._base_image_cache.put(key, image)
 

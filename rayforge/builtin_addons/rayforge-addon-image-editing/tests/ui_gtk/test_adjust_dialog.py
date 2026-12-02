@@ -89,7 +89,7 @@ def test_reset_removes_the_adjustments(dialog, workpieces):
 
 
 def _cache_a_render(wp: WorkPiece) -> None:
-    wp._processed_cache.put((10, 10, wp.size), pyvips.Image.black(10, 10))
+    wp._processed_cache.put((10, 10, 0.0, wp.size), pyvips.Image.black(10, 10))
 
 
 @pytest.mark.ui

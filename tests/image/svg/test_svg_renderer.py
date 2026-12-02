@@ -174,3 +174,66 @@ class TestSvgRenderer:
         assert has_color(red, (0, 255, 0)) == 0
         assert has_color(green, (0, 255, 0)) > 0
         assert has_color(green, (255, 0, 0)) == 0
+
+    @staticmethod
+    def _ink(image) -> int:
+        """Total alpha coverage of a rendered image."""
+        return int(image.numpy()[..., 3].astype(int).sum())
+
+    def test_min_stroke_width_keeps_hairlines_visible(self, svg_renderer):
+        """
+        A hairline that is thinner than a pixel in the output must be
+        raised to one pixel when a minimum stroke width is requested.
+        """
+        svg = b"""
+        <svg width="100mm" height="100mm" viewBox="0 0 100 100"
+             xmlns="http://www.w3.org/2000/svg">
+            <path d="M 10 10 L 90 10 L 90 90 L 10 90 Z"
+                  fill="none" stroke="black" stroke-width="0.2"/>
+        </svg>
+        """
+        plain = svg_renderer.render_base_image(svg, 80, 80)
+        clamped = svg_renderer.render_base_image(
+            svg, 80, 80, min_stroke_px=1.0
+        )
+        assert plain is not None and clamped is not None
+        assert self._ink(clamped) > self._ink(plain) * 2
+
+    def test_min_stroke_width_handles_inline_styles(self, svg_renderer):
+        """
+        Stroke widths declared in an inline style are clamped as well,
+        which is what Inkscape exports.
+        """
+        svg = b"""
+        <svg width="100mm" height="100mm" viewBox="0 0 100 100"
+             xmlns="http://www.w3.org/2000/svg">
+            <g style="stroke:#000000;stroke-width:0.2;fill:none">
+                <rect x="10" y="10" width="80" height="80"/>
+            </g>
+        </svg>
+        """
+        plain = svg_renderer.render_base_image(svg, 80, 80)
+        clamped = svg_renderer.render_base_image(
+            svg, 80, 80, min_stroke_px=1.0
+        )
+        assert plain is not None and clamped is not None
+        assert self._ink(clamped) > self._ink(plain) * 2
+
+    def test_min_stroke_width_leaves_visible_strokes_alone(self, svg_renderer):
+        """
+        Strokes that are already wider than the minimum are untouched,
+        so normal zoom levels render exactly as before.
+        """
+        svg = b"""
+        <svg width="100mm" height="100mm" viewBox="0 0 100 100"
+             xmlns="http://www.w3.org/2000/svg">
+            <path d="M 10 10 L 90 10 L 90 90 L 10 90 Z"
+                  fill="none" stroke="black" stroke-width="5"/>
+        </svg>
+        """
+        plain = svg_renderer.render_base_image(svg, 200, 200)
+        clamped = svg_renderer.render_base_image(
+            svg, 200, 200, min_stroke_px=1.0
+        )
+        assert plain is not None and clamped is not None
+        assert self._ink(clamped) == self._ink(plain)

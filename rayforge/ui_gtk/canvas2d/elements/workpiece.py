@@ -42,6 +42,16 @@ OPS_MARGIN_PX = 5
 REC_MARGIN_MM = 0.1  # A small "safe area" margin in mm for recordings
 CONTOUR_HIT_THRESHOLD_PX = 8.0
 
+# Base images are rasterized at the view resolution. Re-render them when
+# the view is scaled down by more than this fraction, because a cached
+# bitmap with device-space line widths loses those hairlines when it is
+# merely downscaled at draw time.
+ZOOM_OUT_RERENDER_RATIO = 0.75
+
+# Vector strokes in the base image are kept at least this many device
+# pixels wide so hairline artwork stays visible when zoomed out.
+MIN_BASE_IMAGE_STROKE_PX = 1.0
+
 
 def _draw_segment(ctx: cairo.Context, data: list, idx: int):
     """Draws a single segment (LINE/ARC/BEZIER) to a cairo context."""
@@ -266,14 +276,24 @@ class WorkPieceElement(CanvasElement):
         triggers a re-render. This is called on view changes like zooming.
         It preserves expensive-to-generate data like vector recordings.
 
-        Only re-renders if the new resolution (ppm) is higher than what
-        was previously rendered, since scaling down an existing image
-        doesn't require re-rendering.
+        Re-renders when zooming in, and when zooming out far enough that
+        the cached bitmap would have to be downscaled substantially.
+        Vector renderers draw with device-space line widths, so shrinking
+        a high-resolution bitmap instead of re-rendering makes their
+        strokes fade below one pixel. Small zoom-out steps are skipped
+        because scaling the existing image down looks the same at that
+        scale.
 
         Returns True if a re-render was triggered, False if skipped.
         """
-        if ppm <= self._rendered_ppm:
+        if ppm <= 0.0:
             return False
+
+        if self._rendered_ppm > 0.0:
+            zoomed_in = ppm > self._rendered_ppm
+            zoomed_out = ppm < self._rendered_ppm * ZOOM_OUT_RERENDER_RATIO
+            if not (zoomed_in or zoomed_out):
+                return False
 
         logger.debug(f"View update for workpiece '{self.data.name}'")
         self._rendered_ppm = ppm
@@ -1376,7 +1396,11 @@ class WorkPieceElement(CanvasElement):
         self, width: int, height: int
     ) -> cairo.ImageSurface | None:
         """Renders the base workpiece content to a new surface."""
-        return self.data.render_to_pixels(width=width, height=height)
+        return self.data.render_to_pixels(
+            width=width,
+            height=height,
+            min_stroke_px=MIN_BASE_IMAGE_STROKE_PX,
+        )
 
     def draw(self, ctx: cairo.Context):
         """Draws the element's content and ops overlays.

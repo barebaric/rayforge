@@ -196,8 +196,8 @@ def test_zooming_keeps_a_bounded_number_of_images(workpiece, blank_op):
         workpiece.get_processed_image(10 * zoom, 10 * zoom)
     assert len(workpiece._render_cache) == IMAGE_CACHE_MAX_ENTRIES
     assert len(workpiece._processed_cache) == IMAGE_CACHE_MAX_ENTRIES
-    assert (100, 100) in workpiece._render_cache
-    assert (10, 10) not in workpiece._render_cache
+    assert (100, 100, 0.0) in workpiece._render_cache
+    assert (10, 10, 0.0) not in workpiece._render_cache
 
 
 def test_resizing_keeps_a_bounded_number_of_images(workpiece, blank_op):
@@ -219,7 +219,10 @@ def test_byte_budget_evicts_the_least_recently_used(workpiece):
     workpiece._get_vips_image(10, 10)
     workpiece._get_vips_image(20, 20)
     workpiece._get_vips_image(22, 22)
-    assert set(workpiece._render_cache.keys()) == {(20, 20), (22, 22)}
+    assert set(workpiece._render_cache.keys()) == {
+        (20, 20, 0.0),
+        (22, 22, 0.0),
+    }
     assert workpiece._render_cache.nbytes <= 3600
 
 
