@@ -3,6 +3,7 @@ import logging
 import os
 import sys
 import time
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -201,6 +202,38 @@ def test_startup_defers_profile_reviews_while_consent_pending(
     process_events_for_duration(0.5)
     assert len(presented) == 1
     assert presented[0][0][0] is machine
+
+
+@pytest.mark.ui
+def test_consent_accept_starts_usage_tracking(setup_app_and_window):
+    """Accepting the consent dialog reports the current session
+    immediately instead of waiting for the next launch."""
+    _app, win = setup_app_and_window
+    tracker = MagicMock()
+    with patch(
+        "rayforge.ui_gtk.mainwindow.get_usage_tracker",
+        return_value=tracker,
+    ):
+        win._on_consent_responded(None, "accept")
+    tracker.set_enabled.assert_called_once_with(True)
+    tracker.track_page_view.assert_called_once_with("/view/2d", "2D View")
+    tracker.track_machines.assert_called_once()
+
+
+@pytest.mark.ui
+def test_consent_decline_does_not_start_usage_tracking(
+    setup_app_and_window,
+):
+    _app, win = setup_app_and_window
+    tracker = MagicMock()
+    with patch(
+        "rayforge.ui_gtk.mainwindow.get_usage_tracker",
+        return_value=tracker,
+    ):
+        win._on_consent_responded(None, "decline")
+    tracker.set_enabled.assert_not_called()
+    tracker.track_page_view.assert_not_called()
+    tracker.track_machines.assert_not_called()
 
 
 @pytest.mark.ui

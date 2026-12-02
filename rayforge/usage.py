@@ -124,9 +124,17 @@ class UsageTracker:
         else:
             logger.info("Usage tracking disabled")
 
+    def _is_active(self) -> bool:
+        """Returns whether usage data may be collected right now."""
+        if not self._enabled:
+            return False
+        return not os.environ.get("RAYFORGE_NO_USAGE_TRACKING")
+
     def _base_payload(self, title: str, url: str) -> dict:
         # Umami derives the session from website, IP, user agent and
         # the payload's "id" field; a "sessionId" field is ignored.
+        # The version goes into the tag because that is a first-class
+        # Umami dimension, so the breakdown report can group by it.
         payload = {
             "website": UMAMI_WEBSITE_ID,
             "id": self._session_id,
@@ -135,23 +143,19 @@ class UsageTracker:
             "hostname": "",
             "url": url,
             "referrer": "",
+            "tag": self._version,
         }
         if self._screen:
             payload["screen"] = self._screen
         return payload
 
     def track_page_view(self, url: str, title: str | None = None):
-        if not self._enabled:
-            return
-        if os.environ.get("RAYFORGE_NO_USAGE_TRACKING"):
+        if not self._is_active():
             return
         if not url.startswith("/"):
             url = "/" + url
         payload = self._base_payload(title or url, f"file://{url}")
-        payload["data"] = {
-            "app_version": self._version,
-            "os": self._os,
-        }
+        payload["data"] = {"os": self._os}
         self._send_event(payload)
 
     def track_machines(self, machines: list):
@@ -159,6 +163,8 @@ class UsageTracker:
         event, so the analytics dashboard can break usage down by
         driver, laser type and bed size. Machine names and identifiers
         are never sent."""
+        if not self._is_active():
+            return
         for machine in machines:
             if machine.placeholder:
                 continue
@@ -166,16 +172,6 @@ class UsageTracker:
             payload["name"] = "machine"
             payload["data"] = _get_machine_data(machine)
             self._send_event(payload)
-
-    def track_app(self):
-        """Reports the app version and host OS as a named event, so the
-        analytics dashboard can break usage down by version. The
-        dashboard only shows event data of named events, so sending
-        the version with page views is not enough."""
-        payload = self._base_payload("App", "/app")
-        payload["name"] = "app"
-        payload["data"] = {"app_version": self._version, "os": self._os}
-        self._send_event(payload)
 
     def _send_event(self, payload: dict):
         def _send():
