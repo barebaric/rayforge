@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar
 
-from raygeo.formats.pdf import read_info, read_layers
+from raygeo.formats.pdf.info import read_info, read_layers
 from raygeo.importing import (
     ImportMode,
     ImportSpec,
