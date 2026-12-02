@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from raygeo.formats.pdf import read_info
+from raygeo.formats.pdf.info import read_info
 
 
 class PdfInfoError(Exception):

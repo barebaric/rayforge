@@ -5,7 +5,7 @@ from gettext import gettext as _
 
 import cv2
 from gi.repository import Adw, GLib, Gtk
-from raygeo.formats.pdf import write_image_page
+from raygeo.formats.pdf.writer import write_image_page
 
 from ....camera.calibration import (
     available_target_types,
