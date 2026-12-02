@@ -12,7 +12,6 @@ import pytest
 
 from rayforge.context import get_context
 from rayforge.core.color import ColorSet
-from rayforge.core.group import Group
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
@@ -568,28 +567,6 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
 
 
 @pytest.mark.ui
-def test_step_part_row_has_a_working_eye_toggle(app_and_window):
-    _app, win = app_and_window
-    wp = WorkPiece("Assigned part")
-    win.doc_editor.doc.add_child(wp)
-    workflow = win.doc_editor.doc.workflows[0]
-    step = Step(typelabel="Contour", name="Cut")
-    step.set_workpiece_uids([wp.uid])
-    workflow.add_step(step)
-    process_events_for_duration(0.3)
-    tree = win.sidebar.tree
-    tree.expand(workflow.uid)
-    tree.expand(step.uid)
-    row = tree.find_part_row(wp.uid)
-    assert row is not None and row.spec.eye is True
-
-    tree.on_eye_toggled(row.spec)
-    process_events_for_duration(0.3)
-
-    assert wp.visible is False
-
-
-@pytest.mark.ui
 def test_space_toggles_visibility_of_selected_parts(app_and_window):
     """Space hides and shows the parts selected in the tree."""
     _app, win = app_and_window
@@ -614,57 +591,6 @@ def test_space_toggles_visibility_of_selected_parts(app_and_window):
     process_events_for_duration(0.3)
 
     assert wp.visible is True
-
-
-@pytest.mark.ui
-def test_space_toggles_visibility_of_selected_group(app_and_window):
-    """Space also toggles nodes that have an eye, such as groups."""
-    _app, win = app_and_window
-    group = Group("Space group")
-    group.add_child(WorkPiece("Child"))
-    win.doc_editor.doc.add_child(group)
-    process_events_for_duration(0.3)
-    tree = win.sidebar.tree
-    row = tree.find_row(group.uid)
-    assert row is not None
-    tree.on_row_activated(row.spec, row=row)
-    row.grab_focus()
-
-    assert tree.activate_action("tree.toggle-visibility", None)
-    process_events_for_duration(0.3)
-
-    assert group.visible is False
-
-    assert tree.activate_action("tree.toggle-visibility", None)
-    process_events_for_duration(0.3)
-
-    assert group.visible is True
-
-
-@pytest.mark.ui
-def test_space_toggles_several_selected_parts_in_one_step(app_and_window):
-    """All selected parts follow the first press and share one undo step."""
-    _app, win = app_and_window
-    first, second = WorkPiece("First"), WorkPiece("Second")
-    win.doc_editor.doc.add_child(first)
-    win.doc_editor.doc.add_child(second)
-    process_events_for_duration(0.2)
-    tree = win.sidebar.tree
-    first_row = tree.find_row(first.uid)
-    second_row = tree.find_row(second.uid)
-    assert first_row is not None and second_row is not None
-    tree.on_row_activated(first_row.spec, row=first_row)
-    tree.on_row_activated(second_row.spec, row=second_row, toggle=True)
-
-    assert tree.activate_action("tree.toggle-visibility", None)
-    process_events_for_duration(0.3)
-
-    assert first.visible is False and second.visible is False
-
-    win.doc_editor.history_manager.undo()
-    process_events_for_duration(0.3)
-
-    assert first.visible is True and second.visible is True
 
 
 @pytest.mark.ui

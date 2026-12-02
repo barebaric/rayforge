@@ -9,7 +9,7 @@ from gi.repository import Gdk, Gio, Gtk
 
 from ...core.doc import Doc
 from ...core.group import Group
-from ...core.item import DocItem
+from ...core.item import DocItem, VisibleMixin
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
@@ -27,8 +27,6 @@ from .stock_node import StockNode
 from .tree import TreeWidget
 from .workflow_node import WorkflowNode
 from .workpiece_node import WorkPieceNode
-
-VisibilityItem = WorkPiece | Group | StockItem | Workflow
 
 
 class DocumentTree(Gtk.Box):
@@ -424,14 +422,16 @@ class DocumentTree(Gtk.Box):
             row.set_selected(row.spec.uid in self._selected)
         self._update_visibility_action()
 
-    def _selected_visibility_items(self) -> list[VisibilityItem]:
-        """The selected items that have a visibility toggle."""
+    def _selected_visibility_items(self) -> list[VisibleMixin]:
+        """The selected items whose rows have a visibility toggle."""
         if self._doc is None:
             return []
-        items: list[VisibilityItem] = []
+        items: list[VisibleMixin] = []
         for spec in self._selected_specs():
+            if not spec.eye:
+                continue
             item = self._doc.find_descendant_by_uid(spec.uid)
-            if isinstance(item, (WorkPiece, Group, StockItem, Workflow)):
+            if isinstance(item, VisibleMixin):
                 items.append(item)
         return items
 
