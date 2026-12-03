@@ -46,13 +46,19 @@ from raygeo.cnc.execution.intent import (
 from raygeo.pipeline.execute import Pipeline as RaygeoPipeline
 from raygeo.pipeline.request import NodeRequest
 
-from .intent_builder import (
-    IntentBuilder,
-    PipelineConfigurationError,
-    UnavailableDriverError,
+from .intent.keys import (
+    JOB_ENCODE_KEY,
+    JOB_KEY,
+    parse_command_key,
+    parse_step_key,
     parse_stock_key,
     parse_workpiece_key,
 )
+from .intent.validation import (
+    PipelineConfigurationError,
+    UnavailableDriverError,
+)
+from .intent_builder import IntentBuilder
 from .status_messages import status_message_for_key
 
 if TYPE_CHECKING:
@@ -61,7 +67,6 @@ if TYPE_CHECKING:
     from ..core.setup import Setup
     from ..core.step import Step
     from ..core.stock import StockItem
-    from ..core.workflow import Workflow
     from ..core.workpiece import WorkPiece
     from ..machine.models.machine import Machine
 
@@ -167,6 +172,7 @@ class IntentController:
         self._workpieces_by_uid: dict[str, WorkPiece] = {}
         self._steps_by_uid: dict[str, Step] = {}
         self._stock_items_by_uid: dict[str, StockItem] = {}
+        self._setups_by_uid: dict[str, Setup] = {}
 
         # Signals for notifying the UI of generation progress.
         self.workpiece_artifact_ready = Signal()
@@ -661,58 +667,76 @@ class IntentController:
         * ``workpiece:{wp_uid}:{step_uid}`` →
           :attr:`workpiece_artifact_ready`
         * ``step:{step_uid}`` → :attr:`step_artifact_ready`
-        * ``job`` → :attr:`job_aggregate_ready`
-        * ``job:encode`` → :attr:`job_generation_finished` (and
+        * ``stock:{stock_uid}`` → :attr:`material_state_ready`
+        * ``job`` → :attr:`job_aggregate_ready` (and
           :attr:`job_time_updated` when a time estimate is available)
+        * ``job:encode`` → :attr:`job_generation_finished`
         """
-        gen = self._generation_id
-        if key.startswith("workpiece:"):
-            parsed = parse_workpiece_key(key)
-            if parsed is None:
-                logger.warning("Malformed workpiece key: %s", key)
-                return
-            wp_uid, step_uid = parsed
-            workpiece = self._find_workpiece(wp_uid)
-            step = self._find_step(step_uid)
-            if workpiece is not None and step is not None:
-                self.workpiece_artifact_ready.send(
-                    self,
-                    step=step,
-                    workpiece=workpiece,
-                    output=output,
-                    generation_id=gen,
-                )
-        elif key.startswith("step:"):
-            step = self._find_step(key.split(":", 1)[1])
-            if step is not None:
-                self.step_artifact_ready.send(
-                    self, step=step, output=output, generation_id=gen
-                )
-        elif key == "job":
-            self.job_aggregate_ready.send(
-                self, output=output, generation_id=gen
+        handler = _EXACT_REATTACH_HANDLERS.get(key)
+        if handler is None:
+            handler = _PREFIX_REATTACH_HANDLERS.get(key.partition(":")[0])
+        if handler is not None:
+            handler(self, key, item, output, self._generation_id)
+
+    def _reattach_workpiece(
+        self, key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        parsed = parse_workpiece_key(key)
+        if parsed is None:
+            logger.warning("Malformed workpiece key: %s", key)
+            return
+        wp_uid, step_uid = parsed
+        workpiece = self._find_workpiece(wp_uid)
+        step = self._find_step(step_uid)
+        if workpiece is not None and step is not None:
+            self.workpiece_artifact_ready.send(
+                self,
+                step=step,
+                workpiece=workpiece,
+                output=output,
+                generation_id=gen,
             )
-            time_estimate = (
-                output.time_estimate if output is not None else None
+
+    def _reattach_step(
+        self, key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        step_uid = parse_step_key(key)
+        step = self._find_step(step_uid) if step_uid is not None else None
+        if step is not None:
+            self.step_artifact_ready.send(
+                self, step=step, output=output, generation_id=gen
             )
-            self.job_time_updated.send(self, total_seconds=time_estimate)
-        elif key == "job:encode":
-            self.job_generation_finished.send(
-                self, handle=output, task_status="completed"
+
+    def _reattach_job(
+        self, _key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        self.job_aggregate_ready.send(self, output=output, generation_id=gen)
+        time_estimate = output.time_estimate if output is not None else None
+        self.job_time_updated.send(self, total_seconds=time_estimate)
+
+    def _reattach_job_encode(
+        self, _key: str, _item: DocItem, output: Any, _gen: int
+    ) -> None:
+        self.job_generation_finished.send(
+            self, handle=output, task_status="completed"
+        )
+
+    def _reattach_stock(
+        self, key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        stock_uid = parse_stock_key(key)
+        if stock_uid is None:
+            return
+        host: DocItem | None = self._find_stock_item(stock_uid)
+        if host is None:
+            host = self._find_setup(stock_uid)
+        if host is not None:
+            self.material_state_ready.send(
+                self,
+                item=host,
+                output=output,
+                generation_id=gen,
             )
-        elif key.startswith("stock:"):
-            stock_uid = parse_stock_key(key)
-            if stock_uid is not None:
-                host: DocItem | None = self._find_stock_item(stock_uid)
-                if host is None:
-                    host = self._find_setup(stock_uid)
-                if host is not None:
-                    self.material_state_ready.send(
-                        self,
-                        item=host,
-                        output=output,
-                        generation_id=gen,
-                    )
 
     # ------------------------------------------------------------------
     # Helpers
@@ -725,69 +749,64 @@ class IntentController:
         callback can reattach outputs onto the originating WorkPiece or
         Step without needing to re-walk the Doc.
         """
-
         self._key_to_item = {}
         if self._doc is None:
             return
         # Index workpieces and steps by uid for fast lookup.  Kept on
         # the instance so :meth:`_reattach` can resolve the owning
         # DocItem for a node key without re-walking the doc.
-        workpieces: dict[str, WorkPiece] = {}
-        steps: dict[str, Step] = {}
-        workflows_by_uid: dict[str, Workflow] = {}
-        for wp in self._doc.all_workpieces:
-            workpieces[wp.uid] = wp
-        for workflow in self._doc.workflows:
-            workflows_by_uid[workflow.uid] = workflow
-            for step in workflow.steps:
-                steps[step.uid] = step
-        self._workpieces_by_uid = workpieces
-        self._steps_by_uid = steps
-
-        stock_items: dict[str, StockItem] = {}
-        setups_by_uid: dict[str, Setup] = {}
-        for item in self._doc.stock_items:
-            stock_items[item.uid] = item
-        for setup in self._doc.setups:
-            setups_by_uid[setup.uid] = setup
-        self._stock_items_by_uid = stock_items
-        self._setups_by_uid = setups_by_uid
-        self._workflows_by_uid = workflows_by_uid
+        self._workpieces_by_uid = {
+            wp.uid: wp for wp in self._doc.all_workpieces
+        }
+        self._steps_by_uid = {
+            step.uid: step
+            for workflow in self._doc.workflows
+            for step in workflow.steps
+        }
+        self._stock_items_by_uid = {
+            item.uid: item for item in self._doc.stock_items
+        }
+        self._setups_by_uid = {setup.uid: setup for setup in self._doc.setups}
 
         for n in nodes:
             key = n.key
-            # ``workpiece:{wp_uid}:{step_uid}``
-            if key.startswith("workpiece:"):
-                parsed = parse_workpiece_key(key)
-                if parsed is None:
-                    raise ValueError(
-                        f"Malformed workpiece key in node key map: {key!r}"
-                    )
-                wp_uid, _step_uid = parsed
-                wp = workpieces.get(wp_uid)
-                if wp is not None:
-                    self._key_to_item[key] = wp
-            # ``step:{step_uid}``, or ``command:{step_uid}`` — the
-            # compute node key of a geometry-less step, which maps to
-            # the step itself.
-            elif key.startswith(("step:", "command:")):
-                _, s_uid = key.split(":")
-                step = steps.get(s_uid)
-                if step is not None:
-                    self._key_to_item[key] = step
-            # ``stock:{stock_uid}`` — a flat stock item or, when no
-            # stock item carries the uid, a rotary setup.
-            elif key.startswith("stock:"):
-                stock_uid = parse_stock_key(key)
-                if stock_uid is not None:
-                    item = stock_items.get(stock_uid)
-                    if item is None:
-                        item = setups_by_uid.get(stock_uid)
-                    if item is not None:
-                        self._key_to_item[key] = item
-            # ``job`` or ``job:encode``
-            elif key == "job" or key == "job:encode":
-                self._key_to_item[key] = self._doc
+            resolver = _EXACT_ITEM_RESOLVERS.get(key)
+            if resolver is None:
+                resolver = _PREFIX_ITEM_RESOLVERS.get(key.partition(":")[0])
+            if resolver is None:
+                continue
+            item = resolver(self, key)
+            if item is not None:
+                self._key_to_item[key] = item
+
+    def _resolve_workpiece_item(self, key: str) -> DocItem | None:
+        parsed = parse_workpiece_key(key)
+        if parsed is None:
+            raise ValueError(
+                f"Malformed workpiece key in node key map: {key!r}"
+            )
+        wp_uid, _step_uid = parsed
+        return self._workpieces_by_uid.get(wp_uid)
+
+    def _resolve_step_item(self, key: str) -> DocItem | None:
+        step_uid = parse_step_key(key)
+        return self._steps_by_uid.get(step_uid) if step_uid else None
+
+    def _resolve_command_item(self, key: str) -> DocItem | None:
+        step_uid = parse_command_key(key)
+        return self._steps_by_uid.get(step_uid) if step_uid else None
+
+    def _resolve_stock_item(self, key: str) -> DocItem | None:
+        stock_uid = parse_stock_key(key)
+        if stock_uid is None:
+            return None
+        item: DocItem | None = self._stock_items_by_uid.get(stock_uid)
+        if item is None:
+            item = self._setups_by_uid.get(stock_uid)
+        return item
+
+    def _resolve_doc_item(self, _key: str) -> DocItem | None:
+        return self._doc
 
     def _find_workpiece(self, uid: str) -> WorkPiece | None:
         return self._workpieces_by_uid.get(uid)
@@ -801,9 +820,6 @@ class IntentController:
     def _find_setup(self, uid: str) -> Setup | None:
         return self._setups_by_uid.get(uid)
 
-    def _find_workflow(self, uid: str) -> Workflow | None:
-        return self._workflows_by_uid.get(uid)
-
     def shutdown(self) -> None:
         """Cancel any pending rebuild timer and disconnect signals."""
         if self._rebuild_timer is not None:
@@ -816,3 +832,35 @@ class IntentController:
                 "Error during IntentController shutdown",
                 exc_info=True,
             )
+
+
+_EXACT_REATTACH_HANDLERS: dict[
+    str, Callable[[IntentController, str, DocItem, Any, int], None]
+] = {
+    JOB_KEY: IntentController._reattach_job,
+    JOB_ENCODE_KEY: IntentController._reattach_job_encode,
+}
+
+_PREFIX_REATTACH_HANDLERS: dict[
+    str, Callable[[IntentController, str, DocItem, Any, int], None]
+] = {
+    "workpiece": IntentController._reattach_workpiece,
+    "step": IntentController._reattach_step,
+    "stock": IntentController._reattach_stock,
+}
+
+_EXACT_ITEM_RESOLVERS: dict[
+    str, Callable[[IntentController, str], DocItem | None]
+] = {
+    JOB_KEY: IntentController._resolve_doc_item,
+    JOB_ENCODE_KEY: IntentController._resolve_doc_item,
+}
+
+_PREFIX_ITEM_RESOLVERS: dict[
+    str, Callable[[IntentController, str], DocItem | None]
+] = {
+    "workpiece": IntentController._resolve_workpiece_item,
+    "step": IntentController._resolve_step_item,
+    "command": IntentController._resolve_command_item,
+    "stock": IntentController._resolve_stock_item,
+}

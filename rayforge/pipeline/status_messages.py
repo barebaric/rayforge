@@ -16,7 +16,14 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING
 
 from ..core.step_registry import step_registry
-from .intent_builder import parse_workpiece_key
+from .intent.keys import (
+    JOB_ENCODE_KEY,
+    JOB_KEY,
+    JOB_MACHINEXFORM_KEY,
+    parse_command_key,
+    parse_step_key,
+    parse_workpiece_key,
+)
 from .transformer.registry import transformer_registry
 
 if TYPE_CHECKING:
@@ -81,31 +88,72 @@ def status_message_for_key(
     return base
 
 
+def _format_workpiece_status(
+    node_key: str,
+    workpieces_by_uid: Mapping[str, "WorkPiece"],
+    steps_by_uid: Mapping[str, "Step"],
+) -> str:
+    parsed = parse_workpiece_key(node_key)
+    if parsed is None:
+        return _("Processing")
+    wp_uid, step_uid = parsed
+    workpiece = workpieces_by_uid.get(wp_uid)
+    step = steps_by_uid.get(step_uid)
+    if workpiece is None or step is None:
+        return _("Processing")
+    return _("Processing '{workpiece}' — {step}").format(
+        workpiece=workpiece.name, step=step.typelabel
+    )
+
+
+def _format_step_status(
+    node_key: str,
+    _workpieces_by_uid: Mapping[str, "WorkPiece"],
+    steps_by_uid: Mapping[str, "Step"],
+) -> str:
+    step_uid = parse_step_key(node_key)
+    step = steps_by_uid.get(step_uid) if step_uid is not None else None
+    if step is None:
+        return _("Assembling")
+    return _("Assembling '{step}'").format(step=step.typelabel)
+
+
+def _format_command_status(
+    node_key: str,
+    _workpieces_by_uid: Mapping[str, "WorkPiece"],
+    steps_by_uid: Mapping[str, "Step"],
+) -> str:
+    step_uid = parse_command_key(node_key)
+    step = steps_by_uid.get(step_uid) if step_uid is not None else None
+    if step is None:
+        return _("Processing")
+    return _("Processing '{step}'").format(step=step.typelabel)
+
+
+_EXACT_STATUS_MESSAGES = {
+    JOB_KEY: lambda: _("Aggregating job"),
+    JOB_ENCODE_KEY: lambda: _("Generating machine code"),
+    JOB_MACHINEXFORM_KEY: lambda: _("Applying machine transform"),
+}
+
+_PREFIX_STATUS_FORMATTERS = {
+    "workpiece": _format_workpiece_status,
+    "step": _format_step_status,
+    "command": _format_command_status,
+}
+
+
 def _node_status_message(
     node_key: str,
     workpieces_by_uid: Mapping[str, "WorkPiece"],
     steps_by_uid: Mapping[str, "Step"],
 ) -> str:
     """Translate a bare node key into its base status string."""
-    if node_key == "job":
-        return _("Aggregating job")
-    if node_key == "job:encode":
-        return _("Generating machine code")
-    if node_key == "job:machinexform":
-        return _("Applying machine transform")
-    parsed = parse_workpiece_key(node_key)
-    if parsed is not None:
-        wp_uid, step_uid = parsed
-        workpiece = workpieces_by_uid.get(wp_uid)
-        step = steps_by_uid.get(step_uid)
-        if workpiece is None or step is None:
-            return _("Processing")
-        return _("Processing '{workpiece}' — {step}").format(
-            workpiece=workpiece.name, step=step.typelabel
-        )
-    if node_key.startswith("step:"):
-        step = steps_by_uid.get(node_key.split(":", 1)[1])
-        if step is None:
-            return _("Assembling")
-        return _("Assembling '{step}'").format(step=step.typelabel)
+    exact = _EXACT_STATUS_MESSAGES.get(node_key)
+    if exact is not None:
+        return exact()
+    prefix = node_key.partition(":")[0]
+    formatter = _PREFIX_STATUS_FORMATTERS.get(prefix)
+    if formatter is not None:
+        return formatter(node_key, workpieces_by_uid, steps_by_uid)
     return _("Processing")
