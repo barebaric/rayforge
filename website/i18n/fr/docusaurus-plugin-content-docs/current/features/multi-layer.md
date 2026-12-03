@@ -78,14 +78,39 @@ ses paramètres, l’activer ou le désactiver, ou le supprimer. Le bouton **+**
 ajoute un workflow avec la couleur suivante de la palette ; la pastille de couleur à côté permet
 d’abord de choisir une couleur personnalisée.
 
+### Structures de workflow
+
+Chaque workflow possède l’une des quatre structures. Les nouveaux workflows sont pas à pas ; changez
+la structure dans les **Paramètres du workflow** et confirmez la conversion. L’arborescence affiche
+directement la structure.
+
+- **Pas à pas** — les étapes sont listées dans l’ordre, et chaque étape cible sa propre liste
+  ordonnée de groupes ou de pièces. C’est la structure générale orientée étapes.
+- **Pièce par pièce** — les cibles (groupes ou pièces) sont listées dans l’ordre, et chaque cible
+  possède sa propre liste ordonnée d’étapes. Chaque étape listée s’exécute pour toutes les pièces de
+  cette cible.
+- **Pas à pas simple** — toutes les cibles partagent une liste d’étapes. Chaque pièce parcourt
+  chaque étape avant que l’étape suivante commence.
+- **Pièce par pièce simple** — toutes les cibles partagent une liste d’étapes. Chaque pièce parcourt
+  toutes les étapes avant que la pièce suivante commence.
+
+Dans les structures simples, une étape n’est pas liée à une pièce : si vous déposez une pièce sur
+une étape, elle est ajoutée à la liste de pièces partagée du workflow, car chaque étape s’exécute
+pour toutes les pièces.
+
+Une cible de groupe englobe tous ses enfants ; ils ne sont pas listés séparément. Une cible d’étape
+peut aussi être un groupe. La conversion peut cloner des étapes et élargir les affectations,
+examinez donc l’aperçu de conversion puis l’arborescence. La structure actuelle s’affiche sous forme
+d’étiquette sur la ligne du workflow.
+
 ### Paramètres du workflow
 
 Sélectionnez un workflow et ouvrez **Paramètres du workflow…** depuis son menu contextuel, ou
 cliquez sur le bouton des paramètres dans le panneau des propriétés de l’élément. La boîte de
 dialogue a deux onglets :
 
-- **Workflow** — nom, configuration, couleur, état d’activation et liste des étapes. Ajoutez,
-  réorganisez, renommez et supprimez les étapes ici, ou ouvrez les paramètres d’une étape.
+- **Workflow** — nom, configuration, couleur, état d’activation, structure et liste des étapes.
+  Ajoutez, réorganisez, renommez et supprimez les étapes ici, ou ouvrez les paramètres d’une étape.
 - **Post-traitement** — les transformateurs appliqués à la trajectoire d’outil fusionnée de ce
   workflow.
 
