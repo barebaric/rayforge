@@ -79,6 +79,9 @@ class Pipeline:
         self._wp_handles: dict[tuple[str, str], BaseArtifactHandle] = {}
         self._material_state_handles: dict[str, BaseArtifactHandle] = {}
         self._last_aggregate_output: Any = None
+        # Generation the cached aggregate belongs to, so an encode result
+        # is never paired with a toolpath from a different build.
+        self._last_aggregate_generation: int | None = None
         self._last_job_handle: BaseArtifactHandle | None = None
 
         self.processing_state_changed = Signal()
@@ -176,11 +179,31 @@ class Pipeline:
         if self._doc is new_doc:
             return
         self._doc = new_doc
-        self._wp_handles.clear()
-        self._material_state_handles.clear()
-        self._last_job_handle = None
-        self._last_aggregate_output = None
+        self._release_artifacts()
         self._intent_ctl.set_doc(new_doc)
+
+    def _release_artifacts(self) -> None:
+        """Release every artifact handle the facade currently owns.
+
+        The store deletes an artifact when its refcount reaches zero, so
+        dropping the references without releasing them would keep the
+        whole previous set alive for the lifetime of the process. That
+        happens on every document swap and on shutdown, which is why
+        this lives in one place.
+        """
+        for handle in self._wp_handles.values():
+            self._store.release(handle)
+        self._wp_handles.clear()
+
+        for handle in self._material_state_handles.values():
+            self._store.release(handle)
+        self._material_state_handles.clear()
+
+        if self._last_job_handle is not None:
+            self._store.release(self._last_job_handle)
+            self._last_job_handle = None
+        self._last_aggregate_output = None
+        self._last_aggregate_generation = None
 
     @property
     def machine(self) -> Machine | None:
@@ -294,9 +317,7 @@ class Pipeline:
         if self._machine is not None:
             self._machine.changed.disconnect(self._on_machine_changed)
         self._intent_ctl.shutdown()
-        self._wp_handles.clear()
-        self._last_job_handle = None
-        self._last_aggregate_output = None
+        self._release_artifacts()
 
     # ------------------------------------------------------------------
     # IntentController signal handlers
@@ -351,6 +372,7 @@ class Pipeline:
             self._store.release(self._last_job_handle)
             self._last_job_handle = None
         self._last_aggregate_output = None
+        self._last_aggregate_generation = None
 
     def _on_pipeline_warnings(self, sender, *, warnings) -> None:
         """Forward assembler warnings to the UI for translation."""
@@ -431,15 +453,18 @@ class Pipeline:
             generation_id=generation_id,
         )
 
-    def _on_job_aggregate(self, sender, *, output, generation_id) -> None:
+    def _on_job_aggregate(self, sender, *, output, generation_id: int) -> None:
         if self._is_shutting_down:
             return
         if output is not None:
             self._last_aggregate_output = output
+            self._last_aggregate_generation = generation_id
             time_est = output.time_estimate
             self.job_time_updated.send(self, total_seconds=time_est)
 
-    def _on_job_encoded(self, sender, *, handle, task_status) -> None:
+    def _on_job_encoded(
+        self, sender, *, handle, task_status, generation_id: int | None = None
+    ) -> None:
         if self._is_shutting_down:
             return
         if handle is None:
@@ -452,6 +477,24 @@ class Pipeline:
             logger.warning("Encode finished but no aggregate output cached")
             self.job_generation_finished.send(
                 self, handle=None, task_status=task_status
+            )
+            return
+        if (
+            generation_id is not None
+            and self._last_aggregate_generation != generation_id
+        ):
+            # The cached aggregate belongs to a different build than this
+            # encode result. Pairing them would mix a toolpath with code
+            # generated from another state, so fail instead of emitting a
+            # corrupt artifact.
+            logger.warning(
+                "Discarding encode result %s: cached aggregate is from "
+                "generation %s",
+                generation_id,
+                self._last_aggregate_generation,
+            )
+            self.job_generation_finished.send(
+                self, handle=None, task_status="failed"
             )
             return
 

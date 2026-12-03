@@ -583,7 +583,7 @@ class IntentController:
                 self._emit_pipeline_warnings, warnings
             )
         self._task_manager.schedule_on_main_thread(
-            self._reattach, key, item, output
+            self._reattach, key, item, output, gen
         )
 
     def _on_batch_progress(self, fraction: float, message: str) -> None:
@@ -656,13 +656,22 @@ class IntentController:
             )
         return text
 
-    def _reattach(self, key: str, item: DocItem, output: Any) -> None:
+    def _reattach(
+        self, key: str, item: DocItem, output: Any, gen: int
+    ) -> None:
         """
         Reattach a completed node's output onto the owning DocItem and
         emit the corresponding signal so the UI can update.
 
-        Runs on the application main thread.  Dispatches on the node
-        key shape:
+        Runs on the application main thread.  *gen* is the generation the
+        node was produced from, captured when the completion arrived.
+        It is deliberately not read from the controller here: this method
+        runs later on the main thread, and a rebuild may have bumped the
+        generation in between. Reading it then would relabel an older
+        node's output with the newer generation, so a stale aggregate
+        could be paired with a fresh encode result.
+
+        Dispatches on the node key shape:
 
         * ``workpiece:{wp_uid}:{step_uid}`` →
           :attr:`workpiece_artifact_ready`
@@ -676,7 +685,7 @@ class IntentController:
         if handler is None:
             handler = _PREFIX_REATTACH_HANDLERS.get(key.partition(":")[0])
         if handler is not None:
-            handler(self, key, item, output, self._generation_id)
+            handler(self, key, item, output, gen)
 
     def _reattach_workpiece(
         self, key: str, _item: DocItem, output: Any, gen: int
@@ -715,10 +724,10 @@ class IntentController:
         self.job_time_updated.send(self, total_seconds=time_estimate)
 
     def _reattach_job_encode(
-        self, _key: str, _item: DocItem, output: Any, _gen: int
+        self, _key: str, _item: DocItem, output: Any, gen: int
     ) -> None:
         self.job_generation_finished.send(
-            self, handle=output, task_status="completed"
+            self, handle=output, task_status="completed", generation_id=gen
         )
 
     def _reattach_stock(

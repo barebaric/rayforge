@@ -90,6 +90,14 @@ class BuildContextMixin:
     _doc: Doc | None
     _setup_uids: frozenset[str] | None
 
+    #: Memoised result of :meth:`_resolve_stock_geometries`. A builder is
+    #: created per rebuild, so the cache lives exactly as long as the
+    #: document state it was derived from. Resolving it on every call is
+    #: wasteful: transformer specs are built once per workpiece compute
+    #: node *and* once per step aggregate, so a five-step, twenty-part
+    #: document rebuilt every stock rectangle over a hundred times.
+    _stock_geometries_cache: list[Any] | None
+
     def _make_request(
         self, key: str, token: int, stage: Any, cacheable: bool = True
     ) -> NodeRequest:
@@ -259,7 +267,13 @@ class BuildContextMixin:
         Doc-owned :class:`StockItem` entries take precedence. The
         machine workarea rectangle is used as a fallback only when
         no doc stock exists.
+
+        The result is resolved once per builder instance; see
+        :attr:`_stock_geometries_cache`.
         """
+        if self._stock_geometries_cache is not None:
+            return self._stock_geometries_cache
+
         geos: list[Any] = []
 
         if self._doc is not None:
@@ -295,4 +309,5 @@ class BuildContextMixin:
                     exc_info=True,
                 )
 
+        self._stock_geometries_cache = geos
         return geos

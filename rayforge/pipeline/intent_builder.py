@@ -19,7 +19,7 @@ The stage builders live in the :mod:`rayforge.pipeline.intent` package:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from raygeo.pipeline.request import NodeRequest
 
@@ -66,6 +66,7 @@ class IntentBuilder(
         self._loop = loop
         self._doc: Doc | None = None
         self._setup_uids: frozenset[str] | None = None
+        self._stock_geometries_cache: list[Any] | None = None
 
     @property
     def generation_id(self) -> int:
