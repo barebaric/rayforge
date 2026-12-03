@@ -213,7 +213,7 @@ def test_machine_transform_token_changes_with_layer_override(isolated_machine):
     assert token_before != token_after
 
 
-def testcanonical_stable_for_dicts():
+def test_canonical_stable_for_dicts():
     assert canonical([MESH_DICT]) == canonical(
         [{"enabled": True, "name": "MeshCorrectionTransformer"}]
     )
