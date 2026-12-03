@@ -17,8 +17,8 @@ from raygeo.ops.material.spec import (
 from ...machine.models.laser import LaserHead
 from .context import (
     BuildContextMixin,
-    _hash_int,
-    _workpiece_placement_matrix_obj,
+    hash_int,
+    workpiece_placement_matrix_obj,
 )
 from .keys import stock_key
 
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _fold_entry_token_payload(
+def fold_entry_token_payload(
     entries: Sequence[FoldEntry],
 ) -> list[dict[str, Any]]:
     """Canonical per-entry fold inputs for a fold node's version token.
@@ -55,7 +55,7 @@ def _fold_entry_token_payload(
     ]
 
 
-def _aabb_intersects(
+def aabb_intersects(
     a: tuple[float, float, float, float],
     b: tuple[float, float, float, float],
 ) -> bool:
@@ -169,9 +169,9 @@ class FoldStageMixin(BuildContextMixin):
             wp_rect = self._workpiece_world_aabb(wp)
             if wp_rect is None:
                 continue
-            if not _aabb_intersects(stock_rect, wp_rect):
+            if not aabb_intersects(stock_rect, wp_rect):
                 continue
-            placement = _workpiece_placement_matrix_obj(wp)
+            placement = workpiece_placement_matrix_obj(wp)
             entries.append(
                 FoldEntry(
                     source_key=wp_key,
@@ -253,7 +253,7 @@ class FoldStageMixin(BuildContextMixin):
             wp_key = keys_by_wp_uid.get(wp.uid)
             if wp_key is None:
                 continue
-            placement = _workpiece_placement_matrix_obj(wp)
+            placement = workpiece_placement_matrix_obj(wp)
             entries.append(
                 FoldEntry(
                     source_key=wp_key,
@@ -309,9 +309,9 @@ class FoldStageMixin(BuildContextMixin):
             "stock_asset_uid": stock_item.stock_asset_uid,
             "stock_matrix": stock_item.matrix.to_list(),
             "thickness": thickness if thickness is not None else 0.0,
-            "entries": _fold_entry_token_payload(entries),
+            "entries": fold_entry_token_payload(entries),
         }
-        return _hash_int(payload)
+        return hash_int(payload)
 
     def _rotary_fold_token(
         self,
@@ -331,6 +331,6 @@ class FoldStageMixin(BuildContextMixin):
             "setup_uid": setup.uid,
             "diameter": float(setup.rotary_diameter),
             "length": max_length,
-            "entries": _fold_entry_token_payload(entries),
+            "entries": fold_entry_token_payload(entries),
         }
-        return _hash_int(payload)
+        return hash_int(payload)

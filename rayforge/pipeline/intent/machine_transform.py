@@ -14,7 +14,7 @@ from raygeo.cnc.execution.specs import (
 from ...machine.kinematic_math import KinematicMath
 from ...machine.models.coordspace import MachineSpace
 from ...machine.models.rotary_module import RotaryMode, RotaryType
-from .context import BuildContextMixin, _canonical, _hash_int
+from .context import BuildContextMixin, canonical, hash_int
 from .keys import job_key, job_machinexform_key
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _machine_token_payload(machine: Machine | None, doc: Doc) -> Any:
+def machine_token_payload(machine: Machine | None, doc: Doc) -> Any:
     """Build a JSON-serialisable representation of the machine
     identity for the encode token.
 
@@ -76,7 +76,7 @@ def _machine_token_payload(machine: Machine | None, doc: Doc) -> Any:
     }
 
 
-def _merge_post_processor_dicts(
+def merge_post_processor_dicts(
     defaults: list[dict[str, Any]],
     overrides: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -106,7 +106,7 @@ def _merge_post_processor_dicts(
     return merged
 
 
-def _machine_transform_config_payload(
+def machine_transform_config_payload(
     machine: Machine, doc: Doc
 ) -> dict[str, Any]:
     """Build a JSON-serialisable payload of machine transform config
@@ -115,13 +115,13 @@ def _machine_transform_config_payload(
     payload: dict[str, Any] = {
         "wcs_origin_is_workarea_origin": machine.wcs_origin_is_workarea_origin,
         "active_wcs_offset": list(machine.get_active_wcs_offset()),
-        "default_post_processors_dicts": _canonical(
+        "default_post_processors_dicts": canonical(
             machine.default_post_processors_dicts
         ),
     }
     if machine.bed_mesh is not None:
         mesh = machine.bed_mesh
-        payload["bed_mesh"] = _canonical(
+        payload["bed_mesh"] = canonical(
             {
                 "uid": mesh.uid,
                 "heights": mesh.heights,
@@ -131,7 +131,7 @@ def _machine_transform_config_payload(
         )
     for workflow in doc.workflows:
         if workflow.post_processors_dicts:
-            payload[f"post_processors:{workflow.uid}"] = _canonical(
+            payload[f"post_processors:{workflow.uid}"] = canonical(
                 workflow.post_processors_dicts
             )
     # Rotary module UIDs per workflow (to detect rotary config
@@ -286,7 +286,7 @@ class MachineTransformStageMixin(BuildContextMixin):
         typed Rust specs, built through the same registry path as
         step-level transformers.
         """
-        merged = _merge_post_processor_dicts(fallback or [], transformer_dicts)
+        merged = merge_post_processor_dicts(fallback or [], transformer_dicts)
         if not merged:
             return []
         return self._build_transformer_specs(merged)
@@ -365,9 +365,9 @@ class MachineTransformStageMixin(BuildContextMixin):
         payload = {
             "kind": "machine_transform",
             "job_token": self._job_token(doc, step_tokens),
-            "machine": _machine_token_payload(self._machine, doc),
+            "machine": machine_token_payload(self._machine, doc),
         }
         if self._machine is not None:
-            cfg = _machine_transform_config_payload(self._machine, doc)
+            cfg = machine_transform_config_payload(self._machine, doc)
             payload.update(cfg)
-        return _hash_int(payload)
+        return hash_int(payload)

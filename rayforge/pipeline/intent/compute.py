@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from raygeo.pipeline.stage import StageSpec
 
-from .context import BuildContextMixin, _canonical, _hash_int
+from .context import BuildContextMixin, canonical, hash_int
 from .keys import command_key, workpiece_key
 
 if TYPE_CHECKING:
@@ -140,11 +140,11 @@ class ComputeStageMixin(BuildContextMixin):
             "kind": "compute",
             "step_uid": step.uid,
             "step_params": step.get_cache_params(),
-            "laser_params": _canonical(
+            "laser_params": canonical(
                 step.get_laser_cache_params(self._machine)
             ),
         }
-        return _hash_int(payload)
+        return hash_int(payload)
 
     def _compute_token(
         self, step: Step, wp: WorkPiece, pos_sensitive: bool
@@ -159,11 +159,11 @@ class ComputeStageMixin(BuildContextMixin):
             # The burn fluence model consumes the selected head's laser
             # physics; fold them in so a machine power/wavelength/spot
             # change invalidates the compute cache.
-            "laser_params": _canonical(
+            "laser_params": canonical(
                 step.get_laser_cache_params(self._machine)
             ),
-            "assembler_params": _canonical(self._assembler_params(step, wp)),
-            "wpxf": _canonical(step.per_workpiece_transformers_dicts),
+            "assembler_params": canonical(self._assembler_params(step, wp)),
+            "wpxf": canonical(step.per_workpiece_transformers_dicts),
             "bidir_offset": self._bidir_offset_params(step),
         }
         if pos_sensitive:
@@ -178,7 +178,7 @@ class ComputeStageMixin(BuildContextMixin):
                     payload["predecessor_token"] = self._compute_token(
                         prev, wp, prev.is_position_sensitive()
                     )
-        return _hash_int(payload)
+        return hash_int(payload)
 
     def _wp_stage(self, step: Step, wp: WorkPiece) -> StageSpec.Compute:
         """

@@ -22,7 +22,7 @@ from raygeo.ops.part import Part
 
 from rayforge.core.step import Step, legacy_producer_params
 from rayforge.core.varset import CodeVar, VarSet
-from rayforge.pipeline.intent_builder import _driver_uses_gcode
+from rayforge.pipeline.intent.validation import driver_uses_gcode
 
 if TYPE_CHECKING:
     from rayforge.context import RayforgeContext
@@ -141,7 +141,7 @@ class CommandStep(Step):
             warnings.append(_("The command step has no machine code."))
         if machine is None:
             return warnings
-        if not _driver_uses_gcode(machine):
+        if not driver_uses_gcode(machine):
             warnings.append(
                 _(
                     "The '{name}' driver does not support custom "

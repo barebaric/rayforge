@@ -18,22 +18,18 @@ from ..transformer.base import TransformerUnavailableError
 from ..transformer.registry import transformer_registry
 
 if TYPE_CHECKING:
+    import asyncio
+
     from ...core.doc import Doc
     from ...core.step import Step
     from ...core.workpiece import WorkPiece
+    from ...machine.models.machine import Machine
     from ..transformer import OpsTransformer
 
 logger = logging.getLogger(__name__)
 
-_IDENTITY_4X4 = [
-    [1.0, 0.0, 0.0, 0.0],
-    [0.0, 1.0, 0.0, 0.0],
-    [0.0, 0.0, 1.0, 0.0],
-    [0.0, 0.0, 0.0, 1.0],
-]
 
-
-def _canonical(obj: Any) -> Any:
+def canonical(obj: Any) -> Any:
     """
     Return *obj* in a form suitable for JSON round-tripping so that
     structurally-equal inputs produce identical serialisations.
@@ -44,7 +40,7 @@ def _canonical(obj: Any) -> Any:
         return str(obj)
 
 
-def _hash_int(payload: Mapping[str, Any]) -> int:
+def hash_int(payload: Mapping[str, Any]) -> int:
     """
     Produce a 63-bit positive integer hash of *payload*.
 
@@ -59,7 +55,7 @@ def _hash_int(payload: Mapping[str, Any]) -> int:
     return value & 0x7FFFFFFFFFFFFFFF
 
 
-def _workpiece_placement_matrix(wp: WorkPiece) -> list[list[float]]:
+def workpiece_placement_matrix(wp: WorkPiece) -> list[list[float]]:
     """
     Build the 4×4 placement matrix for a workpiece's aggregate input.
 
@@ -69,13 +65,13 @@ def _workpiece_placement_matrix(wp: WorkPiece) -> list[list[float]]:
     aggregate via ``target_dimensions`` for scalable artifacts, so the
     placement matrix only carries translation, rotation, flip, and skew.
     """
-    return _workpiece_placement_matrix_obj(wp).to_4x4_list()
+    return workpiece_placement_matrix_obj(wp).to_4x4_list()
 
 
-def _workpiece_placement_matrix_obj(wp: WorkPiece) -> Matrix:
+def workpiece_placement_matrix_obj(wp: WorkPiece) -> Matrix:
     """The workpiece world placement as a raygeo :class:`Matrix`.
 
-    Scale-normalised like :func:`_workpiece_placement_matrix` so the
+    Scale-normalised like :func:`workpiece_placement_matrix` so the
     fold placement only carries translation, rotation, flip, and skew;
     the fold operates in world mm, where the workpiece's source
     geometry already carries its true dimensions.
@@ -88,9 +84,9 @@ def _workpiece_placement_matrix_obj(wp: WorkPiece) -> Matrix:
 class BuildContextMixin:
     """Shared helpers used by several intent stage builders."""
 
-    _machine: Any
+    _machine: Machine
     _generation_id: int
-    _loop: Any
+    _loop: asyncio.AbstractEventLoop | None
     _doc: Doc | None
     _setup_uids: frozenset[str] | None
 
@@ -124,7 +120,7 @@ class BuildContextMixin:
                     "asset_uid": item.stock_asset_uid,
                 }
             )
-        return _hash_int({"kind": "stock", "items": payload})
+        return hash_int({"kind": "stock", "items": payload})
 
     def _machine_params(self) -> MachineParams:
         """Build :class:`MachineParams` from the resolved machine."""

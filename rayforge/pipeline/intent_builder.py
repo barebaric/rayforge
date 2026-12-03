@@ -15,67 +15,20 @@ The stage builders live in the :mod:`rayforge.pipeline.intent` package:
 * :mod:`.aggregate` — step and job aggregate nodes.
 * :mod:`.machine_transform` — the machine-transform node.
 * :mod:`.encode` — the encoder node.
-
-This module only orchestrates those stages and re-exports the public
-names for backward compatibility.
 """
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 
 from raygeo.pipeline.request import NodeRequest
 
 from .intent.aggregate import AggregateStageMixin
 from .intent.compute import ComputeStageMixin
-from .intent.context import (
-    _canonical,
-    _hash_int,
-    _workpiece_placement_matrix,
-    _workpiece_placement_matrix_obj,
-)
-from .intent.encode import EncodeStageMixin, _approximate_job_ops
-from .intent.folds import (
-    FoldStageMixin,
-    _aabb_intersects,
-    _fold_entry_token_payload,
-)
-from .intent.keys import (
-    COMMAND_KEY_FMT,
-    JOB_ENCODE_KEY,
-    JOB_KEY,
-    JOB_MACHINEXFORM_KEY,
-    STEP_KEY_FMT,
-    STOCK_KEY_FMT,
-    WORKPIECE_KEY_FMT,
-    command_key,
-    job_encode_key,
-    job_key,
-    job_machinexform_key,
-    parse_command_key,
-    parse_step_key,
-    parse_stock_key,
-    parse_workpiece_key,
-    step_key,
-    stock_key,
-    workpiece_key,
-)
-from .intent.machine_transform import (
-    MachineTransformStageMixin,
-    _machine_token_payload,
-    _machine_transform_config_payload,
-    _merge_post_processor_dicts,
-)
-from .intent.validation import (
-    PipelineConfigurationError,
-    UnavailableDriverError,
-    UnsupportedRotaryPanelOrientationError,
-    _driver_uses_gcode,
-    resolve_driver_cls,
-    validate_machine_configuration,
-    validate_panel_configuration,
-)
+from .intent.encode import EncodeStageMixin
+from .intent.folds import FoldStageMixin
+from .intent.machine_transform import MachineTransformStageMixin
+from .intent.validation import validate_machine_configuration
 
 if TYPE_CHECKING:
     import asyncio
@@ -83,47 +36,6 @@ if TYPE_CHECKING:
     from ..core.doc import Doc
     from ..core.workpiece import WorkPiece
     from ..machine.models.machine import Machine
-
-logger = logging.getLogger(__name__)
-
-__all__ = [
-    "COMMAND_KEY_FMT",
-    "JOB_ENCODE_KEY",
-    "JOB_KEY",
-    "JOB_MACHINEXFORM_KEY",
-    "STEP_KEY_FMT",
-    "STOCK_KEY_FMT",
-    "WORKPIECE_KEY_FMT",
-    "IntentBuilder",
-    "PipelineConfigurationError",
-    "UnavailableDriverError",
-    "UnsupportedRotaryPanelOrientationError",
-    "_aabb_intersects",
-    "_approximate_job_ops",
-    "_canonical",
-    "_driver_uses_gcode",
-    "_fold_entry_token_payload",
-    "_hash_int",
-    "_machine_token_payload",
-    "_machine_transform_config_payload",
-    "_merge_post_processor_dicts",
-    "_workpiece_placement_matrix",
-    "_workpiece_placement_matrix_obj",
-    "command_key",
-    "job_encode_key",
-    "job_key",
-    "job_machinexform_key",
-    "parse_command_key",
-    "parse_step_key",
-    "parse_stock_key",
-    "parse_workpiece_key",
-    "resolve_driver_cls",
-    "step_key",
-    "stock_key",
-    "validate_machine_configuration",
-    "validate_panel_configuration",
-    "workpiece_key",
-]
 
 
 class IntentBuilder(

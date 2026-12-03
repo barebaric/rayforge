@@ -84,7 +84,7 @@ def validate_machine_configuration(machine: Machine, doc: Doc) -> None:
     validate_panel_configuration(machine, doc)
 
 
-def _driver_uses_gcode(machine: Machine) -> bool:
+def driver_uses_gcode(machine: Machine) -> bool:
     """Return True if the machine's driver consumes G-code.
 
     Mirrors the driver resolution of the Python encoder callable:

@@ -11,14 +11,14 @@ from raygeo.cnc.execution.specs import (
     LinkMode,
     Marker,
 )
+from raygeo.geo import Matrix
 from raygeo.pipeline.stage import StageSpec
 
 from .context import (
-    _IDENTITY_4X4,
     BuildContextMixin,
-    _canonical,
-    _hash_int,
-    _workpiece_placement_matrix,
+    canonical,
+    hash_int,
+    workpiece_placement_matrix,
 )
 from .keys import job_key, step_key
 
@@ -103,7 +103,7 @@ class AggregateStageMixin(BuildContextMixin):
             else:
                 placements.append(
                     {
-                        "matrix": _workpiece_placement_matrix(wp),
+                        "matrix": workpiece_placement_matrix(wp),
                         "size": list(wp.size) if wp.size else [0, 0],
                     }
                 )
@@ -112,8 +112,8 @@ class AggregateStageMixin(BuildContextMixin):
             "step_uid": step.uid,
             "upstream": [[k, t] for k, t, _wp in upstream],
             "step_params": step.get_cache_params(),
-            "spxf": _canonical(step.per_step_transformers_dicts),
-            "wpxf": _canonical(step.per_workpiece_transformers_dicts),
+            "spxf": canonical(step.per_step_transformers_dicts),
+            "wpxf": canonical(step.per_workpiece_transformers_dicts),
             "position_sensitive": step.is_position_sensitive(),
             "placements": placements,
             # Transformer specs bake machine kinematics in at build
@@ -123,7 +123,7 @@ class AggregateStageMixin(BuildContextMixin):
         }
         if step.is_position_sensitive():
             payload["stock_rev"] = self._stock_revision()
-        return _hash_int(payload)
+        return hash_int(payload)
 
     def _job_token(self, doc: Doc, step_tokens: dict[str, int]) -> int:
         # The job aggregate concatenates the step aggregates' outputs
@@ -135,7 +135,7 @@ class AggregateStageMixin(BuildContextMixin):
             "kind": "job",
             "steps": self._job_token_steps(doc, step_tokens),
         }
-        return _hash_int(payload)
+        return hash_int(payload)
 
     @staticmethod
     def _job_token_steps(
@@ -152,7 +152,7 @@ class AggregateStageMixin(BuildContextMixin):
                         "step_uid": step.uid,
                         "step_token": step_tokens.get(step.uid, 0),
                         "step_params": step.get_cache_params(),
-                        "spxf": _canonical(step.per_step_transformers_dicts),
+                        "spxf": canonical(step.per_step_transformers_dicts),
                     }
                 )
         return payloads
@@ -191,7 +191,9 @@ class AggregateStageMixin(BuildContextMixin):
                         inputs=[
                             AggregateInput(
                                 source_key=wp_key,
-                                placement_matrix=_IDENTITY_4X4,
+                                placement_matrix=(
+                                    Matrix.identity().to_4x4_list()
+                                ),
                                 uid=step.uid,
                             )
                         ],
@@ -199,7 +201,7 @@ class AggregateStageMixin(BuildContextMixin):
                     )
                 )
                 continue
-            placement = _workpiece_placement_matrix(wp)
+            placement = workpiece_placement_matrix(wp)
             target = wp.size
             inp = AggregateInput(
                 source_key=wp_key,
@@ -242,7 +244,7 @@ class AggregateStageMixin(BuildContextMixin):
         step_inputs = [
             AggregateInput(
                 source_key=step_key(step.uid),
-                placement_matrix=_IDENTITY_4X4,
+                placement_matrix=Matrix.identity().to_4x4_list(),
                 uid=step.uid,
             )
             for step in workflow.steps

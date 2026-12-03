@@ -17,9 +17,9 @@ from raygeo.ops.convert import (
 
 from ..artifact.encoded import EncodedOutput
 from ..encode_inputs import build_gcode_spec
-from .context import BuildContextMixin, _hash_int
+from .context import BuildContextMixin, hash_int
 from .keys import job_encode_key, job_machinexform_key
-from .machine_transform import _machine_token_payload
+from .machine_transform import machine_token_payload
 from .validation import resolve_driver_cls
 
 if TYPE_CHECKING:
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _approximate_job_ops(doc: Doc) -> Ops:
+def approximate_job_ops(doc: Doc) -> Ops:
     """Build a minimal Ops spanning the estimated job extents.
 
     Used by :meth:`IntentBuilder._grbl_encoder_spec` so that
@@ -156,7 +156,7 @@ class EncodeStageMixin(BuildContextMixin):
         # populated with reasonable values.  The exact extents are
         # computed later from the real ops at encode time (the
         # machine-transform stage preserves bounding-box metadata).
-        approx_ops = _approximate_job_ops(doc)
+        approx_ops = approximate_job_ops(doc)
         return build_gcode_spec(machine, doc, approx_ops)
 
     def _make_python_encoder_callable(
@@ -199,6 +199,6 @@ class EncodeStageMixin(BuildContextMixin):
         payload = {
             "kind": "encode",
             "mxform_token": self._machine_transform_token(doc, step_tokens),
-            "machine": _machine_token_payload(self._machine, doc),
+            "machine": machine_token_payload(self._machine, doc),
         }
-        return _hash_int(payload)
+        return hash_int(payload)
