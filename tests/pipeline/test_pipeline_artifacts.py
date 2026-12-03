@@ -93,7 +93,8 @@ class TestPipelineArtifacts:
         # Wait for pipeline to settle
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -128,7 +129,8 @@ class TestPipelineArtifacts:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 

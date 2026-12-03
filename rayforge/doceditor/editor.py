@@ -318,7 +318,7 @@ class DocEditor:
                 settled_event.set()
 
         def is_settled() -> bool:
-            return not self.is_processing and not self.pipeline.is_busy
+            return not self.is_processing and self.pipeline.is_idle
 
         self.processing_state_changed.connect(on_settled)
         try:
@@ -335,7 +335,7 @@ class DocEditor:
             if not is_settled():
                 return False
             time.sleep(intent_controller_module.REBUILD_DEBOUNCE_MS / 1000.0)
-            while self.pipeline.is_busy:
+            while not self.pipeline.is_idle:
                 self.pipeline.flush_pending_rebuild()
                 if time.monotonic() >= deadline:
                     return False
@@ -555,6 +555,11 @@ class DocEditor:
         # outstanding background tasks (like grouping calculations)
         # running.
         return self.pipeline.is_busy or self._busy_task_count > 0
+
+    @property
+    def is_settled(self) -> bool:
+        """Whether the pipeline and every editor-level task are idle."""
+        return not self.is_processing and self.pipeline.is_idle
 
     def notify_task_started(self):
         """

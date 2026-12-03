@@ -78,21 +78,13 @@ class Pipeline:
 
         self._wp_handles: dict[tuple[str, str], BaseArtifactHandle] = {}
         self._material_state_handles: dict[str, BaseArtifactHandle] = {}
-        self._last_aggregate_output: Any = None
-        # Generation the cached aggregate belongs to, so an encode result
-        # is never paired with a toolpath from a different build.
-        self._last_aggregate_generation: int | None = None
         self._last_job_handle: BaseArtifactHandle | None = None
 
         self.processing_state_changed = Signal()
-        self.workpiece_starting = Signal()
         self.workpiece_artifact_ready = Signal()
-        self.workpiece_artifact_adopted = Signal()
-        self.step_assembly_starting = Signal()
         self.job_generation_finished = Signal()
         self.job_time_updated = Signal()
         self.material_state_ready = Signal()
-        self.visual_chunk_available = Signal()
         self.data_stale = Signal()
         self.pipeline_error = Signal()
         self.assembly_warnings = Signal()
@@ -202,8 +194,6 @@ class Pipeline:
         if self._last_job_handle is not None:
             self._store.release(self._last_job_handle)
             self._last_job_handle = None
-        self._last_aggregate_output = None
-        self._last_aggregate_generation = None
 
     @property
     def machine(self) -> Machine | None:
@@ -243,10 +233,26 @@ class Pipeline:
 
     @property
     def is_busy(self) -> bool:
-        return (
-            self._intent_ctl.is_rebuild_pending
-            or self._task_manager.has_tasks()
-        )
+        """Whether the pipeline itself has work pending or in flight.
+
+        This reports pipeline work only: a queued rebuild, a running
+        rebuild, or nodes still executing. It deliberately does not
+        consult the task manager, whose queue also carries unrelated
+        work (view rendering, grouping calculations, driver I/O). Use
+        :meth:`is_idle` when the question is "may I start a new
+        operation", and :attr:`is_busy` when it is "is the document's
+        machine output up to date".
+        """
+        return self._intent_ctl.is_rebuild_pending
+
+    @property
+    def is_idle(self) -> bool:
+        """Whether the pipeline and the task manager are both idle.
+
+        "Idle" is the precondition for starting mutually exclusive work
+        such as export, sending, or an automated test run.
+        """
+        return not self.is_busy and not self._task_manager.has_tasks()
 
     def flush_pending_rebuild(self) -> None:
         """Runs a pending debounced rebuild immediately.
@@ -371,8 +377,6 @@ class Pipeline:
         if self._last_job_handle is not None:
             self._store.release(self._last_job_handle)
             self._last_job_handle = None
-        self._last_aggregate_output = None
-        self._last_aggregate_generation = None
 
     def _on_pipeline_warnings(self, sender, *, warnings) -> None:
         """Forward assembler warnings to the UI for translation."""
@@ -457,13 +461,17 @@ class Pipeline:
         if self._is_shutting_down:
             return
         if output is not None:
-            self._last_aggregate_output = output
-            self._last_aggregate_generation = generation_id
             time_est = output.time_estimate
             self.job_time_updated.send(self, total_seconds=time_est)
 
     def _on_job_encoded(
-        self, sender, *, handle, task_status, generation_id: int | None = None
+        self,
+        sender,
+        *,
+        handle,
+        task_status,
+        aggregate_output=None,
+        generation_id: int | None = None,
     ) -> None:
         if self._is_shutting_down:
             return
@@ -472,26 +480,15 @@ class Pipeline:
                 self, handle=None, task_status=task_status
             )
             return
-        agg = self._last_aggregate_output
+        agg = aggregate_output
         if agg is None:
-            logger.warning("Encode finished but no aggregate output cached")
-            self.job_generation_finished.send(
-                self, handle=None, task_status=task_status
-            )
-            return
-        if (
-            generation_id is not None
-            and self._last_aggregate_generation != generation_id
-        ):
-            # The cached aggregate belongs to a different build than this
-            # encode result. Pairing them would mix a toolpath with code
-            # generated from another state, so fail instead of emitting a
-            # corrupt artifact.
+            # The encode stage ran for a generation whose aggregate never
+            # reached this process. Encoding without it would emit a job
+            # whose distance and preview data are missing, so fail rather
+            # than settle with a partial artifact.
             logger.warning(
-                "Discarding encode result %s: cached aggregate is from "
-                "generation %s",
+                "Encode result for generation %s has no aggregate output",
                 generation_id,
-                self._last_aggregate_generation,
             )
             self.job_generation_finished.send(
                 self, handle=None, task_status="failed"

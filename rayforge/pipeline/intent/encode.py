@@ -34,13 +34,18 @@ logger = logging.getLogger(__name__)
 def approximate_job_ops(doc: Doc) -> Ops:
     """Build a minimal Ops spanning the estimated job extents.
 
-    Used by :meth:`IntentBuilder._grbl_encoder_spec` so that
-    path variables like ``job.extents[0..3]`` are populated with
-    reasonable values before the real ops are available from the
-    pipeline.
+    The G-code encoder's context is built when the intent is assembled,
+    before any node has run, so the real machine-space ops do not exist
+    yet. ``{job.extents[...]}`` placeholders are resolved from the
+    context, never recomputed from the ops being encoded, so they are
+    filled from this estimate instead.
 
-    The extents are estimated from workpiece positions and sizes
-    in world space.
+    The estimate is the union of the workpieces' world bounding boxes.
+    It ignores that a step's toolpath may extend beyond its workpiece
+    (overscan, lead-in/out, kerf compensation), so a macro that reads
+    ``job.extents`` can be off by those amounts. Delivering exact
+    extents would require resolving the placeholders after the machine
+    transform runs, which is a raygeo-side change.
     """
     xmin = ymin = float("inf")
     xmax = ymax = float("-inf")
@@ -95,6 +100,11 @@ class EncodeStageMixin(BuildContextMixin):
         key = job_encode_key()
         token = self._encode_token(doc, step_tokens)
         stage = self._encode_stage(doc)
+        # The node stays cacheable so raygeo always dispatches it: its
+        # stage reports no cache key, so it runs and its result is
+        # delivered to the caller. Declaring it non-cacheable would be
+        # read as "no other node needs this", and the pipeline would
+        # skip the node that produces the job.
         out.append(self._make_request(key, token, stage))
 
     def _encode_stage(self, doc: Doc) -> EncodeSpec:
@@ -170,6 +180,14 @@ class EncodeStageMixin(BuildContextMixin):
         world→machine, WCS offset, Z-flip, AXIS_REPLACEMENT) are
         handled by the upstream machine-transform stage, so this
         callable only applies the final driver encoding step.
+
+        The driver encoder receives the live *doc* rather than a copy:
+        several drivers read document data at encode time (Ruida reads
+        workflow power settings and the document name). The encode node
+        is therefore not a pure function of its token; the intent build
+        verifies that the document did not change while the intent was
+        being built (see ``Doc.mutation_revision``), which is what makes
+        handing over live objects safe here.
         """
         driver_cls = resolve_driver_cls(machine)
         driver_encoder = cast(Any, driver_cls).create_encoder(machine)

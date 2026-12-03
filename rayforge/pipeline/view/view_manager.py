@@ -15,13 +15,9 @@ from ..artifact import (
 )
 from ..artifact.workpiece_view import (
     RenderContext,
-    WorkPieceViewArtifact,
     WorkPieceViewArtifactHandle,
 )
-from .view_compute import (
-    calculate_render_dimensions,
-    render_workpiece_view_in_process,
-)
+from .view_compute import render_workpiece_view_in_process
 
 if TYPE_CHECKING:
     from ...core.step import Step
@@ -105,11 +101,6 @@ class ViewManager:
         # Stable task keys for view computation (deduplication/cancellation).
         self._view_task_keys: dict[tuple[str, str], str] = {}
 
-        # Throttling state keyed by the composite key (workpiece_uid, step_uid)
-        self._pending_updates: dict[tuple[str, str], bool] = {}
-        self._last_update_time: dict[tuple[str, str], float] = {}
-        self._throttle_timers: dict[tuple[str, str], threading.Timer] = {}
-
         self.view_artifact_created = Signal()
         self.generation_finished = Signal()
         self.source_artifact_ready = Signal()
@@ -121,10 +112,6 @@ class ViewManager:
         self._pipeline.workpiece_artifact_ready.connect(
             self.on_workpiece_artifact_ready
         )
-        self._pipeline.workpiece_starting.connect(self.on_generation_starting)
-        self._pipeline.step_assembly_starting.connect(
-            self.on_workpiece_artifact_ready
-        )
         if self._pipeline.doc:
             self._pipeline.doc.descendant_removed.connect(
                 self._on_doc_item_removed
@@ -133,12 +120,6 @@ class ViewManager:
     def _disconnect_pipeline_signals(self):
         """Disconnect from pipeline signals."""
         self._pipeline.workpiece_artifact_ready.disconnect(
-            self.on_workpiece_artifact_ready
-        )
-        self._pipeline.workpiece_starting.disconnect(
-            self.on_generation_starting
-        )
-        self._pipeline.step_assembly_starting.disconnect(
             self.on_workpiece_artifact_ready
         )
         if self._pipeline.doc:
@@ -207,12 +188,6 @@ class ViewManager:
         task_key = self._view_task_keys.pop(composite_id, None)
         if task_key:
             self._task_manager.cancel_task(task_key)
-
-        timer = self._throttle_timers.pop(composite_id, None)
-        if timer:
-            timer.cancel()
-        self._pending_updates.pop(composite_id, None)
-        self._last_update_time.pop(composite_id, None)
 
     @property
     def current_view_context(self) -> RenderContext | None:
@@ -720,13 +695,7 @@ class ViewManager:
                 self._store.release(entry.handle)
         self._view_entries.clear()
 
-        for timer in self._throttle_timers.values():
-            if timer:
-                timer.cancel()
-        self._throttle_timers.clear()
-        self._pending_updates.clear()
         self._pending_render_queue.clear()
-        self._last_update_time.clear()
 
         for handle in self._source_artifact_handles.values():
             self._store.release(handle)
@@ -765,131 +734,6 @@ class ViewManager:
             workpiece_uid=workpiece_uid,
             step_uid=step_uid,
         )
-
-    def _cancel_pending_throttled_update(self, composite_id: tuple[str, str]):
-        """Cancels any pending throttled update for the given composite."""
-        self._pending_updates.pop(composite_id, None)
-        timer = self._throttle_timers.pop(composite_id, None)
-        if timer:
-            timer.cancel()
-
-    def allocate_live_buffer(
-        self,
-        workpiece: WorkPiece,
-        step_uid: str,
-        view_id: int,
-        generation_id: int,
-        context: RenderContext,
-    ) -> None:
-        """
-        Allocates a new blank view artifact based on the workpiece size and
-        registers it as the live buffer for this generation.
-        """
-        workpiece_uid = workpiece.uid
-        composite_id = (workpiece_uid, step_uid)
-
-        w_mm, h_mm = workpiece.size
-        bbox = (0.0, 0.0, w_mm, h_mm)
-
-        dims = calculate_render_dimensions(bbox, context)
-        if dims is None:
-            return
-
-        width_px, height_px, _, _ = dims
-        logger.debug(
-            f"[{composite_id}] Allocating live buffer: "
-            f"{width_px}x{height_px} px"
-        )
-
-        try:
-            bitmap = np.zeros(shape=(height_px, width_px, 4), dtype=np.uint8)
-            view_artifact = WorkPieceViewArtifact(
-                bitmap_data=bitmap,
-                bbox_mm=bbox,
-                workpiece_size_mm=(w_mm, h_mm),
-                generation_id=generation_id,
-            )
-
-            handle = self._store.put(view_artifact, creator_tag="view_live")
-            view_handle = cast(WorkPieceViewArtifactHandle, handle)
-
-            entry = self._view_entries.get(composite_id)
-            if entry is None:
-                entry = ViewEntry()
-                self._view_entries[composite_id] = entry
-            if entry.handle is not None:
-                self._store.release(entry.handle)
-            self._cancel_pending_throttled_update(composite_id)
-            entry.bitmap = bitmap
-            entry.bbox_mm = bbox
-            entry.workpiece_size_mm = (w_mm, h_mm)
-            entry.handle = view_handle
-            entry.render_context = context
-            entry.source_handle = None
-            entry.laser_uid = None
-            entry.workflow_uid = None
-
-            self._send_view_artifact_created_signals(
-                step_uid, workpiece_uid, view_handle
-            )
-
-        except Exception:
-            logger.exception(
-                f"[{composite_id}] Failed to allocate live buffer"
-            )
-
-    def on_generation_starting(
-        self,
-        sender,
-        *,
-        step: Step,
-        workpiece: WorkPiece,
-        generation_id: int,
-    ):
-        """
-        Called when workpiece generation starts.
-        Pre-allocates the view buffer to enable progressive rendering.
-        """
-        composite_id = (workpiece.uid, step.uid)
-        entry = self._view_entries.get(composite_id)
-        existing_handle = entry.handle if entry else None
-
-        task_key = self._get_task_key(workpiece.uid, step.uid)
-        task = self._task_manager.get_task(task_key)
-        if task and not task.is_final():
-            self._task_manager.cancel_task(task_key)
-
-        context = self._current_view_context
-        if not context:
-            return
-
-        need_new_buffer = False
-        if (
-            existing_handle is None
-            or entry is not None
-            and entry.render_context != context
-        ):
-            need_new_buffer = True
-        else:
-            w_mm, h_mm = workpiece.size
-            if existing_handle.workpiece_size_mm != (w_mm, h_mm):
-                need_new_buffer = True
-
-        if need_new_buffer:
-            # Invalidate the old view bitmap so the canvas doesn't
-            # display stale content at the wrong size while the new
-            # generation is being computed.
-            if entry is not None:
-                entry.bitmap = None
-                entry.bbox_mm = None
-                entry.workpiece_size_mm = None
-            self.allocate_live_buffer(
-                workpiece=workpiece,
-                step_uid=step.uid,
-                view_id=self._view_generation_id,
-                generation_id=self._view_generation_id,
-                context=context,
-            )
 
     def get_view_handle(
         self, workpiece_uid: str, step_uid: str

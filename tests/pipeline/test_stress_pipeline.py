@@ -140,12 +140,10 @@ class StressTestController:
         """
         Wait for pipeline to reach idle state.
 
-        Polls ``pipeline.is_busy`` until it returns ``False``, which
-        covers reconciliation/removal timers, in-flight scheduler work,
-        and live tasks in the task manager.  On previous versions the
-        condition also checked ``task_mgr.has_tasks()`` independently,
-        but that is now redundant because ``is_busy`` already includes
-        that check.
+        Polls ``pipeline.is_idle``, which covers a pending or running
+        rebuild as well as unrelated task-manager work such as view
+        rendering. ``pipeline.is_busy`` alone reports pipeline work only,
+        so rendering tasks in flight would look settled to it.
 
         Returns True if settled within timeout, False if timeout exceeded.
         """
@@ -153,7 +151,7 @@ class StressTestController:
         timeout = self.config.max_settle_wait_sec
         last_log = start
         while time.monotonic() - start < timeout:
-            if not self.pipeline.is_busy:
+            if self.pipeline.is_idle:
                 return True
             now = time.monotonic()
             if now - last_log >= 2.0:
