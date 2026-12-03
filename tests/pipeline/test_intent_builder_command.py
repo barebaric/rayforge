@@ -13,13 +13,14 @@ from raygeo.pipeline.execute import execute_stages
 from rayforge.core.doc import Doc
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
-from rayforge.pipeline.intent_builder import (
-    IntentBuilder,
+from rayforge.pipeline.intent.keys import (
     command_key,
+    job_encode_key,
     job_key,
     job_machinexform_key,
     step_key,
 )
+from rayforge.pipeline.intent_builder import IntentBuilder
 
 
 class _GeometryStep(Step):
@@ -171,7 +172,6 @@ def test_command_text_change_invalidates_compute_token(isolated_machine):
 def test_command_lines_reach_gcode_output(isolated_machine):
     """End to end: the custom lines survive the full pipeline and
     appear in the encoded G-code text."""
-    from rayforge.pipeline.intent_builder import job_encode_key
 
     step = _CommandLikeStep(lines=["M101", "; {machine.name}"])
     doc = _make_doc(step)

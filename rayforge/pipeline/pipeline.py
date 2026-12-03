@@ -25,7 +25,7 @@ from .artifact import (
 )
 from .artifact.encoded import EncodedOutput, MachineCodeOpMap
 from .artifact.store import ArtifactStore
-from .intent_builder import (
+from .intent.validation import (
     PipelineConfigurationError,
     validate_machine_configuration,
 )

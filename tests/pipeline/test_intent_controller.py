@@ -20,14 +20,14 @@ from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
 from rayforge.machine.models.machine_panel import PanelOrientation
 from rayforge.machine.models.rotary_module import RotaryModule
-from rayforge.pipeline.intent_builder import (
-    IntentBuilder,
+from rayforge.pipeline.intent.keys import (
     job_encode_key,
     job_key,
     step_key,
     stock_key,
     workpiece_key,
 )
+from rayforge.pipeline.intent_builder import IntentBuilder
 from rayforge.pipeline.intent_controller import (
     REBUILD_DEBOUNCE_MS,
     IntentController,

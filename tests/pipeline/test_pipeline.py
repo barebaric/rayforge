@@ -14,7 +14,7 @@ from rayforge.core.workpiece import WorkPiece
 from rayforge.image import SVG_RENDERER
 from rayforge.machine.models.machine_panel import PanelOrientation
 from rayforge.pipeline.artifact import WorkPieceArtifactHandle
-from rayforge.pipeline.intent_builder import (
+from rayforge.pipeline.intent.validation import (
     UnavailableDriverError,
     UnsupportedRotaryPanelOrientationError,
 )
