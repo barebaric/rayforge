@@ -80,14 +80,38 @@ ajustes, activarlo o desactivarlo, o eliminarlo. El botón **+** de la cabecera 
 un flujo de trabajo con el siguiente color de la paleta; la muestra de color de al lado te permite
 elegir primero un color personalizado.
 
+### Estructuras de flujo de trabajo
+
+Cada flujo de trabajo tiene una de cuatro estructuras. Los flujos nuevos son por pasos; cambia la
+estructura en **Ajustes del flujo de trabajo** y confirma la conversión. El árbol muestra la
+estructura directamente.
+
+- **Por pasos** — los pasos se listan en orden, y cada paso apunta a su propia lista ordenada de
+  grupos o piezas. Es la estructura general orientada a pasos.
+- **Por piezas** — los destinos (grupos o piezas) se listan en orden, y cada destino posee su propia
+  lista ordenada de pasos. Cada paso listado se ejecuta para todas las piezas de ese destino.
+- **Por pasos simple** — todos los destinos comparten una lista de pasos. Cada pieza recorre cada
+  paso antes de que empiece el siguiente paso.
+- **Por piezas simple** — todos los destinos comparten una lista de pasos. Cada pieza recorre todos
+  los pasos antes de que empiece la siguiente pieza.
+
+En las estructuras simples un paso no está ligado a una pieza: si arrastras una pieza sobre un paso,
+se añade a la lista de piezas compartida del flujo de trabajo, porque cada paso se ejecuta para
+todas las piezas.
+
+Un destino de grupo abarca todos sus hijos; no se listan por separado. Un destino de paso también
+puede ser un grupo. La conversión puede clonar pasos y ampliar asignaciones, así que revisa la vista
+previa de la conversión y el árbol después. La estructura actual se muestra como etiqueta en la fila
+del flujo de trabajo.
+
 ### Ajustes del flujo de trabajo
 
 Selecciona un flujo de trabajo y abre **Ajustes del flujo de trabajo…** desde su menú contextual, o
 haz clic en el botón de ajustes del panel de propiedades del elemento. El diálogo tiene dos
 pestañas:
 
-- **Flujo de trabajo** — nombre, configuración, color, estado de activación y la lista de pasos.
-  Añade, reordena, renombra y elimina pasos aquí, o abre los ajustes de un paso.
+- **Flujo de trabajo** — nombre, configuración, color, estado de activación, estructura y la lista
+  de pasos. Añade, reordena, renombra y elimina pasos aquí, o abre los ajustes de un paso.
 - **Posprocesamiento** — los transformadores aplicados a la trayectoria de herramienta combinada de
   este flujo de trabajo.
 

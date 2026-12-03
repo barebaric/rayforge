@@ -182,7 +182,7 @@ def test_serialization_to_dict_all_properties(step):
     assert data["typelabel"] == "TestType"
     assert data["visible"] is False
     assert data["selected_head_uid"] == "laser-abc"
-    assert data["workpiece_uids"] == ["wp-xyz"]
+    assert data["part_target_uids"] == ["wp-xyz"]
     assert data["applied_recipe_uid"] == "recipe-123"
     assert data["per_step_transformers_dicts"] == [{"type": "CoolingPause"}]
     assert data["pixels_per_mm"] == (100, 100)
@@ -200,7 +200,7 @@ def test_deserialization_from_dict(step):
         "typelabel": "RestoredType",
         "visible": False,
         "selected_head_uid": "laser-def",
-        "workpiece_uids": ["wp-123"],
+        "part_target_uids": ["wp-123"],
         "applied_recipe_uid": "recipe-456",
         "per_workpiece_transformers_dicts": [],
         "per_step_transformers_dicts": [],
@@ -295,7 +295,7 @@ def test_step_forward_compatibility_with_extra_fields():
         "typelabel": "FutureType",
         "visible": True,
         "selected_head_uid": None,
-        "workpiece_uids": [],
+        "part_target_uids": [],
         "applied_recipe_uid": None,
         "per_workpiece_transformers_dicts": [],
         "per_step_transformers_dicts": [],
@@ -375,52 +375,6 @@ def test_legacy_selected_laser_uid_key_migrates():
     data = step.to_dict()
     assert data["selected_head_uid"] == "old-laser-uid"
     assert "selected_laser_uid" not in data
-
-
-def test_legacy_generated_workpiece_uid_key_migrates():
-    """
-    Old project files keyed the workpiece filter as a single
-    "generated_workpiece_uid". It must load into workpiece_uids and not
-    pollute extra.
-    """
-    step_dict = {
-        "uid": "step-legacy-wp",
-        "type": "step",
-        "typelabel": "LegacyType",
-        "visible": True,
-        "matrix": Matrix.identity().to_list(),
-        "per_workpiece_transformers_dicts": [],
-        "per_step_transformers_dicts": [],
-        "generated_workpiece_uid": "old-wp-uid",
-    }
-
-    step = Step.from_dict(step_dict)
-
-    assert step.workpiece_uids == ["old-wp-uid"]
-    assert "generated_workpiece_uid" not in step.extra
-
-    data = step.to_dict()
-    assert data["workpiece_uids"] == ["old-wp-uid"]
-    assert data["generated_workpiece_uid"] == "old-wp-uid"
-
-
-def test_workpiece_uids_key_wins_over_legacy_key():
-    """A present-day workpiece_uids key beats a stale legacy key."""
-    step_dict = {
-        "uid": "step-both-wp",
-        "type": "step",
-        "typelabel": "BothType",
-        "visible": True,
-        "matrix": Matrix.identity().to_list(),
-        "per_workpiece_transformers_dicts": [],
-        "per_step_transformers_dicts": [],
-        "workpiece_uids": ["new-wp-uid"],
-        "generated_workpiece_uid": "old-wp-uid",
-    }
-
-    step = Step.from_dict(step_dict)
-
-    assert step.workpiece_uids == ["new-wp-uid"]
 
 
 def test_selected_workpieces_empty_filter_matches_none():
@@ -797,3 +751,40 @@ def test_check_warns_on_travel_speed_with_support(sync_machine):
     assert sync_machine.supports_travel_speed()
     warnings = step.check(sync_machine)
     assert any("Travel speed" in w for w in warnings)
+
+
+def test_clone_keeps_the_concrete_step_class():
+    """Cloning must not degrade a type that is not in the registry.
+
+    Conversion clones every step, so a fallback to the base class would
+    silently change a step's behaviour.
+    """
+
+    class UnregisteredStep(Step):
+        TYPELABEL = "Unregistered"
+
+        def __init__(self, name=None, typelabel=None):
+            super().__init__(typelabel=typelabel or self.TYPELABEL, name=name)
+
+        def get_summary(self):
+            return "unregistered"
+
+    step = UnregisteredStep("Cut")
+
+    clone = step.clone()
+
+    assert type(clone) is UnregisteredStep
+    assert type(clone).get_summary is UnregisteredStep.get_summary
+    assert clone.uid == step.uid
+
+
+def test_workpiece_uids_setter_emits_updated():
+    """The compatibility setter must behave like set_part_target_uids."""
+    step = Step("Cut")
+    handler = MagicMock()
+    step.updated.connect(handler)
+
+    step.workpiece_uids = ["a", "b"]
+
+    handler.assert_called_once_with(step)
+    assert step.part_target_uids == ["a", "b"]

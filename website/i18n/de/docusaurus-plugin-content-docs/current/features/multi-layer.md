@@ -81,14 +81,40 @@ umzubenennen, seine Einstellungen zu öffnen, ihn zu aktivieren oder zu deaktivi
 löschen. Die **+**-Schaltfläche im Bereichskopf fügt einen Workflow mit der nächsten Farbe der
 Palette hinzu; das Farbfeld daneben lässt dich zuerst eine eigene Farbe wählen.
 
+### Workflow-Strukturen
+
+Jeder Workflow hat eine von vier Strukturen. Neue Workflows sind schrittweise; ändere die Struktur
+in den **Workflow-Einstellungen** und bestätige die Umwandlung. Der Baum zeigt die Struktur direkt
+an.
+
+- **Schrittweise** — Schritte werden der Reihe nach aufgelistet, und jeder Schritt zielt auf seine
+  eigene geordnete Liste von Gruppen oder Teilen. Das ist die allgemeine schrittorientierte
+  Struktur.
+- **Teilweise** — Ziele (Gruppen oder Teile) werden der Reihe nach aufgelistet, und jedes Ziel
+  besitzt seine eigene geordnete Schrittliste. Jeder gelistete Schritt läuft für jedes Teil dieses
+  Ziels.
+- **Einfach schrittweise** — alle Ziele teilen sich eine Schrittliste. Jedes Teil durchläuft jeden
+  Schritt, bevor der nächste Schritt beginnt.
+- **Einfach teilweise** — alle Ziele teilen sich eine Schrittliste. Jedes Teil durchläuft alle
+  Schritte, bevor das nächste Teil beginnt.
+
+In den einfachen Strukturen ist ein Schritt nicht an ein Teil gebunden: Wenn du ein Teil auf einen
+Schritt ziehst, wird es stattdessen der gemeinsamen Teilliste des Workflows hinzugefügt, weil jeder
+Schritt für jedes Teil läuft.
+
+Ein Gruppenziel umfasst alle seine Kinder; sie werden nicht einzeln aufgelistet. Ein Schritt-Ziel
+kann auch eine Gruppe sein. Die Umwandlung kann Schritte klonen und Zuordnungen erweitern, prüfe
+daher die Umwandlungsvorschau und danach den Baum. Die aktuelle Struktur wird als Tag auf der
+Workflow-Zeile angezeigt.
+
 ### Workflow-Einstellungen
 
 Wähle einen Workflow und öffne **Workflow-Einstellungen…** im Kontextmenü oder klicke auf die
 Einstellungen-Schaltfläche im Panel „Elementeigenschaften“. Der Dialog hat zwei Tabs:
 
-- **Workflow** — Name, Setup, Farbe, Aktivierungsstatus und die Schrittliste. Füge hier Schritte
-  hinzu, ordne sie neu an, benenne sie um oder lösche sie, oder öffne die Einstellungen eines
-  Schritts.
+- **Workflow** — Name, Setup, Farbe, Aktivierungsstatus, Struktur und die Schrittliste. Füge hier
+  Schritte hinzu, ordne sie neu an, benenne sie um oder lösche sie, oder öffne die Einstellungen
+  eines Schritts.
 - **Nachbearbeitung** — die Transformatoren, die auf den zusammengeführten Werkzeugweg dieses
   Workflows angewendet werden.
 

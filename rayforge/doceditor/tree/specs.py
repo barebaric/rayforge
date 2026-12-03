@@ -14,9 +14,12 @@ class NodeSpec:
     """One row of a tree.
 
     ``kind`` selects the row type ("stock", "group", "workpiece",
-    "step", "workflow", "part"). ``depth`` controls the indent,
-    ``color`` renders a colored dot and ``icon`` a symbolic icon; at
-    most one of the two is shown. ``detail`` is a dimmed summary and
+    "step", "workflow", "part", "target", "workflow_list").
+    ``depth`` controls the indent and ``icon`` a symbolic icon;
+    ``icon_size`` is the icon's pixel size. ``color`` draws a color
+    border on the row's trailing edge (workflow rows use it to carry the
+    workflow's color). ``tag`` is a small label shown right after the
+    name. ``detail`` is a dimmed summary and
     ``duration`` a right-aligned text column. ``subtitle`` is a dimmed
     second line beneath the label. ``eye`` shows a visibility toggle
     whose state is ``on``. ``active`` marks a setup as the document's
@@ -32,7 +35,9 @@ class NodeSpec:
     section: str | None = None
     depth: int = 0
     label: str = ""
+    tag: str = ""
     icon: str | None = None
+    icon_size: int = 14
     color: str | None = None
     detail: str = ""
     subtitle: str = ""

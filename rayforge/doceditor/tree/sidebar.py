@@ -14,6 +14,7 @@ from ...core.setup import Setup
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
+from ...core.workflow_types import StepwiseWorkflow
 from ...core.workpiece import WorkPiece
 from ...ui_gtk.doceditor.setup_settings_dialog import (
     SetupSettingsDialog,
@@ -84,8 +85,8 @@ class Sidebar(Gtk.Box):
         self.tree.workflow_reorder_requested.connect(
             self._on_workflow_reorder_requested
         )
-        self.tree.workpiece_assignment_requested.connect(
-            self._on_workpiece_assignment_requested
+        self.tree.target_assignment_requested.connect(
+            self._on_target_assignment_requested
         )
         self.tree.stock_settings_requested.connect(
             self._on_stock_settings_requested
@@ -290,7 +291,7 @@ class Sidebar(Gtk.Box):
         setup = self._doc.active_setup
         if setup is None:
             return
-        workflow = Workflow(
+        workflow = StepwiseWorkflow(
             _("Workflow {number}").format(number=len(self._doc.workflows) + 1)
         )
         workflow.set_color(color)
@@ -394,34 +395,27 @@ class Sidebar(Gtk.Box):
         self._selected_ops_part = None
         return True
 
-    def _on_workpiece_assignment_requested(
+    def _on_target_assignment_requested(
         self,
         sender,
         workflow: Workflow,
         step: Step | None,
-        workpiece_uid: str,
+        target_uid: str,
     ):
-        """Adds a dragged part to a workflow's step(s), undoably."""
-        targets = [step] if step is not None else workflow.steps
-        missing = [
-            target
-            for target in targets
-            if target is not None
-            and target.needs_workpieces
-            and workpiece_uid not in target.workpiece_uids
-        ]
-        if not missing:
+        """Adds a dragged part or group as a workflow target, undoably.
+
+        A simple structure runs every step for every target, so a drop
+        on one of its steps must extend the shared target list: writing
+        the step's own list would have no effect on the run.
+        """
+        if step is not None and not workflow.SHARED_TARGET_LIST:
+            if target_uid in step.part_target_uids:
+                return
+            self.editor.step.set_step_workpieces(
+                step, [*step.part_target_uids, target_uid]
+            )
             return
-        label = (
-            _("Assign part to step")
-            if step is not None
-            else _("Assign part to workflow")
-        )
-        with self.editor.doc.history_manager.transaction(label):
-            for target in missing:
-                self.editor.step.set_step_workpieces(
-                    target, [*target.workpiece_uids, workpiece_uid]
-                )
+        self.editor.workflow.add_target(workflow, target_uid)
 
     def _on_workflow_reorder_requested(self, sender, workflows):
         self.editor.workflow.reorder_workflows(workflows)

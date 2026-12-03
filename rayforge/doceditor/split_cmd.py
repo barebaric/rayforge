@@ -13,6 +13,7 @@ from ..core.workpiece import WorkPiece
 if TYPE_CHECKING:
     from ..core.doc import Doc
     from ..core.step import Step
+    from ..core.workflow import Workflow
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
@@ -162,7 +163,8 @@ class SplitCmd:
 
         Steps imported from a file reference explicit part uids. Once
         the original part is replaced, those filters would otherwise
-        match nothing.
+        match nothing. Partwise and simple workflows keep their targets
+        on the workflow, so their target lists need the same rewrite.
         """
         for workflow in doc.workflows:
             for step in workflow.steps:
@@ -173,6 +175,42 @@ class SplitCmd:
                     transaction,
                     _("Update step parts"),
                 )
+            self._replace_workflow_target_uid(
+                workflow,
+                old_uid,
+                new_uids,
+                transaction,
+            )
+
+    def _replace_workflow_target_uid(
+        self,
+        workflow: "Workflow",
+        old_uid: str,
+        new_uids: list[str],
+        transaction: Any,
+    ) -> None:
+        """Replaces one uid in a workflow's own ordered target list.
+
+        Only structures that own a target list need this; stepwise
+        workflows store their targets on the steps, which
+        :meth:`_replace_part_uid` already handled.
+        """
+        if not workflow.can_hold_targets():
+            return
+        uids = workflow.target_uids
+        if old_uid not in uids:
+            return
+        updated: list[str] = []
+        for uid in uids:
+            if uid == old_uid:
+                updated.extend(new_uids)
+            else:
+                updated.append(uid)
+        self._editor.workflow.retarget_workflow(
+            workflow,
+            list(dict.fromkeys(updated)),
+            transaction,
+        )
 
     @staticmethod
     def _replace_part_uid(
@@ -182,11 +220,16 @@ class SplitCmd:
         transaction: Any,
         name: str,
     ) -> None:
-        """Replaces one part uid in a step's filter."""
-        if old_uid not in target.workpiece_uids:
+        """Replaces one part uid in a step's target list.
+
+        Steps may name Groups instead of parts, so replacing a part
+        inside a group target is not a step edit: the group keeps its
+        uid and the part split is handled by the group's own children.
+        """
+        if old_uid not in target.part_target_uids:
             return
         updated: list[str] = []
-        for uid in target.workpiece_uids:
+        for uid in target.part_target_uids:
             if uid == old_uid:
                 updated.extend(new_uids)
             else:
@@ -194,10 +237,10 @@ class SplitCmd:
         transaction.execute(
             ChangePropertyCommand(
                 target=target,
-                property_name="workpiece_uids",
+                property_name="part_target_uids",
                 new_value=updated,
-                old_value=list(target.workpiece_uids),
-                setter_method_name="set_workpiece_uids",
+                old_value=list(target.part_target_uids),
+                setter_method_name="set_part_target_uids",
                 name=name,
             )
         )

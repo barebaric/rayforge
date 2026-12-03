@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 1
+CURRENT_DOC_SCHEMA_VERSION = 2
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -464,8 +464,35 @@ def _workflow_to_flat(
     return migrated
 
 
+def _migrate_v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
+    """Adds explicit workflow structures to the flat document model.
+
+    Every schema-1 workflow is stepwise: steps select their parts via
+    ``workpiece_uids``, which becomes ``part_target_uids`` so steps can
+    also target groups. The superseded step keys are dropped so they do
+    not resurface through the ``extra`` forward-compatibility dict.
+    """
+    result = copy.deepcopy(data)
+    for child in result.get("children", []):
+        if child.get("type") != "workflow":
+            continue
+        child.setdefault("workflow_type", "StepwiseWorkflow")
+        for step in child.get("children", []):
+            if step.get("type") != "step":
+                continue
+            if not step.get("part_target_uids"):
+                legacy = step.get("workpiece_uids") or []
+                if not legacy and step.get("generated_workpiece_uid"):
+                    legacy = [step["generated_workpiece_uid"]]
+                step["part_target_uids"] = list(legacy)
+            step.pop("workpiece_uids", None)
+            step.pop("generated_workpiece_uid", None)
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
+    2: _migrate_v1_to_v2,
 }
 
 

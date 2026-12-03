@@ -78,13 +78,38 @@ configurações, ativá-lo ou desativá-lo, ou excluí-lo. O botão **+** no cab
 um fluxo de trabalho com a próxima cor da paleta; a amostra de cor ao lado permite escolher primeiro
 uma cor personalizada.
 
+### Estruturas de fluxo de trabalho
+
+Cada fluxo de trabalho tem uma de quatro estruturas. Os novos são por passos; altere a estrutura em
+**Configurações do fluxo de trabalho** e confirme a conversão. A árvore mostra a estrutura
+diretamente.
+
+- **Por passos** — os passos são listados em ordem, e cada passo aponta para sua própria lista
+  ordenada de grupos ou peças. É a estrutura geral orientada a passos.
+- **Por peças** — os destinos (grupos ou peças) são listados em ordem, e cada destino possui sua
+  própria lista ordenada de passos. Cada passo listado é executado para todas as peças desse
+  destino.
+- **Por passos simples** — todos os destinos compartilham uma lista de passos. Cada peça percorre
+  cada passo antes que o próximo passo comece.
+- **Por peças simples** — todos os destinos compartilham uma lista de passos. Cada peça percorre
+  todos os passos antes que a próxima peça comece.
+
+Nas estruturas simples um passo não está vinculado a uma peça: ao arrastar uma peça sobre um passo,
+ela é adicionada à lista de peças compartilhada do fluxo de trabalho, porque cada passo é executado
+para todas as peças.
+
+Um destino de grupo abrange todos os seus filhos; eles não são listados separadamente. Um destino de
+passo também pode ser um grupo. A conversão pode clonar passos e ampliar atribuições, então revise a
+prévia da conversão e a árvore depois. A estrutura atual aparece como etiqueta na linha do fluxo de
+trabalho.
+
 ### Configurações do fluxo de trabalho
 
 Selecione um fluxo de trabalho e abra **Configurações do fluxo de trabalho…** no menu de contexto,
 ou clique no botão de configurações no painel de propriedades do item. O diálogo tem duas abas:
 
-- **Fluxo de trabalho** — nome, configuração, cor, estado de ativação e a lista de passos. Adicione,
-  reordene, renomeie e exclua passos aqui, ou abra as configurações de um passo.
+- **Fluxo de trabalho** — nome, configuração, cor, estado de ativação, estrutura e a lista de
+  passos. Adicione, reordene, renomeie e exclua passos aqui, ou abra as configurações de um passo.
 - **Pós-processamento** — os transformadores aplicados à trajetória de ferramenta mesclada deste
   fluxo de trabalho.
 

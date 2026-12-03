@@ -34,6 +34,7 @@ class SetupNode(NodeRow):
             uid=setup.uid,
             label=setup.name,
             icon="layer-symbolic",
+            icon_size=20,
             subtitle=subtitle,
             active=doc is not None and doc.active_setup_uid == setup.uid,
             selected=selected,

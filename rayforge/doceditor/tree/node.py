@@ -9,7 +9,21 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
 from ...ui_gtk.shared.gtk_color import accent_color_class
+from ...ui_gtk.shared.tag import TagWidget
 from .specs import NodeSpec
+
+#: Edge length of the lead area that holds a row's icon.
+_LEAD_SIZE = 16
+
+#: Extra indent that lines a label up with a normal row's name, past the
+#: twisty column and the icon column.
+_NAME_INDENT = 60
+
+#: Trailing inset that leaves room for a normal row's eye button.
+_EYE_INSET = 28
+
+#: Width of the right-hand border carrying a row's color.
+_COLOR_BORDER_WIDTH = 4
 
 _CSS = """
 .rf-tree-list > row {
@@ -18,6 +32,23 @@ _CSS = """
     margin: 0 4px;
     padding: 0;
     border: none;
+}
+.rf-tree-list > row.rf-toplevel {
+    margin-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.rf-tree-list > row.rf-toplevel:hover {
+    background-color: alpha(currentColor, 0.06);
+}
+.rf-tree-list > row.rf-toplevel:hover .rf-row {
+    background-color: transparent;
+}
+.rf-tree-list > row.rf-toplevel.selected-row {
+    background-color: alpha(@accent_bg_color, 0.25);
+}
+.rf-tree-list > row.rf-toplevel.selected-row .rf-row {
+    background-color: transparent;
 }
 .rf-tree-list > row .rf-row {
     padding: 1px 4px;
@@ -30,7 +61,11 @@ _CSS = """
     background-color: alpha(@accent_bg_color, 0.25);
 }
 .rf-tree-list > row.rf-workflow-row .rf-row {
-    padding: 3px 4px;
+    padding: 5px 4px;
+}
+.rf-tree-list > row.rf-toplevel .rf-row {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
 }
 .rf-tree-list > row.rf-setup .rf-row {
     padding: 4px 4px;
@@ -63,6 +98,23 @@ _CSS = """
 .rf-tree-list > row.rf-feature .rf-detail {
     font-size: 90%;
     opacity: 0.6;
+}
+.rf-tree-list > row.rf-list-header {
+    min-height: 0;
+    padding: 0;
+}
+.rf-tree-list > row.rf-list-header:hover .rf-row {
+    background-color: transparent;
+}
+.rf-tree-list > row.rf-list-header .rf-row {
+    padding: 0 4px;
+    min-height: 0;
+}
+.rf-tree-list > row.rf-list-header .rf-name {
+    font-size: 82%;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    opacity: 0.55;
 }
 .rf-tree-list > row.rf-section {
     margin: 8px 4px 2px 4px;
@@ -144,12 +196,6 @@ def _hex_to_rgb(color: str) -> tuple[float, float, float]:
     )
 
 
-def _draw_circle(area, ctx, width, height, color: str):
-    ctx.set_source_rgb(*_hex_to_rgb(color))
-    ctx.arc(width / 2, height / 2, min(width, height) / 2, 0, 6.2832)
-    ctx.fill()
-
-
 def _draw_rect(area, ctx, width, height, color: str):
     radius = min(width, height) * 0.25
     ctx.set_source_rgb(*_hex_to_rgb(color))
@@ -168,13 +214,30 @@ def _draw_rect(area, ctx, width, height, color: str):
     ctx.fill()
 
 
-def color_widget(color: str) -> Gtk.Widget:
-    """Returns a small round dot filled with the hex color."""
-    area = Gtk.DrawingArea()
-    area.set_size_request(11, 11)
-    area.set_valign(Gtk.Align.CENTER)
-    area.set_draw_func(_draw_circle, color)
-    return area
+#: CSS classes generated per workflow color, keyed by the hex value.
+_COLOR_CLASSES: dict[str, str] = {}
+
+
+def color_border_class(color: str) -> str:
+    """A CSS class drawing a right-hand border in the given hex color.
+
+    Classes are generated once per color because the palette is user
+    data, not something the static stylesheet can enumerate. The class
+    name is derived from the hex value rather than :func:`hash`, which
+    is salted per process and would otherwise name the same color
+    differently on every run.
+    """
+    class_name = _COLOR_CLASSES.get(color)
+    if class_name is not None:
+        return class_name
+    suffix = color.lstrip("#").lower()
+    class_name = f"rf-color-{suffix}"
+    _COLOR_CLASSES[color] = class_name
+    apply_css(
+        f".rf-tree-list > row.{class_name} {{"
+        f" border-right: {_COLOR_BORDER_WIDTH}px solid {color}; }}"
+    )
+    return class_name
 
 
 def swatch_button(color: str, diameter: int = 22) -> Gtk.Button:
@@ -279,6 +342,9 @@ class NodeRow(Gtk.ListBoxRow):
         if spec.kind == "placeholder":
             self._build_placeholder_row(spec)
             return
+        if spec.kind == "workflow_list":
+            self._build_list_header_row(spec)
+            return
 
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         box.add_css_class("rf-row")
@@ -287,10 +353,18 @@ class NodeRow(Gtk.ListBoxRow):
         if spec.kind == "feature":
             # Align with the part's name and leave room where the eye
             # icon sits on normal rows.
-            margin_start += 60
-            margin_end += 28
+            margin_start += _NAME_INDENT
+            margin_end += _EYE_INSET
+        if spec.kind == "workflow" and spec.depth == 0:
+            # The color border sits on the panel edge, so only the
+            # border's side loses its margin. The row carries its own
+            # background so hover and selection span its full width.
+            margin_end = 0
+            self.add_css_class("rf-toplevel")
         box.set_margin_start(margin_start)
         box.set_margin_end(margin_end)
+        if spec.color:
+            self.add_css_class(color_border_class(spec.color))
         self.set_child(box)
         if spec.selected:
             self.add_css_class("selected-row")
@@ -304,6 +378,8 @@ class NodeRow(Gtk.ListBoxRow):
             self.add_css_class("rf-setup")
         elif spec.kind == "workflow":
             self.add_css_class("rf-workflow-row")
+        elif spec.kind == "workflow_list":
+            self.add_css_class("rf-list-header")
         if spec.disabled:
             self.add_css_class("rf-workflow-disabled")
 
@@ -313,18 +389,28 @@ class NodeRow(Gtk.ListBoxRow):
             box.append(self._build_twisty())
             box.append(self._build_lead())
         self._subtitle_label: Gtk.Label | None = None
+        title_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self._name_label = self._build_name()
+        if spec.tag:
+            self._name_label.set_hexpand(False)
+        title_row.append(self._name_label)
+        if spec.tag:
+            title_row.append(self._build_tag())
+            filler = Gtk.Box()
+            filler.set_hexpand(True)
+            title_row.append(filler)
+        else:
+            self._name_label.set_hexpand(True)
         if spec.subtitle:
             text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
             text_box.set_hexpand(True)
             text_box.set_valign(Gtk.Align.CENTER)
-            self._name_label = self._build_name()
-            text_box.append(self._name_label)
+            text_box.append(title_row)
             self._subtitle_label = self._build_subtitle()
             text_box.append(self._subtitle_label)
             box.append(text_box)
         else:
-            self._name_label = self._build_name()
-            box.append(self._name_label)
+            box.append(title_row)
         box.append(self._build_detail())
         box.append(self._build_duration())
         if spec.kind == "setup":
@@ -353,6 +439,22 @@ class NodeRow(Gtk.ListBoxRow):
 
     def _on_motion_leave(self, controller):
         self._callbacks.on_row_hover(self.spec, False)
+
+    def _build_list_header_row(self, spec: NodeSpec):
+        """Builds a compact, non-interactive label inside a list.
+
+        The label lines up with the names of the rows it groups, which
+        is the same offset feature rows use: past the twisty column and
+        the icon column of a normal row.
+        """
+        self.add_css_class("rf-list-header")
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        box.add_css_class("rf-row")
+        box.set_margin_start(6 + spec.depth * 16 + _NAME_INDENT)
+        box.set_margin_end(6)
+        self._name_label = self._build_name()
+        box.append(self._name_label)
+        self.set_child(box)
 
     def _build_placeholder_row(self, spec: NodeSpec):
         """Builds a centered hint for an empty section."""
@@ -480,7 +582,7 @@ class NodeRow(Gtk.ListBoxRow):
         else:
             button.set_sensitive(False)
             button.set_opacity(0)
-        button.set_size_request(20, 20)
+        button.set_size_request(_LEAD_SIZE, _LEAD_SIZE)
         return button
 
     def _build_leaf_icon(self) -> Gtk.Widget:
@@ -488,12 +590,14 @@ class NodeRow(Gtk.ListBoxRow):
         if not self.spec.icon:
             return Gtk.Box()
         image = get_icon(self.spec.icon)
-        image.set_pixel_size(14)
+        image.set_pixel_size(self.spec.icon_size)
         image.add_css_class("rf-icon")
         image.set_opacity(0.8)
         button = Gtk.Button(child=image)
         button.add_css_class("flat")
         button.set_valign(Gtk.Align.CENTER)
+        size = max(self.spec.icon_size, _LEAD_SIZE)
+        button.set_size_request(size, size)
         button.set_can_focus(False)
         button.set_can_target(False)
         button.set_focus_on_click(False)
@@ -501,13 +605,12 @@ class NodeRow(Gtk.ListBoxRow):
 
     def _build_lead(self) -> Gtk.Widget:
         lead = Gtk.Box()
-        lead.set_size_request(16, 16)
+        size = max(self.spec.icon_size, _LEAD_SIZE)
+        lead.set_size_request(size, size)
         lead.set_valign(Gtk.Align.CENTER)
-        if self.spec.color:
-            lead.append(color_widget(self.spec.color))
-        elif self.spec.icon:
+        if self.spec.icon:
             image = get_icon(self.spec.icon)
-            image.set_pixel_size(14)
+            image.set_pixel_size(self.spec.icon_size)
             image.add_css_class("rf-icon")
             image.set_valign(Gtk.Align.CENTER)
             image.set_opacity(0.8)
@@ -520,6 +623,13 @@ class NodeRow(Gtk.ListBoxRow):
         name.set_ellipsize(Pango.EllipsizeMode.END)
         name.set_hexpand(True)
         return name
+
+    def _build_tag(self) -> Gtk.Widget:
+        tag = TagWidget(active=False)
+        tag.set_valign(Gtk.Align.CENTER)
+        tag.set_spacing(4)
+        tag.append(Gtk.Label(label=self.spec.tag))
+        return tag
 
     def start_rename(self):
         """Replaces the name label with an inline entry.

@@ -1,32 +1,12 @@
-"""The row for one step of a workflow, with the parts it operates on."""
+"""The row for one step of a workflow, with the targets it operates on."""
 
 from collections.abc import Set as AbstractSet
 
-from gi.repository import Gtk
-
 from ...core.step import Step
-from ...core.workpiece import WorkPiece
 from .node import NodeRow
-from .part_node import PartNode
 from .specs import NodeSpec
 
 _STEP_FALLBACK_ICON = "cut-symbolic"
-
-
-def step_parts(step: Step) -> list[WorkPiece]:
-    """The parts the step operates on.
-
-    A step without a workpiece list operates on no parts. Geometry-less
-    steps operate on no parts either.
-    """
-    workflow = step.workflow
-    if workflow is None or not step.needs_workpieces:
-        return []
-    return step.selected_workpieces(workflow.workpieces)
-
-
-def _has_parts(step: Step) -> bool:
-    return bool(step_parts(step))
 
 
 class StepNode(NodeRow):
@@ -38,8 +18,12 @@ class StepNode(NodeRow):
         depth: int = 1,
         expanded: AbstractSet[str] = frozenset(),
         callbacks=None,
+        *,
+        show_parts: bool = True,
     ):
-        super().__init__(self.build_spec(step, depth, expanded), callbacks)
+        super().__init__(
+            self.build_spec(step, depth, expanded, show_parts), callbacks
+        )
         self.step = step
 
     @staticmethod
@@ -47,7 +31,14 @@ class StepNode(NodeRow):
         step: Step,
         depth: int = 1,
         expanded: AbstractSet[str] = frozenset(),
+        show_parts: bool = True,
     ) -> NodeSpec:
+        """The step's row spec.
+
+        *show_parts* is false where the step's parts are represented by
+        a parent row already, as in partwise workflows where the step
+        runs for exactly one target.
+        """
         return NodeSpec(
             kind="step",
             uid=step.uid,
@@ -55,34 +46,10 @@ class StepNode(NodeRow):
             label=step.name,
             icon=step.ICON or _STEP_FALLBACK_ICON,
             on=step.visible,
-            has_children=_has_parts(step),
+            has_children=(
+                show_parts
+                and step.needs_workpieces
+                and bool(step.part_target_uids)
+            ),
             expanded=step.uid in expanded,
         )
-
-    @classmethod
-    def build_rows(
-        cls,
-        step: Step,
-        depth: int,
-        expanded: AbstractSet[str],
-        selected: AbstractSet[str],
-        callbacks,
-    ) -> list[Gtk.Widget]:
-        rows: list[Gtk.Widget] = [cls(step, depth, expanded, callbacks)]
-        if step.uid not in expanded or not step.needs_workpieces:
-            return rows
-        workflow = step.workflow
-        if workflow is None:
-            return rows
-        for workpiece in step_parts(step):
-            rows.append(
-                PartNode(
-                    workpiece,
-                    workflow,
-                    depth + 1,
-                    selected,
-                    callbacks,
-                    step=step,
-                )
-            )
-        return rows

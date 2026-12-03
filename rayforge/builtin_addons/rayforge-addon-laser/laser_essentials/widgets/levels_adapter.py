@@ -102,7 +102,7 @@ class LevelsAdapter(RowAdapter):
             self.preview.update_histogram(None)
             return
 
-        workpieces = step.selected_workpieces(workflow.workpieces)
+        workpieces = list(workflow.step_workpieces(step))
         if not workpieces:
             self.preview.update_histogram(None)
             return

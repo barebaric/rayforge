@@ -34,6 +34,29 @@ if TYPE_CHECKING:
 class AggregateStageMixin(BuildContextMixin):
     """Builds step-aggregate and job-aggregate nodes."""
 
+    @staticmethod
+    def _execution_keys(
+        workflow: Workflow,
+    ) -> list[tuple[str, Step, tuple[WorkPiece, ...]]]:
+        """The workflow's plan with one aggregate key per step visit.
+
+        A step the plan visits once gets its plain ``step:`` key; a
+        step visited several times gets one numbered key per visit.
+        """
+        plan = workflow.execution_plan()
+        visits: dict[str, int] = {}
+        for step, _workpieces in plan:
+            visits[step.uid] = visits.get(step.uid, 0) + 1
+        seen: dict[str, int] = {}
+        entries: list[tuple[str, Step, tuple[WorkPiece, ...]]] = []
+        for step, workpieces in plan:
+            index = None
+            if visits[step.uid] > 1:
+                index = seen.get(step.uid, 0)
+                seen[step.uid] = index + 1
+            entries.append((step_key(step.uid, index), step, workpieces))
+        return entries
+
     def _build_step_aggregates(
         self,
         workflows: list[Workflow],
@@ -42,17 +65,29 @@ class AggregateStageMixin(BuildContextMixin):
         ],
         nodes: list[NodeRequest],
     ) -> dict[str, int]:
-        """Builds the per-step aggregate nodes and returns their tokens."""
+        """Builds the step aggregates requested by the workflows.
+
+        Returns the aggregate key of every step node with the version
+        token of its output, in execution order.
+        """
         step_tokens: dict[str, int] = {}
         for workflow in workflows:
-            for step in workflow.steps:
-                if not step.visible:
-                    continue
+            for key, step, workpieces in self._execution_keys(workflow):
                 upstream = step_compute_inputs.get(step.uid, [])
                 if not upstream:
                     continue
-                self._build_step_node(step, upstream, nodes)
-                step_tokens[step.uid] = self._aggregate_token(step, upstream)
+                if workpieces:
+                    uids = {wp.uid for wp in workpieces}
+                    upstream = [
+                        item
+                        for item in upstream
+                        if item[2] is not None and item[2].uid in uids
+                    ]
+                if not upstream:
+                    continue
+                step_tokens[key] = self._build_step_node(
+                    step, upstream, nodes, key
+                )
         return step_tokens
 
     def _build_step_node(
@@ -60,8 +95,9 @@ class AggregateStageMixin(BuildContextMixin):
         step: Step,
         upstream: list[tuple[str, int, WorkPiece | None]],
         out: list[NodeRequest],
-    ) -> None:
-        key = step_key(step.uid)
+        key: str | None = None,
+    ) -> int:
+        key = key or step_key(step.uid)
         token = self._aggregate_token(step, upstream)
         stage = self._step_stage(step, upstream)
         # The step aggregate output is only consumed by the job
@@ -69,6 +105,7 @@ class AggregateStageMixin(BuildContextMixin):
         # caching would retain a full extra copy of the step's command
         # buffer between builds.
         out.append(self._make_request(key, token, stage, cacheable=False))
+        return token
 
     def _build_job_node(
         self,
@@ -77,7 +114,7 @@ class AggregateStageMixin(BuildContextMixin):
         step_tokens: dict[str, int],
     ) -> None:
         key = job_key()
-        token = self._job_token(doc, step_tokens)
+        token = self._job_token(step_tokens)
         stage = self._job_stage(doc, step_tokens)
         # The job ops are the final pipeline output: the caller holds
         # them in the JobArtifact, so a cached copy would only retain
@@ -125,37 +162,23 @@ class AggregateStageMixin(BuildContextMixin):
             payload["stock_rev"] = self._stock_revision()
         return hash_int(payload)
 
-    def _job_token(self, doc: Doc, step_tokens: dict[str, int]) -> int:
-        # The job aggregate concatenates the step aggregates' outputs
+    def _job_token(self, step_tokens: dict[str, int]) -> int:
+        # The job aggregate concatenates the aggregate inputs' outputs
         # verbatim (identity placement at the job level). Its token
-        # therefore folds in the per-step aggregate tokens so that any
-        # upstream change (workpiece move, transformer edit, step
-        # param change) propagates through to the job/encode cache.
+        # therefore folds in the per-input tokens and their order so
+        # that any upstream change (workpiece move, target reorder,
+        # transformer edit, step param change) propagates through to
+        # the job/encode cache.
         payload: dict[str, Any] = {
             "kind": "job",
-            "steps": self._job_token_steps(doc, step_tokens),
+            "steps": self._job_token_steps(step_tokens),
         }
         return hash_int(payload)
 
     @staticmethod
-    def _job_token_steps(
-        doc: Doc, step_tokens: dict[str, int]
-    ) -> list[dict[str, Any]]:
-        """The per-step payloads folded into the job token."""
-        payloads = []
-        for workflow in doc.workflows_in(None):
-            for step in workflow.steps:
-                if not step.visible or step.uid not in step_tokens:
-                    continue
-                payloads.append(
-                    {
-                        "step_uid": step.uid,
-                        "step_token": step_tokens.get(step.uid, 0),
-                        "step_params": step.get_cache_params(),
-                        "spxf": canonical(step.per_step_transformers_dicts),
-                    }
-                )
-        return payloads
+    def _job_token_steps(step_tokens: dict[str, int]) -> list[list[Any]]:
+        """The ordered step aggregate keys and tokens folded into it."""
+        return [[key, token] for key, token in step_tokens.items()]
 
     def _step_stage(
         self,
@@ -238,17 +261,16 @@ class AggregateStageMixin(BuildContextMixin):
 
     @staticmethod
     def _workflow_group(
-        workflow: Workflow, step_tokens: dict[str, int]
+        workflow: Workflow, entries: list[tuple[str, Step]]
     ) -> AggregateGroup | None:
         """One aggregate group per workflow, or None when it is empty."""
         step_inputs = [
             AggregateInput(
-                source_key=step_key(step.uid),
+                source_key=key,
                 placement_matrix=Matrix.identity().to_4x4_list(),
                 uid=step.uid,
             )
-            for step in workflow.steps
-            if step.visible and step.uid in step_tokens
+            for key, step in entries
         ]
         if not step_inputs:
             return None
@@ -266,17 +288,24 @@ class AggregateStageMixin(BuildContextMixin):
 
         One :class:`AggregateGroup` per workflow, wrapped by
         ``LayerStart`` / ``LayerEnd`` markers keyed by the workflow's
-        uid, containing one :class:`AggregateInput` per visible step
-        in that workflow that has workpiece compute nodes upstream
-        (i.e. is present in *step_tokens*). The whole aggregate is
-        wrapped by ``JobStart`` / ``JobEnd`` markers. ``MachineParams``
-        is populated from the resolved machine so the aggregate's time
-        estimate is correct.
+        uid. Inputs follow each workflow's execution plan. The whole
+        aggregate is wrapped by ``JobStart`` / ``JobEnd`` markers.
+        ``MachineParams`` is populated from the resolved machine so the
+        aggregate's time estimate is correct.
         """
         groups = [
             group
             for workflow in doc.workflows_in(self._setup_uids)
-            for group in [self._workflow_group(workflow, step_tokens)]
+            for group in [
+                self._workflow_group(
+                    workflow,
+                    [
+                        (key, step)
+                        for key, step, _wps in self._execution_keys(workflow)
+                        if key in step_tokens
+                    ],
+                )
+            ]
             if group is not None
         ]
         spec = AggregateSpec(

@@ -75,13 +75,34 @@ that order, and use the context menu to rename it, open its settings, enable or 
 delete it. The **+** button in the section header adds a workflow with the next palette color; the
 color swatch next to it lets you pick a custom color first.
 
+### Workflow Structures
+
+Every workflow has one of four structures. New workflows are stepwise; change the structure in
+**Workflow Settings** and confirm the conversion. The tree shows the structure directly.
+
+- **Stepwise** — steps are listed in order, and each step targets its own ordered list of groups or
+  parts. This is the general step-oriented structure.
+- **Partwise** — targets (groups or parts) are listed in order, and each target owns its own ordered
+  list of steps. Every listed step runs for every part in that target.
+- **Simple Stepwise** — all targets share one step list. Every part runs through each step before
+  the next step starts.
+- **Simple Partwise** — all targets share one step list. Each part runs through all steps before the
+  next part starts.
+
+In the simple structures a step is not bound to one part: dropping a part on a step adds it to the
+workflow's shared part list instead, because every step runs for every part.
+
+A group target means all of its children; they are not listed separately. A step target can also be
+a group. Conversion can clone steps and broaden assignments, so review the conversion preview and
+the tree afterwards. The current structure is shown as a tag on the workflow row.
+
 ### Workflow Settings
 
 Select a workflow and open **Workflow Settings…** from its context menu, or click the settings
 button in the Item Properties panel. The dialog has two tabs:
 
-- **Workflow** — name, setup, color, enabled state, and the step list. Add, reorder, rename and
-  delete steps here, or open a step's own settings.
+- **Workflow** — name, setup, color, enabled state, structure, and the step list. Add, reorder,
+  rename and delete steps here, or open a step's own settings.
 - **Post Processing** — the transformers applied to this workflow's merged toolpath.
 
 ![Workflow Settings](/screenshots/workflow-settings.webp)

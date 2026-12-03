@@ -161,7 +161,7 @@ class MachineTransformStageMixin(BuildContextMixin):
 
     if TYPE_CHECKING:
 
-        def _job_token(self, doc: Doc, step_tokens: dict[str, int]) -> int: ...
+        def _job_token(self, step_tokens: dict[str, int]) -> int: ...
 
     def _build_machine_transform_node(
         self,
@@ -364,7 +364,7 @@ class MachineTransformStageMixin(BuildContextMixin):
         """
         payload = {
             "kind": "machine_transform",
-            "job_token": self._job_token(doc, step_tokens),
+            "job_token": self._job_token(step_tokens),
             "machine": machine_token_payload(self._machine, doc),
         }
         if self._machine is not None:

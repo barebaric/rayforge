@@ -27,6 +27,18 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _item_uids(item: DocItem) -> set[str]:
+    """The UIDs of *item* and its descendants.
+
+    Deleting a group removes the group and every part in it, so their
+    target references have to go as well.
+    """
+    uids = {item.uid}
+    for child in item.children:
+        uids |= _item_uids(child)
+    return uids
+
+
 class EditCmd:
     """Handles clipboard, duplication, and removal of document items."""
 
@@ -253,6 +265,15 @@ class EditCmd:
                     name=_("Remove item"),
                 )
                 t.execute(command)
+
+            doc = self._editor.doc
+            if doc is not None:
+                removed_uids = {
+                    uid for item in top_level_items for uid in _item_uids(item)
+                }
+                self._editor.workflow.drop_target_from_workflows(
+                    doc, removed_uids, t
+                )
 
     def rename_item(self, item: DocItem, new_name: str):
         """Renames a document item with an undoable command."""

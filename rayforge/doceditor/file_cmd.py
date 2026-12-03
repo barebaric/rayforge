@@ -39,6 +39,7 @@ from ..core.vectorization_spec import (
     VectorizationSpec,
 )
 from ..core.workflow import Workflow
+from ..core.workflow_types import StepwiseWorkflow
 from ..core.workpiece import WorkPiece
 from ..image import (
     Importer,
@@ -637,7 +638,9 @@ class FileCmd:
             )
             if workflow is not None:
                 return workflow
-        workflow = Workflow(_("Workflow {number}").format(number=index + 1))
+        workflow = StepwiseWorkflow(
+            _("Workflow {number}").format(number=index + 1)
+        )
         workflow.setup_uid = target_setup.uid
         self._ensure_step(workflow, None, workpieces)
         self._assign(workflow, workpieces)
@@ -720,7 +723,7 @@ class FileCmd:
         workflow = doc.workflows[0] if doc.workflows else None
         imported_parts = self._iter_workpieces(items)
         if workflow is None:
-            workflow = Workflow(_("Workflow 1"))
+            workflow = StepwiseWorkflow(_("Workflow 1"))
             workflow.setup_uid = target_setup.uid
             self._ensure_step(workflow, None, imported_parts)
             pairs.append((doc, workflow))

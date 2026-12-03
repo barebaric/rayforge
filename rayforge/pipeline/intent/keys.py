@@ -30,8 +30,15 @@ def parse_workpiece_key(key: str) -> tuple[str, str] | None:
     return (rest[:idx], rest[idx + 1 :])
 
 
-def step_key(step_uid: str) -> str:
-    return STEP_KEY_FMT.format(step_uid=step_uid)
+def step_key(step_uid: str, index: int | None = None) -> str:
+    """The aggregate node key of a step.
+
+    A step that the execution plan visits several times gets one
+    aggregate per visit, distinguished by *index*.
+    """
+    if index is None:
+        return STEP_KEY_FMT.format(step_uid=step_uid)
+    return f"{STEP_KEY_FMT.format(step_uid=step_uid)}:{index}"
 
 
 def command_key(step_uid: str) -> str:
@@ -70,13 +77,19 @@ def parse_stock_key(key: str) -> str | None:
 
 
 def parse_step_key(key: str) -> str | None:
-    """Parse a ``step:{step_uid}`` key."""
+    """Parse a ``step:{step_uid}`` or ``step:{step_uid}:{index}`` key.
+
+    Returns the step uid regardless of the occurrence index.
+    """
     if not key.startswith("step:"):
         return None
     rest = key[len("step:") :]
-    if not rest or ":" in rest:
+    if not rest:
         return None
-    return rest
+    step_uid, _, index = rest.partition(":")
+    if index and not index.isdigit():
+        return None
+    return step_uid
 
 
 def parse_command_key(key: str) -> str | None:
