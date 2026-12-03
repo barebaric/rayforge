@@ -339,3 +339,43 @@ def test_rename_item_ignores_empty_and_unchanged(
     edit_cmd.rename_item(wp, "front panel")
     assert wp.name == "front panel"
     assert len(doc_editor.history_manager.undo_stack) == 1
+
+
+def test_remove_items_drops_the_part_from_workflow_targets(edit_cmd):
+    """Deleting a part must not leave a dangling workflow target."""
+    from rayforge.core.workflow_types import PartwiseWorkflow
+
+    doc = edit_cmd._editor.doc
+    workflow = PartwiseWorkflow("Partwise")
+    workflow.setup_uid = doc.setups[0].uid
+    first, second = WorkPiece("First"), WorkPiece("Second")
+    doc.set_children([doc.setups[0], first, second, workflow])
+    workflow.set_target_uids([first.uid, second.uid])
+
+    edit_cmd.remove_items([second])
+
+    assert workflow.target_uids == [first.uid]
+
+    edit_cmd._editor.history_manager.undo()
+
+    assert workflow.target_uids == [first.uid, second.uid]
+    assert doc.find_descendant_by_uid(second.uid) is second
+
+
+def test_remove_items_drops_group_children_from_targets(edit_cmd):
+    """Deleting a group also drops the parts inside it."""
+    from rayforge.core.workflow_types import PartwiseWorkflow
+
+    doc = edit_cmd._editor.doc
+    group = Group("Group")
+    child = WorkPiece("Child")
+    group.add_child(child)
+    outside = WorkPiece("Outside")
+    workflow = PartwiseWorkflow("Partwise")
+    workflow.setup_uid = doc.setups[0].uid
+    doc.set_children([doc.setups[0], group, outside, workflow])
+    workflow.set_target_uids([group.uid, outside.uid])
+
+    edit_cmd.remove_items([group])
+
+    assert workflow.target_uids == [outside.uid]

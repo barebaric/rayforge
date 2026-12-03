@@ -198,7 +198,15 @@ class SimpleStepwiseWorkflowNode(WorkflowNode):
             )
         )
         for step in workflow.steps:
-            rows.append(StepNode(step, depth + 2, expanded, callbacks))
+            rows.append(
+                StepNode(
+                    step,
+                    depth + 2,
+                    expanded,
+                    callbacks,
+                    show_parts=False,
+                )
+            )
         rows.append(
             WorkflowListNode(
                 workflow, "parts", _("Parts"), depth + 1, callbacks
@@ -245,7 +253,15 @@ class SimplePartwiseWorkflowNode(WorkflowNode):
             )
         )
         for step in workflow.steps:
-            rows.append(StepNode(step, depth + 2, expanded, callbacks))
+            rows.append(
+                StepNode(
+                    step,
+                    depth + 2,
+                    expanded,
+                    callbacks,
+                    show_parts=False,
+                )
+            )
         return rows
 
 

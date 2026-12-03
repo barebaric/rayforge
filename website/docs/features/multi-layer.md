@@ -89,6 +89,9 @@ Every workflow has one of four structures. New workflows are stepwise; change th
 - **Simple Partwise** — all targets share one step list. Each part runs through all steps before the
   next part starts.
 
+In the simple structures a step is not bound to one part: dropping a part on a step adds it to the
+workflow's shared part list instead, because every step runs for every part.
+
 A group target means all of its children; they are not listed separately. A step target can also be
 a group. Conversion can clone steps and broaden assignments, so review the conversion preview and
 the tree afterwards. The current structure is shown as a tag on the workflow row.

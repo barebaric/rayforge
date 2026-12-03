@@ -86,3 +86,67 @@ def test_workflow_parts_follow_step_order():
     workflow.add_step(step)
 
     assert workflow.workpieces == [second, first]
+
+
+def _partwise_doc(doc, parts: int = 2):
+    """Replaces the doc's workflows with one partwise workflow."""
+    from rayforge.core.workflow_types import PartwiseWorkflow
+
+    workflow = PartwiseWorkflow("Partwise")
+    workflow.setup_uid = doc.setups[0].uid
+    workpieces = [WorkPiece(f"P{index}") for index in range(parts)]
+    doc.set_children([doc.setups[0], *workpieces, workflow])
+    workflow.set_target_uids([wp.uid for wp in workpieces])
+    return workflow, workpieces
+
+
+def test_remove_target_restores_pruned_steps_on_undo(workflow_cmd):
+    """Removing a target drops its steps; undo must bring them back."""
+    doc = workflow_cmd._editor.doc
+    workflow, parts = _partwise_doc(doc)
+    keep = Step("Keep")
+    keep.set_part_target_uids([parts[0].uid])
+    workflow.add_step(keep)
+    dropped = Step("Dropped")
+    dropped.set_part_target_uids([parts[1].uid])
+    workflow.add_step(dropped)
+    history = workflow_cmd._editor.history_manager
+
+    workflow_cmd.remove_target(workflow, parts[1].uid)
+    assert [step.name for step in workflow.steps] == ["Keep"]
+
+    history.undo()
+
+    assert [step.name for step in workflow.steps] == ["Keep", "Dropped"]
+    assert workflow.target_uids == [parts[0].uid, parts[1].uid]
+
+
+def test_add_target_keeps_simple_workflow_steps(workflow_cmd):
+    """Adding a target to a simple workflow must not prune its steps."""
+    from rayforge.core.workflow_types import SimpleStepwiseWorkflow
+
+    doc = workflow_cmd._editor.doc
+    workflow = SimpleStepwiseWorkflow("Simple")
+    first, second = WorkPiece("First"), WorkPiece("Second")
+    doc.set_children([doc.setups[0], first, second, workflow])
+    workflow.set_target_uids([first.uid])
+    workflow.add_step(Step("Cut"))
+
+    workflow_cmd.add_target(workflow, second.uid)
+
+    assert [step.name for step in workflow.steps] == ["Cut"]
+    assert workflow.target_uids == [first.uid, second.uid]
+
+
+def test_add_target_undo_restores_the_target_list(workflow_cmd):
+    doc = workflow_cmd._editor.doc
+    workflow, parts = _partwise_doc(doc, parts=1)
+    extra = WorkPiece("Extra")
+    doc.add_child(extra)
+
+    workflow_cmd.add_target(workflow, extra.uid)
+    assert workflow.target_uids == [parts[0].uid, extra.uid]
+
+    workflow_cmd._editor.history_manager.undo()
+
+    assert workflow.target_uids == [parts[0].uid]

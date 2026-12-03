@@ -14,6 +14,7 @@ from ..core.undo import (
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
 from ..core.workflow import Workflow
 from ..core.workflow_registry import workflow_registry
+from ..core.workflow_types import StepwiseWorkflow
 from ..core.workpiece import WorkPiece
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
@@ -58,6 +59,42 @@ class ReplaceWorkflowCommand(Command):
             self.on_change_callback()
 
 
+class SetWorkflowTargetsCommand(Command):
+    """Sets a workflow's ordered target list, undoably.
+
+    Retargeting a partwise workflow also drops the steps that lose
+    their last target, so the step list is part of the same change:
+    undo must restore both, otherwise the steps are gone for good.
+    """
+
+    def __init__(
+        self,
+        workflow,
+        new_targets: list[str],
+        on_change_callback=None,
+        name: str | None = None,
+    ):
+        super().__init__(name, on_change_callback)
+        self.workflow = workflow
+        self.new_targets = list(new_targets)
+        self.old_targets = list(workflow.target_uids)
+        self.old_steps = list(workflow.steps)
+
+    def _set_targets(self, targets: list[str], steps: list) -> None:
+        self.workflow.set_children(steps)
+        self.workflow.set_target_uids(targets)
+
+    def execute(self) -> None:
+        self.workflow.set_target_uids(self.new_targets)
+        if self.on_change_callback:
+            self.on_change_callback()
+
+    def undo(self) -> None:
+        self._set_targets(self.old_targets, self.old_steps)
+        if self.on_change_callback:
+            self.on_change_callback()
+
+
 class WorkflowCmd:
     """Handles commands related to workflow manipulation."""
 
@@ -79,7 +116,7 @@ class WorkflowCmd:
         """
         if not isinstance(source_layer, SourceLayerInfo):
             return None
-        workflow = Workflow(name=source_layer.name)
+        workflow = StepwiseWorkflow(name=source_layer.name)
         workflow.setup_uid = setup.uid
         if source_layer.color:
             workflow.set_color(source_layer.color)
@@ -195,11 +232,9 @@ class WorkflowCmd:
         if target_uid in workflow.target_uids:
             return
         if workflow.can_hold_targets():
-            cmd = ChangePropertyCommand(
-                target=workflow,
-                property_name="target_uids",
-                new_value=[*workflow.target_uids, target_uid],
-                setter_method_name="set_target_uids",
+            cmd = SetWorkflowTargetsCommand(
+                workflow,
+                [*workflow.target_uids, target_uid],
                 on_change_callback=(
                     self._editor.pipeline.invalidate_job_output
                 ),
@@ -224,13 +259,9 @@ class WorkflowCmd:
         if target_uid not in workflow.target_uids:
             return
         if workflow.can_hold_targets():
-            cmd = ChangePropertyCommand(
-                target=workflow,
-                property_name="target_uids",
-                new_value=[
-                    uid for uid in workflow.target_uids if uid != target_uid
-                ],
-                setter_method_name="set_target_uids",
+            cmd = SetWorkflowTargetsCommand(
+                workflow,
+                [uid for uid in workflow.target_uids if uid != target_uid],
                 on_change_callback=(
                     self._editor.pipeline.invalidate_job_output
                 ),
@@ -252,6 +283,43 @@ class WorkflowCmd:
                         if uid != target_uid
                     ],
                 )
+
+    def drop_target_from_workflows(
+        self, doc, item_uids: set[str], transaction
+    ):
+        """Removes deleted item UIDs from every workflow target list.
+
+        A dangling target UID resolves to nothing, so the tree hides the
+        row while the stale UID survives in the document. Dropping it
+        here keeps the saved file consistent with what the user sees.
+        """
+        for workflow in doc.workflows:
+            if not workflow.can_hold_targets():
+                continue
+            remaining = [
+                uid for uid in workflow.target_uids if uid not in item_uids
+            ]
+            if remaining == workflow.target_uids:
+                continue
+            self.retarget_workflow(workflow, remaining, transaction)
+
+    def retarget_workflow(
+        self, workflow: Workflow, target_uids: list[str], transaction=None
+    ):
+        """Sets a workflow's ordered target list, undoably.
+
+        When *transaction* is given the command joins that transaction
+        instead of being committed on its own.
+        """
+        cmd = SetWorkflowTargetsCommand(
+            workflow,
+            target_uids,
+            name=_("Update workflow targets"),
+        )
+        if transaction is None:
+            self._editor.history_manager.execute(cmd)
+            return
+        transaction.execute(cmd)
 
     def convert_workflow(self, workflow: Workflow, target_type: str):
         """Converts a workflow to another structure, undoably."""

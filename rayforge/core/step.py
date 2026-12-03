@@ -809,14 +809,15 @@ class Step(DocItem, VisibleMixin):
         """Compatibility alias for the step's target UIDs.
 
         Returns the step's own list, so in-place edits apply to the
-        step. Mutations bypass ``set_part_target_uids``, so no ``updated``
-        signal is emitted; call the setter for a signalled change.
+        step. In-place mutation bypasses ``set_part_target_uids`` and
+        therefore emits no ``updated`` signal; use the setter for a
+        signalled change.
         """
         return self.part_target_uids
 
     @workpiece_uids.setter
     def workpiece_uids(self, uids: list[str]):
-        self.part_target_uids = list(uids)
+        self.set_part_target_uids(uids)
 
     def selected_workpieces(
         self, workpieces: Sequence["WorkPiece"]
@@ -838,8 +839,13 @@ class Step(DocItem, VisibleMixin):
         The copy carries the step's configuration and children but has
         no parent or document. Pass *uid* to give the clone a new
         identity.
+
+        The clone is built through this step's own class rather than the
+        base :class:`Step`, so a step type that is not in the registry
+        (an addon step in a build without the addon) still clones as its
+        real class instead of degrading to the base class.
         """
-        clone = Step.from_dict(deepcopy(self.to_dict()))
+        clone = type(self).from_dict(deepcopy(self.to_dict()))
         clone.set_children([child.duplicate() for child in self.children])
         if uid is not None:
             clone.uid = uid

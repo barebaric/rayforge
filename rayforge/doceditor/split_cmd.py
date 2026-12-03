@@ -13,6 +13,7 @@ from ..core.workpiece import WorkPiece
 if TYPE_CHECKING:
     from ..core.doc import Doc
     from ..core.step import Step
+    from ..core.workflow import Workflow
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
@@ -162,7 +163,8 @@ class SplitCmd:
 
         Steps imported from a file reference explicit part uids. Once
         the original part is replaced, those filters would otherwise
-        match nothing.
+        match nothing. Partwise and simple workflows keep their targets
+        on the workflow, so their target lists need the same rewrite.
         """
         for workflow in doc.workflows:
             for step in workflow.steps:
@@ -173,6 +175,42 @@ class SplitCmd:
                     transaction,
                     _("Update step parts"),
                 )
+            self._replace_workflow_target_uid(
+                workflow,
+                old_uid,
+                new_uids,
+                transaction,
+            )
+
+    def _replace_workflow_target_uid(
+        self,
+        workflow: "Workflow",
+        old_uid: str,
+        new_uids: list[str],
+        transaction: Any,
+    ) -> None:
+        """Replaces one uid in a workflow's own ordered target list.
+
+        Only structures that own a target list need this; stepwise
+        workflows store their targets on the steps, which
+        :meth:`_replace_part_uid` already handled.
+        """
+        if not workflow.can_hold_targets():
+            return
+        uids = workflow.target_uids
+        if old_uid not in uids:
+            return
+        updated: list[str] = []
+        for uid in uids:
+            if uid == old_uid:
+                updated.extend(new_uids)
+            else:
+                updated.append(uid)
+        self._editor.workflow.retarget_workflow(
+            workflow,
+            list(dict.fromkeys(updated)),
+            transaction,
+        )
 
     @staticmethod
     def _replace_part_uid(

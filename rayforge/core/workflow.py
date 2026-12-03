@@ -54,6 +54,11 @@ class Workflow(DocItem, VisibleMixin):
 
     DEFAULT_COLOR = COLOR_PALETTE[0]
 
+    #: Whether the structure keeps one shared target list instead of
+    #: storing targets on each step. Structures that set this run every
+    #: step for every target, so their steps never carry targets.
+    SHARED_TARGET_LIST = False
+
     #: The user-facing name of this workflow structure.
     TYPELABEL = _("Stepwise")
 
@@ -286,14 +291,25 @@ class Workflow(DocItem, VisibleMixin):
             return (item,)
         return ()
 
+    def step_part_uids(self, step: Step) -> list[str]:
+        """The target UIDs *step* runs for in this structure.
+
+        Stepwise structures store the targets on the step itself. A
+        structure with one shared target list overrides this, because
+        its steps carry no targets of their own.
+        """
+        return step.part_target_uids
+
     def step_workpieces(self, step: Step) -> tuple[WorkPiece, ...]:
         """The parts *step* operates on, with group targets expanded.
 
         This is the one place callers should ask what a step runs for:
         a step names Groups or WorkPieces directly, so reading its
         ``part_target_uids`` without expansion misses group targets.
+        Structures that share one target list answer through
+        :meth:`step_part_uids` instead of the step's own list.
         """
-        return self.expand_targets(step.part_target_uids)
+        return self.expand_targets(self.step_part_uids(step))
 
     def expand_targets(self, uids: Iterable[str]) -> tuple[WorkPiece, ...]:
         """Expands target UIDs, deduplicating by first occurrence."""
@@ -366,14 +382,10 @@ class Workflow(DocItem, VisibleMixin):
         """Copies *source*'s steps, giving them the source's targets.
 
         A source with a shared target list stores no targets on its
-        steps, so the clones inherit the list; otherwise each clone
+        steps, so every clone inherits that list. Otherwise each clone
         keeps the targets it already had.
         """
-        shared = (
-            source.target_uids
-            if not any(step.part_target_uids for step in source.steps)
-            else []
-        )
+        shared = source.target_uids if source.SHARED_TARGET_LIST else []
         for step in source.steps:
             clone = step.clone()
             if shared and clone.needs_workpieces:
@@ -385,10 +397,7 @@ class Workflow(DocItem, VisibleMixin):
     @property
     def workpieces(self) -> list[WorkPiece]:
         """The parts this workflow operates on, in execution order."""
-        steps_targets = [
-            uid for step in self.steps for uid in step.part_target_uids
-        ]
-        return list(self.expand_targets(steps_targets))
+        return list(self.expand_targets(self.target_uids))
 
     def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
         """The ordered (step, workpieces) runs for this workflow.
@@ -403,7 +412,7 @@ class Workflow(DocItem, VisibleMixin):
             if not step.needs_workpieces:
                 plan.append((step, ()))
                 continue
-            workpieces = self.expand_targets(step.part_target_uids)
+            workpieces = self.expand_targets(self.step_part_uids(step))
             if workpieces:
                 plan.append((step, workpieces))
         return plan

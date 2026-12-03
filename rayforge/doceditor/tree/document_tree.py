@@ -961,11 +961,15 @@ class DocumentTree(Gtk.Box):
         if step is None or step.workflow is None:
             return False
         target_uid = value.spec.uid
-        if target_uid in step.part_target_uids:
+        workflow = step.workflow
+        if workflow.SHARED_TARGET_LIST:
+            if target_uid in workflow.target_uids:
+                return False
+        elif target_uid in step.part_target_uids:
             return False
         self.target_assignment_requested.send(
             self,
-            workflow=step.workflow,
+            workflow=workflow,
             step=step,
             target_uid=target_uid,
         )

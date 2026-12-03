@@ -224,3 +224,29 @@ def test_connectivity_strategy_real_split(split_cmd, doc_editor):
     assert wps[1].pos[0] == pytest.approx(20.0, abs=0.1)
     assert wps[1].size[0] == pytest.approx(10.0, abs=0.1)
     assert wps[1].size[1] == pytest.approx(10.0, abs=0.1)
+
+
+def test_split_retargets_a_workflow_owned_target_list(doc_editor):
+    """Splitting a part updates the workflow's own target list."""
+    from rayforge.core.workflow_types import SimpleStepwiseWorkflow
+
+    doc = doc_editor.doc
+    workflow = SimpleStepwiseWorkflow("Simple")
+    workflow.setup_uid = doc.setups[0].uid
+    original = WorkPiece("Original")
+    doc.set_children([doc.setups[0], original, workflow])
+    workflow.set_target_uids([original.uid])
+    workflow.add_step(Step("Cut"))
+    split_cmd = SplitCmd(doc_editor)
+    new_uids = ["fragment-a", "fragment-b"]
+
+    with doc_editor.history_manager.transaction("Split") as transaction:
+        split_cmd._update_part_filters(
+            doc, original.uid, new_uids, transaction
+        )
+
+    assert workflow.target_uids == new_uids
+
+    doc_editor.history_manager.undo()
+
+    assert workflow.target_uids == [original.uid]

@@ -39,9 +39,11 @@ class StepwiseWorkflow(Workflow):
 class TargetedWorkflow(Workflow):
     """A structure whose targets are an ordered list of their own.
 
-    Steps that need workpieces belong to a target: their
-    ``part_target_uids`` names the targets they run for. A step may
-    name several targets, in which case it runs once per target.
+    The target list itself is owned here; whether steps also carry
+    target UIDs depends on the concrete structure. Partwise structures
+    bind every step to the targets it names, so retargeting prunes
+    steps that lose their last one. Simple structures share one step
+    list, so their steps carry no targets and must never be pruned.
     """
 
     def __init__(self, name: str):
@@ -65,6 +67,8 @@ class TargetedWorkflow(Workflow):
 
     def _prune_orphaned_steps(self):
         """Drops steps that belong to no target of this workflow."""
+        if self.SHARED_TARGET_LIST:
+            return
         known = set(self._target_uids)
         for step in self.steps:
             if not step.needs_workpieces:
@@ -133,22 +137,31 @@ class PartwiseWorkflow(TargetedWorkflow):
             _(
                 "Steps are cloned per target; per-step part subsets are "
                 "broadened to the whole target."
-            )
+            ),
+            _(
+                "Steps that need no parts move ahead of the target runs, "
+                "so the overall run order can change."
+            ),
         ]
 
     def add_step(self, step: Step, target_uid: str | None = None):
-        """Adds a step, assigning it to *target_uid* or the first target.
+        """Adds a step, binding it to *target_uid*.
 
-        Targets the caller already set are kept; only a step without
-        any is assigned. That keeps ``add_step`` a pure insertion for
-        callers that configure targets first.
+        A step that already names targets keeps them, but each of those
+        targets must be registered so the step is not an orphan. Only a
+        step without any target falls back to *target_uid* or the first
+        target of this workflow.
         """
-        if step.needs_workpieces and not step.part_target_uids:
-            default = self._target_uids[0] if self._target_uids else None
-            if target_uid is not None:
-                self.assign_step_target(step, target_uid)
-            elif default is not None:
-                self.assign_step_target(step, default)
+        if step.needs_workpieces:
+            if step.part_target_uids:
+                for uid in step.part_target_uids:
+                    self.add_target(uid)
+            else:
+                default = target_uid
+                if default is None and self._target_uids:
+                    default = self._target_uids[0]
+                if default is not None:
+                    self.assign_step_target(step, default)
         self.add_child(step)
 
     @property
@@ -169,7 +182,12 @@ class PartwiseWorkflow(TargetedWorkflow):
         return plan
 
     def _adopt(self, source: Workflow) -> None:
-        """Clones every step per target, broadening to full targets."""
+        """Clones every step per target, broadening to full targets.
+
+        Geometry-less steps run once for the whole workflow, so they
+        keep their relative order but move ahead of the target runs:
+        target-major execution has no other place for them.
+        """
         used_uids: set[str] = set()
         for step in source.steps:
             if step.needs_workpieces:
@@ -198,19 +216,21 @@ class PartwiseWorkflow(TargetedWorkflow):
         """Whether *step* runs for at least one part of *target_uid*.
 
         Steps name their targets directly, so a group target is matched
-        by its own uid. Steps from a structure that shares one target
-        list name no targets; those cover every target.
+        by its own uid. A structure that shares one target list runs
+        every step for every target, so those steps cover all of them.
         """
-        if target_uid in step.part_target_uids:
+        if source.SHARED_TARGET_LIST:
             return True
-        if step.part_target_uids:
-            step_parts = {
-                wp.uid
-                for uid in step.part_target_uids
-                for wp in source.target_workpieces(uid)
-            }
-        else:
-            step_parts = set()
+        step_target_uids = source.step_part_uids(step)
+        if target_uid in step_target_uids:
+            return True
+        if not step_target_uids:
+            return False
+        step_parts = {
+            wp.uid
+            for uid in step_target_uids
+            for wp in source.target_workpieces(uid)
+        }
         target_parts = {wp.uid for wp in source.target_workpieces(target_uid)}
         return bool(step_parts & target_parts)
 
@@ -228,11 +248,21 @@ class SimpleWorkflow(TargetedWorkflow):
     DESCRIPTION = _("Shared parts and steps")
     TYPE_ICON = "block-symbolic"
 
+    #: Simple structures run every step for every target, so their steps
+    #: carry no targets of their own.
+    SHARED_TARGET_LIST = True
+
     @classmethod
     def conversion_warnings(cls) -> list[str]:
         return [_("Every step will run for all parts of every target.")]
 
+    def step_part_uids(self, step: Step) -> list[str]:
+        """The shared target list; the step's own list is not used."""
+        return self._target_uids
+
     def add_step(self, step: Step, target_uid: str | None = None):
+        if step.needs_workpieces and step.part_target_uids:
+            step.set_part_target_uids([])
         self.add_child(step)
 
     @property
@@ -306,10 +336,15 @@ def _derived_step_uid(step_uid: str, target_uid: str) -> str:
     )
 
 
-# Registered below their definitions: the document deserializer resolves
-# ``workflow_type`` through this registry, so every concrete structure
-# must be registered once the module has loaded.
-workflow_registry.register(StepwiseWorkflow)
-workflow_registry.register(PartwiseWorkflow)
-workflow_registry.register(SimpleStepwiseWorkflow)
-workflow_registry.register(SimplePartwiseWorkflow)
+#: Every concrete structure, in the order the structure combo lists
+#: them. The registry loads these itself so it is never empty, and this
+#: module registers them for callers that import it directly.
+BUILTIN_WORKFLOWS = (
+    StepwiseWorkflow,
+    PartwiseWorkflow,
+    SimpleStepwiseWorkflow,
+    SimplePartwiseWorkflow,
+)
+
+for _workflow_cls in BUILTIN_WORKFLOWS:
+    workflow_registry.register(_workflow_cls)

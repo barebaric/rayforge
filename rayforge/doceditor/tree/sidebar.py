@@ -14,6 +14,7 @@ from ...core.setup import Setup
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
+from ...core.workflow_types import StepwiseWorkflow
 from ...core.workpiece import WorkPiece
 from ...ui_gtk.doceditor.setup_settings_dialog import (
     SetupSettingsDialog,
@@ -290,7 +291,7 @@ class Sidebar(Gtk.Box):
         setup = self._doc.active_setup
         if setup is None:
             return
-        workflow = Workflow(
+        workflow = StepwiseWorkflow(
             _("Workflow {number}").format(number=len(self._doc.workflows) + 1)
         )
         workflow.set_color(color)
@@ -401,8 +402,13 @@ class Sidebar(Gtk.Box):
         step: Step | None,
         target_uid: str,
     ):
-        """Adds a dragged part or group as a workflow target, undoably."""
-        if step is not None:
+        """Adds a dragged part or group as a workflow target, undoably.
+
+        A simple structure runs every step for every target, so a drop
+        on one of its steps must extend the shared target list: writing
+        the step's own list would have no effect on the run.
+        """
+        if step is not None and not workflow.SHARED_TARGET_LIST:
             if target_uid in step.part_target_uids:
                 return
             self.editor.step.set_step_workpieces(

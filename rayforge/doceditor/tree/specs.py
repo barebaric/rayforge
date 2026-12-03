@@ -15,10 +15,11 @@ class NodeSpec:
 
     ``kind`` selects the row type ("stock", "group", "workpiece",
     "step", "workflow", "part", "target", "workflow_list").
-    ``depth`` controls the indent, ``color`` renders a colored dot and
-    ``icon`` a symbolic icon; both may be shown together, with the icon
-    drawn on top of the dot. ``icon_size`` is the icon's pixel size.
-    ``detail`` is a dimmed summary and
+    ``depth`` controls the indent and ``icon`` a symbolic icon;
+    ``icon_size`` is the icon's pixel size. ``color`` draws a color
+    border on the row's trailing edge (workflow rows use it to carry the
+    workflow's color). ``tag`` is a small label shown right after the
+    name. ``detail`` is a dimmed summary and
     ``duration`` a right-aligned text column. ``subtitle`` is a dimmed
     second line beneath the label. ``eye`` shows a visibility toggle
     whose state is ``on``. ``active`` marks a setup as the document's

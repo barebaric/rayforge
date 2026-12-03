@@ -19,6 +19,9 @@ _LEAD_SIZE = 16
 #: twisty column and the icon column.
 _NAME_INDENT = 60
 
+#: Trailing inset that leaves room for a normal row's eye button.
+_EYE_INSET = 28
+
 #: Width of the right-hand border carrying a row's color.
 _COLOR_BORDER_WIDTH = 4
 
@@ -219,12 +222,16 @@ def color_border_class(color: str) -> str:
     """A CSS class drawing a right-hand border in the given hex color.
 
     Classes are generated once per color because the palette is user
-    data, not something the static stylesheet can enumerate.
+    data, not something the static stylesheet can enumerate. The class
+    name is derived from the hex value rather than :func:`hash`, which
+    is salted per process and would otherwise name the same color
+    differently on every run.
     """
     class_name = _COLOR_CLASSES.get(color)
     if class_name is not None:
         return class_name
-    class_name = f"rf-color-{abs(hash(color)):x}"
+    suffix = color.lstrip("#").lower()
+    class_name = f"rf-color-{suffix}"
     _COLOR_CLASSES[color] = class_name
     apply_css(
         f".rf-tree-list > row.{class_name} {{"
@@ -346,8 +353,8 @@ class NodeRow(Gtk.ListBoxRow):
         if spec.kind == "feature":
             # Align with the part's name and leave room where the eye
             # icon sits on normal rows.
-            margin_start += 60
-            margin_end += 28
+            margin_start += _NAME_INDENT
+            margin_end += _EYE_INSET
         if spec.kind == "workflow" and spec.depth == 0:
             # The color border sits on the panel edge, so only the
             # border's side loses its margin. The row carries its own

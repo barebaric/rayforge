@@ -22,6 +22,7 @@ from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.undo import Command, ListItemCommand
 from rayforge.core.workflow import Workflow
+from rayforge.core.workflow_types import StepwiseWorkflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.setup_cmd import AddSetupCommand
 
@@ -70,7 +71,7 @@ class CalibrationCmd:
             built.center_on(*dims)
 
         setup = self._new_setup(generator.title)
-        workflow = Workflow(generator.title)
+        workflow = StepwiseWorkflow(generator.title)
         workflow.setup_uid = setup.uid
         workflow.set_steps(built.steps)
         workflow.set_color(

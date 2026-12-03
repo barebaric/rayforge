@@ -751,3 +751,40 @@ def test_check_warns_on_travel_speed_with_support(sync_machine):
     assert sync_machine.supports_travel_speed()
     warnings = step.check(sync_machine)
     assert any("Travel speed" in w for w in warnings)
+
+
+def test_clone_keeps_the_concrete_step_class():
+    """Cloning must not degrade a type that is not in the registry.
+
+    Conversion clones every step, so a fallback to the base class would
+    silently change a step's behaviour.
+    """
+
+    class UnregisteredStep(Step):
+        TYPELABEL = "Unregistered"
+
+        def __init__(self, name=None, typelabel=None):
+            super().__init__(typelabel=typelabel or self.TYPELABEL, name=name)
+
+        def get_summary(self):
+            return "unregistered"
+
+    step = UnregisteredStep("Cut")
+
+    clone = step.clone()
+
+    assert type(clone) is UnregisteredStep
+    assert type(clone).get_summary is UnregisteredStep.get_summary
+    assert clone.uid == step.uid
+
+
+def test_workpiece_uids_setter_emits_updated():
+    """The compatibility setter must behave like set_part_target_uids."""
+    step = Step("Cut")
+    handler = MagicMock()
+    step.updated.connect(handler)
+
+    step.workpiece_uids = ["a", "b"]
+
+    handler.assert_called_once_with(step)
+    assert step.part_target_uids == ["a", "b"]
