@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   panel, so several parts can be moved, scaled, aligned, distributed, or
   grouped together without selecting them on the canvas
 
+- Debug log: the Save Debug Log dialog links to the session log folder,
+  so the logs of earlier sessions can be opened in the file browser
+  without leaving the app
+
 ### Changed
 
 - Layout: the document sidebar spans the full window height, so the

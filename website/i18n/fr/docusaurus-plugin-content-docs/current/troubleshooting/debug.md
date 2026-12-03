@@ -15,6 +15,13 @@ Allez dans **Aide → Sauvegarder le journal de débogage** dans la barre de men
 toutes les informations de diagnostic nécessaires dans un seul fichier `.zip`. Sauvegardez ce
 fichier à un endroit mémorable, comme votre Bureau.
 
+![Boîte de dialogue Sauvegarder le journal de débogage avec le lien vers le dossier des journaux de session](/screenshots/debug-log-dialog.webp)
+
+Si vous avez besoin du journal d'une session précédente, cliquez sur **Dossier des journaux de
+session** dans cette boîte de dialogue. Cela ouvre dans votre gestionnaire de fichiers le dossier
+qui contient les journaux de vos sessions précédentes, afin que vous puissiez choisir le journal de
+la session où le problème s'est produit.
+
 #### 2. Créer un ticket GitHub
 
 Allez sur notre [page des tickets GitHub](https://github.com/barebaric/rayforge/issues/new/choose)

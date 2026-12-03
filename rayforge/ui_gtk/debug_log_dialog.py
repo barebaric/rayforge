@@ -4,16 +4,37 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
+from ..config import LOG_DIR
 from ..context import get_context
 from ..debug import DebugDumpManager
+from .icons import get_icon
 from .shared.gtk import report_dialog_error
 
 if TYPE_CHECKING:
     from ..doceditor.editor import DocEditor
 
 logger = logging.getLogger(__name__)
+
+
+def _display_path(path: Path) -> str:
+    """Abbreviate the user's home directory to ``~`` for display."""
+    try:
+        relative = path.resolve().relative_to(Path.home())
+    except ValueError:
+        return str(path)
+    return f"~/{relative}"
+
+
+def _open_folder_in_file_browser(path: Path) -> None:
+    """
+    Open a folder in the file browser of the operating system.
+
+    Raises:
+        GLib.Error: If no application is registered for the URI.
+    """
+    Gio.AppInfo.launch_default_for_uri(path.resolve().as_uri(), None)
 
 
 class DebugLogDialog(Adw.MessageDialog):
@@ -50,9 +71,25 @@ class DebugLogDialog(Adw.MessageDialog):
         )
         self._include_switch.set_active(True)
 
+        self._log_folder_row = Adw.ActionRow(
+            title=_("Session Log Folder"),
+            subtitle=_display_path(LOG_DIR),
+            activatable=True,
+        )
+        self._log_folder_row.set_tooltip_text(
+            _("Open the folder containing the logs of older sessions")
+        )
+        self._log_folder_row.add_suffix(get_icon("open-in-new-symbolic"))
+        self._log_folder_row.connect("activated", self._on_open_log_folder)
+
+        list_box = Gtk.ListBox(css_classes=["boxed-list"])
+        list_box.set_selection_mode(Gtk.SelectionMode.NONE)
+        list_box.append(self._include_switch)
+        list_box.append(self._log_folder_row)
+
         content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         content_box.set_margin_top(12)
-        content_box.append(self._include_switch)
+        content_box.append(list_box)
         self.set_extra_child(content_box)
 
         self.add_response("cancel", _("Cancel"))
@@ -66,6 +103,18 @@ class DebugLogDialog(Adw.MessageDialog):
     @property
     def include_project(self) -> bool:
         return self._include_switch.get_active()
+
+    def _on_open_log_folder(self, row):
+        try:
+            _open_folder_in_file_browser(LOG_DIR)
+        except GLib.Error as e:
+            logger.error(f"Failed to open the log folder: {e.message}")
+            if self._on_error:
+                self._on_error(
+                    _("Could not open the log folder: {error}").format(
+                        error=e.message
+                    )
+                )
 
     def _create_archive(self) -> Path | None:
         editor = self._editor if self.include_project else None

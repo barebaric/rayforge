@@ -11,6 +11,12 @@
 转到菜单栏中的 **帮助 → 保存调试日志**。这会将所有必要的诊断信息打包到单个 `.zip`
 文件中。将此文件保存到容易记住的位置，如桌面。
 
+![带有会话日志文件夹链接的保存调试日志对话框](/screenshots/debug-log-dialog.webp)
+
+如果您需要之前某次会话的日志，请在该对话框中点击
+**会话日志文件夹**。它会在文件浏览器中打开包含您之前
+会话日志的文件夹，以便您挑选出问题所在那次会话的日志。
+
 #### 2. 创建 GitHub Issue
 
 转到我们的 [GitHub Issues 页面](https://github.com/barebaric/rayforge/issues/new/choose)
