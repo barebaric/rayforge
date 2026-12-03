@@ -18,6 +18,12 @@ Acesse todas as funções do Rayforge através de menus organizados:
 - **Máquina**: Selecionar e gerenciar máquinas; conectar, jog, origem, iniciar/parar trabalhos
 - **Ajuda**: Sobre, Doar, Salvar Log de Debug
 
+**Ajuda → Sobre** (também <kbd>F1</kbd>) mostra a versão do app, a licença e links para o projeto. A
+linha **Pasta de logs de sessão** abre no gerenciador de arquivos a pasta que contém os logs de
+sessões anteriores, o que é útil quando um mantenedor pede o log de uma execução anterior.
+
+![Diálogo Sobre](/screenshots/about-dialog.webp)
+
 ### 2. Barra de Ferramentas
 
 Acesso rápido a controles frequentemente usados:

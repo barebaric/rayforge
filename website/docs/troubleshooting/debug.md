@@ -21,9 +21,10 @@ information into a single `.zip` file. Save this file to a memorable location, l
 
 ![Save Debug Log dialog with the session log folder link](/screenshots/debug-log-dialog.webp)
 
-If you need the log of an earlier session, click **Session Log Folder** in that dialog. It opens the
-folder that holds the logs of your previous sessions in your file browser, so you can pick the log
-of the session that had the problem.
+The report only contains the log of the current session. To attach the log of an earlier session
+instead, click the **Open the session log folder** link in the dialog. It opens the folder that
+holds the logs of your previous sessions in your file browser, so you can pick the log of the
+session that had the problem.
 
 #### 2. Create a GitHub Issue
 

@@ -17,10 +17,11 @@ fichier à un endroit mémorable, comme votre Bureau.
 
 ![Boîte de dialogue Sauvegarder le journal de débogage avec le lien vers le dossier des journaux de session](/screenshots/debug-log-dialog.webp)
 
-Si vous avez besoin du journal d'une session précédente, cliquez sur **Dossier des journaux de
-session** dans cette boîte de dialogue. Cela ouvre dans votre gestionnaire de fichiers le dossier
-qui contient les journaux de vos sessions précédentes, afin que vous puissiez choisir le journal de
-la session où le problème s'est produit.
+Si vous avez besoin du journal d'une session précédente, cliquez sur le lien **Ouvrir le dossier des
+journaux de session** dans cette boîte de dialogue. Le rapport contient uniquement le journal de la
+session en cours ; le lien ouvre dans votre gestionnaire de fichiers le dossier qui contient les
+journaux de vos sessions précédentes, afin que vous puissiez choisir le journal de la session où le
+problème s'est produit.
 
 #### 2. Créer un ticket GitHub
 

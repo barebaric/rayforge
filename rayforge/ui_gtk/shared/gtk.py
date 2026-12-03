@@ -1,13 +1,54 @@
 import logging
+from collections.abc import Callable
 from gettext import gettext as _
+from pathlib import Path
 from typing import cast
 
-from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from ...image.registry import FileFilter
 from ...shared.util.once import once_per_object
+from ..icons import get_icon
 
 logger = logging.getLogger(__name__)
+
+
+def display_path(path: Path) -> str:
+    """Abbreviate the user's home directory to ``~`` for display."""
+    try:
+        relative = path.resolve().relative_to(Path.home())
+    except ValueError:
+        return str(path)
+    return f"~/{relative}"
+
+
+def open_folder_in_file_browser(path: Path) -> None:
+    """
+    Open a folder in the file browser of the operating system.
+
+    Raises:
+        GLib.Error: If no application is registered for the URI.
+    """
+    Gio.AppInfo.launch_default_for_uri(path.resolve().as_uri(), None)
+
+
+def create_folder_row(
+    title: str, path: Path, on_open: Callable[[], None]
+) -> Adw.ActionRow:
+    """
+    Create an activatable row that opens a folder.
+
+    The row shows the folder path as its subtitle, so the user sees
+    which folder is opened before activating it.
+    """
+    row = Adw.ActionRow(
+        title=title,
+        subtitle=display_path(path),
+        activatable=True,
+    )
+    row.add_suffix(get_icon("open-in-new-symbolic"))
+    row.connect("activated", lambda _row: on_open())
+    return row
 
 
 def get_monitor_geometry() -> Gdk.Rectangle | None:

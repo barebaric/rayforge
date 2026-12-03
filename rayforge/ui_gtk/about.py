@@ -10,7 +10,9 @@ from importlib.metadata import PackageNotFoundError, distribution, version
 from gi.repository import Adw, GLib, Gtk
 
 from .. import __version__, const
+from ..config import LOG_DIR
 from .icons import get_icon
+from .shared.gtk import create_folder_row, open_folder_in_file_browser
 from .shared.patched_dialog_window import PatchedDialogWindow
 
 logger = logging.getLogger(__name__)
@@ -194,6 +196,18 @@ class AboutDialog(PatchedDialogWindow):
 
         self._build_ui()
 
+    def _on_open_log_folder(self):
+        try:
+            open_folder_in_file_browser(LOG_DIR)
+        except GLib.Error as e:
+            logger.error(f"Failed to open the log folder: {e.message}")
+            toast = Adw.Toast.new(
+                _("Could not open the log folder: {error}").format(
+                    error=e.message
+                )
+            )
+            self.toast_overlay.add_toast(toast)
+
     def _on_copy_info_clicked(self, button: Gtk.Button):
         lines = [f"## {const.APP_NAME} {__version__ or _not_found_str}", ""]
         dep_info = get_dependency_info()
@@ -328,6 +342,16 @@ class AboutDialog(PatchedDialogWindow):
             lambda _: webbrowser.open("https://opensource.org/license/mit"),
         )
         prefgroup.add(license_row)
+
+        log_row = create_folder_row(
+            _("Session Log Folder"),
+            LOG_DIR,
+            self._on_open_log_folder,
+        )
+        log_row.set_tooltip_text(
+            _("Open the folder containing the logs of older sessions")
+        )
+        prefgroup.add(log_row)
 
         sys_info_row = Adw.ActionRow(
             title=_("System Information"),
@@ -477,5 +501,8 @@ class AboutDialog(PatchedDialogWindow):
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         main_box.append(self.header_bar)
         main_box.append(self.view_stack)
-        self.set_content(main_box)
+
+        self.toast_overlay = Adw.ToastOverlay()
+        self.toast_overlay.set_child(main_box)
+        self.set_content(self.toast_overlay)
         self._on_view_changed(self.view_stack, None)  # Set initial state

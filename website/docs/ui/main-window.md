@@ -23,6 +23,12 @@ Access all Rayforge functions through organized menus:
 - **Machine**: Select and manage machines; connect, jog, home, start/stop jobs
 - **Help**: About, Donate, Save Debug Log
 
+**Help → About** (also <kbd>F1</kbd>) shows the app version, the license, and links to the project.
+Its **Session Log Folder** row opens the folder that holds the log files of earlier sessions in your
+file browser, which is handy when a maintainer asks for a log from a previous run.
+
+![About dialog](/screenshots/about-dialog.webp)
+
 ### 2. Toolbar
 
 Quick access to frequently used controls:

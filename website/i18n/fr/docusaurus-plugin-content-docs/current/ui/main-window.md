@@ -19,6 +19,13 @@ Accédez à toutes les fonctions Rayforge via des menus organisés :
   démarrer/arrêter les travaux
 - **Aide** : À propos, Don, Enregistrer le journal de débogage
 
+**Aide → À propos** (aussi <kbd>F1</kbd>) affiche la version de l'application, la licence et des
+liens vers le projet. Sa ligne **Dossier des journaux de session** ouvre dans votre gestionnaire de
+fichiers le dossier qui contient les journaux des sessions précédentes, ce qui est pratique quand un
+mainteneur vous demande le journal d'une exécution précédente.
+
+![Boîte de dialogue À propos](/screenshots/about-dialog.webp)
+
 ### 2. Barre d'outils
 
 Accès rapide aux contrôles fréquemment utilisés :

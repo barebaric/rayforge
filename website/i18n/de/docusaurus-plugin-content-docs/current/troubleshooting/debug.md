@@ -16,10 +16,10 @@ einprägsamen Ort, wie deinem Schreibtisch.
 
 ![Dialog „Debug-Protokoll speichern“ mit dem Link zum Sitzungsprotokoll-Ordner](/screenshots/debug-log-dialog.webp)
 
-Wenn du das Protokoll einer früheren Sitzung brauchst, klicke in diesem Dialog auf
-**Sitzungsprotokoll-Ordner**. Damit öffnet sich der Ordner mit den Protokollen deiner früheren
-Sitzungen im Dateibrowser, sodass du das Protokoll der Sitzung auswählen kannst, in der das Problem
-auftrat.
+Wenn du das Protokoll einer früheren Sitzung brauchst, klicke in diesem Dialog auf den Link
+**Sitzungsprotokoll-Ordner öffnen**. Der Bericht enthält nur das Protokoll der aktuellen Sitzung;
+der Link öffnet den Ordner mit den Protokollen deiner früheren Sitzungen im Dateibrowser, sodass du
+das Protokoll der Sitzung auswählen kannst, in der das Problem auftrat.
 
 #### 2. Ein GitHub-Issue erstellen
 

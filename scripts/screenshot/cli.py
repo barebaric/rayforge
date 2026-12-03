@@ -59,6 +59,7 @@ TARGETS = {
     "config-wizard:remote": "remote_machine",
     "import-dialog": "import_dialog",
     "source-changed-dialog": "source_changed_dialog",
+    "about-dialog": "about_dialog",
     "debug-log-dialog": "debug_log_dialog",
     "main:item-properties": "item_properties",
     "machine-settings:general": "machine_settings_general",
