@@ -102,12 +102,28 @@ aucune pièce. Le canevas affiche toutes les pièces et matières du document.
 
 Le panneau à droite du canevas affiche les propriétés de l'élément sélectionné dans la barre
 latérale. Lorsque vous sélectionnez un flux de travail dans la section **Opérations**, le panneau
-liste ses étapes. Chaque étape affiche son nom, un résumé (p. ex. puissance et vitesse), et des
-boutons pour la visibilité, les paramètres et la suppression. Utilisez le bouton **+** dans le titre
-du panneau pour ajouter une étape. Les étapes peuvent être réorganisées par glisser-déposer et
-s'exécutent de haut en bas. Le bouton des paramètres du workflow ouvre une boîte de dialogue à
-onglets pour le nom, la couleur, la configuration, l’état d’activation, les étapes et le
-post-traitement du workflow.
+liste ses étapes. Chaque étape affiche son nom, un résumé (p. ex. puissance et vitesse), et un
+commutateur **Activée**, ainsi que des boutons pour les paramètres et la suppression. Utilisez le
+bouton **+** dans le titre du panneau pour ajouter une étape. Les étapes peuvent être réorganisées
+par glisser-déposer et s'exécutent de haut en bas. Le bouton des paramètres du workflow ouvre une
+boîte de dialogue à onglets pour le nom, la couleur, la configuration, l’état d’activation, les
+étapes et le post-traitement du workflow.
+
+#### Masquer ou désactiver
+
+Le bouton en forme d’œil et le commutateur d’activation répondent à des questions différentes :
+
+- **Bouton en forme d’œil (visibilité)** masque un élément du canevas et de l’aperçu 3D. Un
+  workflow, une pièce ou une étape masquée est toujours traité, et sa trajectoire apparaît toujours
+  dans la visionneuse de G-code. Utilisez-le pour inspecter une opération à la fois sans changer ce
+  que fera la machine.
+- **Commutateur d’activation** décide si un élément produit une sortie. Une étape désactivée est
+  traitée comme absente : sa trajectoire quitte le travail et le G-code, et elle cesse d’être
+  dessinée puisqu’il ne reste rien à dessiner. Un workflow désactivé est entièrement ignoré. Cliquez
+  avec le bouton droit sur une étape pour le même réglage sous **Inclure dans le travail**.
+
+Une étape masquée continue de s’exécuter ; une étape désactivée non. Les deux retirent la
+trajectoire du canevas, c’est pourquoi la barre latérale grise le nom d’une étape désactivée.
 
 ![Paramètres du workflow](/screenshots/workflow-settings.webp)
 

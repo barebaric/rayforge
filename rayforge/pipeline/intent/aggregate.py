@@ -46,7 +46,7 @@ class AggregateStageMixin(BuildContextMixin):
         step_tokens: dict[str, int] = {}
         for workflow in workflows:
             for step in workflow.steps:
-                if not step.visible:
+                if not step.enabled:
                     continue
                 upstream = step_compute_inputs.get(step.uid, [])
                 if not upstream:
@@ -145,7 +145,7 @@ class AggregateStageMixin(BuildContextMixin):
         payloads = []
         for workflow in doc.workflows_in(None):
             for step in workflow.steps:
-                if not step.visible or step.uid not in step_tokens:
+                if not step.enabled or step.uid not in step_tokens:
                     continue
                 payloads.append(
                     {
@@ -261,7 +261,7 @@ class AggregateStageMixin(BuildContextMixin):
                 uid=step.uid,
             )
             for step in workflow.steps
-            if step.visible and step.uid in step_tokens
+            if step.enabled and step.uid in step_tokens
         ]
         if not step_inputs:
             return None

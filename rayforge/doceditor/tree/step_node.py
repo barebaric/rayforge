@@ -54,7 +54,9 @@ class StepNode(NodeRow):
             depth=depth,
             label=step.name,
             icon=step.ICON or _STEP_FALLBACK_ICON,
+            eye=True,
             on=step.visible,
+            disabled=not step.enabled,
             has_children=_has_parts(step),
             expanded=step.uid in expanded,
         )

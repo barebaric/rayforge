@@ -115,9 +115,28 @@ def test_rotary_layer_rejects_rotated_panel(isolated_machine):
 # ----------------------------------------------------------------------
 
 
-def test_hidden_steps_excluded(isolated_machine):
+def test_hidden_steps_still_run(isolated_machine):
+    """Hiding a step does not remove its work from the job.
+
+    Visibility is a display concern; ``enabled`` decides whether a
+    step produces output.
+    """
     step = _TestStep(name="s1")
     step.visible = False
+    wp1 = WorkPiece(name="wp1")
+    doc = _make_doc(step, wp1)
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    keys = [n.key for n in nodes]
+
+    assert workpiece_key(wp1.uid, step.uid) in keys
+    assert step_key(step.uid) in keys
+    assert job_key() in keys
+
+
+def test_disabled_steps_excluded(isolated_machine):
+    step = _TestStep(name="s1")
+    step.enabled = False
     wp1 = WorkPiece(name="wp1")
     doc = _make_doc(step, wp1)
 

@@ -202,7 +202,7 @@ The builder produces:
   aggregate stage applies them after concatenation. `MachineParams` is populated from the resolved
   machine so the aggregate's time estimate is correct.
 - `StageSpec.Aggregate` for the `job` node: one `AggregateGroup` per layer wrapped by `LayerStart` /
-  `LayerEnd` markers, each containing one `AggregateInput` per visible step; the whole aggregate is
+  `LayerEnd` markers, each containing one `AggregateInput` per enabled step; the whole aggregate is
   wrapped by `JobStart` / `JobEnd`.
 - `MachineTransformSpec` for `job:machinexform`: the world&rarr;machine 4&times;4 matrix, default
   and per-layer WCS offsets, per-layer `RotaryMappingSpec` entries, curve-linearization flag, and
@@ -237,10 +237,10 @@ needs. Lifecycle is managed through reference counting via `ArtifactStore.retain
 
 The `Pipeline` facade translates raygeo outputs into artifact handles on the main thread:
 
-| Output (raygeo)         | Artifact            | Stored under tag |
-| ----------------------- | ------------------- | ---------------- |
-| Per workpiece-step ops  | `WorkPieceArtifact` | `wp`             |
-| Job aggregate + encode  | `JobArtifact`       | `job`            |
+| Output (raygeo)        | Artifact            | Stored under tag |
+| ---------------------- | ------------------- | ---------------- |
+| Per workpiece-step ops | `WorkPieceArtifact` | `wp`             |
+| Job aggregate + encode | `JobArtifact`       | `job`            |
 
 `JobArtifact` carries the world-space `Ops`, total distance, time estimate, the `EncodedOutput`
 (text plus op&rarr;machine-code map), and — when rotary modules are configured —

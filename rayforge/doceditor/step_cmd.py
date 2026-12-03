@@ -174,6 +174,24 @@ class StepCmd:
         )
         self._editor.history_manager.execute(cmd)
 
+    def set_step_enabled(self, step: Step, enabled: bool):
+        """Includes or excludes a step's work from the generated job.
+
+        This is separate from visibility: a hidden step still runs, it
+        is only drawn differently. Only disabling removes its work.
+        """
+        if enabled == step.enabled:
+            return
+        cmd = ChangePropertyCommand(
+            target=step,
+            property_name="enabled",
+            new_value=enabled,
+            setter_method_name="set_enabled",
+            on_change_callback=self._editor.pipeline.invalidate_job_output,
+            name=_("Toggle step"),
+        )
+        self._editor.history_manager.execute(cmd)
+
     def set_step_workpieces(
         self, step: Step, workpiece_uids: list[str]
     ) -> None:

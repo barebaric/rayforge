@@ -98,11 +98,27 @@ materiais do documento.
 
 O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você
 seleciona um fluxo de trabalho na seção **Operações**, o painel lista suas etapas. Cada etapa exibe
-seu nome, um resumo (ex: potência e velocidade), e botões para visibilidade, configurações e
-exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas podem ser
-reordenadas arrastando e soltando e são executadas de cima para baixo. O botão de configurações do
-fluxo de trabalho abre um diálogo com abas para nome, cor, configuração, estado de ativação, etapas
-e pós-processamento do fluxo.
+seu nome, um resumo (ex: potência e velocidade), e um interruptor **Ativada**, além de botões para
+configurações e exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas
+podem ser reordenadas arrastando e soltando e são executadas de cima para baixo. O botão de
+configurações do fluxo de trabalho abre um diálogo com abas para nome, cor, configuração, estado de
+ativação, etapas e pós-processamento do fluxo.
+
+#### Ocultar versus desativar
+
+O botão de olho e o interruptor de ativação respondem a perguntas diferentes:
+
+- **Botão de olho (visibilidade)** oculta um item da tela e da pré-visualização 3D. Um fluxo de
+  trabalho, peça ou etapa oculto continua sendo processado, e sua trajetória continua aparecendo no
+  visualizador de G-code. Use-o para inspecionar uma operação de cada vez sem alterar o que a
+  máquina fará.
+- **Interruptor de ativação** decide se um item produz saída. Uma etapa desativada é tratada como se
+  não existisse: sua trajetória sai do trabalho e do G-code, e ela deixa de ser desenhada porque não
+  há mais nada a desenhar. Um fluxo de trabalho desativado é ignorado por completo. Clique com o
+  botão direito em uma etapa para o mesmo controle como **Incluir no trabalho**.
+
+Uma etapa oculta continua sendo executada; uma desativada não. Ambos removem a trajetória da tela,
+então a barra lateral esmaece o nome de uma etapa desativada.
 
 ![Configurações do fluxo de trabalho](/screenshots/workflow-settings.webp)
 

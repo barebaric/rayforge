@@ -99,11 +99,29 @@ keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
 Das Panel auf der rechten Seite der Canvas zeigt die Eigenschaften des in der Seitenleiste
 ausgewählten Elements. Wenn du im Bereich **Operationen** einen Workflow auswählst, listet das Panel
 dessen Schritte auf. Jeder Schritt zeigt seinen Namen, eine Zusammenfassung (z.B. Leistung und
-Geschwindigkeit) und Schaltflächen für Sichtbarkeit, Einstellungen und Löschung. Verwende die
-**+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt hinzuzufügen. Schritte können per
-Drag-and-Drop neu angeordnet werden und werden von oben nach unten ausgeführt. Die
-Workflow-Einstellungen-Schaltfläche öffnet einen Dialog mit Tabs für Name, Farbe, Setup,
-Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
+Geschwindigkeit) und einen **Aktiviert**-Schalter sowie Schaltflächen für Einstellungen und
+Löschung. Verwende die **+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt
+hinzuzufügen. Schritte können per Drag-and-Drop neu angeordnet werden und werden von oben nach unten
+ausgeführt. Die Workflow-Einstellungen-Schaltfläche öffnet einen Dialog mit Tabs für Name, Farbe,
+Setup, Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
+
+#### Ausblenden und Deaktivieren
+
+Die Augenschaltfläche und der Aktiviert-Schalter beantworten unterschiedliche Fragen:
+
+- **Augenschaltfläche (Sichtbarkeit)** blendet ein Element aus der Canvas und der 3D-Vorschau aus.
+  Ein ausgeblendeter Workflow, Teil oder Schritt wird weiterhin verarbeitet, und seine Werkzeugbahn
+  erscheint weiterhin im G-Code-Viewer. Damit lässt sich eine Operation nach der anderen prüfen,
+  ohne zu ändern, was die Maschine tut.
+- **Aktiviert-Schalter** entscheidet, ob ein Element überhaupt Ausgabe erzeugt. Ein deaktivierter
+  Schritt wird behandelt, als wäre er nicht vorhanden: seine Werkzeugbahn verschwindet aus dem Job
+  und dem G-Code, und er wird nicht mehr gezeichnet, weil nichts mehr zu zeichnen ist. Ein
+  deaktivierter Workflow wird vollständig übersprungen. Klicke mit der rechten Maustaste auf einen
+  Schritt, um dieselbe Einstellung als **Im Job enthalten** zu erreichen.
+
+Ein ausgeblendeter Schritt läuft weiter, ein deaktivierter nicht. Beides entfernt die Werkzeugbahn
+aus der Canvas, daher wird der Name eines deaktivierten Schritts in der Seitenleiste gedimmt
+dargestellt.
 
 ![Workflow-Einstellungen](/screenshots/workflow-settings.webp)
 

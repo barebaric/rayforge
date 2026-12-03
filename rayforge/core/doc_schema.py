@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 1
+CURRENT_DOC_SCHEMA_VERSION = 2
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -464,8 +464,59 @@ def _workflow_to_flat(
     return migrated
 
 
+def _migrate_v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
+    """Folds the legacy asset dictionaries into the unified asset list.
+
+    Early files stored stock and sketches in separate dictionaries and
+    stock items separately from their asset. Schema 1 has one ``assets``
+    list and stock items referencing it by uid, so the old loaders in
+    ``Doc.from_dict`` are expressed here once instead of running on
+    every load.
+    """
+    result = copy.deepcopy(data)
+
+    assets = list(result.get("assets") or [])
+    for legacy_key in ("stock_assets", "sketches", "source_assets"):
+        assets.extend((result.get(legacy_key) or {}).values())
+
+    children = list(result.get("children") or [])
+    for item_data in result.pop("stock_items", None) or []:
+        if "geometry" in item_data and "stock_asset_uid" not in item_data:
+            # The old shape kept the geometry on the item. Split it into
+            # an asset and a reference, the way schema 1 stores it.
+            asset = {
+                "uid": str(uuid.uuid4()),
+                "type": "stock",
+                "name": item_data.get("name", "Stock"),
+                "geometry": item_data.get("geometry"),
+                "thickness": item_data.get("thickness"),
+                "material_uid": item_data.get("material_uid"),
+            }
+            assets.append(asset)
+            children.append(
+                {
+                    "uid": item_data["uid"],
+                    "type": "stockitem",
+                    "name": item_data.get("name", "Stock"),
+                    "matrix": item_data["matrix"],
+                    "visible": item_data.get("visible", True),
+                    "stock_asset_uid": asset["uid"],
+                }
+            )
+        else:
+            children.append(item_data)
+
+    for key in ("stock_assets", "sketches", "source_assets"):
+        result.pop(key, None)
+
+    result["assets"] = assets
+    result["children"] = children
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
+    2: _migrate_v1_to_v2,
 }
 
 

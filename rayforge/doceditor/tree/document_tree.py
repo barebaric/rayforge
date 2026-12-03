@@ -51,6 +51,7 @@ class DocumentTree(Gtk.Box):
         self.workflow_settings_requested = Signal()
         self.workflow_delete_requested = Signal()
         self.step_settings_requested = Signal()
+        self.step_enabled_toggled = Signal()
         self.step_delete_requested = Signal()
         self.step_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
@@ -640,8 +641,15 @@ class DocumentTree(Gtk.Box):
 
     def _step_menu_items(
         self, step: Step
-    ) -> list[tuple[str, Callable[[], object]]]:
+    ) -> list[tuple[str, Callable[[], object]] | CheckMenuItem]:
         return [
+            CheckMenuItem(
+                _("Include in Job"),
+                lambda: self.step_enabled_toggled.send(
+                    self, step=step, enabled=not step.enabled
+                ),
+                step.enabled,
+            ),
             (
                 _("Step Settings…"),
                 lambda: self.step_settings_requested.send(self, step=step),

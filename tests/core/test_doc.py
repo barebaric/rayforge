@@ -3,7 +3,7 @@ from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
-from raygeo.geo import Matrix
+from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.doc import Doc
 from rayforge.core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
@@ -14,6 +14,7 @@ from rayforge.core.step_registry import step_registry
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workflow import Workflow
+from rayforge.core.workpiece import WorkPiece
 from rayforge.image.registry import renderer_registry
 from rayforge.image.svg.renderer import SvgRenderer
 
@@ -654,44 +655,45 @@ def test_doc_from_dict_without_active_layer_index():
 
 
 def test_has_result_logic(doc):
+    """``has_result`` asks whether any workflow can produce a job.
+
+    It delegates to the workflows, so an enabled step with a resolvable
+    target is what counts; hiding a step does not affect it.
     """
-    Tests the logic of the `has_result` method based on workpieces and
-    the visibility of steps.
-    """
-    # 1. A new doc has no workpieces, so no result.
+    # 1. A new doc has no steps, so no result.
     assert not doc.has_result()
 
-    # To test the step logic, we'll assume a workpiece exists.
-    with patch.object(doc, "has_workpiece", return_value=True):
-        # 2. With a workpiece but no steps, there's no result.
-        assert not doc.has_result()
+    workflow = doc.workflows[0]
 
-        # 3. Add an invisible step. Still no result.
-        workflow = doc.workflows[0]
-        step = Step(typelabel="test")
-        step.visible = False
-        workflow.add_step(step)
-        assert not doc.has_result()
+    # 2. An enabled step that needs workpieces has no target yet.
+    step = Step(typelabel="test")
+    workflow.add_step(step)
+    assert not doc.has_result()
 
-        # 4. Make the step visible. Now there is a result.
-        step.visible = True
-        assert doc.has_result()
+    # 3. A step whose target resolves produces a result.
+    wp = WorkPiece(name="wp")
+    doc.setups[0].add_child(wp)
+    step.workpiece_uids = [wp.uid]
+    assert doc.has_result()
 
-        # 5. Add a second, invisible step. Still has a result because one is
-        # visible.
-        step2 = Step(typelabel="test2")
-        step2.visible = False
-        workflow.add_step(step2)
-        assert doc.has_result()
+    # 4. Hiding the step does not remove its work from the job.
+    step.set_visible(False)
+    assert doc.has_result()
+    step.set_visible(True)
 
-        # 6. Make the first step invisible. No result, as the only other step
-        # is also invisible.
-        step.visible = False
-        assert not doc.has_result()
+    # 5. Disabling it does.
+    step.set_enabled(False)
+    assert not doc.has_result()
 
-        # 7. Make the second step visible again. Result is back.
-        step2.visible = True
-        assert doc.has_result()
+    # 6. A second, enabled step restores the result.
+    step2 = Step(typelabel="test2")
+    step2.workpiece_uids = [wp.uid]
+    workflow.add_step(step2)
+    assert doc.has_result()
+
+    # 7. Disabling the workflow as a whole removes it too.
+    workflow.set_enabled(False)
+    assert not doc.has_result()
 
 
 def test_from_dict_clears_default_layer():
@@ -879,3 +881,74 @@ def test_get_workflow_uid_for_step_distinguishes_workflows(doc):
 
     assert doc.get_workflow_uid_for_step(step1.uid) == workflow1.uid
     assert doc.get_workflow_uid_for_step(step2.uid) == workflow2.uid
+
+
+def test_unknown_top_level_keys_roundtrip():
+    """A field written by a newer build survives an older build's save.
+
+    Child items keep unknown keys in ``extra``; the document does the
+    same at its own level, so forward compatibility is symmetric.
+    """
+    data = Doc().to_dict()
+    data["some_future_field"] = {"nested": [1, 2, 3]}
+
+    restored = Doc.from_dict(data)
+
+    assert restored.extra["some_future_field"] == {"nested": [1, 2, 3]}
+    assert restored.to_dict()["some_future_field"] == {"nested": [1, 2, 3]}
+
+
+def test_legacy_asset_dicts_are_migrated():
+    """The v1->v2 migration folds the separate asset dicts into one list.
+
+    Loading must use the unified ``assets`` list only; the old
+    dictionaries are handled once, in the migration layer.
+    """
+    data = Doc().to_dict()
+    data["schema_version"] = 1
+    data["stock_assets"] = {
+        "stock-1": {
+            "uid": "stock-1",
+            "type": "stock",
+            "name": "Legacy Stock",
+            "geometry": Geometry().to_dict(),
+            "thickness": 3.0,
+            "material_uid": None,
+        }
+    }
+    data["source_assets"] = {}
+    data["sketches"] = {}
+    data["assets"] = []
+
+    restored = Doc.from_dict(data)
+
+    assert "stock-1" in restored.stock_assets
+    assert "stock_assets" not in restored.to_dict()
+    assert "source_assets" not in restored.to_dict()
+
+
+def test_step_enabled_survives_roundtrip():
+    step = Step(typelabel="test")
+    step.set_enabled(False)
+
+    restored = Step.from_dict(step.to_dict())
+
+    assert restored.enabled is False
+    assert restored.visible is True
+
+
+def test_legacy_hidden_step_loads_as_disabled():
+    """Files written before the split conflated the two flags.
+
+    A step stored as hidden produced no output then, so it must load as
+    disabled now; otherwise opening an old project would add work.
+    """
+    step = Step(typelabel="test")
+    data = step.to_dict()
+    del data["enabled"]
+    data["visible"] = False
+
+    restored = Step.from_dict(data)
+
+    assert restored.visible is False
+    assert restored.enabled is False

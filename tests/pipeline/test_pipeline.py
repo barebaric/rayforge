@@ -267,7 +267,7 @@ class TestPipeline:
         assert pipeline._last_job_handle is None
 
     @pytest.mark.asyncio
-    async def test_generate_job_artifact_hidden_steps_fails_fast(
+    async def test_generate_job_artifact_disabled_steps_fails_fast(
         self,
         doc,
         real_workpiece,
@@ -275,11 +275,14 @@ class TestPipeline:
         context_initializer,
         contour_step_class,
     ):
-        """A workflow whose steps are all hidden cannot produce a job
-        aggregate, so generation fails fast instead of rebuilding."""
+        """A workflow whose steps are all disabled cannot produce a job
+        aggregate, so generation fails fast instead of rebuilding.
+
+        Hiding a step is not enough: it stays in the job.
+        """
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
         step = contour_step_class.create(context_initializer)
-        step.visible = False
+        step.enabled = False
         layer.workflows[0].add_step(step)
 
         pipeline = Pipeline(

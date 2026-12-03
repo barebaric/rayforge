@@ -71,11 +71,14 @@ class StepBox(Gtk.Box):
         self.subtitle_label.set_hexpand(True)
         content.append(self.subtitle_label)
 
-        self.visibility_switch = Gtk.Switch()
-        self.visibility_switch.set_active(step.visible)
-        self.visibility_switch.set_valign(Gtk.Align.CENTER)
-        self.append(self.visibility_switch)
-        self.visibility_switch.connect("state-set", self.on_switch_state_set)
+        self.enabled_switch = Gtk.Switch()
+        self.enabled_switch.set_active(step.enabled)
+        self.enabled_switch.set_tooltip_text(
+            _("Include this step in the generated job")
+        )
+        self.enabled_switch.set_valign(Gtk.Align.CENTER)
+        self.append(self.enabled_switch)
+        self.enabled_switch.connect("state-set", self.on_switch_state_set)
 
         button = Gtk.Button()
         button.set_child(get_icon("settings-symbolic"))
@@ -117,9 +120,9 @@ class StepBox(Gtk.Box):
         else:
             self.mode_tag.set_visible(False)
 
-        is_visible = self.step.visible
-        self.visibility_switch.set_active(is_visible)
-        self.badge.set_dimmed(not is_visible)
+        is_enabled = self.step.enabled
+        self.enabled_switch.set_active(is_enabled)
+        self.badge.set_dimmed(not is_enabled)
         self._update_badge_color()
         self._update_speed_warning()
 
@@ -141,7 +144,7 @@ class StepBox(Gtk.Box):
         )
 
     def _update_badge_color(self):
-        if not self.step.visible:
+        if not self.step.enabled:
             self.badge.set_color(None)
             return
 
@@ -156,10 +159,10 @@ class StepBox(Gtk.Box):
     def on_switch_state_set(self, switch, state):
         command = ChangePropertyCommand(
             target=self.step,
-            property_name="visible",
+            property_name="enabled",
             new_value=state,
-            setter_method_name="set_visible",
-            name=_("Toggle step visibility"),
+            setter_method_name="set_enabled",
+            name=_("Enable step"),
         )
         self.doc.history_manager.execute(command)
 

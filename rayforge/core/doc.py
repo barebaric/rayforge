@@ -3,12 +3,12 @@ from collections.abc import Iterable, Sequence
 from gettext import gettext as _
 from typing import (
     TYPE_CHECKING,
+    Any,
     TypeVar,
     cast,
 )
 
 from blinker import Signal
-from raygeo.geo import Geometry
 from raygeo.template import placeholder_names
 
 from ..core.undo import HistoryManager
@@ -33,6 +33,20 @@ logger = logging.getLogger(__name__)
 
 # For generic type hinting in add_child
 T = TypeVar("T", bound="DocItem")
+
+# Top-level keys ``Doc`` handles itself. Anything else in a loaded file
+# is kept in ``Doc.extra`` so a save round-trips it.
+_DOC_KEYS = frozenset(
+    {
+        "uid",
+        "type",
+        "schema_version",
+        "active_setup_uid",
+        "children",
+        "assets",
+        "job_counter",
+    }
+)
 
 
 class Doc(DocItem):
@@ -67,6 +81,11 @@ class Doc(DocItem):
         # supports; the loader warns the user in that case.
         self.newer_schema_version: int | None = None
 
+        # Forward compatibility: keys a newer build wrote that this one
+        # does not understand. Preserved so saving does not drop them,
+        # matching how child items keep their ``extra`` dict.
+        self.extra: dict[str, Any] = {}
+
         # The job counter, passed to text templates as {counter}
         self._job_counter = JobCounter()
         self._job_counter.changed.connect(self._on_job_counter_changed)
@@ -85,10 +104,7 @@ class Doc(DocItem):
     @classmethod
     def from_dict(cls, data: dict) -> "Doc":
         """Deserializes the document from a dictionary."""
-        from raygeo.geo import Matrix
-
         from .asset_registry import asset_type_registry
-        from .stock_asset import StockAsset
 
         # --- Polymorphic Deserialization Factories ---
         item_class_map = {
@@ -132,6 +148,9 @@ class Doc(DocItem):
         doc._loading = True
         doc.uid = data.get("uid", doc.uid)
         doc.job_counter = JobCounter.from_dict(data.get("job_counter"))
+        doc.extra = {
+            key: value for key, value in data.items() if key not in _DOC_KEYS
+        }
 
         # Clear the default setup and workflow created by __init__
         doc.set_children([])
@@ -140,50 +159,11 @@ class Doc(DocItem):
         for asset_data in data.get("assets", []):
             doc.add_asset(_deserialize_asset(asset_data))
 
-        # Legacy Asset Loading (from separate dictionaries)
-        stock_assets_data = data.get("stock_assets", {})
-        for sa_data in stock_assets_data.values():
-            doc.add_asset(StockAsset.from_dict(sa_data))
-        sketches_data = data.get("sketches", {})
-        for s_data in sketches_data.values():
-            sketch_cls = asset_type_registry.get("sketch")
-            if sketch_cls:
-                doc.add_asset(sketch_cls.from_dict(s_data))
-        source_assets_data = data.get("source_assets", {})
-        for src_data in source_assets_data.values():
-            doc.add_asset(SourceAsset.from_dict(src_data))
-
         # Load the flat document children.
         children = []
         children_data = data.get("children", [])
         for d in children_data:
             children.append(_deserialize_item(d))
-
-        # Legacy stock item loading (from separate list)
-        stock_items_data = data.get("stock_items", [])
-        for d in stock_items_data:
-            if "geometry" in d and "stock_asset_uid" not in d:
-                # Legacy format: create a StockAsset from item data
-                asset = StockAsset(name=d.get("name", "Stock"))
-                asset.geometry = (
-                    Geometry.from_dict(d["geometry"])
-                    if d.get("geometry")
-                    else Geometry()
-                )
-                asset.thickness = d.get("thickness")
-                asset.material_uid = d.get("material_uid")
-                doc.add_asset(asset)
-
-                # Create a StockItem instance linked to the new asset
-                item = StockItem(
-                    stock_asset_uid=asset.uid, name=d.get("name", "Stock")
-                )
-                item.uid = d["uid"]
-                item.matrix = Matrix.from_list(d["matrix"])
-                item.visible = d.get("visible", True)
-                children.append(item)
-            else:
-                children.append(StockItem.from_dict(d))
 
         doc.set_children(children)
         doc._ensure_default_setup()
@@ -259,7 +239,7 @@ class Doc(DocItem):
 
     def to_dict(self) -> dict:
         """Serializes the document and its children to a dictionary."""
-        return {
+        result = {
             "uid": self.uid,
             "type": "doc",
             "schema_version": CURRENT_DOC_SCHEMA_VERSION,
@@ -268,6 +248,10 @@ class Doc(DocItem):
             "assets": [asset.to_dict() for asset in self.get_all_assets()],
             "job_counter": self._job_counter.to_dict(),
         }
+        # Re-emit keys written by newer app versions so a save never
+        # drops fields this version does not understand.
+        result.update(self.extra)
+        return result
 
     @property
     def job_counter(self) -> JobCounter:
@@ -721,13 +705,17 @@ class Doc(DocItem):
     def has_workpiece(self):
         return bool(self.all_workpieces)
 
-    def has_result(self):
-        # A result is possible if there's a workpiece and at least one
-        # workflow has at least one visible step.
-        return self.has_workpiece() and any(
-            step.visible
-            for workflow in self.workflows
-            for step in workflow.steps
+    def has_result(self) -> bool:
+        """Whether any workflow could produce a job.
+
+        This is the document-level answer to the same question the
+        pipeline asks before running, and it delegates so the two can
+        never disagree: enabled workflow, enabled step, and either a
+        geometry-less step or one whose targets resolve.
+        """
+        return any(
+            workflow.has_runnable_steps()
+            for workflow in self.enabled_workflows
         )
 
     def get_laser_uid_for_step(self, step_uid: str) -> str | None:
