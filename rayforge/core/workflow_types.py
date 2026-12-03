@@ -8,13 +8,16 @@ targets and steps.
 
 from __future__ import annotations
 
+import uuid
 from gettext import gettext as _
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .step import Step
 from .workflow import Workflow
 from .workflow_registry import workflow_registry
 from .workpiece import WorkPiece
+
+if TYPE_CHECKING:
+    from .step import Step
 
 
 class StepwiseWorkflow(Workflow):
@@ -116,15 +119,13 @@ class PartwiseWorkflow(Workflow):
                 plan.append((step, workpieces))
         return plan
 
-    def _adopt(self, source: Workflow, clone_step) -> None:
+    def _adopt(self, source: Workflow) -> None:
         """Clones every step per target, broadening to full targets."""
-        from .workflow_conversion import _derived_step_uid
-
         used_uids: set[str] = set()
         for step in source.steps:
             if step.needs_workpieces:
                 continue
-            clone = clone_step(step)
+            clone = step.clone()
             self.add_step(clone)
             used_uids.add(clone.uid)
         for target_uid in source.ordered_target_uids():
@@ -135,7 +136,7 @@ class PartwiseWorkflow(Workflow):
                     continue
                 if not set(step.part_target_uids) & set(part_uids):
                     continue
-                clone = clone_step(step)
+                clone = step.clone()
                 if clone.uid in used_uids:
                     clone.uid = _derived_step_uid(clone.uid, target_uid)
                 used_uids.add(clone.uid)
@@ -195,11 +196,11 @@ class SimpleWorkflow(Workflow):
     def workpieces(self) -> list[WorkPiece]:
         return list(self.expand_targets(self.target_uids))
 
-    def _adopt(self, source: Workflow, clone_step) -> None:
+    def _adopt(self, source: Workflow) -> None:
         """Shared targets and steps; steps carry no targets of their own."""
         self.set_target_uids(source.ordered_target_uids())
         for step in source.steps:
-            clone = clone_step(step)
+            clone = step.clone()
             clone.set_part_target_uids([])
             self.add_step(clone)
 
@@ -252,6 +253,16 @@ class SimplePartwiseWorkflow(SimpleWorkflow):
                     continue
                 plan.append((step, workpieces))
         return plan
+
+
+def _derived_step_uid(step_uid: str, target_uid: str) -> str:
+    """A deterministic, unique UID for a step cloned onto a target."""
+    return str(
+        uuid.uuid5(
+            uuid.NAMESPACE_URL,
+            f"workflow-step:{step_uid}:{target_uid}",
+        )
+    )
 
 
 # Registered below their definitions: the document deserializer resolves

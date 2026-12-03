@@ -21,8 +21,12 @@ class StepNode(NodeRow):
         depth: int = 1,
         expanded: AbstractSet[str] = frozenset(),
         callbacks=None,
+        *,
+        show_parts: bool = True,
     ):
-        super().__init__(self.build_spec(step, depth, expanded), callbacks)
+        super().__init__(
+            self.build_spec(step, depth, expanded, show_parts), callbacks
+        )
         self.step = step
 
     @staticmethod
@@ -30,7 +34,14 @@ class StepNode(NodeRow):
         step: Step,
         depth: int = 1,
         expanded: AbstractSet[str] = frozenset(),
+        show_parts: bool = True,
     ) -> NodeSpec:
+        """The step's row spec.
+
+        *show_parts* is false where the step's parts are represented by
+        a parent row already, as in partwise workflows where the step
+        runs for exactly one target.
+        """
         return NodeSpec(
             kind="step",
             uid=step.uid,
@@ -39,7 +50,9 @@ class StepNode(NodeRow):
             icon=step.ICON or _STEP_FALLBACK_ICON,
             on=step.visible,
             has_children=(
-                step.needs_workpieces and bool(step.part_target_uids)
+                show_parts
+                and step.needs_workpieces
+                and bool(step.part_target_uids)
             ),
             expanded=step.uid in expanded,
         )

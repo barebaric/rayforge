@@ -314,8 +314,6 @@ class Workflow(DocItem, VisibleMixin):
         structure adopt the source's ordered targets and cloned steps
         through :meth:`_adopt`. The source is left untouched.
         """
-        from .workflow_conversion import _clone_step
-
         converted = cls(source.name)
         converted.uid = source.uid
         converted.matrix = deepcopy(source.matrix)
@@ -325,13 +323,13 @@ class Workflow(DocItem, VisibleMixin):
         converted.enabled = source.enabled
         converted.post_processors_dicts = list(source.post_processors_dicts)
         converted.extra = dict(source.extra)
-        converted._adopt(source, _clone_step)
+        converted._adopt(source)
         return converted
 
-    def _adopt(self, source: Workflow, clone_step) -> None:
+    def _adopt(self, source: Workflow) -> None:
         """Adopts *source*'s targets and steps; stepwise by default."""
         for step in source.steps:
-            self.add_step(clone_step(step))
+            self.add_step(step.clone())
 
     # ── Execution contract ────────────────────────────────────────
 

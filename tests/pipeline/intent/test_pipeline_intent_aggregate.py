@@ -14,7 +14,6 @@ from rayforge.core.workpiece import WorkPiece
 from rayforge.pipeline.intent.keys import (
     job_key,
     step_key,
-    steprun_key,
     workpiece_key,
 )
 from rayforge.pipeline.intent_builder import IntentBuilder
@@ -197,8 +196,8 @@ def test_simple_partwise_job_order(isolated_machine):
     keys = [inp.source_key for inp in job.stage.spec.groups[0].inputs]
 
     assert keys == [
-        steprun_key(step_a.uid, 0),
-        steprun_key(step_b.uid, 0),
-        steprun_key(step_a.uid, 1),
-        steprun_key(step_b.uid, 1),
+        step_key(step_a.uid, 0),
+        step_key(step_b.uid, 0),
+        step_key(step_a.uid, 1),
+        step_key(step_b.uid, 1),
     ]

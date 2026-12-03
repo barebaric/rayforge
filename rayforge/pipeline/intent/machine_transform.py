@@ -22,7 +22,6 @@ if TYPE_CHECKING:
 
     from ...core.doc import Doc
     from ...machine.models.machine import Machine
-    from .aggregate import WorkflowPlan
 
 logger = logging.getLogger(__name__)
 
@@ -162,13 +161,13 @@ class MachineTransformStageMixin(BuildContextMixin):
 
     if TYPE_CHECKING:
 
-        def _job_token(self, workflow_plans: list[WorkflowPlan]) -> int: ...
+        def _job_token(self, step_tokens: dict[str, int]) -> int: ...
 
     def _build_machine_transform_node(
         self,
         doc: Doc,
         out: list[NodeRequest],
-        workflow_plans: list[WorkflowPlan],
+        step_tokens: dict[str, int],
     ) -> None:
         """Append the machine-transform compute node between the job
         aggregate and the encoder.
@@ -183,7 +182,7 @@ class MachineTransformStageMixin(BuildContextMixin):
         if self._machine is None:
             return
         key = job_machinexform_key()
-        token = self._machine_transform_token(doc, workflow_plans)
+        token = self._machine_transform_token(doc, step_tokens)
         stage = self._build_machine_transform_stage(doc)
         # The machine-space ops are consumed solely by the encoder
         # during the same run, so they are not cached: caching would
@@ -355,7 +354,7 @@ class MachineTransformStageMixin(BuildContextMixin):
         return mappings
 
     def _machine_transform_token(
-        self, doc: Doc, workflow_plans: list[WorkflowPlan]
+        self, doc: Doc, step_tokens: dict[str, int]
     ) -> int:
         """Compute the version token for the machine-transform node.
 
@@ -365,7 +364,7 @@ class MachineTransformStageMixin(BuildContextMixin):
         """
         payload = {
             "kind": "machine_transform",
-            "job_token": self._job_token(workflow_plans),
+            "job_token": self._job_token(step_tokens),
             "machine": machine_token_payload(self._machine, doc),
         }
         if self._machine is not None:

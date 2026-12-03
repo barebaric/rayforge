@@ -511,14 +511,15 @@ class NodeRow(Gtk.ListBoxRow):
         return button
 
     def _build_lead(self) -> Gtk.Widget:
-        lead = Gtk.Box()
+        lead = Gtk.Box(spacing=4)
         lead.set_size_request(16, 16)
         lead.set_valign(Gtk.Align.CENTER)
         if self.spec.color:
             lead.append(color_widget(self.spec.color))
-        elif self.spec.icon:
+        if self.spec.icon:
+            size = 20 if self.spec.color else 14
             image = get_icon(self.spec.icon)
-            image.set_pixel_size(14)
+            image.set_pixel_size(size)
             image.add_css_class("rf-icon")
             image.set_valign(Gtk.Align.CENTER)
             image.set_opacity(0.8)

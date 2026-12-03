@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from raygeo.cnc.execution.specs import (
@@ -21,7 +20,7 @@ from .context import (
     hash_int,
     workpiece_placement_matrix,
 )
-from .keys import job_key, step_key, steprun_key
+from .keys import job_key, step_key
 
 if TYPE_CHECKING:
     from raygeo.pipeline.request import NodeRequest
@@ -32,25 +31,31 @@ if TYPE_CHECKING:
     from ...core.workpiece import WorkPiece
 
 
-@dataclass(frozen=True)
-class StepAggregatePlan:
-    """One step aggregate input of a workflow's job group."""
-
-    key: str
-    step: Step
-    token: int
-
-
-@dataclass(frozen=True)
-class WorkflowPlan:
-    """The ordered aggregate inputs of one workflow's job group."""
-
-    workflow: Workflow
-    inputs: tuple[StepAggregatePlan, ...]
-
-
 class AggregateStageMixin(BuildContextMixin):
     """Builds step-aggregate and job-aggregate nodes."""
+
+    @staticmethod
+    def _execution_keys(
+        workflow: Workflow,
+    ) -> list[tuple[str, Step, tuple[WorkPiece, ...]]]:
+        """The workflow's plan with one aggregate key per step visit.
+
+        A step the plan visits once gets its plain ``step:`` key; a
+        step visited several times gets one numbered key per visit.
+        """
+        plan = workflow.execution_plan()
+        visits: dict[str, int] = {}
+        for step, _workpieces in plan:
+            visits[step.uid] = visits.get(step.uid, 0) + 1
+        seen: dict[str, int] = {}
+        entries: list[tuple[str, Step, tuple[WorkPiece, ...]]] = []
+        for step, workpieces in plan:
+            index = None
+            if visits[step.uid] > 1:
+                index = seen.get(step.uid, 0)
+                seen[step.uid] = index + 1
+            entries.append((step_key(step.uid, index), step, workpieces))
+        return entries
 
     def _build_step_aggregates(
         self,
@@ -59,23 +64,15 @@ class AggregateStageMixin(BuildContextMixin):
             str, list[tuple[str, int, WorkPiece | None]]
         ],
         nodes: list[NodeRequest],
-    ) -> list[WorkflowPlan]:
-        """Builds the step aggregates requested by each workflow plan.
+    ) -> dict[str, int]:
+        """Builds the step aggregates requested by the workflows.
 
-        A step that runs once gets the plain ``step:`` key. A step that
-        the plan visits several times (per-target runs) gets one
-        ``steprun:`` aggregate per visit, numbered by occurrence.
+        Returns the aggregate key of every step node with the version
+        token of its output, in execution order.
         """
-        plans: list[WorkflowPlan] = []
+        step_tokens: dict[str, int] = {}
         for workflow in workflows:
-            plan = workflow.execution_plan()
-            total_visits: dict[str, int] = {}
-            for step, _workpieces in plan:
-                total_visits[step.uid] = total_visits.get(step.uid, 0) + 1
-
-            visit_counts: dict[str, int] = {}
-            inputs: list[StepAggregatePlan] = []
-            for step, workpieces in plan:
+            for key, step, workpieces in self._execution_keys(workflow):
                 upstream = step_compute_inputs.get(step.uid, [])
                 if not upstream:
                     continue
@@ -88,17 +85,10 @@ class AggregateStageMixin(BuildContextMixin):
                     ]
                 if not upstream:
                     continue
-                if total_visits[step.uid] > 1:
-                    occurrence = visit_counts.get(step.uid, 0)
-                    visit_counts[step.uid] = occurrence + 1
-                    key = steprun_key(step.uid, occurrence)
-                else:
-                    key = step_key(step.uid)
-                token = self._build_step_node(step, upstream, nodes, key)
-                inputs.append(StepAggregatePlan(key, step, token))
-            if inputs:
-                plans.append(WorkflowPlan(workflow, tuple(inputs)))
-        return plans
+                step_tokens[key] = self._build_step_node(
+                    step, upstream, nodes, key
+                )
+        return step_tokens
 
     def _build_step_node(
         self,
@@ -121,11 +111,11 @@ class AggregateStageMixin(BuildContextMixin):
         self,
         doc: Doc,
         out: list[NodeRequest],
-        workflow_plans: list[WorkflowPlan],
+        step_tokens: dict[str, int],
     ) -> None:
         key = job_key()
-        token = self._job_token(workflow_plans)
-        stage = self._job_stage(doc, workflow_plans)
+        token = self._job_token(step_tokens)
+        stage = self._job_stage(doc, step_tokens)
         # The job ops are the final pipeline output: the caller holds
         # them in the JobArtifact, so a cached copy would only retain
         # a duplicate of the job's command buffer between builds.
@@ -172,7 +162,7 @@ class AggregateStageMixin(BuildContextMixin):
             payload["stock_rev"] = self._stock_revision()
         return hash_int(payload)
 
-    def _job_token(self, workflow_plans: list[WorkflowPlan]) -> int:
+    def _job_token(self, step_tokens: dict[str, int]) -> int:
         # The job aggregate concatenates the aggregate inputs' outputs
         # verbatim (identity placement at the job level). Its token
         # therefore folds in the per-input tokens and their order so
@@ -181,34 +171,14 @@ class AggregateStageMixin(BuildContextMixin):
         # the job/encode cache.
         payload: dict[str, Any] = {
             "kind": "job",
-            "workflows": self._job_token_workflows(workflow_plans),
+            "steps": self._job_token_steps(step_tokens),
         }
         return hash_int(payload)
 
     @staticmethod
-    def _job_token_workflows(
-        workflow_plans: list[WorkflowPlan],
-    ) -> list[dict[str, Any]]:
-        """The ordered workflow/input payloads folded into the job token."""
-        payloads = []
-        for plan in workflow_plans:
-            inputs = []
-            for entry in plan.inputs:
-                payload: dict[str, Any] = {
-                    "key": entry.key,
-                    "step_uid": entry.step.uid,
-                    "step_token": entry.token,
-                    "step_params": entry.step.get_cache_params(),
-                    "spxf": canonical(entry.step.per_step_transformers_dicts),
-                }
-                inputs.append(payload)
-            payloads.append(
-                {
-                    "workflow_uid": plan.workflow.uid,
-                    "inputs": inputs,
-                }
-            )
-        return payloads
+    def _job_token_steps(step_tokens: dict[str, int]) -> list[list[Any]]:
+        """The ordered step aggregate keys and tokens folded into it."""
+        return [[key, token] for key, token in step_tokens.items()]
 
     def _step_stage(
         self,
@@ -290,19 +260,20 @@ class AggregateStageMixin(BuildContextMixin):
         return StageSpec.Aggregate(spec=spec)
 
     @staticmethod
-    def _workflow_group(plan: WorkflowPlan) -> AggregateGroup | None:
+    def _workflow_group(
+        workflow: Workflow, entries: list[tuple[str, Step]]
+    ) -> AggregateGroup | None:
         """One aggregate group per workflow, or None when it is empty."""
         step_inputs = [
             AggregateInput(
-                source_key=entry.key,
+                source_key=key,
                 placement_matrix=Matrix.identity().to_4x4_list(),
-                uid=entry.step.uid,
+                uid=step.uid,
             )
-            for entry in plan.inputs
+            for key, step in entries
         ]
         if not step_inputs:
             return None
-        workflow = plan.workflow
         return AggregateGroup(
             start_markers=[Marker.LayerStart(uid=workflow.uid, _tag=True)],
             inputs=step_inputs,
@@ -310,7 +281,7 @@ class AggregateStageMixin(BuildContextMixin):
         )
 
     def _job_stage(
-        self, doc: Doc, workflow_plans: list[WorkflowPlan]
+        self, doc: Doc, step_tokens: dict[str, int]
     ) -> StageSpec.Aggregate:
         """
         Build the final job aggregate :class:`StageSpec.Aggregate`.
@@ -324,8 +295,17 @@ class AggregateStageMixin(BuildContextMixin):
         """
         groups = [
             group
-            for plan in workflow_plans
-            for group in [self._workflow_group(plan)]
+            for workflow in doc.workflows_in(self._setup_uids)
+            for group in [
+                self._workflow_group(
+                    workflow,
+                    [
+                        (key, step)
+                        for key, step, _wps in self._execution_keys(workflow)
+                        if key in step_tokens
+                    ],
+                )
+            ]
             if group is not None
         ]
         spec = AggregateSpec(

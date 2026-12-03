@@ -439,15 +439,13 @@ def test_workflow_structure_serialization_roundtrip():
 
 
 def test_workflow_conversion_to_simple_partwise():
-    from rayforge.core.workflow_conversion import build_converted_workflow
-
     workflow = StepwiseWorkflow("W")
     doc, first, second = _structure_doc(workflow)
     step = Step("Cut")
     step.set_part_target_uids([first.uid, second.uid])
     workflow.add_step(step)
 
-    converted = build_converted_workflow(workflow, "SimplePartwiseWorkflow")
+    converted = SimplePartwiseWorkflow.from_workflow(workflow)
     doc.set_children([doc.setups[0], first, second, converted])
 
     plan = converted.execution_plan()

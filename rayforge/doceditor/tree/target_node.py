@@ -8,6 +8,7 @@ from ...core.step import Step
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .node import NodeRow
+from .part_node import PartNode
 from .specs import NodeSpec
 
 _GROUP_ICON = "layers-symbolic"
@@ -32,8 +33,6 @@ def target_row(
     if item is None:
         return None
     if isinstance(item, WorkPiece) and step is not None:
-        from .part_node import PartNode
-
         return PartNode(item, workflow, depth, selected, callbacks, step=step)
     return TargetNode(workflow, item, depth, selected, callbacks, step=step)
 

@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Sequence
+from copy import deepcopy
 from gettext import gettext as _
 from typing import (
     TYPE_CHECKING,
@@ -825,6 +826,17 @@ class Step(DocItem, VisibleMixin):
         """
         uids = set(self.part_target_uids)
         return [wp for wp in workpieces if wp.uid in uids]
+
+    def clone(self, uid: str | None = None) -> "Step":
+        """Returns an independent copy of this step.
+
+        The copy carries the same configuration and children but has no
+        parent or document. Pass *uid* to give the clone a new identity.
+        """
+        clone = Step.from_dict(deepcopy(self.to_dict()))
+        if uid is not None:
+            clone.uid = uid
+        return clone
 
     def set_part_target_uids(self, uids: list[str]):
         """Sets the ordered Group/WorkPiece targets this step applies to."""

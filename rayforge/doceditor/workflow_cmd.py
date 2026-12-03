@@ -13,7 +13,7 @@ from ..core.undo import (
 )
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
 from ..core.workflow import Workflow
-from ..core.workflow_conversion import build_converted_workflow
+from ..core.workflow_registry import workflow_registry
 from ..core.workpiece import WorkPiece
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
@@ -210,7 +210,10 @@ class WorkflowCmd:
         """Converts a workflow to another structure, undoably."""
         if type(workflow).__name__ == target_type:
             return
-        new_workflow = build_converted_workflow(workflow, target_type)
+        target_cls = workflow_registry.get(target_type)
+        if target_cls is None:
+            raise ValueError(f"Unsupported workflow type: {target_type}")
+        new_workflow = target_cls.from_workflow(workflow)
         command = ReplaceWorkflowCommand(
             self._editor.doc,
             workflow,

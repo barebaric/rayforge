@@ -91,6 +91,7 @@ class WorkflowNode(NodeRow):
             depth=depth,
             label=workflow.name,
             icon=workflow.TYPE_ICON,
+            color=workflow.color,
             tag=workflow.TYPELABEL,
             subtitle=_steps_subtitle(workflow),
             eye=True,
@@ -161,7 +162,15 @@ class PartwiseWorkflowNode(WorkflowNode):
                 )
             )
             for step in workflow.steps_for_target(target_uid):
-                rows.append(StepNode(step, depth + 2, expanded, callbacks))
+                rows.append(
+                    StepNode(
+                        step,
+                        depth + 2,
+                        expanded,
+                        callbacks,
+                        show_parts=False,
+                    )
+                )
         return rows
 
 

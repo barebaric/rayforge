@@ -203,6 +203,7 @@ def test_workflow_spec(doc):
     assert spec.kind == "workflow"
     assert spec.label == "Workflow 1"
     assert spec.icon == workflow.TYPE_ICON
+    assert spec.color == workflow.color
     assert spec.tag == workflow.TYPELABEL
     assert spec.detail == ""
     assert spec.subtitle == "Contour outer, Contour inner"
@@ -298,3 +299,21 @@ def test_workpiece_feature_rows(doc):
 
     spec = WorkPieceNode.build_spec(workpiece, 2)
     assert spec.has_children is True
+
+
+def test_partwise_steps_have_no_children(doc):
+    """A partwise step runs for its target; the target row shows the parts."""
+    from rayforge.core.workflow_types import PartwiseWorkflow
+
+    workflow = PartwiseWorkflow("W")
+    workflow.setup_uid = doc.setups[0].uid
+    part = doc.all_workpieces[0]
+    step = CutStep(name="Cut")
+    workflow.add_step(step, part.uid)
+    doc.add_child(workflow)
+
+    spec = StepNode.build_spec(step)
+    assert spec.has_children is True
+
+    spec = StepNode.build_spec(step, show_parts=False)
+    assert spec.has_children is False
