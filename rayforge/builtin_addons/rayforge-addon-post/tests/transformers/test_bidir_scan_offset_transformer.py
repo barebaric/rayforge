@@ -138,10 +138,17 @@ TABLE = [[1000.0, 0.1], [3000.0, 0.3]]
 
 
 class _MachineWithTable:
-    """Minimal stand-in exposing the machine's offset table."""
+    """Stand-in exposing just the machine attribute the transformer reads.
+
+    ``Machine`` needs a ``RayforgeContext`` to construct, which these
+    unit tests have no reason to build; the transformer only touches
+    ``bidir_offset_table``.
+    """
 
     def __init__(self, table):
-        self.bidir_offset_table = [(float(s), float(o)) for s, o in table]
+        self.bidir_offset_table = sorted(
+            (float(s), float(o)) for s, o in table
+        )
 
 
 def _machine_with_table(table) -> "Machine":

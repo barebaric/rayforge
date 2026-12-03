@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from raygeo.geo import Geometry
 
     from rayforge.core.workpiece import WorkPiece
+    from rayforge.machine.models.machine import Machine
 
 
 class BidirScanOffsetTransformer(OpsTransformer):
@@ -53,7 +54,7 @@ class BidirScanOffsetTransformer(OpsTransformer):
         self,
         workpiece: WorkPiece | None,
         stock_geometries: list[Geometry] | None,
-        machine=None,
+        machine: Machine | None,
         settings: dict[str, Any] | None = None,
     ) -> BidirScanOffsetSpec:
         if self.offset_mm:
@@ -73,7 +74,9 @@ class BidirScanOffsetTransformer(OpsTransformer):
         )
 
 
-def _resolve_offset(settings: dict[str, Any] | None, machine) -> float:
+def _resolve_offset(
+    settings: dict[str, Any] | None, machine: Machine | None
+) -> float:
     """Per-step offset, else the machine table at the step's speed.
 
     The machine offset table is read from *machine* rather than from
@@ -86,8 +89,6 @@ def _resolve_offset(settings: dict[str, Any] | None, machine) -> float:
     if offset:
         return offset
     speed = settings.get("cut_speed")
-    table = getattr(machine, "bidir_offset_table", None) if machine else None
-    if speed is None or not table:
+    if speed is None or machine is None or not machine.bidir_offset_table:
         return 0.0
-    rows = sorted((float(s), float(o)) for s, o in table)
-    return interpolate_bidir_offset(rows, float(speed))
+    return interpolate_bidir_offset(machine.bidir_offset_table, float(speed))

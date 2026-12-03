@@ -96,7 +96,7 @@ class BuildContextMixin:
     #: wasteful: transformer specs are built once per workpiece compute
     #: node *and* once per step aggregate, so a five-step, twenty-part
     #: document rebuilt every stock rectangle over a hundred times.
-    _stock_geometries_cache: list[Any] | None
+    _stock_geometries_cache: list[Geometry] | None
 
     def _make_request(
         self, key: str, token: int, stage: Any, cacheable: bool = True
@@ -214,7 +214,7 @@ class BuildContextMixin:
                 )
         return specs
 
-    def _resolve_stock_geometries(self) -> list[Any] | None:
+    def _resolve_stock_geometries(self) -> list[Geometry]:
         """Return the world-space stock boundary geometries.
 
         Transformers such as CropTransformer use this to clip
@@ -231,7 +231,7 @@ class BuildContextMixin:
         if self._stock_geometries_cache is not None:
             return self._stock_geometries_cache
 
-        geos: list[Any] = []
+        geos: list[Geometry] = []
 
         if self._doc is not None:
             for item in self._doc.stock_items:
