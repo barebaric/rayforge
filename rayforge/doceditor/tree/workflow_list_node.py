@@ -26,4 +26,3 @@ class WorkflowListNode(NodeRow):
         super().__init__(spec, callbacks)
         self.set_activatable(False)
         self.set_selectable(False)
-        self.add_css_class("rf-feature")

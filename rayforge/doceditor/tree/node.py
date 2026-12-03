@@ -15,6 +15,10 @@ from .specs import NodeSpec
 #: Edge length of the lead area that holds a row's icon.
 _LEAD_SIZE = 16
 
+#: Extra indent that lines a label up with a normal row's name, past the
+#: twisty column and the icon column.
+_NAME_INDENT = 60
+
 #: Width of the right-hand border carrying a row's color.
 _COLOR_BORDER_WIDTH = 4
 
@@ -91,6 +95,23 @@ _CSS = """
 .rf-tree-list > row.rf-feature .rf-detail {
     font-size: 90%;
     opacity: 0.6;
+}
+.rf-tree-list > row.rf-list-header {
+    min-height: 0;
+    padding: 0;
+}
+.rf-tree-list > row.rf-list-header:hover .rf-row {
+    background-color: transparent;
+}
+.rf-tree-list > row.rf-list-header .rf-row {
+    padding: 0 4px;
+    min-height: 0;
+}
+.rf-tree-list > row.rf-list-header .rf-name {
+    font-size: 82%;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    opacity: 0.55;
 }
 .rf-tree-list > row.rf-section {
     margin: 8px 4px 2px 4px;
@@ -314,6 +335,9 @@ class NodeRow(Gtk.ListBoxRow):
         if spec.kind == "placeholder":
             self._build_placeholder_row(spec)
             return
+        if spec.kind == "workflow_list":
+            self._build_list_header_row(spec)
+            return
 
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         box.add_css_class("rf-row")
@@ -347,6 +371,8 @@ class NodeRow(Gtk.ListBoxRow):
             self.add_css_class("rf-setup")
         elif spec.kind == "workflow":
             self.add_css_class("rf-workflow-row")
+        elif spec.kind == "workflow_list":
+            self.add_css_class("rf-list-header")
         if spec.disabled:
             self.add_css_class("rf-workflow-disabled")
 
@@ -406,6 +432,22 @@ class NodeRow(Gtk.ListBoxRow):
 
     def _on_motion_leave(self, controller):
         self._callbacks.on_row_hover(self.spec, False)
+
+    def _build_list_header_row(self, spec: NodeSpec):
+        """Builds a compact, non-interactive label inside a list.
+
+        The label lines up with the names of the rows it groups, which
+        is the same offset feature rows use: past the twisty column and
+        the icon column of a normal row.
+        """
+        self.add_css_class("rf-list-header")
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        box.add_css_class("rf-row")
+        box.set_margin_start(6 + spec.depth * 16 + _NAME_INDENT)
+        box.set_margin_end(6)
+        self._name_label = self._build_name()
+        box.append(self._name_label)
+        self.set_child(box)
 
     def _build_placeholder_row(self, spec: NodeSpec):
         """Builds a centered hint for an empty section."""

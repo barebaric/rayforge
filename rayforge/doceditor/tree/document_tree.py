@@ -823,11 +823,17 @@ class DocumentTree(Gtk.Box):
         row.add_controller(target)
 
     def _add_workpiece_drop_target(self, row, drop_handler):
-        target = Gtk.DropTarget.new(NodeRow, Gdk.DragAction.COPY)
-        target.connect("motion", self._on_workpiece_motion, row)
-        target.connect("leave", self._on_drag_leave, row)
-        target.connect("drop", drop_handler, row)
-        row.add_controller(target)
+        """Accepts dragged parts and groups on *row*.
+
+        A drop target matches payload types exactly, so parts and groups
+        need one target each.
+        """
+        for payload_type in (WorkPieceNode, GroupNode):
+            target = Gtk.DropTarget.new(payload_type, Gdk.DragAction.COPY)
+            target.connect("motion", self._on_workpiece_motion, row)
+            target.connect("leave", self._on_drag_leave, row)
+            target.connect("drop", drop_handler, row)
+            row.add_controller(target)
 
     def _on_drag_prepare(self, source, x, y, row):
         return Gdk.ContentProvider.new_for_value(row)
