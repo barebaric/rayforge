@@ -6,6 +6,8 @@ single step (and two workpieces) and verify the keys, version tokens,
 and the position-sensitive folding rule.
 """
 
+import pytest
+from raygeo.cnc.execution.specs import LinkMode
 from raygeo.geo import Geometry
 from raygeo.pipeline.stage import StageSpec
 
@@ -171,3 +173,59 @@ def test_job_aggregate_has_layer_and_job_markers(
     group = spec.groups[0]
     assert len(group.start_markers) == 1
     assert len(group.end_markers) == 1
+
+
+# ----------------------------------------------------------------------
+# Inter-input linking
+# ----------------------------------------------------------------------
+
+
+class _MachiningStep(_TestStep):
+    """A step that joins its workpieces with a retract to *safe_z*."""
+
+    def __init__(self, safe_z: float, name: str = "machining"):
+        super().__init__(name=name)
+        self.safe_z = safe_z
+
+    def aggregate_link_mode(self) -> LinkMode:
+        return LinkMode.sequential(safe_z=self.safe_z)
+
+
+def _group_link_mode(nodes, step: _TestStep):
+    sk = step_key(step.uid)
+    step_node = next(n for n in nodes if n.key == sk)
+    return step_node.stage.spec.groups[0].link_mode
+
+
+def test_base_step_concatenates_workpieces_without_linking(
+    isolated_machine,
+):
+    """A step that does not ask for a retract joins its workpiece paths
+    directly; the beam is off while travelling."""
+    step = _TestStep(name="s1")
+    doc = _make_doc(step, WorkPiece(name="wp1"), WorkPiece(name="wp2"))
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    assert _group_link_mode(nodes, step).tag == "none"
+
+
+def test_step_link_mode_reaches_the_aggregate(isolated_machine):
+    """A step's requested link mode is carried into the aggregate."""
+    step = _MachiningStep(safe_z=3.5)
+    doc = _make_doc(step, WorkPiece(name="wp1"), WorkPiece(name="wp2"))
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    mode = _group_link_mode(nodes, step)
+    assert mode.tag == "sequential"
+    assert mode.safe_z == pytest.approx(3.5)
+
+
+def test_sequential_linking_degrades_without_z_axis(isolated_machine):
+    """A machine with no Z axis cannot retract, so a step's sequential
+    request becomes plain concatenation."""
+    isolated_machine.set_has_z_axis(False)
+    step = _MachiningStep(safe_z=3.5)
+    doc = _make_doc(step, WorkPiece(name="wp1"), WorkPiece(name="wp2"))
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    assert _group_link_mode(nodes, step).tag == "none"

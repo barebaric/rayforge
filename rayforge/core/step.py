@@ -10,7 +10,7 @@ from typing import (
 )
 
 from blinker import Signal
-from raygeo.cnc.execution.specs import ComputePayload
+from raygeo.cnc.execution.specs import ComputePayload, LinkMode
 from raygeo.geo import Matrix
 from raygeo.ops import Ops
 from raygeo.ops.assembly import Assembler
@@ -522,6 +522,42 @@ class Step(DocItem, VisibleMixin):
             "coolant_method": self.coolant_method.name,
             "pixels_per_mm": list(self.pixels_per_mm),
         }
+
+    def transformer_settings(self) -> dict[str, Any]:
+        """Values this step offers to the transformers that run for it.
+
+        The intent builder forwards the result to every transformer's
+        ``to_spec`` as its ``settings`` argument. Transformers that need
+        nothing step-specific ignore it.
+
+        This hook exists so the pipeline does not have to know which
+        attributes a step or a transformer keeps. A step type that owns
+        values a transformer consumes adds them here; a transformer that
+        reads a key it needs declares a sensible default so it still
+        works against a step type that does not provide it. The base
+        returns only the motion value every step has, because the base
+        step deliberately has no process attributes of its own.
+
+        Machine values are not included: transformers receive the
+        machine directly and read what they need from it.
+        """
+        return {"cut_speed": self.cut_speed}
+
+    def aggregate_link_mode(self) -> LinkMode:
+        """How the step aggregate joins this step's workpiece inputs.
+
+        The aggregate runs each workpiece's ops in sequence within one
+        group.  Steps that machine material must not join them with a
+        plain travel: the tool stays down, so it would drag through
+        the stock.  Such a step returns ``LinkMode.sequential`` with
+        the clearance height it retracts to between workpieces.
+
+        The base returns ``LinkMode.none()``, which concatenates the
+        paths directly — what a laser wants, whose beam is off while
+        travelling.  The aggregate suppresses sequential linking on a
+        machine without a Z axis, where a retract cannot be expressed.
+        """
+        return LinkMode.none()
 
     def create_initial_ops(self) -> "Ops":
         """Build the initial Ops object with step-wide machine settings.

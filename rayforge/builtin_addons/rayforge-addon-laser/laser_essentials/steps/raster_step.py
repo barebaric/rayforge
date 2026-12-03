@@ -541,6 +541,18 @@ class EngraveStep(LaserStep):
     ) -> dict | None:
         return self.get_assembler_kwargs(machine, workpiece)
 
+    def transformer_settings(self) -> dict:
+        """The scan offset for :class:`BidirScanOffsetTransformer`.
+
+        A raster's bidirectional scan offset is a property of this step
+        type, not of the pipeline, so it is offered here. The
+        transformer falls back to interpolating the machine's offset
+        table at the step's cut speed when this is zero.
+        """
+        settings = super().transformer_settings()
+        settings["bidir_x_offset_mm"] = self.bidir_x_offset_mm
+        return settings
+
     def get_cache_params(self) -> dict:
         """Cache params must cover the raster image preprocessing.
 

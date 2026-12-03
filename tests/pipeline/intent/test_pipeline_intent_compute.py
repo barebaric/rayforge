@@ -334,6 +334,35 @@ def test_tab_power_change_invalidates_compute_token(
     assert before_t != after_t
 
 
+def test_base_step_offers_no_process_settings_to_transformers():
+    """The generic step offers only the motion value every step has.
+
+    Process attributes (power, tab power, scan offset, ...) belong to
+    domain step types; the base must not invent them, or a transformer
+    attached to an unrelated step type would silently pick up a default
+    it never configured.
+    """
+    settings = Step(typelabel="Test").transformer_settings()
+    assert settings == {"cut_speed": 500}
+
+
+def test_laser_step_offers_its_power_to_transformers(
+    contour_step_class, test_machine_and_config
+):
+    """A laser step contributes its own power values so TabOpsTransformer
+    can burn tabs at reduced power without the pipeline knowing about
+    laser concepts."""
+    _machine, context = test_machine_and_config
+    step = contour_step_class.create(context, name="cut")
+    step.set_power(0.8)
+    step.set_tab_power(0.7)
+
+    settings = step.transformer_settings()
+    assert settings["power"] == pytest.approx(0.8)
+    assert settings["tab_power"] == pytest.approx(0.7)
+    assert settings["cut_speed"] == step.cut_speed
+
+
 def test_tab_power_applied_to_ops_end_to_end(
     contour_step_class, test_machine_and_config
 ):

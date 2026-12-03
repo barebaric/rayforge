@@ -157,6 +157,19 @@ class AggregateStageMixin(BuildContextMixin):
                 )
         return payloads
 
+    def _link_mode(self, step: Step) -> LinkMode:
+        """The inter-input link the step asks for, on this machine.
+
+        The step decides the mode; the machine decides whether it can
+        be honoured. A machine without a Z axis cannot retract, so a
+        step's request to link sequentially degrades to no linking
+        rather than emitting a lift command the machine cannot run.
+        """
+        mode = step.aggregate_link_mode()
+        if mode.tag == "sequential" and not self._machine.has_z_axis:
+            return LinkMode.none()
+        return mode
+
     def _step_stage(
         self,
         step: Step,
@@ -181,6 +194,11 @@ class AggregateStageMixin(BuildContextMixin):
         stage applies them after concatenation.  ``MachineParams`` is
         populated from the resolved machine so the aggregate's time
         estimate is correct.
+
+        Each group's :attr:`AggregateGroup.link_mode` comes from the
+        step itself (see :meth:`~rayforge.core.step.Step.aggregate_link_mode`):
+        the aggregate does not decide whether a step may concatenate
+        its workpiece paths directly or must retract between them.
         """
         groups: list[AggregateGroup] = []
         for wp_key, _token, wp in upstream:
@@ -211,17 +229,12 @@ class AggregateStageMixin(BuildContextMixin):
             )
             start = Marker.WorkpieceStart(uid=wp.uid, _tag=True)
             end = Marker.WorkpieceEnd(uid=wp.uid, _tag=True)
-            link_mode = LinkMode.none()
-            if step.uses_global_state and self._machine.has_z_axis:
-                link_mode = LinkMode.sequential(
-                    safe_z=getattr(step, "safe_z", 2.0)
-                )
             groups.append(
                 AggregateGroup(
                     start_markers=[start],
                     inputs=[inp],
                     end_markers=[end],
-                    link_mode=link_mode,
+                    link_mode=self._link_mode(step),
                 )
             )
         spec = AggregateSpec(

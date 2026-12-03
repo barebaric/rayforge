@@ -1,14 +1,19 @@
+from typing import TYPE_CHECKING, cast
+
 import pytest
 from post_processors.transformers import BidirScanOffsetTransformer
 from raygeo.ops import Ops
 from raygeo.ops.types import CommandType
 
+if TYPE_CHECKING:
+    from rayforge.machine.models.machine import Machine
 
-def _apply(transformer, ops, settings=None):
+
+def _apply(transformer, ops, settings=None, machine=None):
     """Run a transformer through the Rust spec dispatch."""
     if not transformer.enabled:
         return
-    specs = [transformer.to_spec(None, None, None, settings=settings)]
+    specs = [transformer.to_spec(None, None, machine, settings=settings)]
     Ops.apply_transformers(ops, specs, progress_cb=None)
 
 
@@ -132,38 +137,34 @@ def test_preserves_intermediate_state_commands(
 TABLE = [[1000.0, 0.1], [3000.0, 0.3]]
 
 
+class _MachineWithTable:
+    """Minimal stand-in exposing the machine's offset table."""
+
+    def __init__(self, table):
+        self.bidir_offset_table = [(float(s), float(o)) for s, o in table]
+
+
+def _machine_with_table(table) -> "Machine":
+    """A machine carrying the bidirectional scan offset *table*."""
+    return cast("Machine", _MachineWithTable(table))
+
+
 @pytest.mark.parametrize(
-    "settings, expected",
+    "settings, table, expected",
     [
-        ({"bidir_x_offset_mm": 0.25}, 0.25),
-        (
-            {
-                "bidir_x_offset_mm": 0.25,
-                "bidir_offset_table": TABLE,
-                "cut_speed": 2000,
-            },
-            0.25,
-        ),
-        (
-            {
-                "bidir_x_offset_mm": 0.0,
-                "bidir_offset_table": TABLE,
-                "cut_speed": 2000,
-            },
-            0.2,
-        ),
-        (
-            {"bidir_offset_table": TABLE, "cut_speed": 500},
-            0.1,
-        ),
-        ({"bidir_offset_table": TABLE}, 0.0),
-        ({"bidir_offset_table": [], "cut_speed": 2000}, 0.0),
+        ({"bidir_x_offset_mm": 0.25}, TABLE, 0.25),
+        ({"bidir_x_offset_mm": 0.25, "cut_speed": 2000}, TABLE, 0.25),
+        ({"bidir_x_offset_mm": 0.0, "cut_speed": 2000}, TABLE, 0.2),
+        ({"cut_speed": 500}, TABLE, 0.1),
+        ({}, TABLE, 0.0),
+        ({"cut_speed": 2000}, [], 0.0),
     ],
 )
 def test_step_offset_overrides_machine_table(
-    transformer: BidirScanOffsetTransformer, settings, expected
+    transformer: BidirScanOffsetTransformer, settings, table, expected
 ):
-    spec = transformer.to_spec(None, None, None, settings=settings)
+    machine = _machine_with_table(table)
+    spec = transformer.to_spec(None, None, machine, settings=settings)
     assert spec.offset_mm == pytest.approx(expected)
 
 
@@ -175,7 +176,8 @@ def test_machine_table_shifts_right_to_left_passes(
     _apply(
         transformer,
         ops,
-        settings={"bidir_offset_table": TABLE, "cut_speed": 3000},
+        settings={"cut_speed": 3000},
+        machine=_machine_with_table(TABLE),
     )
 
     assert ops.endpoint(2) == pytest.approx((2.3, 0.5, 0.0))
