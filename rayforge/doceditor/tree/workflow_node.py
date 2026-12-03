@@ -91,6 +91,7 @@ class WorkflowNode(NodeRow):
             depth=depth,
             label=workflow.name,
             icon=workflow.TYPE_ICON,
+            icon_size=20,
             color=workflow.color,
             tag=workflow.TYPELABEL,
             subtitle=_steps_subtitle(workflow),

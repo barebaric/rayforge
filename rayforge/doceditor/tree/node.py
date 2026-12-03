@@ -12,6 +12,12 @@ from ...ui_gtk.shared.gtk_color import accent_color_class
 from ...ui_gtk.shared.tag import TagWidget
 from .specs import NodeSpec
 
+#: Edge length of the lead area that holds a row's icon.
+_LEAD_SIZE = 16
+
+#: Width of the right-hand border carrying a row's color.
+_COLOR_BORDER_WIDTH = 4
+
 _CSS = """
 .rf-tree-list > row {
     background-color: transparent;
@@ -19,6 +25,23 @@ _CSS = """
     margin: 0 4px;
     padding: 0;
     border: none;
+}
+.rf-tree-list > row.rf-toplevel {
+    margin-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.rf-tree-list > row.rf-toplevel:hover {
+    background-color: alpha(currentColor, 0.06);
+}
+.rf-tree-list > row.rf-toplevel:hover .rf-row {
+    background-color: transparent;
+}
+.rf-tree-list > row.rf-toplevel.selected-row {
+    background-color: alpha(@accent_bg_color, 0.25);
+}
+.rf-tree-list > row.rf-toplevel.selected-row .rf-row {
+    background-color: transparent;
 }
 .rf-tree-list > row .rf-row {
     padding: 1px 4px;
@@ -31,7 +54,11 @@ _CSS = """
     background-color: alpha(@accent_bg_color, 0.25);
 }
 .rf-tree-list > row.rf-workflow-row .rf-row {
-    padding: 3px 4px;
+    padding: 5px 4px;
+}
+.rf-tree-list > row.rf-toplevel .rf-row {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
 }
 .rf-tree-list > row.rf-setup .rf-row {
     padding: 4px 4px;
@@ -145,12 +172,6 @@ def _hex_to_rgb(color: str) -> tuple[float, float, float]:
     )
 
 
-def _draw_circle(area, ctx, width, height, color: str):
-    ctx.set_source_rgb(*_hex_to_rgb(color))
-    ctx.arc(width / 2, height / 2, min(width, height) / 2, 0, 6.2832)
-    ctx.fill()
-
-
 def _draw_rect(area, ctx, width, height, color: str):
     radius = min(width, height) * 0.25
     ctx.set_source_rgb(*_hex_to_rgb(color))
@@ -169,13 +190,26 @@ def _draw_rect(area, ctx, width, height, color: str):
     ctx.fill()
 
 
-def color_widget(color: str) -> Gtk.Widget:
-    """Returns a small round dot filled with the hex color."""
-    area = Gtk.DrawingArea()
-    area.set_size_request(11, 11)
-    area.set_valign(Gtk.Align.CENTER)
-    area.set_draw_func(_draw_circle, color)
-    return area
+#: CSS classes generated per workflow color, keyed by the hex value.
+_COLOR_CLASSES: dict[str, str] = {}
+
+
+def color_border_class(color: str) -> str:
+    """A CSS class drawing a right-hand border in the given hex color.
+
+    Classes are generated once per color because the palette is user
+    data, not something the static stylesheet can enumerate.
+    """
+    class_name = _COLOR_CLASSES.get(color)
+    if class_name is not None:
+        return class_name
+    class_name = f"rf-color-{abs(hash(color)):x}"
+    _COLOR_CLASSES[color] = class_name
+    apply_css(
+        f".rf-tree-list > row.{class_name} {{"
+        f" border-right: {_COLOR_BORDER_WIDTH}px solid {color}; }}"
+    )
+    return class_name
 
 
 def swatch_button(color: str, diameter: int = 22) -> Gtk.Button:
@@ -290,8 +324,16 @@ class NodeRow(Gtk.ListBoxRow):
             # icon sits on normal rows.
             margin_start += 60
             margin_end += 28
+        if spec.kind == "workflow" and spec.depth == 0:
+            # The color border sits on the panel edge, so only the
+            # border's side loses its margin. The row carries its own
+            # background so hover and selection span its full width.
+            margin_end = 0
+            self.add_css_class("rf-toplevel")
         box.set_margin_start(margin_start)
         box.set_margin_end(margin_end)
+        if spec.color:
+            self.add_css_class(color_border_class(spec.color))
         self.set_child(box)
         if spec.selected:
             self.add_css_class("selected-row")
@@ -491,7 +533,7 @@ class NodeRow(Gtk.ListBoxRow):
         else:
             button.set_sensitive(False)
             button.set_opacity(0)
-        button.set_size_request(20, 20)
+        button.set_size_request(_LEAD_SIZE, _LEAD_SIZE)
         return button
 
     def _build_leaf_icon(self) -> Gtk.Widget:
@@ -499,27 +541,27 @@ class NodeRow(Gtk.ListBoxRow):
         if not self.spec.icon:
             return Gtk.Box()
         image = get_icon(self.spec.icon)
-        image.set_pixel_size(14)
+        image.set_pixel_size(self.spec.icon_size)
         image.add_css_class("rf-icon")
         image.set_opacity(0.8)
         button = Gtk.Button(child=image)
         button.add_css_class("flat")
         button.set_valign(Gtk.Align.CENTER)
+        size = max(self.spec.icon_size, _LEAD_SIZE)
+        button.set_size_request(size, size)
         button.set_can_focus(False)
         button.set_can_target(False)
         button.set_focus_on_click(False)
         return button
 
     def _build_lead(self) -> Gtk.Widget:
-        lead = Gtk.Box(spacing=4)
-        lead.set_size_request(16, 16)
+        lead = Gtk.Box()
+        size = max(self.spec.icon_size, _LEAD_SIZE)
+        lead.set_size_request(size, size)
         lead.set_valign(Gtk.Align.CENTER)
-        if self.spec.color:
-            lead.append(color_widget(self.spec.color))
         if self.spec.icon:
-            size = 20 if self.spec.color else 14
             image = get_icon(self.spec.icon)
-            image.set_pixel_size(size)
+            image.set_pixel_size(self.spec.icon_size)
             image.add_css_class("rf-icon")
             image.set_valign(Gtk.Align.CENTER)
             image.set_opacity(0.8)

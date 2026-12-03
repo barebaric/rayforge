@@ -203,6 +203,7 @@ def test_workflow_spec(doc):
     assert spec.kind == "workflow"
     assert spec.label == "Workflow 1"
     assert spec.icon == workflow.TYPE_ICON
+    assert spec.icon_size == 20
     assert spec.color == workflow.color
     assert spec.tag == workflow.TYPELABEL
     assert spec.detail == ""
@@ -317,3 +318,12 @@ def test_partwise_steps_have_no_children(doc):
 
     spec = StepNode.build_spec(step, show_parts=False)
     assert spec.has_children is False
+
+
+def test_spec_icon_size_defaults_to_14(doc):
+    """Rows without an explicit size use the default icon size."""
+    workpiece = doc.all_workpieces[0]
+
+    spec = PartNode.build_spec(workpiece)
+
+    assert spec.icon_size == 14

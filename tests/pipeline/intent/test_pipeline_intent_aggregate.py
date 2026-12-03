@@ -10,6 +10,7 @@ from raygeo.geo import Geometry
 from raygeo.pipeline.stage import StageSpec
 
 from rayforge.core.doc import Doc
+from rayforge.core.workflow_types import SimplePartwiseWorkflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.pipeline.intent.keys import (
     job_key,
@@ -176,8 +177,6 @@ def test_job_aggregate_has_layer_and_job_markers(
 
 def test_simple_partwise_job_order(isolated_machine):
     """A simple partwise workflow interleaves steps per target."""
-    from rayforge.core.workflow_types import SimplePartwiseWorkflow
-
     doc = Doc()
     setup = doc.setups[0]
     workflow = SimplePartwiseWorkflow("W")
