@@ -101,11 +101,27 @@ muestra todas las piezas y materiales del documento.
 
 El panel a la derecha del lienzo muestra las propiedades del elemento seleccionado en la barra
 lateral. Cuando seleccionas un flujo de trabajo en la sección **Operaciones**, el panel muestra sus
-pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y botones para
-visibilidad, ajustes y eliminación. Usa el botón **+** en el título del panel para añadir un paso.
-Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba abajo. El botón de
-ajustes del flujo de trabajo abre un diálogo con pestañas para el nombre, color, configuración,
-estado de activación, pasos y posprocesamiento del flujo.
+pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y un conmutador
+**Activado**, además de botones para ajustes y eliminación. Usa el botón **+** en el título del
+panel para añadir un paso. Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de
+arriba abajo. El botón de ajustes del flujo de trabajo abre un diálogo con pestañas para el nombre,
+color, configuración, estado de activación, pasos y posprocesamiento del flujo.
+
+#### Ocultar frente a desactivar
+
+El botón del ojo y el conmutador de activación responden a preguntas distintas:
+
+- **Botón del ojo (visibilidad)** oculta un elemento del lienzo y de la vista previa 3D. Un flujo de
+  trabajo, una pieza o un paso oculto se sigue procesando, y su trayectoria sigue apareciendo en el
+  visor de G-code. Úsalo para inspeccionar una operación cada vez sin cambiar lo que hará la
+  máquina.
+- **Conmutador de activación** decide si un elemento produce salida. Un paso desactivado se trata
+  como si no estuviera: su trayectoria sale del trabajo y del G-code, y deja de dibujarse porque ya
+  no queda nada que dibujar. Un flujo de trabajo desactivado se omite por completo. Haz clic derecho
+  en un paso para obtener el mismo control como **Desactivar paso**.
+
+Un paso oculto se sigue ejecutando; uno desactivado no. Ambos quitan la trayectoria del lienzo, así
+que la barra lateral atenúa el nombre de un paso desactivado.
 
 ![Ajustes del flujo de trabajo](/screenshots/workflow-settings.webp)
 

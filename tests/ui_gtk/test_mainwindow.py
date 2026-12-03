@@ -1283,17 +1283,15 @@ def test_machine_with_unavailable_driver_shows_warning_banner(app_and_window):
 def test_frame_actions_follow_pipeline_job_capability(app_and_window, mocker):
     """Frame actions stay disabled when no job can be assembled.
 
-    ``doc.has_result()`` only asks whether a result is possible; the
-    pipeline additionally requires enabled workflows and matching
-    workpiece selections. Enabling the frame actions from the looser
-    check let a click reach a job assembly that raised.
+    The UI gates on the pipeline's own predicate rather than on a
+    document-level approximation, so a click can never reach a job
+    assembly that raises.
     """
     _app, win = app_and_window
     context = get_context()
     machine = _add_machine(context.machine_mgr, context, "Frame machine")
     machine.add_head(LaserHead())
     context.config.set_machine(machine)
-    mocker.patch.object(win.doc_editor.doc, "has_result", return_value=True)
     mocker.patch.object(
         win.doc_editor.pipeline, "can_generate_job", return_value=False
     )

@@ -105,45 +105,31 @@ class Pipeline:
                 self._intent_ctl._schedule_rebuild()
 
     def _has_workflow_content(self) -> bool:
+        """Whether the document has any workflow worth a first build.
+
+        Only consulted when the facade is constructed, to avoid an
+        initial rebuild for an empty document. Subsequent rebuilds are
+        driven by document signals and always run, so deleting every
+        step still clears a stale job.
+        """
         if not self._doc:
             return False
-        for workflow in self._doc.enabled_workflows:
-            if not workflow.steps:
-                continue
-            if workflow.workpieces:
-                return True
-            # Geometry-less steps (e.g. the Command step) run without
-            # any workpiece in the layer.
-            if any(
-                step.visible and not step.needs_workpieces
-                for step in workflow.steps
-            ):
-                return True
-        return False
+        return any(workflow.steps for workflow in self._doc.enabled_workflows)
 
     def _can_generate_job(self) -> bool:
         """True when the current doc can produce a job aggregate.
 
-        Mirrors the intent builder's criteria: a visible geometry-less
-        step, or a visible step whose workpiece selection matches at
-        least one workpiece of its layer.  Without these the builder
-        emits no job node, so any rebuild would be a no-op and asking
-        for a job artifact would spin forever.
+        Delegates to the workflow so the pipeline, the UI and the intent
+        builder cannot drift apart on what "runnable" means. A document
+        without a runnable step produces no job node, so asking for a
+        job artifact would spin forever.
         """
         if not self._doc:
             return False
-        for workflow in self._doc.enabled_workflows:
-            if not workflow.steps:
-                continue
-            workpieces = workflow.workpieces
-            for step in workflow.steps:
-                if not step.visible:
-                    continue
-                if not step.needs_workpieces:
-                    return True
-                if step.selected_workpieces(workpieces):
-                    return True
-        return False
+        return any(
+            workflow.has_runnable_steps()
+            for workflow in self._doc.enabled_workflows
+        )
 
     def _connect_ctl_signals(self) -> None:
         ctl = self._intent_ctl

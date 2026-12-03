@@ -23,12 +23,12 @@ def _step_label(step: Step) -> str:
 
 
 def _steps_subtitle(workflow: Workflow) -> str:
-    """A short summary of the workflow's visible steps."""
+    """A short summary of the workflow's enabled steps."""
     if not workflow.steps:
         return _("No steps")
-    steps = [step for step in workflow.steps if step.visible]
+    steps = [step for step in workflow.steps if step.enabled]
     if not steps:
-        return _("No visible steps")
+        return _("No enabled steps")
     labels = [_step_label(step) for step in steps]
     if len(labels) <= _MAX_SUBTITLE_STEPS:
         return ", ".join(labels)

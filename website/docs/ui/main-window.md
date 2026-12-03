@@ -93,10 +93,25 @@ The canvas shows all document parts and stock.
 
 The panel on the right side of the canvas shows the properties of the item selected in the sidebar.
 When you select a workflow in the **Operations** section, the panel lists the workflow's steps. Each
-step displays its name, a summary (e.g. power and speed), and buttons for visibility, settings, and
-deletion. Use the **+** button in the panel title to add a step. Steps can be reordered by
-drag-and-drop and run from top to bottom. The workflow settings button opens a tabbed dialog for the
-workflow's name, color, setup, enabled state, steps, and workflow post-processing.
+step displays its name, a summary (e.g. power and speed), and an **enabled** switch, plus buttons
+for settings and deletion. Use the **+** button in the panel title to add a step. Steps can be
+reordered by drag-and-drop and run from top to bottom. The workflow settings button opens a tabbed
+dialog for the workflow's name, color, setup, enabled state, steps, and workflow post-processing.
+
+#### Hiding versus disabling
+
+The eye button and the enabled switch answer different questions:
+
+- **Eye button (visibility)** hides an item from the canvas and the 3D preview. A hidden workflow,
+  part, or step is still processed, and its toolpath still appears in the G-code viewer. Use it to
+  inspect one operation at a time without changing what the machine will do.
+- **Enabled switch** decides whether an item produces output at all. A disabled step is treated as
+  if it were not there: its toolpath leaves the job and the G-code, and it stops being drawn because
+  there is nothing left to draw. A disabled workflow is skipped entirely. Right-click a step for the
+  same control as **Disable Step**.
+
+A hidden step keeps running; a disabled step does not. Both remove the toolpath from the canvas, so
+the sidebar dims a disabled step's name to keep the two states distinguishable.
 
 ![Workflow Settings](/screenshots/workflow-settings.webp)
 

@@ -174,10 +174,10 @@ class Workflow(DocItem, VisibleMixin):
         return [by_uid[uid] for uid in uids if uid in by_uid]
 
     def has_runnable_steps(self) -> bool:
-        """Whether a visible step targets at least one of its parts."""
+        """Whether an enabled step targets at least one of its parts."""
         workpieces = self.workpieces
         return any(
-            step.visible
+            step.enabled
             and (
                 not step.needs_workpieces
                 or step.selected_workpieces(workpieces)

@@ -79,6 +79,7 @@ class Sidebar(Gtk.Box):
         self.tree.step_settings_requested.connect(
             self._on_step_settings_requested
         )
+        self.tree.step_enabled_toggled.connect(self._on_step_enabled_toggled)
         self.tree.step_delete_requested.connect(self._on_step_delete_requested)
         self.tree.step_parts_changed.connect(self._on_step_parts_changed)
         self.tree.workflow_reorder_requested.connect(
@@ -302,6 +303,9 @@ class Sidebar(Gtk.Box):
         self, sender, workflow: Workflow, enabled: bool
     ):
         self.editor.workflow.set_workflow_enabled(workflow, enabled)
+
+    def _on_step_enabled_toggled(self, sender, step, enabled: bool):
+        self.editor.step.set_step_enabled(step, enabled)
 
     def _on_workflow_settings_requested(self, sender, workflow: Workflow):
         self._open_workflow_settings(workflow)

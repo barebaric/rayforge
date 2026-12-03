@@ -2114,7 +2114,7 @@ class MainWindow(Adw.ApplicationWindow):
             is_dummy = isinstance(active_driver, NoDeviceDriver)
 
             can_export = (
-                doc.has_result()
+                self.doc_editor.pipeline.can_generate_job()
                 and not task_mgr.has_tasks()
                 and not self.doc_editor.pipeline.is_data_stale
             )
@@ -2131,7 +2131,7 @@ class MainWindow(Adw.ApplicationWindow):
                 )
             elif not doc.has_workpiece():
                 export_tooltip = _("Add a workpiece to enable export")
-            elif not doc.has_result():
+            elif not self.doc_editor.pipeline.can_generate_job():
                 export_tooltip = _(
                     "Add or enable a processing step to enable export"
                 )
@@ -2206,7 +2206,7 @@ class MainWindow(Adw.ApplicationWindow):
                 not isinstance(active_driver, NoDeviceDriver)
                 and (active_driver and not active_driver.state.error)
                 and conn_status == TransportStatus.CONNECTED
-                and doc.has_result()
+                and self.doc_editor.pipeline.can_generate_job()
                 and not is_job_or_task_active
                 and not self.doc_editor.pipeline.is_data_stale
             )

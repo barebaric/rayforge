@@ -40,7 +40,7 @@ class ComputeStageMixin(BuildContextMixin):
         for workflow in workflows:
             workpieces = workflow.workpieces
             for step in workflow.steps:
-                if not step.visible:
+                if not step.enabled:
                     continue
                 if not step.needs_workpieces:
                     step_compute_inputs[step.uid] = self._build_command_node(

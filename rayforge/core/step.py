@@ -108,6 +108,13 @@ class Step(DocItem, VisibleMixin):
 
         self.pixels_per_mm = 50, 50
 
+        # Whether this step contributes to the generated job. Hiding a
+        # step (``visible``) only removes it from the canvas and the 3D
+        # preview; disabling it is what removes its work from the
+        # G-code. The two are deliberately separate so a user can
+        # inspect a toolpath without emitting it.
+        self.enabled: bool = True
+
         # Signals for notifying of model changes. visibility_changed
         # is provided by the @visible decorator.
         self.per_step_transformer_changed = Signal()
@@ -606,6 +613,7 @@ class Step(DocItem, VisibleMixin):
             "matrix": self.matrix.to_list(),
             "typelabel": self.typelabel,
             "visible": self.visible,
+            "enabled": self.enabled,
             "selected_head_uid": self.selected_head_uid,
             "workpiece_uids": self.workpiece_uids,
             "generated_workpiece_uid": (
@@ -647,6 +655,7 @@ class Step(DocItem, VisibleMixin):
                 "matrix",
                 "typelabel",
                 "visible",
+                "enabled",
                 "selected_laser_uid",
                 "selected_head_uid",
                 "workpiece_uids",
@@ -713,6 +722,10 @@ class Step(DocItem, VisibleMixin):
         step.uid = data["uid"]
         step.matrix = Matrix.from_list(data["matrix"])
         step.visible = data["visible"]
+        # Files written before the split conflated the two flags: a
+        # hidden step produced no output. Preserve that reading so an
+        # old project keeps its job identical.
+        step.enabled = data.get("enabled", data["visible"])
         step.selected_head_uid = data.get(
             "selected_head_uid", data.get("selected_laser_uid")
         )
@@ -884,6 +897,18 @@ class Step(DocItem, VisibleMixin):
         if self.cut_speed != speed:
             self.cut_speed = int(speed)
             self.updated.send(self)
+
+    def set_enabled(self, enabled: bool):
+        """Include or exclude this step's work in the generated job.
+
+        Disabling a step is the model-level "do not produce": the
+        pipelines treat it as absent. Hiding it (``set_visible``) only
+        affects the canvas and the preview.
+        """
+        if self.enabled == enabled:
+            return
+        self.enabled = enabled
+        self.updated.send(self)
 
     def set_travel_speed(self, speed: int):
         if self.travel_speed != speed:
