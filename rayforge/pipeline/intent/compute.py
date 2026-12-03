@@ -164,6 +164,7 @@ class ComputeStageMixin(BuildContextMixin):
             ),
             "assembler_params": canonical(self._assembler_params(step, wp)),
             "wpxf": canonical(step.per_workpiece_transformers_dicts),
+            "transformer_settings": canonical(step.transformer_settings()),
             "bidir_offset": self._bidir_offset_params(step),
         }
         if pos_sensitive:
@@ -237,15 +238,18 @@ class ComputeStageMixin(BuildContextMixin):
             return None
 
     def _bidir_offset_params(self, step: Step) -> list[Any]:
-        """The inputs of the bidirectional scan offset, which the
-        compute stage applies through the per-workpiece transformers."""
+        """The machine side of the bidirectional scan offset.
+
+        The step's own offset is not read here: it travels with the
+        rest of the step's transformer settings (see
+        :meth:`~rayforge.core.step.Step.transformer_settings`). What
+        remains is the machine table the transformer interpolates when
+        the step does not override the offset, plus the speed it
+        interpolates at.
+        """
         table = (
             [list(row) for row in self._machine.bidir_offset_table]
             if self._machine is not None
             else []
         )
-        return [
-            step.cut_speed,
-            getattr(step, "bidir_x_offset_mm", 0.0),
-            table,
-        ]
+        return [step.cut_speed, table]

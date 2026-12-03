@@ -3,7 +3,7 @@ from __future__ import annotations
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
-from raygeo.cnc.execution.specs import ComputePayload
+from raygeo.cnc.execution.specs import ComputePayload, LinkMode
 from raygeo.ops.assembly import Assembler
 from raygeo.ops.assembly.contour import ContourSpec
 from raygeo.ops.part import Part
@@ -107,6 +107,18 @@ class KnifeCutStep(OperatesOnMixin, Step):
         self.safe_z = value
         self.sync_knife_transformer()
         self.updated.send(self)
+
+    def aggregate_link_mode(self) -> LinkMode:
+        """Retract to the safe height between workpieces.
+
+        A knife must be lifted before it travels to the next workpiece,
+        otherwise the blade drags across the material. The blade is
+        always down while cutting, so this applies to every knife step,
+        not just the state-chaining ones.
+        """
+        if not self.uses_global_state:
+            return super().aggregate_link_mode()
+        return LinkMode.sequential(safe_z=self.safe_z)
 
     def to_dict(self) -> dict[str, Any]:
         result = super().to_dict()

@@ -3,7 +3,7 @@ from __future__ import annotations
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
-from raygeo.cnc.execution.specs import ComputePayload
+from raygeo.cnc.execution.specs import ComputePayload, LinkMode
 from raygeo.ops.assembly import Assembler
 from raygeo.ops.part import Part
 from raygeo.ops.state import CoolantMode
@@ -102,6 +102,20 @@ class CncAssemblerStep(Step):
         if self.safe_z != z:
             self.safe_z = float(z)
             self.updated.send(self)
+
+    def aggregate_link_mode(self) -> LinkMode:
+        """Retract to the safe height between workpieces.
+
+        A CNC step that cuts into the stock must not travel at depth
+        from one workpiece to the next, so the aggregate lifts to this
+        step's safe Z after each one. ``uses_global_state`` marks the
+        steps that machine a chained operation today; a step that only
+        removes material still concatenates directly, as it did before
+        this hook existed.
+        """
+        if not self.uses_global_state:
+            return super().aggregate_link_mode()
+        return LinkMode.sequential(safe_z=self.safe_z)
 
     def to_dict(self) -> dict[str, Any]:
         result = super().to_dict()

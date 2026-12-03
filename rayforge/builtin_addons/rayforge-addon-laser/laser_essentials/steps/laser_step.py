@@ -221,6 +221,18 @@ class LaserStep(Step):
         )
         return params
 
+    def transformer_settings(self) -> dict[str, Any]:
+        """Laser power values for the transformers that reduce it.
+
+        :class:`TabOpsTransformer` needs the step's power and tab power
+        to burn tabs at reduced power. Declared here rather than in the
+        intent builder so the pipeline stays free of laser concepts.
+        """
+        settings = super().transformer_settings()
+        settings["power"] = self.power
+        settings["tab_power"] = self.tab_power
+        return settings
+
     def get_selected_laser(self, machine: "Machine") -> LaserHead | None:
         """Typed convenience — returns the selected LaserHead or None."""
         head = self.get_selected_head(machine)

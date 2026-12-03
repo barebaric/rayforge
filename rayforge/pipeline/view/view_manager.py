@@ -111,7 +111,6 @@ class ViewManager:
         self._throttle_timers: dict[tuple[str, str], threading.Timer] = {}
 
         self.view_artifact_created = Signal()
-        self.view_artifact_updated = Signal()
         self.generation_finished = Signal()
         self.source_artifact_ready = Signal()
 

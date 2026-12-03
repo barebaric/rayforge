@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from raygeo.geo import Geometry
+from raygeo.ops import Ops
 
 from rayforge.core.doc import Doc
 from rayforge.core.source_asset import SourceAsset
@@ -12,7 +13,10 @@ from rayforge.core.step import Step
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image import SVG_RENDERER
-from rayforge.pipeline.artifact import WorkPieceArtifactHandle
+from rayforge.pipeline.artifact import (
+    WorkPieceArtifact,
+    WorkPieceArtifactHandle,
+)
 from rayforge.pipeline.pipeline import Pipeline
 
 logger = logging.getLogger(__name__)
@@ -155,6 +159,49 @@ class TestPipelineArtifacts:
         assert (
             pipeline.get_artifact_handle("nonexistent", "nonexistent") is None
         )
+
+    @pytest.mark.asyncio
+    async def test_doc_swap_releases_owned_artifacts(
+        self,
+        doc,
+        real_workpiece,
+        mock_task_mgr,
+        context_initializer,
+    ):
+        """Assigning a new doc must release the artifacts the facade held.
+
+        The store only deletes an artifact when its refcount reaches
+        zero. Dropping the facade's references without releasing them
+        left every WorkPieceArtifact and MaterialStateArtifact of the
+        previous document alive for the rest of the process.
+        """
+        store = context_initializer.artifact_store
+        pipeline = Pipeline(
+            doc,
+            mock_task_mgr,
+            store,
+            context_initializer.machine,
+        )
+
+        # Simulate a finished workpiece artifact by storing one through
+        # the same path the controller uses.
+        artifact = WorkPieceArtifact(
+            ops=Ops(),
+            is_scalable=True,
+            generation_size=(10.0, 10.0),
+            generation_id=1,
+            source_dimensions=None,
+        )
+        handle = store.put(artifact, "wp")
+        pipeline._wp_handles[("wp-uid", "step-uid")] = handle
+
+        other_doc = Doc()
+        pipeline.doc = other_doc
+
+        # The artifact is gone from the store, so the handle is dead.
+        with pytest.raises(RuntimeError, match="not found in store"):
+            store.get(handle)
+        assert pipeline._wp_handles == {}
 
     @pytest.mark.asyncio
     async def test_get_artifact_none_before_generation(

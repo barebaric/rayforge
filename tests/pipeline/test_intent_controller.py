@@ -467,7 +467,7 @@ def test_on_completed_superseded_generation_discarded(
     ctrl._on_completed(current)
     assert len(idle_calls) == 1
     _fn, args = idle_calls[0]
-    assert isinstance(args, tuple) and len(args) == 3
+    assert isinstance(args, tuple) and len(args) == 4
     ctrl.shutdown()
 
 
@@ -509,10 +509,11 @@ def test_on_completed_reaches_correct_doc_item(monkeypatch, isolated_machine):
     ctrl._on_completed(node)
     assert len(idle_calls) == 1
     _fn, args = idle_calls[0]
-    key, item, output = args
+    key, item, output, gen = args
     assert key == wpk
     assert item is wp
     assert output == "ok"
+    assert gen == node.generation_id
     ctrl.shutdown()
 
 
@@ -645,6 +646,11 @@ def test_reattach_job_encode_emits_finished(monkeypatch, isolated_machine):
     assert len(received) == 1
     assert received[0]["handle"] == "encoded"
     assert received[0]["task_status"] == "completed"
+    # The generation must travel with the signal. The facade pairs the
+    # encode result with its cached aggregate, which may have been
+    # replaced by a newer build by the time this reattachment runs on
+    # the main thread.
+    assert received[0]["generation_id"] == node.generation_id
     ctrl.shutdown()
 
 

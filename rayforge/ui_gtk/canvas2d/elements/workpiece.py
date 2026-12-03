@@ -187,9 +187,6 @@ class WorkPieceElement(CanvasElement):
         self.view_manager.source_artifact_ready.connect(
             self._on_source_artifact_ready
         )
-        self.view_manager.view_artifact_updated.connect(
-            self._on_view_artifact_updated
-        )
         self.view_manager.view_artifact_created.connect(
             self._on_view_artifact_created
         )
@@ -604,35 +601,6 @@ class WorkPieceElement(CanvasElement):
         if workpiece_uid != self.data.uid or not self.canvas:
             return
         self._remove_ops_surface(step_uid)
-        self._composited_dirty = True
-        self.canvas.queue_draw()
-
-    def _on_view_artifact_updated(
-        self,
-        sender,
-        *,
-        step_uid: str,
-        workpiece_uid: str,
-        handle: BaseArtifactHandle,
-        **kwargs,
-    ):
-        """
-        Handles progressive chunk updates from the background worker.
-
-        Marks the composite dirty and schedules a redraw.  The actual
-        data loading happens lazily in ``_rebuild_composited_surface``
-        during the next ``draw()`` call, so this method is O(1).
-
-        For invisible steps, the cache is evicted immediately so the
-        composite is rebuilt without them.
-        """
-        if workpiece_uid != self.data.uid or not self.canvas:
-            return
-        if not self._ops_visibility.get(step_uid, True):
-            self._remove_ops_surface(step_uid)
-            self._composited_dirty = True
-            self.canvas.queue_draw()
-            return
         self._composited_dirty = True
         self.canvas.queue_draw()
 
@@ -1224,9 +1192,6 @@ class WorkPieceElement(CanvasElement):
         self.data.transform_changed.disconnect(self._on_transform_changed)
         self.view_manager.source_artifact_ready.disconnect(
             self._on_source_artifact_ready
-        )
-        self.view_manager.view_artifact_updated.disconnect(
-            self._on_view_artifact_updated
         )
         self.view_manager.view_artifact_created.disconnect(
             self._on_view_artifact_created

@@ -90,6 +90,14 @@ class BuildContextMixin:
     _doc: Doc | None
     _setup_uids: frozenset[str] | None
 
+    #: Memoised result of :meth:`_resolve_stock_geometries`. A builder is
+    #: created per rebuild, so the cache lives exactly as long as the
+    #: document state it was derived from. Resolving it on every call is
+    #: wasteful: transformer specs are built once per workpiece compute
+    #: node *and* once per step aggregate, so a five-step, twenty-part
+    #: document rebuilt every stock rectangle over a hundred times.
+    _stock_geometries_cache: list[Geometry] | None
+
     def _make_request(
         self, key: str, token: int, stage: Any, cacheable: bool = True
     ) -> NodeRequest:
@@ -154,8 +162,9 @@ class BuildContextMixin:
         calls ``to_spec`` to produce the typed spec the Rust compute
         and aggregate stages consume.  ``workpiece`` is forwarded so
         that position-sensitive transformers (e.g. CropTransformer)
-        can resolve their regions, and ``step`` provides the
-        step-specific settings (see :meth:`_transformer_settings`).
+        can resolve their regions. ``step`` contributes the values it
+        offers through :meth:`~rayforge.core.step.Step.transformer_settings`;
+        the builders never inspect a step's own attributes.
         """
         transformers: list[OpsTransformer] = []
         for t_dict in transformer_dicts:
@@ -181,7 +190,7 @@ class BuildContextMixin:
         if not transformers:
             return []
         stock = self._resolve_stock_geometries()
-        settings = self._transformer_settings(step)
+        settings = step.transformer_settings() if step is not None else None
 
         specs: list = []
         for t in transformers:
@@ -205,51 +214,7 @@ class BuildContextMixin:
                 )
         return specs
 
-    def _transformer_settings(
-        self, step: Step | None = None
-    ) -> dict[str, Any] | None:
-        """Return the settings dict forwarded to ``to_spec``.
-
-        Currently this carries the ``driver_native_overscan`` flag so
-        :class:`OverscanTransformer` can short-circuit when the
-        machine driver handles overscan itself, the machine
-        kinematics so acceleration-aware transformers (e.g. the
-        scanline merging inside :class:`Optimize`) can build their
-        specs from them, and the machine's bidirectional scan offset
-        table. With a ``step`` it adds the step's speed, its own
-        bidirectional scan offset for :class:`BidirScanOffsetTransformer`,
-        and the laser power settings :class:`TabOpsTransformer` needs to
-        apply reduced-power tabs.
-        """
-        settings: dict[str, Any] = {}
-        if self._machine is not None:
-            try:
-                native = bool(self._machine.driver.native_overscan)
-            except AttributeError:
-                native = False
-            settings.update(
-                {
-                    "driver_native_overscan": native,
-                    "machine_max_cut_speed": self._machine.max_cut_speed,
-                    "machine_max_travel_speed": (
-                        self._machine.max_travel_speed
-                    ),
-                    "machine_acceleration": self._machine.acceleration,
-                    "bidir_offset_table": [
-                        list(row) for row in self._machine.bidir_offset_table
-                    ],
-                }
-            )
-        if step is not None:
-            settings["cut_speed"] = step.cut_speed
-            settings["power"] = getattr(step, "power", 1.0)
-            settings["tab_power"] = getattr(step, "tab_power", 0.0)
-            settings["bidir_x_offset_mm"] = getattr(
-                step, "bidir_x_offset_mm", 0.0
-            )
-        return settings or None
-
-    def _resolve_stock_geometries(self) -> list[Any] | None:
+    def _resolve_stock_geometries(self) -> list[Geometry]:
         """Return the world-space stock boundary geometries.
 
         Transformers such as CropTransformer use this to clip
@@ -259,8 +224,14 @@ class BuildContextMixin:
         Doc-owned :class:`StockItem` entries take precedence. The
         machine workarea rectangle is used as a fallback only when
         no doc stock exists.
+
+        The result is resolved once per builder instance; see
+        :attr:`_stock_geometries_cache`.
         """
-        geos: list[Any] = []
+        if self._stock_geometries_cache is not None:
+            return self._stock_geometries_cache
+
+        geos: list[Geometry] = []
 
         if self._doc is not None:
             for item in self._doc.stock_items:
@@ -295,4 +266,5 @@ class BuildContextMixin:
                     exc_info=True,
                 )
 
+        self._stock_geometries_cache = geos
         return geos

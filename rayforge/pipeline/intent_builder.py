@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from raygeo.geo import Geometry
 from raygeo.pipeline.request import NodeRequest
 
 from .intent.aggregate import AggregateStageMixin
@@ -66,6 +67,7 @@ class IntentBuilder(
         self._loop = loop
         self._doc: Doc | None = None
         self._setup_uids: frozenset[str] | None = None
+        self._stock_geometries_cache: list[Geometry] | None = None
 
     @property
     def generation_id(self) -> int:
