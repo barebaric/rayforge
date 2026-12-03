@@ -126,12 +126,16 @@ graph TD
 `on_completed` 回调将输出重新附加到原始 `WorkPiece` 或
 `Step`，而无需重新遍历 Doc。节点键按形状分发：
 
-| 节点键                          | 重新附加到       | 发出的信号                 |
-| ------------------------------- | ---------------- | -------------------------- |
-| `workpiece:{wp_uid}:{step_uid}` | 所属 `WorkPiece` | `workpiece_artifact_ready` |
-| `step:{step_uid}`               | 所属 `Step`      | `step_artifact_ready`      |
-| `job`                           | `Doc`            | `job_aggregate_ready`      |
-| `job:encode`                    | `Doc`            | `job_generation_finished`  |
+| 节点键                | 重新附加到       | 发出的信号                 |
+| --------------------- | ---------------- | -------------------------- |
+| `workpiece` + 2 个 id | 所属 `WorkPiece` | `workpiece_artifact_ready` |
+| `step` + 1 个 id      | 所属 `Step`      | `job_aggregate_ready`      |
+| `job`                 | `Doc`            | `job_aggregate_ready`      |
+| `job:encode`          | `Doc`            | `job_generation_finished`  |
+
+各 id 由 `rayforge.pipeline.intent.keys` 中的 `SEP`
+连接 —— 使用 NUL 字节而非冒号，因为 uid 是不透明字符串，含分隔符的 uid 会产生无法解析的键。请通过
+`intent/keys.py` 构造和解析键。
 
 ## IntentBuilder
 
@@ -141,8 +145,8 @@ graph TD
 
 ### 稳定键
 
-- `workpiece:{wp_uid}:{step_uid}` — 每个工件/步骤对一个计算节点。
-- `step:{step_uid}` — 每个步骤一个聚合节点，连接工件计算输出并应用按步骤转换器。
+- 工件键 — 每个工件/步骤对一个计算节点。
+- 步骤键 — 每个步骤一个聚合节点，连接工件计算输出并应用按步骤转换器。
 - `job` — 一个最终聚合节点，将所有步骤输出与作业级标记和机器参数链接起来。
 - `job:machinexform`
   — 机器变换计算节点，消费作业聚合的世界空间 ops 并生成机器空间 ops（曲线线性化、旋转轴映射、世界&rarr;机器、WCS 偏移、Z 翻转、AXIS_REPLACEMENT）。

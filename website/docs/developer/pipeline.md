@@ -134,12 +134,16 @@ The
 controller`s `\_key_to_item`map (rebuilt on every successful`IntentBuilder.build`call) lets the`on_completed`epoch-filtered callback reattach outputs onto the originating`WorkPiece`or`Step`
 without re-walking the Doc. Node keys are dispatched by shape:
 
-| Node key                        | Reattached to          | Signal emitted             |
-| ------------------------------- | ---------------------- | -------------------------- |
-| `workpiece:{wp_uid}:{step_uid}` | The owning `WorkPiece` | `workpiece_artifact_ready` |
-| `step:{step_uid}`               | The owning `Step`      | `step_artifact_ready`      |
-| `job`                           | The `Doc`              | `job_aggregate_ready`      |
-| `job:encode`                    | The `Doc`              | `job_generation_finished`  |
+| Node key shape      | Reattached to          | Signal emitted             |
+| ------------------- | ---------------------- | -------------------------- |
+| `workpiece` + 2 ids | The owning `WorkPiece` | `workpiece_artifact_ready` |
+| `step` + 1 id       | The owning `Step`      | `job_aggregate_ready`      |
+| `job`               | The `Doc`              | `job_aggregate_ready`      |
+| `job:encode`        | The `Doc`              | `job_generation_finished`  |
+
+The ids are joined by `rayforge.pipeline.intent.keys.SEP`, a NUL byte rather than a colon: uids are
+opaque strings and one containing the separator would produce a key that fails to parse. Build and
+parse keys through `intent/keys.py` rather than formatting them inline.
 
 ## IntentBuilder
 
@@ -149,9 +153,9 @@ call to `build` produces a fresh, self-contained list suitable for wrapping in a
 
 ### Stable Keys
 
-- `workpiece:{wp_uid}:{step_uid}` — one compute node per workpiece/step pair.
-- `step:{step_uid}` — one aggregate node per step that concatenates the workpiece compute outputs
-  and applies per-step transformers.
+- a workpiece key — one compute node per workpiece/step pair.
+- a step key — one aggregate node per step that concatenates the workpiece compute outputs and
+  applies per-step transformers.
 - `job` — one final aggregate node linking all step outputs with job-level markers and machine
   parameters.
 - `job:machinexform` — machine-transform compute node that consumes the job aggregate's world-space

@@ -263,14 +263,17 @@ def test_missing_step_types_reports_original_type(doc):
     assert doc.missing_step_types == {"NonExistentStepClass"}
 
 
-def test_missing_step_types_falls_back_to_typelabel(doc):
-    """
-    Old documents without a step_type field fall back to the stored
-    typelabel instead of the generic base Step name.
+def test_missing_step_types_ignores_the_label(doc):
+    """A missing step is reported by its stored type name, not its label.
+
+    The label is display text and is translated, so reporting it would
+    name a different string in every language and could not be matched
+    against the addon a user is asked to install.
     """
     step_dict = {
         "uid": "legacy-uid",
         "type": "step",
+        "step_type": "SomeCustomStep",
         "name": "Old Step",
         "matrix": Matrix.identity().to_list(),
         "typelabel": "SomeCustomStep",
@@ -952,3 +955,33 @@ def test_legacy_hidden_step_loads_as_disabled():
 
     assert restored.visible is False
     assert restored.enabled is False
+
+
+def test_step_label_is_display_text_not_identity():
+    """A translated label must not affect which class a file loads as.
+
+    ``TYPELABEL`` is wrapped in ``_()``, so the label a step carries is
+    language-dependent. A file written by a German build stored
+    ``"Kontur"`` where an English build stores ``"Contour"``; loading
+    must not depend on that string when ``step_type`` is present.
+    """
+    step_dict = {
+        "uid": "x",
+        "type": "step",
+        "step_type": "SomeCustomStep",
+        "name": "s",
+        "matrix": Matrix.identity().to_list(),
+        "typelabel": "Kontur",
+        "visible": True,
+        "per_workpiece_transformers_dicts": [],
+        "per_step_transformers_dicts": [],
+        "children": [],
+    }
+
+    restored = Step.from_dict(step_dict)
+
+    # Unknown type: kept as the base class and reported by its stored
+    # type name, never by the label.
+    assert type(restored) is Step
+    assert restored.original_step_type == "SomeCustomStep"
+    assert restored.typelabel == "Kontur"

@@ -24,7 +24,7 @@ class PartNode(NodeRow):
         step: Step | None = None,
     ):
         super().__init__(
-            self.build_spec(workpiece, depth, selected),
+            self.build_spec(workpiece, depth, selected, step),
             callbacks,
         )
         self.workflow = workflow
@@ -35,10 +35,16 @@ class PartNode(NodeRow):
         workpiece: WorkPiece,
         depth: int = 2,
         selected: AbstractSet[str] = frozenset(),
+        step: Step | None = None,
     ) -> NodeSpec:
         return NodeSpec(
             kind="part",
             uid=workpiece.uid,
+            # A workpiece appears once under Parts and once under every
+            # step that targets it, so this row's identity has to
+            # include the step it hangs off. Without it, removing a part
+            # from one step could act on another step's row.
+            parent_uid=step.uid if step is not None else None,
             depth=depth,
             label=workpiece.name,
             icon=_PART_ICON,

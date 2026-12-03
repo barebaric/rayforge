@@ -694,15 +694,16 @@ class Step(DocItem, VisibleMixin):
         }
 
         step_type_name = data.get("step_type")
-        if step_type_name:
-            step_class = step_registry.get(step_type_name)
-        else:
-            step_class = None
+        step_class = (
+            step_registry.get(step_type_name) if step_type_name else None
+        )
 
         if step_class is None:
-            typelabel = data.get("typelabel")
-            if typelabel:
-                step_class = step_registry.get_by_typelabel(typelabel)
+            # Files written before ``step_type`` stored only the label,
+            # so the label is the only identity available for them. Match
+            # it against the classes' declared ``TYPELABEL``, never
+            # against an instance's, because that one is translated.
+            step_class = step_registry.get_by_label(data.get("typelabel"))
 
         if step_class is not None and step_class is not cls:
             return step_class.from_dict(data)
@@ -716,7 +717,12 @@ class Step(DocItem, VisibleMixin):
         else:
             original_step_type = None
 
-        step = step_class(typelabel=data["typelabel"], name=data.get("name"))
+        # The label is display text, and display text is translated. It
+        # is read back from the saved file so a step keeps the label it
+        # was saved under, but it never identifies the class: a file
+        # written in one language has to load in another.
+        typelabel = data.get("typelabel") or step_class.TYPELABEL
+        step = step_class(typelabel=typelabel, name=data.get("name"))
         if original_step_type:
             step._original_step_type = original_step_type
         step.uid = data["uid"]

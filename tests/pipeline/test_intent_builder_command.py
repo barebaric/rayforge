@@ -18,6 +18,7 @@ from rayforge.pipeline.intent.keys import (
     job_encode_key,
     job_key,
     job_machinexform_key,
+    key_kind,
     step_key,
 )
 from rayforge.pipeline.intent_builder import IntentBuilder
@@ -90,8 +91,8 @@ def test_command_step_without_workpieces_emits_job(isolated_machine):
     assert job_key() in keys
     assert job_machinexform_key() in keys
     # No workpieces: exactly one compute node for the command step.
-    assert len([k for k in keys if k.startswith("command:")]) == 1
-    assert not any(k.startswith("workpiece:") for k in keys)
+    assert len([k for k in keys if key_kind(k) == "command"]) == 1
+    assert not any(key_kind(k) == "workpiece" for k in keys)
 
 
 def test_command_step_with_workpieces_runs_once(isolated_machine):
@@ -101,7 +102,7 @@ def test_command_step_with_workpieces_runs_once(isolated_machine):
     nodes = IntentBuilder(machine=isolated_machine).build(doc)
     keys = [n.key for n in nodes]
     # One command compute node regardless of workpiece count.
-    assert len([k for k in keys if k.startswith("command:")]) == 1
+    assert len([k for k in keys if key_kind(k) == "command"]) == 1
 
 
 def test_doc_with_only_workpiece_steps_and_no_workpieces_is_empty(
