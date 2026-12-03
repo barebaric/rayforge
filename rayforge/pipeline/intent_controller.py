@@ -173,10 +173,13 @@ class IntentController:
         self._steps_by_uid: dict[str, Step] = {}
         self._stock_items_by_uid: dict[str, StockItem] = {}
         self._setups_by_uid: dict[str, Setup] = {}
+        # Job aggregate output per generation, so the encode completion
+        # can be paired with the aggregate from the same run instead of
+        # whatever the facade happens to hold.
+        self._job_aggregates: dict[int, Any] = {}
 
         # Signals for notifying the UI of generation progress.
         self.workpiece_artifact_ready = Signal()
-        self.step_artifact_ready = Signal()
         self.job_aggregate_ready = Signal()
         self.job_generation_finished = Signal()
         self.job_time_updated = Signal()
@@ -416,15 +419,22 @@ class IntentController:
         self.rebuild_started.send(self)
 
         def _worker() -> None:
-            if self._doc is None or self._machine is None:
+            doc = self._doc
+            if doc is None or self._machine is None:
                 return
             builder = IntentBuilder(
                 machine=self._machine,
                 generation_id=gen,
                 loop=getattr(self._task_manager, "loop", None),
             )
+            # The build walks the document while the main thread may
+            # still be editing it. Capture the revision first and verify
+            # it after: a changed value means the build read a document
+            # that was being mutated underneath it, so its output cannot
+            # be trusted as one coherent snapshot.
+            start_revision = doc.mutation_revision
             try:
-                nodes = builder.build(self._doc, setup_uids=setup_uids)
+                nodes = builder.build(doc, setup_uids=setup_uids)
             except UnavailableDriverError as exc:
                 # The main window's machine warning banner names the
                 # missing driver; a notification on every rebuild would
@@ -446,6 +456,20 @@ class IntentController:
                 self._task_manager.schedule_on_main_thread(
                     self._emit_job_generation_failed
                 )
+                return
+            if doc.mutation_revision != start_revision:
+                logger.info(
+                    "Discarding intent built from a mutating document "
+                    "(revision %s -> %s); a rebuild is already armed",
+                    start_revision,
+                    doc.mutation_revision,
+                )
+                # Normally the edit that changed the revision also set
+                # _rebuild_pending, but the two are observed from
+                # different threads. Arming it here makes the retry
+                # unconditional so a torn build can never leave the
+                # pipeline settled on a stale intent.
+                self._rebuild_pending = True
                 return
             try:
                 self._refresh_key_to_item_map(nodes)
@@ -675,7 +699,6 @@ class IntentController:
 
         * ``workpiece:{wp_uid}:{step_uid}`` →
           :attr:`workpiece_artifact_ready`
-        * ``step:{step_uid}`` → :attr:`step_artifact_ready`
         * ``stock:{stock_uid}`` → :attr:`material_state_ready`
         * ``job`` → :attr:`job_aggregate_ready` (and
           :attr:`job_time_updated` when a time estimate is available)
@@ -706,19 +729,15 @@ class IntentController:
                 generation_id=gen,
             )
 
-    def _reattach_step(
-        self, key: str, _item: DocItem, output: Any, gen: int
-    ) -> None:
-        step_uid = parse_step_key(key)
-        step = self._find_step(step_uid) if step_uid is not None else None
-        if step is not None:
-            self.step_artifact_ready.send(
-                self, step=step, output=output, generation_id=gen
-            )
-
     def _reattach_job(
         self, _key: str, _item: DocItem, output: Any, gen: int
     ) -> None:
+        if output is not None:
+            self._job_aggregates[gen] = output
+            # Only the newest generation can still receive an encode
+            # result, so anything older is dead weight.
+            for stale_gen in [g for g in self._job_aggregates if g < gen]:
+                del self._job_aggregates[stale_gen]
         self.job_aggregate_ready.send(self, output=output, generation_id=gen)
         time_estimate = output.time_estimate if output is not None else None
         self.job_time_updated.send(self, total_seconds=time_estimate)
@@ -726,8 +745,17 @@ class IntentController:
     def _reattach_job_encode(
         self, _key: str, _item: DocItem, output: Any, gen: int
     ) -> None:
+        # The encode node of a run consumes that run's aggregate node.
+        # Delivering both together means the consumer never has to look
+        # up a "last aggregate" that another generation may have
+        # replaced in the meantime.
+        aggregate_output = self._job_aggregates.pop(gen, None)
         self.job_generation_finished.send(
-            self, handle=output, task_status="completed", generation_id=gen
+            self,
+            handle=output,
+            aggregate_output=aggregate_output,
+            task_status="completed",
+            generation_id=gen,
         )
 
     def _reattach_stock(
@@ -854,7 +882,6 @@ _PREFIX_REATTACH_HANDLERS: dict[
     str, Callable[[IntentController, str, DocItem, Any, int], None]
 ] = {
     "workpiece": IntentController._reattach_workpiece,
-    "step": IntentController._reattach_step,
     "stock": IntentController._reattach_stock,
 }
 

@@ -33,9 +33,11 @@ def doc():
 
 async def _settle(pipeline: Pipeline, timeout: float = 10.0) -> None:
     deadline = asyncio.get_running_loop().time() + timeout
-    while pipeline.is_busy and asyncio.get_running_loop().time() < deadline:
+    while (
+        not pipeline.is_idle and asyncio.get_running_loop().time() < deadline
+    ):
         await asyncio.sleep(0.02)
-    assert not pipeline.is_busy, "pipeline did not settle"
+    assert pipeline.is_idle, "pipeline did not settle"
 
 
 @pytest.fixture

@@ -131,14 +131,12 @@ class TestPipeline:
         stale_handle = MagicMock()
         pipeline._store = MagicMock()
         pipeline._last_job_handle = stale_handle
-        pipeline._last_aggregate_output = object()
         pipeline.pipeline_error = MagicMock()
 
         pipeline._on_pipeline_error(None, message="invalid configuration")
 
         pipeline._store.release.assert_called_once_with(stale_handle)
         assert pipeline._last_job_handle is None
-        assert pipeline._last_aggregate_output is None
         pipeline.pipeline_error.send.assert_called_once_with(
             pipeline, message="invalid configuration"
         )
@@ -263,12 +261,10 @@ class TestPipeline:
         stale.key = "stale-job"
         stale.refcount = 1
         pipeline._last_job_handle = stale
-        pipeline._last_aggregate_output = object()
 
         pipeline.generate_job_artifact(when_done=MagicMock())
 
         assert pipeline._last_job_handle is None
-        assert pipeline._last_aggregate_output is None
 
     @pytest.mark.asyncio
     async def test_generate_job_artifact_hidden_steps_fails_fast(
@@ -337,7 +333,7 @@ class TestPipeline:
             mock_processing_state_handler
         )
 
-        assert pipeline.is_busy is False
+        assert pipeline.is_idle
 
         # Act 2: Set the doc property. This triggers a rebuild.
         pipeline.doc = doc
@@ -370,11 +366,11 @@ class TestPipeline:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy or not _last_signal_is_idle()
+            not pipeline.is_idle or not _last_signal_is_idle()
         ) and asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(0.05)
 
-        assert pipeline.is_busy is False, (
+        assert pipeline.is_idle, (
             "Pipeline should be idle after all tasks complete"
         )
 
@@ -424,7 +420,8 @@ class TestPipeline:
         # Let the initial rebuild complete
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -438,7 +435,8 @@ class TestPipeline:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 

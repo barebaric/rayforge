@@ -331,7 +331,7 @@ async def test_settled_flushes_pending_rebuild(doc_editor):
     machine.set_max_cut_speed(1234)
 
     await doc_editor.wait_until_settled()
-    assert not doc_editor.pipeline.is_busy
+    assert doc_editor.pipeline.is_idle
 
 
 def test_returns_true_when_processing_finishes(doc_editor):

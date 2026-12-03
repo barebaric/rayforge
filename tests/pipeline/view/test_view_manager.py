@@ -29,8 +29,6 @@ def mock_pipeline():
     pipeline.task_manager.run_thread = MagicMock()
     pipeline.workpiece_artifact_ready = MagicMock()
     pipeline.workpiece_artifact_ready.connect = MagicMock()
-    pipeline.workpiece_starting = MagicMock()
-    pipeline.workpiece_starting.connect = MagicMock()
     return pipeline
 
 

@@ -46,6 +46,18 @@ class Doc(DocItem):
         self.history_manager = HistoryManager()
         self.job_assembly_invalidated = Signal()
 
+        # Monotonic counter bumped on every mutation signal the document
+        # bubbles. The intent build reads the document from a worker
+        # thread while the main thread may still be editing it; a build
+        # captures this value before it starts and compares afterwards.
+        # A mismatch means the result was derived from a torn read.
+        self._mutation_revision: int = 0
+        self.descendant_added.connect(self._bump_mutation_revision)
+        self.descendant_removed.connect(self._bump_mutation_revision)
+        self.descendant_updated.connect(self._bump_mutation_revision)
+        self.descendant_transform_changed.connect(self._bump_mutation_revision)
+        self.job_assembly_invalidated.connect(self._bump_mutation_revision)
+
         # Asset Management
         self.assets: dict[str, IAsset] = {}
         self.asset_order: list[str] = []
@@ -463,6 +475,21 @@ class Doc(DocItem):
         return [
             child for child in self.children if isinstance(child, Workflow)
         ]
+
+    def _bump_mutation_revision(self, *_args: object, **_kwargs: object):
+        """Advance the mutation counter (connected to bubbling signals)."""
+        self._mutation_revision += 1
+
+    @property
+    def mutation_revision(self) -> int:
+        """Monotonic counter of document mutations.
+
+        Incremented by every mutation the document bubbles. A consumer
+        that reads the document from another thread captures this value
+        first and compares it afterwards; an unchanged value means no
+        edit landed during the read.
+        """
+        return self._mutation_revision
 
     @property
     def enabled_workflows(self) -> list[Workflow]:

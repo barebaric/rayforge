@@ -35,7 +35,6 @@ graph TD
     subgraph Artifacts["4. Artifact Store (in-process)"]
         Store["ArtifactStore<br/>(refcounted handles)"]
         WP["WorkPieceArtifact<br/>(per workpiece-step)"]
-        SO["StepOpsArtifact<br/>(per step)"]
         JA["JobArtifact<br/>(ops, code, time)"]
     end
 
@@ -109,7 +108,6 @@ Key signals relayed by the facade:
 | `job_generation_finished`  | A `JobArtifact` handle (G-code + ops + estimates) ready |
 | `job_time_updated`         | Aggregate time estimate changed during a rebuild        |
 | `data_stale`               | Rebuild requested but currently paused or manual mode   |
-| `visual_chunk_available`   | Progressive raster chunk for incremental UI updates     |
 
 ## IntentController
 
@@ -242,7 +240,6 @@ The `Pipeline` facade translates raygeo outputs into artifact handles on the mai
 | Output (raygeo)         | Artifact            | Stored under tag |
 | ----------------------- | ------------------- | ---------------- |
 | Per workpiece-step ops  | `WorkPieceArtifact` | `wp`             |
-| Per step aggregated ops | `StepOpsArtifact`   | `step`           |
 | Job aggregate + encode  | `JobArtifact`       | `job`            |
 
 `JobArtifact` carries the world-space `Ops`, total distance, time estimate, the `EncodedOutput`
@@ -339,16 +336,6 @@ Generated for each `(WorkPiece, Step)` combination. Contains:
 - Toolpaths (`Ops`) in the workpiece's local coordinate system
 - Scalability flag and source dimensions for resolution-independent ops
 - Generation ID
-
-Large raster workpieces are processed incrementally in chunks (relayed through
-`visual_chunk_available`), enabling progressive visual feedback during generation.
-
-### StepOpsArtifacts
-
-Generated for each Step, consuming all related WorkPieceArtifacts:
-
-- Combined `Ops` for all workpieces in world-space coordinates
-- Per-step transformers applied (`Optimize`, `MultiPass`, ...)
 
 ### JobArtifact
 
