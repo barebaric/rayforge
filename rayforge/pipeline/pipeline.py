@@ -112,43 +112,10 @@ class Pipeline:
     def _has_workflow_content(self) -> bool:
         if not self._doc:
             return False
-        for workflow in self._doc.enabled_workflows:
-            if not workflow.steps:
-                continue
-            if workflow.workpieces:
-                return True
-            # Geometry-less steps (e.g. the Command step) run without
-            # any workpiece in the layer.
-            if any(
-                step.visible and not step.needs_workpieces
-                for step in workflow.steps
-            ):
-                return True
-        return False
-
-    def _can_generate_job(self) -> bool:
-        """True when the current doc can produce a job aggregate.
-
-        Mirrors the intent builder's criteria: a visible geometry-less
-        step, or a visible step whose workpiece selection matches at
-        least one workpiece of its layer.  Without these the builder
-        emits no job node, so any rebuild would be a no-op and asking
-        for a job artifact would spin forever.
-        """
-        if not self._doc:
-            return False
-        for workflow in self._doc.enabled_workflows:
-            if not workflow.steps:
-                continue
-            workpieces = workflow.workpieces
-            for step in workflow.steps:
-                if not step.visible:
-                    continue
-                if not step.needs_workpieces:
-                    return True
-                if step.selected_workpieces(workpieces):
-                    return True
-        return False
+        return any(
+            workflow.has_runnable_steps()
+            for workflow in self._doc.enabled_workflows
+        )
 
     def _connect_ctl_signals(self) -> None:
         ctl = self._intent_ctl
@@ -535,7 +502,7 @@ class Pipeline:
 
     def can_generate_job(self) -> bool:
         """True when the document has enabled, visible steps to run."""
-        return self._can_generate_job()
+        return self._has_workflow_content()
 
     def generate_job_artifact(
         self,
@@ -563,7 +530,7 @@ class Pipeline:
             when_done(None, exc)
             return
 
-        if not self._can_generate_job():
+        if not self._has_workflow_content():
             self.invalidate_job_output()
             when_done(
                 None,

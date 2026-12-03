@@ -186,30 +186,30 @@ def test_post_processor_workflow_round_trip(isolated_machine):
 def test_machine_transform_token_changes_with_mesh(isolated_machine):
     doc = Doc()
     builder = _builder(isolated_machine)
-    token_before = builder._machine_transform_token(doc, {})
+    token_before = builder._machine_transform_token(doc, [])
 
     isolated_machine.set_bed_mesh(_make_bed_mesh())
-    token_after = builder._machine_transform_token(doc, {})
+    token_after = builder._machine_transform_token(doc, [])
     assert token_before != token_after
 
 
 def test_machine_transform_token_changes_with_defaults(isolated_machine):
     doc = Doc()
     builder = _builder(isolated_machine)
-    token_before = builder._machine_transform_token(doc, {})
+    token_before = builder._machine_transform_token(doc, [])
 
     isolated_machine.default_post_processors_dicts = [dict(MESH_DICT)]
-    token_after = builder._machine_transform_token(doc, {})
+    token_after = builder._machine_transform_token(doc, [])
     assert token_before != token_after
 
 
 def test_machine_transform_token_changes_with_layer_override(isolated_machine):
     doc = Doc()
     builder = _builder(isolated_machine)
-    token_before = builder._machine_transform_token(doc, {})
+    token_before = builder._machine_transform_token(doc, [])
 
     doc.workflows[0].post_processors_dicts = [dict(MESH_DICT)]
-    token_after = builder._machine_transform_token(doc, {})
+    token_after = builder._machine_transform_token(doc, [])
     assert token_before != token_after
 
 

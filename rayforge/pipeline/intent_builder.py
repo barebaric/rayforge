@@ -104,11 +104,11 @@ class IntentBuilder(
         self._build_stock_fold_nodes(doc, wp_compute_keys, nodes)
         self._build_rotary_fold_nodes(doc, wp_compute_keys, nodes)
 
-        step_tokens = self._build_step_aggregates(
+        workflow_plans = self._build_step_aggregates(
             workflows, step_compute_inputs, nodes
         )
-        if step_tokens:
-            self._build_job_node(doc, nodes, step_tokens)
-            self._build_machine_transform_node(doc, nodes, step_tokens)
-            self._build_encoder_node(doc, nodes, step_tokens)
+        if workflow_plans:
+            self._build_job_node(doc, nodes, workflow_plans)
+            self._build_machine_transform_node(doc, nodes, workflow_plans)
+            self._build_encoder_node(doc, nodes, workflow_plans)
         return nodes

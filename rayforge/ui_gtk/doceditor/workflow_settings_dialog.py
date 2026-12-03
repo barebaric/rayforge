@@ -7,6 +7,7 @@ from blinker import Signal
 from gi.repository import Adw, Gdk, Gtk
 
 from ...core.workflow import Workflow
+from ...core.workflow_registry import workflow_registry
 from ..icons import get_icon
 from ..shared.patched_dialog_window import PatchedDialogWindow
 from ..shared.tab_switcher import DialogTabSwitcher
@@ -15,6 +16,14 @@ from .workflow_step_list import WorkflowStepList
 
 if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
+
+
+def _structure_entries() -> list[tuple[str, str, str]]:
+    """(workflow_type, TYPELABEL, DESCRIPTION) per registered structure."""
+    return [
+        (cls.__name__, cls.TYPELABEL, cls.DESCRIPTION)
+        for cls in workflow_registry.all()
+    ]
 
 
 class WorkflowSettingsDialog(PatchedDialogWindow):
@@ -135,6 +144,28 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         self.enabled_row.set_active(self.workflow.enabled)
         self.enabled_row.connect("notify::active", self._on_enabled_changed)
         general_group.add(self.enabled_row)
+
+        self.structure_row = Adw.ComboRow(
+            title=_("Structure"),
+            subtitle=_("How parts and steps are ordered"),
+            model=Gtk.StringList.new(
+                [entry[1] for entry in _structure_entries()]
+            ),
+        )
+        current = next(
+            (
+                index
+                for index, entry in enumerate(_structure_entries())
+                if entry[0] == self.workflow.__class__.__name__
+            ),
+            0,
+        )
+        self.structure_row.set_selected(current)
+        self.structure_row.set_sensitive(self.editor is not None)
+        self.structure_row.connect(
+            "notify::selected", self._on_structure_changed
+        )
+        general_group.add(self.structure_row)
 
         self.steps_group = Adw.PreferencesGroup(
             title=_("Steps"),
@@ -279,6 +310,56 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             self.editor.workflow.set_workflow_color(self.workflow, hex_color)
         else:
             self.workflow.set_color(hex_color)
+
+    def _structure_index(self) -> int:
+        return next(
+            (
+                index
+                for index, entry in enumerate(_structure_entries())
+                if entry[0] == self.workflow.__class__.__name__
+            ),
+            0,
+        )
+
+    def _on_structure_changed(self, row: Adw.ComboRow, _param):
+        if self._is_initializing:
+            return
+        index = row.get_selected()
+        entries = _structure_entries()
+        if not 0 <= index < len(entries):
+            return
+        target_type = entries[index][0]
+        if target_type == self.workflow.__class__.__name__:
+            return
+        target_cls = workflow_registry.get(target_type)
+        warnings = (
+            target_cls.conversion_warnings() if target_cls is not None else []
+        )
+        body = _(
+            "Converting may clone steps and broaden part assignments. "
+            "You can undo this change."
+        )
+        if warnings:
+            body = "\n\n".join([body, *warnings])
+        dialog = Adw.AlertDialog(
+            heading=_("Convert Workflow?"),
+            body=body,
+        )
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("convert", _("Convert"))
+        dialog.set_response_appearance(
+            "convert", Adw.ResponseAppearance.SUGGESTED
+        )
+        dialog.connect("response", self._on_convert_response, target_type)
+        dialog.present(self)
+
+    def _on_convert_response(self, dialog, response, target_type):
+        if response != "convert":
+            self.structure_row.set_selected(self._structure_index())
+            return
+        if self.editor is not None:
+            self.editor.workflow.convert_workflow(self.workflow, target_type)
+        self.close()
 
     def _on_enabled_changed(self, row: Adw.SwitchRow, _param):
         if self._is_initializing:

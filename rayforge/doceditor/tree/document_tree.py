@@ -24,8 +24,9 @@ from .setup_node import SetupNode
 from .specs import NodeSpec
 from .step_node import StepNode
 from .stock_node import StockNode
+from .target_node import TargetNode
 from .tree import TreeWidget
-from .workflow_node import WorkflowNode
+from .workflow_node import WorkflowNode, workflow_node_for
 from .workpiece_node import WorkPieceNode
 
 
@@ -54,7 +55,7 @@ class DocumentTree(Gtk.Box):
         self.step_delete_requested = Signal()
         self.step_parts_changed = Signal()
         self.workflow_reorder_requested = Signal()
-        self.workpiece_assignment_requested = Signal()
+        self.target_assignment_requested = Signal()
         self.stock_settings_requested = Signal()
         self.active_setup_requested = Signal()
         self.part_delete_requested = Signal()
@@ -342,7 +343,7 @@ class DocumentTree(Gtk.Box):
             return
         for workflow in doc.workflows:
             rows.extend(
-                WorkflowNode.build_rows(
+                workflow_node_for(workflow).build_rows(
                     workflow, 0, expanded, self._selected, self
                 )
             )
@@ -559,6 +560,8 @@ class DocumentTree(Gtk.Box):
             show_row_menu(row, self._step_menu_items(row.step), x=x, y=y)
         elif isinstance(row, PartNode):
             self._show_part_menu(spec, row, x, y)
+        elif isinstance(row, TargetNode):
+            self._show_target_menu(spec, row, x, y)
         else:
             show_row_menu(
                 row,
@@ -566,6 +569,40 @@ class DocumentTree(Gtk.Box):
                 x=x,
                 y=y,
             )
+
+    def _show_target_menu(
+        self, spec: NodeSpec, row: TargetNode, x: float, y: float
+    ):
+        items: list[tuple[str, Callable[[], object]]] = [
+            (_("Rename"), lambda: self.start_rename(spec.uid)),
+        ]
+        if row.step is not None:
+            uids = [
+                uid for uid in row.step.part_target_uids if uid != spec.uid
+            ]
+            items.append(
+                (
+                    _("Remove from Step"),
+                    lambda: self.step_parts_changed.send(
+                        self, step=row.step, workpiece_uids=uids
+                    ),
+                )
+            )
+        item = (
+            self._doc.find_descendant_by_uid(spec.uid)
+            if self._doc is not None
+            else None
+        )
+        if isinstance(item, WorkPiece):
+            items.append(
+                (
+                    _("Delete"),
+                    lambda: self.part_delete_requested.send(
+                        self, workpiece=item
+                    ),
+                )
+            )
+        show_row_menu(row, items, x=x, y=y)
 
     def _show_setup_menu(
         self, spec: NodeSpec, row: NodeRow, x: float, y: float
@@ -740,7 +777,7 @@ class DocumentTree(Gtk.Box):
     def _install_drag_and_drop(self, rows):
 
         for row in rows:
-            if isinstance(row, WorkPieceNode):
+            if isinstance(row, (WorkPieceNode, GroupNode)):
                 self._make_workpiece_draggable(row)
             elif isinstance(row, WorkflowNode):
                 self._make_workflow_draggable(row)
@@ -786,7 +823,7 @@ class DocumentTree(Gtk.Box):
         row.add_controller(target)
 
     def _add_workpiece_drop_target(self, row, drop_handler):
-        target = Gtk.DropTarget.new(WorkPieceNode, Gdk.DragAction.COPY)
+        target = Gtk.DropTarget.new(NodeRow, Gdk.DragAction.COPY)
         target.connect("motion", self._on_workpiece_motion, row)
         target.connect("leave", self._on_drag_leave, row)
         target.connect("drop", drop_handler, row)
@@ -893,45 +930,38 @@ class DocumentTree(Gtk.Box):
 
     def _on_workpiece_workflow_drop(self, target, value, x, y, row):
         self._clear_drop_markers()
-        if not isinstance(value, WorkPieceNode):
+        if not isinstance(value, (WorkPieceNode, GroupNode)):
             return False
         workflow = self._workflow_by_uid(row.spec.uid)
         if workflow is None:
             return False
-        return self._request_workpiece_assignment(value.workpiece, workflow)
+        if not workflow.has_targets and not any(
+            step.needs_workpieces for step in workflow.steps
+        ):
+            return False
+        self.target_assignment_requested.send(
+            self,
+            workflow=workflow,
+            step=None,
+            target_uid=value.spec.uid,
+        )
+        return True
 
     def _on_workpiece_step_drop(self, target, value, x, y, row):
         self._clear_drop_markers()
-        if not isinstance(value, WorkPieceNode):
+        if not isinstance(value, (WorkPieceNode, GroupNode)):
             return False
         step = self._step_by_uid(row.spec.uid)
-        if step is None:
+        if step is None or step.workflow is None:
             return False
-        return self._request_workpiece_assignment(
-            value.workpiece, step.workflow, step
-        )
-
-    def _request_workpiece_assignment(
-        self, workpiece, workflow, step=None
-    ) -> bool:
-        if workflow is None:
+        target_uid = value.spec.uid
+        if target_uid in step.part_target_uids:
             return False
-        if step is not None and (
-            step.workflow is not workflow or not step.needs_workpieces
-        ):
-            return False
-        targets = [step] if step is not None else workflow.steps
-        if not any(
-            target.needs_workpieces
-            and workpiece.uid not in target.workpiece_uids
-            for target in targets
-        ):
-            return False
-        self.workpiece_assignment_requested.send(
+        self.target_assignment_requested.send(
             self,
-            workflow=workflow,
+            workflow=step.workflow,
             step=step,
-            workpiece_uid=workpiece.uid,
+            target_uid=target_uid,
         )
         return True
 

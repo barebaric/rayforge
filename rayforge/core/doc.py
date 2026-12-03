@@ -23,6 +23,7 @@ from .source_asset import SourceAsset
 from .step import Step
 from .stock import StockItem
 from .workflow import Workflow
+from .workflow_types import StepwiseWorkflow
 from .workpiece import WorkPiece, workpieces_in
 
 if TYPE_CHECKING:
@@ -66,7 +67,7 @@ class Doc(DocItem):
         setup = Setup(_("Setup {}").format(1))
         self.add_child(setup)
         self.active_setup_uid = setup.uid
-        workflow = Workflow(_("Workflow 1"))
+        workflow = StepwiseWorkflow(_("Workflow 1"))
         workflow.setup_uid = setup.uid
         self.add_child(workflow)
 
@@ -204,7 +205,7 @@ class Doc(DocItem):
             if workflow.setup_uid not in setup_uids:
                 workflow.setup_uid = default_setup.uid
         if not self.workflows:
-            workflow = Workflow(_("Workflow 1"))
+            workflow = StepwiseWorkflow(_("Workflow 1"))
             workflow.setup_uid = default_setup.uid
             self.add_child(workflow)
 

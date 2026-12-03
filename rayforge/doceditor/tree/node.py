@@ -9,6 +9,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
 from ...ui_gtk.shared.gtk_color import accent_color_class
+from ...ui_gtk.shared.tag import TagWidget
 from .specs import NodeSpec
 
 _CSS = """
@@ -313,18 +314,28 @@ class NodeRow(Gtk.ListBoxRow):
             box.append(self._build_twisty())
             box.append(self._build_lead())
         self._subtitle_label: Gtk.Label | None = None
+        title_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self._name_label = self._build_name()
+        if spec.tag:
+            self._name_label.set_hexpand(False)
+        title_row.append(self._name_label)
+        if spec.tag:
+            title_row.append(self._build_tag())
+            filler = Gtk.Box()
+            filler.set_hexpand(True)
+            title_row.append(filler)
+        else:
+            self._name_label.set_hexpand(True)
         if spec.subtitle:
             text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
             text_box.set_hexpand(True)
             text_box.set_valign(Gtk.Align.CENTER)
-            self._name_label = self._build_name()
-            text_box.append(self._name_label)
+            text_box.append(title_row)
             self._subtitle_label = self._build_subtitle()
             text_box.append(self._subtitle_label)
             box.append(text_box)
         else:
-            self._name_label = self._build_name()
-            box.append(self._name_label)
+            box.append(title_row)
         box.append(self._build_detail())
         box.append(self._build_duration())
         if spec.kind == "setup":
@@ -520,6 +531,13 @@ class NodeRow(Gtk.ListBoxRow):
         name.set_ellipsize(Pango.EllipsizeMode.END)
         name.set_hexpand(True)
         return name
+
+    def _build_tag(self) -> Gtk.Widget:
+        tag = TagWidget(active=False)
+        tag.set_valign(Gtk.Align.CENTER)
+        tag.set_spacing(4)
+        tag.append(Gtk.Label(label=self.spec.tag))
+        return tag
 
     def start_rename(self):
         """Replaces the name label with an inline entry.

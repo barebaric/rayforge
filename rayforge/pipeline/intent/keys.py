@@ -4,6 +4,7 @@ from __future__ import annotations
 
 WORKPIECE_KEY_FMT = "workpiece:{wp_uid}:{step_uid}"
 STEP_KEY_FMT = "step:{step_uid}"
+STEPRUN_KEY_FMT = "steprun:{step_uid}:{occurrence}"
 COMMAND_KEY_FMT = "command:{step_uid}"
 JOB_KEY = "job"
 JOB_ENCODE_KEY = "job:encode"
@@ -32,6 +33,25 @@ def parse_workpiece_key(key: str) -> tuple[str, str] | None:
 
 def step_key(step_uid: str) -> str:
     return STEP_KEY_FMT.format(step_uid=step_uid)
+
+
+def steprun_key(step_uid: str, occurrence: int) -> str:
+    """The aggregate key of one occurrence of a repeated step."""
+    return STEPRUN_KEY_FMT.format(step_uid=step_uid, occurrence=occurrence)
+
+
+def parse_steprun_key(key: str) -> tuple[str, int] | None:
+    """Parse a ``steprun:{step_uid}:{occurrence}`` key."""
+    if not key.startswith("steprun:"):
+        return None
+    rest = key[len("steprun:") :]
+    idx = rest.find(":")
+    if idx == -1 or rest.find(":", idx + 1) != -1:
+        return None
+    step_uid, _, occurrence = rest.partition(":")
+    if not occurrence.isdigit():
+        return None
+    return (step_uid, int(occurrence))
 
 
 def command_key(step_uid: str) -> str:

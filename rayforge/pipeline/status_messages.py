@@ -22,6 +22,7 @@ from .intent.keys import (
     JOB_MACHINEXFORM_KEY,
     parse_command_key,
     parse_step_key,
+    parse_steprun_key,
     parse_workpiece_key,
 )
 from .transformer.registry import transformer_registry
@@ -118,6 +119,21 @@ def _format_step_status(
     return _("Assembling '{step}'").format(step=step.typelabel)
 
 
+def _format_steprun_status(
+    node_key: str,
+    _workpieces_by_uid: Mapping[str, "WorkPiece"],
+    steps_by_uid: Mapping[str, "Step"],
+) -> str:
+    parsed = parse_steprun_key(node_key)
+    if parsed is None:
+        return _("Assembling")
+    step_uid, _occurrence = parsed
+    step = steps_by_uid.get(step_uid)
+    if step is None:
+        return _("Assembling")
+    return _("Assembling '{step}'").format(step=step.typelabel)
+
+
 def _format_command_status(
     node_key: str,
     _workpieces_by_uid: Mapping[str, "WorkPiece"],
@@ -138,6 +154,7 @@ _EXACT_STATUS_MESSAGES = {
 
 _PREFIX_STATUS_FORMATTERS = {
     "workpiece": _format_workpiece_status,
+    "steprun": _format_steprun_status,
     "step": _format_step_status,
     "command": _format_command_status,
 }

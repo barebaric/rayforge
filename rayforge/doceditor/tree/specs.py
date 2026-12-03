@@ -29,9 +29,11 @@ class NodeSpec:
 
     kind: str
     uid: str
+    row_id: str = ""
     section: str | None = None
     depth: int = 0
     label: str = ""
+    tag: str = ""
     icon: str | None = None
     color: str | None = None
     detail: str = ""

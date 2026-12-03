@@ -93,7 +93,8 @@ class Step(DocItem, VisibleMixin):
         super().__init__(name=name or typelabel)
         self.typelabel = typelabel
         self.selected_head_uid: str | None = None
-        self.workpiece_uids: list[str] = []
+        # Ordered Group or WorkPiece UIDs this step targets.
+        self.part_target_uids: list[str] = []
         self.applied_recipe_uid: str | None = None
 
         per_wp_defaults, per_sp_defaults = (
@@ -571,12 +572,7 @@ class Step(DocItem, VisibleMixin):
             "typelabel": self.typelabel,
             "visible": self.visible,
             "selected_head_uid": self.selected_head_uid,
-            "workpiece_uids": self.workpiece_uids,
-            "generated_workpiece_uid": (
-                self.workpiece_uids[0]
-                if len(self.workpiece_uids) == 1
-                else None
-            ),
+            "part_target_uids": self.part_target_uids,
             "applied_recipe_uid": self.applied_recipe_uid,
             "per_workpiece_transformers_dicts": (
                 self.per_workpiece_transformers_dicts
@@ -613,8 +609,7 @@ class Step(DocItem, VisibleMixin):
                 "visible",
                 "selected_laser_uid",
                 "selected_head_uid",
-                "workpiece_uids",
-                "generated_workpiece_uid",
+                "part_target_uids",
                 "applied_recipe_uid",
                 "modifiers_dicts",
                 "per_workpiece_transformers_dicts",
@@ -680,11 +675,7 @@ class Step(DocItem, VisibleMixin):
         step.selected_head_uid = data.get(
             "selected_head_uid", data.get("selected_laser_uid")
         )
-        step.workpiece_uids = list(data.get("workpiece_uids") or [])
-        if not step.workpiece_uids:
-            legacy = data.get("generated_workpiece_uid")
-            if legacy:
-                step.workpiece_uids = [legacy]
+        step.part_target_uids = list(data.get("part_target_uids") or [])
         step.applied_recipe_uid = data.get("applied_recipe_uid")
 
         default_per_wp, default_per_step = (
@@ -812,29 +803,40 @@ class Step(DocItem, VisibleMixin):
             self.selected_head_uid = uid
             self.updated.send(self)
 
+    @property
+    def workpiece_uids(self) -> list[str]:
+        """Compatibility alias for the step's target UIDs."""
+        return list(self.part_target_uids)
+
+    @workpiece_uids.setter
+    def workpiece_uids(self, uids: list[str]):
+        self.part_target_uids = list(uids)
+
     def selected_workpieces(
         self, workpieces: Sequence["WorkPiece"]
     ) -> list["WorkPiece"]:
         """
         The given workpieces this step applies to, in input order.
 
-        The explicit ``workpiece_uids`` list selects the workpieces and
-        silently skips uids that are not present. An empty list means
-        the step applies to no workpieces.
+        The explicit target list selects the workpieces and silently
+        skips uids that are not present. An empty list means the step
+        applies to no workpieces. Group targets are not expanded here;
+        use the workflow's target helpers for that.
         """
-        uids = set(self.workpiece_uids)
+        uids = set(self.part_target_uids)
         return [wp for wp in workpieces if wp.uid in uids]
 
-    def set_workpiece_uids(self, uids: list[str]):
-        """
-        Sets the workpieces this step applies to (empty means none) and
-        notifies listeners of the change.
-        """
+    def set_part_target_uids(self, uids: list[str]):
+        """Sets the ordered Group/WorkPiece targets this step applies to."""
         normalized = list(dict.fromkeys(uids))
-        if self.workpiece_uids == normalized:
+        if self.part_target_uids == normalized:
             return
-        self.workpiece_uids = normalized
+        self.part_target_uids = normalized
         self.updated.send(self)
+
+    def set_workpiece_uids(self, uids: list[str]):
+        """Legacy alias for :meth:`set_part_target_uids`."""
+        self.set_part_target_uids(uids)
 
     def set_name(self, name: str):
         """Sets the step name.

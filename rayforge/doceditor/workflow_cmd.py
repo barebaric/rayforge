@@ -8,10 +8,12 @@ from ..core.color import pick_unused_color
 from ..core.setup import Setup
 from ..core.undo import (
     ChangePropertyCommand,
+    Command,
     DictItemCommand,
 )
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
 from ..core.workflow import Workflow
+from ..core.workflow_conversion import build_converted_workflow
 from ..core.workpiece import WorkPiece
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
@@ -20,6 +22,40 @@ if TYPE_CHECKING:
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
+
+
+class ReplaceWorkflowCommand(Command):
+    """Replaces a workflow with a converted instance, undoably."""
+
+    def __init__(
+        self,
+        doc,
+        old_workflow: Workflow,
+        new_workflow: Workflow,
+        on_change_callback=None,
+    ):
+        super().__init__(
+            name=_("Convert workflow"), on_change_callback=on_change_callback
+        )
+        self.doc = doc
+        self.old_workflow = old_workflow
+        self.new_workflow = new_workflow
+
+    def _replace(self, old: Workflow, new: Workflow) -> None:
+        children = [
+            new if child is old else child for child in self.doc.children
+        ]
+        self.doc.set_children(children)
+
+    def execute(self) -> None:
+        self._replace(self.old_workflow, self.new_workflow)
+        if self.on_change_callback:
+            self.on_change_callback()
+
+    def undo(self) -> None:
+        self._replace(self.new_workflow, self.old_workflow)
+        if self.on_change_callback:
+            self.on_change_callback()
 
 
 class WorkflowCmd:
@@ -153,6 +189,35 @@ class WorkflowCmd:
             name=_("Toggle workflow"),
         )
         self._editor.history_manager.execute(cmd)
+
+    def add_target(self, workflow: Workflow, target_uid: str):
+        """Adds a Group/WorkPiece target to a workflow, undoably."""
+        if not workflow.has_targets:
+            return
+        if target_uid in workflow.target_uids:
+            return
+        cmd = ChangePropertyCommand(
+            target=workflow,
+            property_name="target_uids",
+            new_value=[*workflow.target_uids, target_uid],
+            setter_method_name="set_target_uids",
+            on_change_callback=self._editor.pipeline.invalidate_job_output,
+            name=_("Add workflow target"),
+        )
+        self._editor.history_manager.execute(cmd)
+
+    def convert_workflow(self, workflow: Workflow, target_type: str):
+        """Converts a workflow to another structure, undoably."""
+        if type(workflow).__name__ == target_type:
+            return
+        new_workflow = build_converted_workflow(workflow, target_type)
+        command = ReplaceWorkflowCommand(
+            self._editor.doc,
+            workflow,
+            new_workflow,
+            on_change_callback=self._editor.pipeline.invalidate_job_output,
+        )
+        self._editor.history_manager.execute(command)
 
     def set_workflow_post_processors(
         self, workflow: Workflow, post_processors_dicts: list[dict]

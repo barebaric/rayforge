@@ -51,6 +51,7 @@ from .intent.keys import (
     JOB_KEY,
     parse_command_key,
     parse_step_key,
+    parse_steprun_key,
     parse_stock_key,
     parse_workpiece_key,
 )
@@ -707,6 +708,20 @@ class IntentController:
                 self, step=step, output=output, generation_id=gen
             )
 
+    def _reattach_steprun(
+        self, key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        parsed = parse_steprun_key(key)
+        if parsed is None:
+            logger.warning("Malformed steprun key: %s", key)
+            return
+        step_uid, _occurrence = parsed
+        step = self._find_step(step_uid)
+        if step is not None:
+            self.step_artifact_ready.send(
+                self, step=step, output=output, generation_id=gen
+            )
+
     def _reattach_job(
         self, _key: str, _item: DocItem, output: Any, gen: int
     ) -> None:
@@ -788,6 +803,13 @@ class IntentController:
         wp_uid, _step_uid = parsed
         return self._workpieces_by_uid.get(wp_uid)
 
+    def _resolve_steprun_item(self, key: str) -> DocItem | None:
+        parsed = parse_steprun_key(key)
+        if parsed is None:
+            raise ValueError(f"Malformed steprun key in node key map: {key!r}")
+        step_uid, _occurrence = parsed
+        return self._steps_by_uid.get(step_uid)
+
     def _resolve_step_item(self, key: str) -> DocItem | None:
         step_uid = parse_step_key(key)
         return self._steps_by_uid.get(step_uid) if step_uid else None
@@ -845,6 +867,7 @@ _PREFIX_REATTACH_HANDLERS: dict[
     str, Callable[[IntentController, str, DocItem, Any, int], None]
 ] = {
     "workpiece": IntentController._reattach_workpiece,
+    "steprun": IntentController._reattach_steprun,
     "step": IntentController._reattach_step,
     "stock": IntentController._reattach_stock,
 }
@@ -860,6 +883,7 @@ _PREFIX_ITEM_RESOLVERS: dict[
     str, Callable[[IntentController, str], DocItem | None]
 ] = {
     "workpiece": IntentController._resolve_workpiece_item,
+    "steprun": IntentController._resolve_steprun_item,
     "step": IntentController._resolve_step_item,
     "command": IntentController._resolve_command_item,
     "stock": IntentController._resolve_stock_item,

@@ -9,10 +9,12 @@ and the position-sensitive folding rule.
 from raygeo.geo import Geometry
 from raygeo.pipeline.stage import StageSpec
 
+from rayforge.core.doc import Doc
 from rayforge.core.workpiece import WorkPiece
 from rayforge.pipeline.intent.keys import (
     job_key,
     step_key,
+    steprun_key,
     workpiece_key,
 )
 from rayforge.pipeline.intent_builder import IntentBuilder
@@ -171,3 +173,32 @@ def test_job_aggregate_has_layer_and_job_markers(
     group = spec.groups[0]
     assert len(group.start_markers) == 1
     assert len(group.end_markers) == 1
+
+
+def test_simple_partwise_job_order(isolated_machine):
+    """A simple partwise workflow interleaves steps per target."""
+    from rayforge.core.workflow_types import SimplePartwiseWorkflow
+
+    doc = Doc()
+    setup = doc.setups[0]
+    workflow = SimplePartwiseWorkflow("W")
+    workflow.setup_uid = setup.uid
+    first = WorkPiece(name="first")
+    second = WorkPiece(name="second")
+    step_a = _TestStep(name="a")
+    step_b = _TestStep(name="b")
+    workflow.set_target_uids([first.uid, second.uid])
+    workflow.add_step(step_a)
+    workflow.add_step(step_b)
+    doc.set_children([setup, workflow, first, second])
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    job = next(n for n in nodes if n.key == job_key())
+    keys = [inp.source_key for inp in job.stage.spec.groups[0].inputs]
+
+    assert keys == [
+        steprun_key(step_a.uid, 0),
+        steprun_key(step_b.uid, 0),
+        steprun_key(step_a.uid, 1),
+        steprun_key(step_b.uid, 1),
+    ]

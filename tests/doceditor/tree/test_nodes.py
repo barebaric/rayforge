@@ -11,7 +11,7 @@ from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.group_node import GroupNode
 from rayforge.doceditor.tree.part_node import PartNode
-from rayforge.doceditor.tree.step_node import StepNode, step_parts
+from rayforge.doceditor.tree.step_node import StepNode
 from rayforge.doceditor.tree.stock_node import StockNode
 from rayforge.doceditor.tree.workflow_node import WorkflowNode
 from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
@@ -137,21 +137,25 @@ def test_workpiece_spec(doc):
     assert WorkPieceNode.build_spec(workpiece, 2).on is False
 
 
-def test_step_parts_respects_step_scoping(doc):
+def test_step_targets_respect_step_scoping(doc):
     workflow = doc.workflows[0]
     assert workflow is not None
     outer, inner = workflow.steps
 
     # A step without a filter applies to all of the workflow's parts.
-    assert [wp.name for wp in step_parts(outer)] == [
+    assert [
+        wp.name for wp in workflow.expand_targets(outer.part_target_uids)
+    ] == [
         "Rib L",
         "Rib R",
         "Fuselage",
     ]
-    assert [wp.name for wp in step_parts(inner)] == ["Rib L", "Rib R"]
+    assert [
+        wp.name for wp in workflow.expand_targets(inner.part_target_uids)
+    ] == ["Rib L", "Rib R"]
 
 
-def test_step_parts_is_empty_for_geometry_less_steps(doc):
+def test_step_targets_are_empty_for_geometry_less_steps(doc):
     class NoPartsStep(CutStep):
         needs_workpieces = False
 
@@ -159,7 +163,7 @@ def test_step_parts_is_empty_for_geometry_less_steps(doc):
     step = NoPartsStep(name="Command")
     workflow.add_step(step)
 
-    assert step_parts(step) == []
+    assert workflow.expand_targets(step.part_target_uids) == ()
 
 
 def test_step_spec(doc):
@@ -198,7 +202,8 @@ def test_workflow_spec(doc):
     spec = WorkflowNode.build_spec(workflow, 1)
     assert spec.kind == "workflow"
     assert spec.label == "Workflow 1"
-    assert spec.color == workflow.color
+    assert spec.icon == workflow.TYPE_ICON
+    assert spec.tag == workflow.TYPELABEL
     assert spec.detail == ""
     assert spec.subtitle == "Contour outer, Contour inner"
     assert spec.multi_selectable is False
@@ -255,14 +260,12 @@ def test_part_spec(doc):
     assert spec.kind == "part"
     assert spec.label == "Rib L"
     assert spec.icon == "model-symbolic"
-    assert spec.eye is True and spec.on is True
     assert spec.multi_selectable is True
     assert spec.detail == ""
 
     spec = PartNode.build_spec(fuselage, 2)
     assert spec.label == "Fuselage"
     assert spec.icon == "model-symbolic"
-    assert spec.eye is True
     assert spec.detail == ""
 
     fuselage.visible = False

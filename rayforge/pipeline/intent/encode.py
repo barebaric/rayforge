@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from ...core.doc import Doc
     from ...machine.models.machine import Machine
+    from .aggregate import WorkflowPlan
 
 logger = logging.getLogger(__name__)
 
@@ -71,14 +72,14 @@ class EncodeStageMixin(BuildContextMixin):
     if TYPE_CHECKING:
 
         def _machine_transform_token(
-            self, doc: Doc, step_tokens: dict[str, int]
+            self, doc: Doc, workflow_plans: list[WorkflowPlan]
         ) -> int: ...
 
     def _build_encoder_node(
         self,
         doc: Doc,
         out: list[NodeRequest],
-        step_tokens: dict[str, int],
+        workflow_plans: list[WorkflowPlan],
     ) -> None:
         """Append the encoder compute node that consumes the
         machine-transform node's machine-space Ops and produces
@@ -93,7 +94,7 @@ class EncodeStageMixin(BuildContextMixin):
         if self._machine is None:
             return
         key = job_encode_key()
-        token = self._encode_token(doc, step_tokens)
+        token = self._encode_token(doc, workflow_plans)
         stage = self._encode_stage(doc)
         out.append(self._make_request(key, token, stage))
 
@@ -189,7 +190,9 @@ class EncodeStageMixin(BuildContextMixin):
 
         return encode
 
-    def _encode_token(self, doc: Doc, step_tokens: dict[str, int]) -> int:
+    def _encode_token(
+        self, doc: Doc, workflow_plans: list[WorkflowPlan]
+    ) -> int:
         """Compute the version token for the job encode node.
 
         Folds in the machine-transform node's token plus the encoder
@@ -198,7 +201,7 @@ class EncodeStageMixin(BuildContextMixin):
         """
         payload = {
             "kind": "encode",
-            "mxform_token": self._machine_transform_token(doc, step_tokens),
+            "mxform_token": self._machine_transform_token(doc, workflow_plans),
             "machine": machine_token_payload(self._machine, doc),
         }
         return hash_int(payload)

@@ -30,36 +30,38 @@ class ComputeStageMixin(BuildContextMixin):
         workflows: list[Workflow],
         nodes: list[NodeRequest],
     ) -> dict[str, list[tuple[str, int, WorkPiece | None]]]:
-        """Builds the compute node inputs of every visible step.
+        """Builds the compute node inputs requested by workflow plans.
 
-        Returns the upstream compute inputs per step uid.
+        Returns the upstream compute inputs per step uid. A step that
+        appears in several planned runs (for example a shared step in a
+        simple partwise workflow) gets one union of its workpieces.
         """
-        step_compute_inputs: dict[
-            str, list[tuple[str, int, WorkPiece | None]]
-        ] = {}
+        step_inputs: dict[str, list[tuple[str, int, WorkPiece | None]]] = {}
+        command_steps: set[str] = set()
+        step_objects: dict[str, Step] = {}
+        step_workpieces: dict[str, dict[str, WorkPiece]] = {}
+
         for workflow in workflows:
-            workpieces = workflow.workpieces
-            for step in workflow.steps:
-                if not step.visible:
-                    continue
+            for step, run_workpieces in workflow.execution_plan():
+                step_objects[step.uid] = step
                 if not step.needs_workpieces:
-                    step_compute_inputs[step.uid] = self._build_command_node(
+                    if step.uid in command_steps:
+                        continue
+                    command_steps.add(step.uid)
+                    step_inputs[step.uid] = self._build_command_node(
                         step, nodes
                     )
                     continue
-                step_workpieces = step.selected_workpieces(workpieces)
-                if not step_workpieces:
-                    logger.warning(
-                        "Step %r matches none of its workflow's "
-                        "workpieces (selected uids: %r); skipping it",
-                        step.name,
-                        step.workpiece_uids,
-                    )
-                    continue
-                step_compute_inputs[step.uid] = self._build_workpiece_nodes(
-                    step, step_workpieces, nodes
-                )
-        return step_compute_inputs
+                bucket = step_workpieces.setdefault(step.uid, {})
+                for wp in run_workpieces:
+                    bucket.setdefault(wp.uid, wp)
+
+        for step_uid, workpieces in step_workpieces.items():
+            step = step_objects[step_uid]
+            step_inputs[step_uid] = self._build_workpiece_nodes(
+                step, list(workpieces.values()), nodes
+            )
+        return step_inputs
 
     def _build_workpiece_nodes(
         self,

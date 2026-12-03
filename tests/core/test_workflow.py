@@ -4,8 +4,15 @@ import pytest
 from raygeo.geo import Matrix
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
+from rayforge.core.workflow_types import (
+    PartwiseWorkflow,
+    SimplePartwiseWorkflow,
+    SimpleStepwiseWorkflow,
+    StepwiseWorkflow,
+)
 from rayforge.core.workpiece import WorkPiece
 
 
@@ -319,3 +326,135 @@ def test_bulk_removed_steps_stop_bubbling(workflow):
 
     assert workflow.steps == []
     handler.assert_not_called()
+
+
+def _structure_doc(workflow):
+    doc = Doc()
+    doc.set_children([doc.setups[0], workflow])
+    workflow.setup_uid = doc.setups[0].uid
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    doc.add_child(first)
+    doc.add_child(second)
+    return doc, first, second
+
+
+def test_stepwise_workflow_targets_group_and_part():
+    """A stepwise step can target a group and a standalone part."""
+    workflow = StepwiseWorkflow("W")
+    doc, part, member = _structure_doc(workflow)
+    group = Group("Group")
+    group.add_child(member)
+    doc.add_child(group)
+    step = Step("Cut")
+    step.set_part_target_uids([group.uid, part.uid])
+    workflow.add_step(step)
+
+    plan = workflow.execution_plan()
+
+    assert len(plan) == 1
+    step_run, workpieces = plan[0]
+    assert step_run is step
+    assert workpieces == (member, part)
+
+
+def test_partwise_workflow_runs_targets_in_order():
+    """Each target runs its own steps for all of its parts."""
+    workflow = PartwiseWorkflow("W")
+    doc, first, second = _structure_doc(workflow)
+    group = Group("Group")
+    group.add_child(second)
+    doc.add_child(group)
+    workflow.set_target_uids([group.uid, first.uid])
+    step_a = Step("A")
+    step_b = Step("B")
+    step_c = Step("A")
+    workflow.add_step(step_a, group.uid)
+    workflow.add_step(step_b, group.uid)
+    workflow.add_step(step_c, first.uid)
+
+    plan = workflow.execution_plan()
+
+    assert [
+        (step.name, [wp.name for wp in workpieces])
+        for step, workpieces in plan
+    ] == [
+        ("A", ["Second"]),
+        ("B", ["Second"]),
+        ("A", ["First"]),
+    ]
+
+
+def test_simple_partwise_runs_all_steps_per_target():
+    workflow = SimplePartwiseWorkflow("W")
+    _doc, first, second = _structure_doc(workflow)
+    workflow.set_target_uids([first.uid, second.uid])
+    step_a = Step("A")
+    step_b = Step("B")
+    workflow.add_step(step_a)
+    workflow.add_step(step_b)
+
+    plan = workflow.execution_plan()
+
+    assert [
+        (step.name, [wp.name for wp in workpieces])
+        for step, workpieces in plan
+    ] == [
+        ("A", ["First"]),
+        ("B", ["First"]),
+        ("A", ["Second"]),
+        ("B", ["Second"]),
+    ]
+
+
+def test_simple_stepwise_runs_all_targets_per_step():
+    workflow = SimpleStepwiseWorkflow("W")
+    _doc, first, second = _structure_doc(workflow)
+    workflow.set_target_uids([first.uid, second.uid])
+    workflow.add_step(Step("A"))
+    workflow.add_step(Step("B"))
+
+    plan = workflow.execution_plan()
+
+    assert [
+        (step.name, [wp.name for wp in workpieces])
+        for step, workpieces in plan
+    ] == [
+        ("A", ["First", "Second"]),
+        ("B", ["First", "Second"]),
+    ]
+
+
+def test_workflow_structure_serialization_roundtrip():
+    for cls in (
+        StepwiseWorkflow,
+        PartwiseWorkflow,
+        SimpleStepwiseWorkflow,
+        SimplePartwiseWorkflow,
+    ):
+        workflow = cls("W")
+        restored = Workflow.from_dict(workflow.to_dict())
+        assert isinstance(restored, cls)
+        assert restored.TYPELABEL == cls.TYPELABEL
+
+
+def test_workflow_conversion_to_simple_partwise():
+    from rayforge.core.workflow_conversion import build_converted_workflow
+
+    workflow = StepwiseWorkflow("W")
+    doc, first, second = _structure_doc(workflow)
+    step = Step("Cut")
+    step.set_part_target_uids([first.uid, second.uid])
+    workflow.add_step(step)
+
+    converted = build_converted_workflow(workflow, "SimplePartwiseWorkflow")
+    doc.set_children([doc.setups[0], first, second, converted])
+
+    plan = converted.execution_plan()
+    assert [
+        (step.name, [wp.name for wp in workpieces])
+        for step, workpieces in plan
+    ] == [
+        ("Cut", ["First"]),
+        ("Cut", ["Second"]),
+    ]
