@@ -641,14 +641,13 @@ class DocumentTree(Gtk.Box):
 
     def _step_menu_items(
         self, step: Step
-    ) -> list[tuple[str, Callable[[], object]] | CheckMenuItem]:
+    ) -> list[tuple[str, Callable[[], object]]]:
         return [
-            CheckMenuItem(
-                _("Include in Job"),
+            (
+                _("Disable Step") if step.enabled else _("Enable Step"),
                 lambda: self.step_enabled_toggled.send(
                     self, step=step, enabled=not step.enabled
                 ),
-                step.enabled,
             ),
             (
                 _("Step Settings…"),

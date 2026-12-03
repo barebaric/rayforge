@@ -115,7 +115,7 @@ O botão de olho e o interruptor de ativação respondem a perguntas diferentes:
 - **Interruptor de ativação** decide se um item produz saída. Uma etapa desativada é tratada como se
   não existisse: sua trajetória sai do trabalho e do G-code, e ela deixa de ser desenhada porque não
   há mais nada a desenhar. Um fluxo de trabalho desativado é ignorado por completo. Clique com o
-  botão direito em uma etapa para o mesmo controle como **Incluir no trabalho**.
+  botão direito em uma etapa para o mesmo controle como **Desativar etapa**.
 
 Uma etapa oculta continua sendo executada; uma desativada não. Ambos removem a trajetória da tela,
 então a barra lateral esmaece o nome de uma etapa desativada.

@@ -108,7 +108,7 @@ The eye button and the enabled switch answer different questions:
 - **Enabled switch** decides whether an item produces output at all. A disabled step is treated as
   if it were not there: its toolpath leaves the job and the G-code, and it stops being drawn because
   there is nothing left to draw. A disabled workflow is skipped entirely. Right-click a step for the
-  same control as **Include in Job**.
+  same control as **Disable Step**.
 
 A hidden step keeps running; a disabled step does not. Both remove the toolpath from the canvas, so
 the sidebar dims a disabled step's name to keep the two states distinguishable.
