@@ -14,6 +14,13 @@ Vá para **Ajuda → Salvar Log de Depuração** na barra de menu. Isso empacota
 diagnóstico necessária em um único arquivo `.zip`. Salve este arquivo em um local memorável, como
 sua Área de Trabalho.
 
+![Diálogo Salvar Log de Depuração com o link para a pasta de logs de sessão](/screenshots/debug-log-dialog.webp)
+
+Se você precisa do log de uma sessão anterior, clique no link **Abrir a pasta de logs de sessão**
+nesse diálogo. O relatório contém apenas o log da sessão atual; o link abre no gerenciador de
+arquivos a pasta que contém os logs das suas sessões anteriores, para que você possa escolher o log
+da sessão em que o problema ocorreu.
+
 #### 2. Criar uma Issue no GitHub
 
 Vá para nossa [página de GitHub Issues](https://github.com/barebaric/rayforge/issues/new/choose) e

@@ -19,6 +19,13 @@ Accede a todas las funciones de Rayforge a través de menús organizados:
   trabajos
 - **Ayuda**: Acerca de, Donar, Guardar Registro de Depuración
 
+**Ayuda → Acerca de** (también <kbd>F1</kbd>) muestra la versión de la app, la licencia y enlaces al
+proyecto. Su fila **Carpeta de registros de sesión** abre en tu administrador de archivos la carpeta
+que contiene los registros de sesiones anteriores, lo cual es útil cuando un mantenedor te pide el
+registro de una ejecución anterior.
+
+![Diálogo Acerca de](/screenshots/about-dialog.webp)
+
 ### 2. Barra de Herramientas
 
 Acceso rápido a controles usados frecuentemente:

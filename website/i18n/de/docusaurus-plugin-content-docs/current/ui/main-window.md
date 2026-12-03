@@ -19,6 +19,13 @@ Zugriff auf alle Rayforge-Funktionen durch organisierte Menüs:
   starten/stoppen
 - **Hilfe**: Über, Spenden, Debug-Protokoll speichern
 
+**Hilfe → Über** (auch <kbd>F1</kbd>) zeigt die App-Version, die Lizenz und Links zum Projekt. Die
+Zeile **Sitzungsprotokoll-Ordner** öffnet den Ordner mit den Protokolldateien früherer Sitzungen in
+deinem Dateibrowser. Das ist praktisch, wenn dich ein Maintainer nach dem Protokoll eines früheren
+Laufs fragt.
+
+![Über-Dialog](/screenshots/about-dialog.webp)
+
 ### 2. Symbolleiste
 
 Schneller Zugriff auf häufig verwendete Steuerungen:
