@@ -120,7 +120,7 @@ Le bouton en forme d’œil et le commutateur d’activation répondent à des q
 - **Commutateur d’activation** décide si un élément produit une sortie. Une étape désactivée est
   traitée comme absente : sa trajectoire quitte le travail et le G-code, et elle cesse d’être
   dessinée puisqu’il ne reste rien à dessiner. Un workflow désactivé est entièrement ignoré. Cliquez
-  avec le bouton droit sur une étape pour le même réglage sous **Inclure dans le travail**.
+  avec le bouton droit sur une étape pour le même réglage sous **Désactiver l’étape**.
 
 Une étape masquée continue de s’exécuter ; une étape désactivée non. Les deux retirent la
 trajectoire du canevas, c’est pourquoi la barre latérale grise le nom d’une étape désactivée.

@@ -118,7 +118,7 @@ El botón del ojo y el conmutador de activación responden a preguntas distintas
 - **Conmutador de activación** decide si un elemento produce salida. Un paso desactivado se trata
   como si no estuviera: su trayectoria sale del trabajo y del G-code, y deja de dibujarse porque ya
   no queda nada que dibujar. Un flujo de trabajo desactivado se omite por completo. Haz clic derecho
-  en un paso para obtener el mismo control como **Incluir en el trabajo**.
+  en un paso para obtener el mismo control como **Desactivar paso**.
 
 Un paso oculto se sigue ejecutando; uno desactivado no. Ambos quitan la trayectoria del lienzo, así
 que la barra lateral atenúa el nombre de un paso desactivado.

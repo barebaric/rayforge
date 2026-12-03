@@ -117,7 +117,7 @@ Die Augenschaltfläche und der Aktiviert-Schalter beantworten unterschiedliche F
   Schritt wird behandelt, als wäre er nicht vorhanden: seine Werkzeugbahn verschwindet aus dem Job
   und dem G-Code, und er wird nicht mehr gezeichnet, weil nichts mehr zu zeichnen ist. Ein
   deaktivierter Workflow wird vollständig übersprungen. Klicke mit der rechten Maustaste auf einen
-  Schritt, um dieselbe Einstellung als **Im Job enthalten** zu erreichen.
+  Schritt, um dieselbe Einstellung als **Schritt deaktivieren** zu erreichen.
 
 Ein ausgeblendeter Schritt läuft weiter, ein deaktivierter nicht. Beides entfernt die Werkzeugbahn
 aus der Canvas, daher wird der Name eines deaktivierten Schritts in der Seitenleiste gedimmt
