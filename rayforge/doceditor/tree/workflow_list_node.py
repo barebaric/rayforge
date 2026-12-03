@@ -19,7 +19,6 @@ class WorkflowListNode(NodeRow):
         spec = NodeSpec(
             kind="workflow_list",
             uid=f"{workflow.uid}:{name}",
-            row_id=f"workflow-list:{workflow.uid}:{name}",
             depth=depth,
             label=label,
             selectable=False,

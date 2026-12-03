@@ -1,8 +1,7 @@
 """Registry for concrete workflow structures.
 
 Mirrors the step registry pattern: concrete workflow classes register
-by class name (the serialized ``workflow_type`` discriminator) and can
-also be found by their user-facing ``TYPELABEL``.
+by class name, the serialized ``workflow_type`` discriminator.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ if TYPE_CHECKING:
 
 
 class WorkflowRegistry:
-    """Maps workflow type names and typelabels to workflow classes."""
+    """Maps serialized workflow type names to workflow classes."""
 
     def __init__(self):
         self._classes: dict[str, type[Workflow]] = {}
@@ -26,13 +25,6 @@ class WorkflowRegistry:
     def get(self, workflow_type: str) -> type[Workflow] | None:
         """The registered class for a ``workflow_type`` class name."""
         return self._classes.get(workflow_type)
-
-    def get_by_typelabel(self, typelabel: str) -> type[Workflow] | None:
-        """The registered class for a user-facing ``TYPELABEL``."""
-        for cls in self._classes.values():
-            if cls.TYPELABEL == typelabel:
-                return cls
-        return None
 
     def all(self) -> Iterable[type[Workflow]]:
         """All registered workflow classes, in registration order."""

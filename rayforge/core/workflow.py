@@ -15,7 +15,7 @@ import logging
 from collections.abc import Iterable
 from copy import deepcopy
 from gettext import gettext as _
-from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from blinker import Signal
 from raygeo.geo import Matrix
@@ -63,9 +63,6 @@ class Workflow(DocItem, VisibleMixin):
     #: The icon that identifies this workflow structure in the tree.
     TYPE_ICON = "layers-symbolic"
 
-    #: Whether this structure carries its own list of targets.
-    has_targets: ClassVar[bool] = False
-
     def __init__(self, name: str):
         """
         Initializes the Workflow.
@@ -79,13 +76,16 @@ class Workflow(DocItem, VisibleMixin):
         # The setup whose machine configuration this workflow uses.
         self.setup_uid: str | None = None
         self.enabled: bool = True
-        self.target_uids: list[str] = []
         # Workflow-level post processors, applied to the workflow's
         # merged toolpath in machine space (see the machine-transform
         # stage). Serialized transformer dicts, resolved via the
         # transformer registry like step-level transformers.
         self.post_processors_dicts: list[dict[str, Any]] = []
         self.post_processor_changed = Signal()
+
+        # The serialized discriminator when this build loaded a type it
+        # does not know, so re-saving does not rewrite the document.
+        self._original_workflow_type: str | None = None
 
         # Forward compatibility: store unknown attributes
         self.extra: dict[str, Any] = {}
@@ -97,7 +97,11 @@ class Workflow(DocItem, VisibleMixin):
         result = {
             "uid": self.uid,
             "type": "workflow",
-            "workflow_type": type(self).__name__,
+            "workflow_type": (
+                self._original_workflow_type
+                if self._original_workflow_type is not None
+                else type(self).__name__
+            ),
             "name": self.name,
             "matrix": self.matrix.to_list(),
             "color": self.color,
@@ -117,14 +121,25 @@ class Workflow(DocItem, VisibleMixin):
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Workflow:
-        """Deserializes a workflow, dispatching to its concrete class."""
+        """Deserializes a workflow, dispatching to its concrete class.
+
+        A ``workflow_type`` this build does not know (a newer version or
+        a missing addon) loads as the stepwise default, but keeps the
+        original discriminator so re-saving preserves the document.
+        """
         if cls is Workflow:
             from .workflow_types import StepwiseWorkflow
 
-            target_cls = (
-                workflow_registry.get(data.get("workflow_type", ""))
-                or StepwiseWorkflow
-            )
+            type_name = data.get("workflow_type", "")
+            target_cls = workflow_registry.get(type_name)
+            if target_cls is None:
+                target_cls = StepwiseWorkflow
+                logger.warning(
+                    "Unknown workflow type %r; loading %r as %s",
+                    type_name,
+                    data.get("name"),
+                    target_cls.__name__,
+                )
             if target_cls is not cls:
                 return target_cls.from_dict(data)
 
@@ -141,11 +156,13 @@ class Workflow(DocItem, VisibleMixin):
             "post_processors_dicts",
             "children",
             "target_uids",
-            "run_by_part",
         }
         extra = {k: v for k, v in data.items() if k not in known_keys}
 
         workflow = cls(name=data.get("name", "Workflow"))
+        type_name = data.get("workflow_type", "")
+        if type_name and workflow_registry.get(type_name) is None:
+            workflow._original_workflow_type = type_name
         workflow.uid = data["uid"]
         workflow.matrix = Matrix.from_list(data["matrix"])
         workflow.color = data.get("color", cls.DEFAULT_COLOR)
@@ -217,7 +234,7 @@ class Workflow(DocItem, VisibleMixin):
                 return setup
         return None
 
-    def add_step(self, step: Step, target_uid: str | None = None):
+    def add_step(self, step: Step):
         """Adds a step, defaulting its targets for the structure."""
         if step.needs_workpieces and not step.part_target_uids:
             step.set_part_target_uids(self._default_step_targets())
@@ -237,9 +254,6 @@ class Workflow(DocItem, VisibleMixin):
         doc = self.doc
         if doc is None:
             return []
-        targets = [item.uid for item in doc.content_items]
-        if targets:
-            return targets
         return [wp.uid for wp in doc.all_workpieces]
 
     def remove_step(self, step: Step):
@@ -272,6 +286,15 @@ class Workflow(DocItem, VisibleMixin):
             return (item,)
         return ()
 
+    def step_workpieces(self, step: Step) -> tuple[WorkPiece, ...]:
+        """The parts *step* operates on, with group targets expanded.
+
+        This is the one place callers should ask what a step runs for:
+        a step names Groups or WorkPieces directly, so reading its
+        ``part_target_uids`` without expansion misses group targets.
+        """
+        return self.expand_targets(step.part_target_uids)
+
     def expand_targets(self, uids: Iterable[str]) -> tuple[WorkPiece, ...]:
         """Expands target UIDs, deduplicating by first occurrence."""
         seen: set[str] = set()
@@ -289,14 +312,27 @@ class Workflow(DocItem, VisibleMixin):
         """Warnings shown before converting another structure to this one."""
         return []
 
-    def ordered_target_uids(self) -> list[str]:
+    def can_hold_targets(self) -> bool:
+        """Whether targets are this workflow's own ordered list.
+
+        Stepwise structures store targets on their steps instead, so a
+        workflow-level target edit has to reach every step.
+        """
+        return False
+
+    def set_target_uids(self, uids: list[str]):
+        """Distributes *uids* over the steps that need workpieces."""
+        for step in self.steps:
+            if step.needs_workpieces:
+                step.set_part_target_uids(uids)
+
+    @property
+    def target_uids(self) -> list[str]:
         """The workflow's targets in execution order.
 
-        Structures with their own target list return it; stepwise
-        structures derive it from the steps' targets.
+        Structures that own a target list override this; the default
+        derives the targets from the steps' own target lists.
         """
-        if self.has_targets:
-            return list(self.target_uids)
         result: list[str] = []
         seen: set[str] = set()
         for step in self.steps:
@@ -327,9 +363,22 @@ class Workflow(DocItem, VisibleMixin):
         return converted
 
     def _adopt(self, source: Workflow) -> None:
-        """Adopts *source*'s targets and steps; stepwise by default."""
+        """Copies *source*'s steps, giving them the source's targets.
+
+        A source with a shared target list stores no targets on its
+        steps, so the clones inherit the list; otherwise each clone
+        keeps the targets it already had.
+        """
+        shared = (
+            source.target_uids
+            if not any(step.part_target_uids for step in source.steps)
+            else []
+        )
         for step in source.steps:
-            self.add_step(step.clone())
+            clone = step.clone()
+            if shared and clone.needs_workpieces:
+                clone.set_part_target_uids(shared)
+            self.add_step(clone)
 
     # ── Execution contract ────────────────────────────────────────
 

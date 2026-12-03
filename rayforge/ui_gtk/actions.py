@@ -1092,8 +1092,8 @@ class ActionManager:
 
 def _has_assigned_step(doc, workpiece: WorkPiece) -> bool:
     """Whether any step in the document operates on *workpiece*."""
-    for workflow in doc.workflows:
-        for step in workflow.steps:
-            if workpiece.uid in step.workpiece_uids:
-                return True
-    return False
+    return any(
+        workpiece in workflow.step_workpieces(step)
+        for workflow in doc.workflows
+        for step in workflow.steps
+    )

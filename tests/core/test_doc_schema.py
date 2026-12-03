@@ -162,6 +162,7 @@ def test_current_schema_keeps_explicit_part_lists():
                         "type": "step",
                         "typelabel": "Contour",
                         "matrix": IDENTITY,
+                        "visible": True,
                         "workpiece_uids": ["wp-a"],
                         "children": [],
                     }
@@ -290,3 +291,90 @@ def test_migrate_uses_workflow_name_when_layer_matches_part():
     migrated = migrate(v0)
 
     assert _one(migrated, "workflow")["name"] == "Cut Workflow"
+
+
+def _v1_doc() -> dict:
+    return {
+        "uid": "doc",
+        "type": "doc",
+        "schema_version": 1,
+        "assets": [],
+        "children": [
+            {
+                "uid": "setup-1",
+                "type": "setup",
+                "name": "Setup 1",
+                "stock_uids": [],
+            },
+            {
+                "uid": "wp-a",
+                "type": "workpiece",
+                "name": "A",
+                "matrix": IDENTITY,
+                "children": [],
+            },
+            {
+                "uid": "wf-1",
+                "type": "workflow",
+                "name": "Workflow",
+                "matrix": IDENTITY,
+                "setup_uid": "setup-1",
+                "children": [
+                    {
+                        "uid": "step-1",
+                        "type": "step",
+                        "typelabel": "Contour",
+                        "matrix": IDENTITY,
+                        "visible": True,
+                        "workpiece_uids": ["wp-a"],
+                        "children": [],
+                    }
+                ],
+            },
+        ],
+    }
+
+
+def test_migrate_v1_adds_workflow_type():
+    migrated = migrate(copy.deepcopy(_v1_doc()))
+    assert _one(migrated, "workflow")["workflow_type"] == "StepwiseWorkflow"
+
+
+def test_migrate_v1_moves_step_targets_to_part_target_uids():
+    migrated = migrate(copy.deepcopy(_v1_doc()))
+
+    step = migrated["children"][-1]["children"][0]
+    assert step["part_target_uids"] == ["wp-a"]
+
+
+def test_migrate_v1_drops_superseded_step_keys():
+    """The legacy keys must not survive into the forward-compat extra dict."""
+    migrated = migrate(copy.deepcopy(_v1_doc()))
+    step = migrated["children"][-1]["children"][0]
+    assert "workpiece_uids" not in step
+    assert "generated_workpiece_uid" not in step
+
+
+def test_migrate_v1_generated_workpiece_uid_becomes_a_target():
+    data = _v1_doc()
+    step = data["children"][-1]["children"][0]
+    del step["workpiece_uids"]
+    step["generated_workpiece_uid"] = "wp-a"
+
+    migrated = migrate(copy.deepcopy(data))
+
+    assert migrated["children"][-1]["children"][0]["part_target_uids"] == [
+        "wp-a"
+    ]
+
+
+def test_migrate_v1_round_trips_through_docs():
+    """A migrated v1 document loads as a stepwise workflow with its step."""
+    from rayforge.core.doc import Doc
+
+    migrated = migrate(copy.deepcopy(_v1_doc()))
+    doc = Doc.from_dict(migrated)
+
+    workflow = doc.workflows[0]
+    assert type(workflow).__name__ == "StepwiseWorkflow"
+    assert workflow.steps[0].part_target_uids == ["wp-a"]

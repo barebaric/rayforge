@@ -481,7 +481,10 @@ def _migrate_v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
             if step.get("type") != "step":
                 continue
             if not step.get("part_target_uids"):
-                step["part_target_uids"] = list(step.get("workpiece_uids", []))
+                legacy = step.get("workpiece_uids") or []
+                if not legacy and step.get("generated_workpiece_uid"):
+                    legacy = [step["generated_workpiece_uid"]]
+                step["part_target_uids"] = list(legacy)
             step.pop("workpiece_uids", None)
             step.pop("generated_workpiece_uid", None)
     return result

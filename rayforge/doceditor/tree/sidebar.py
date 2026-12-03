@@ -409,21 +409,7 @@ class Sidebar(Gtk.Box):
                 step, [*step.part_target_uids, target_uid]
             )
             return
-        if workflow.has_targets:
-            self.editor.workflow.add_target(workflow, target_uid)
-            return
-        with self.editor.doc.history_manager.transaction(
-            _("Assign part to workflow")
-        ):
-            for target_step in workflow.steps:
-                if not target_step.needs_workpieces:
-                    continue
-                if target_uid in target_step.part_target_uids:
-                    continue
-                self.editor.step.set_step_workpieces(
-                    target_step,
-                    [*target_step.part_target_uids, target_uid],
-                )
+        self.editor.workflow.add_target(workflow, target_uid)
 
     def _on_workflow_reorder_requested(self, sender, workflows):
         self.editor.workflow.reorder_workflows(workflows)

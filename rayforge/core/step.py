@@ -806,8 +806,13 @@ class Step(DocItem, VisibleMixin):
 
     @property
     def workpiece_uids(self) -> list[str]:
-        """Compatibility alias for the step's target UIDs."""
-        return list(self.part_target_uids)
+        """Compatibility alias for the step's target UIDs.
+
+        Returns the step's own list, so in-place edits apply to the
+        step. Mutations bypass ``set_part_target_uids``, so no ``updated``
+        signal is emitted; call the setter for a signalled change.
+        """
+        return self.part_target_uids
 
     @workpiece_uids.setter
     def workpiece_uids(self, uids: list[str]):
@@ -830,10 +835,12 @@ class Step(DocItem, VisibleMixin):
     def clone(self, uid: str | None = None) -> "Step":
         """Returns an independent copy of this step.
 
-        The copy carries the same configuration and children but has no
-        parent or document. Pass *uid* to give the clone a new identity.
+        The copy carries the step's configuration and children but has
+        no parent or document. Pass *uid* to give the clone a new
+        identity.
         """
         clone = Step.from_dict(deepcopy(self.to_dict()))
+        clone.set_children([child.duplicate() for child in self.children])
         if uid is not None:
             clone.uid = uid
         return clone

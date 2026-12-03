@@ -935,7 +935,7 @@ class DocumentTree(Gtk.Box):
         workflow = self._workflow_by_uid(row.spec.uid)
         if workflow is None:
             return False
-        if not workflow.has_targets and not any(
+        if not workflow.can_hold_targets() and not any(
             step.needs_workpieces for step in workflow.steps
         ):
             return False

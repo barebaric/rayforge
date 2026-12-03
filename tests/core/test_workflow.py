@@ -438,21 +438,165 @@ def test_workflow_structure_serialization_roundtrip():
         assert restored.TYPELABEL == cls.TYPELABEL
 
 
-def test_workflow_conversion_to_simple_partwise():
-    workflow = StepwiseWorkflow("W")
-    doc, first, second = _structure_doc(workflow)
-    step = Step("Cut")
-    step.set_part_target_uids([first.uid, second.uid])
-    workflow.add_step(step)
+_TARGET_STRUCTURES = (
+    StepwiseWorkflow,
+    PartwiseWorkflow,
+    SimpleStepwiseWorkflow,
+    SimplePartwiseWorkflow,
+)
 
-    converted = SimplePartwiseWorkflow.from_workflow(workflow)
+
+def _conversion_doc(workflow):
+    """A doc with a group of two parts plus one standalone part."""
+    doc = Doc()
+    group = Group("Group")
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    group.add_child(first)
+    group.add_child(second)
+    third = WorkPiece("Third")
+    doc.set_children([doc.setups[0], group, third, workflow])
+    step = Step("Cut")
+    step.set_part_target_uids([group.uid, third.uid])
+    workflow.add_step(step)
+    if workflow.can_hold_targets():
+        workflow.set_target_uids([group.uid, third.uid])
+    return doc
+
+
+def _planned_part_names(workflow) -> list[str]:
+    """Every part the plan produces, in execution order."""
+    return [
+        wp.name
+        for _step, workpieces in workflow.execution_plan()
+        for wp in workpieces
+    ]
+
+
+@pytest.mark.parametrize("source_cls", _TARGET_STRUCTURES)
+@pytest.mark.parametrize("target_cls", _TARGET_STRUCTURES)
+def test_conversion_preserves_every_part(source_cls, target_cls):
+    """No structure pair may drop parts, including group targets."""
+    workflow = source_cls("W")
+    doc = _conversion_doc(workflow)
+
+    converted = target_cls.from_workflow(workflow)
+    doc.add_child(converted)
+
+    assert sorted(_planned_part_names(converted)) == [
+        "First",
+        "Second",
+        "Third",
+    ]
+    assert converted.has_runnable_steps() is True
+
+
+@pytest.mark.parametrize("source_cls", _TARGET_STRUCTURES)
+@pytest.mark.parametrize("target_cls", _TARGET_STRUCTURES)
+def test_conversion_keeps_every_step(source_cls, target_cls):
+    """Every step survives conversion, as a fresh clone."""
+    workflow = source_cls("W")
+    _conversion_doc(workflow)
+
+    converted = target_cls.from_workflow(workflow)
+
+    assert {step.name for step in converted.steps} == {"Cut"}
+    assert converted.steps[0] is not workflow.steps[0]
+
+
+def test_conversion_group_stepwise_to_partwise():
+    """A group-targeted stepwise step becomes one partwise step per target."""
+    workflow = StepwiseWorkflow("W")
+    doc = _conversion_doc(workflow)
+
+    converted = PartwiseWorkflow.from_workflow(workflow)
+    doc.add_child(converted)
+
+    assert len(converted.target_uids) == 2
+    assert len(converted.steps) == 2
+    assert _planned_part_names(converted) == [
+        "First",
+        "Second",
+        "Third",
+    ]
+
+
+def test_conversion_simple_partwise_to_stepwise_keeps_targets():
+    """Leaving a shared-target structure keeps the steps' targets."""
+    workflow = SimplePartwiseWorkflow("W")
+    doc, first, second = _structure_doc(workflow)
+    workflow.set_target_uids([first.uid, second.uid])
+    workflow.add_step(Step("Cut"))
+
+    converted = StepwiseWorkflow.from_workflow(workflow)
     doc.set_children([doc.setups[0], first, second, converted])
 
-    plan = converted.execution_plan()
+    assert converted.steps[0].part_target_uids == [first.uid, second.uid]
+    assert _planned_part_names(converted) == ["First", "Second"]
+
+
+def test_partwise_step_with_several_targets_runs_for_each():
+    """A partwise step naming two targets runs once per target."""
+    workflow = PartwiseWorkflow("W")
+    _doc, first, second = _structure_doc(workflow)
+    workflow.set_target_uids([first.uid, second.uid])
+    step = Step("Shared")
+    workflow.add_step(step, first.uid)
+    step.set_part_target_uids([first.uid, second.uid])
+
+    assert workflow.steps_for_target(first.uid) == [step]
+    assert workflow.steps_for_target(second.uid) == [step]
     assert [
-        (step.name, [wp.name for wp in workpieces])
-        for step, workpieces in plan
+        (s.name, [wp.name for wp in wps])
+        for s, wps in workflow.execution_plan()
     ] == [
-        ("Cut", ["First"]),
-        ("Cut", ["Second"]),
+        ("Shared", ["First"]),
+        ("Shared", ["Second"]),
     ]
+
+
+def test_set_target_uids_drops_orphaned_steps():
+    """Retargeting a partwise workflow must not leave unrunnable steps."""
+    workflow = PartwiseWorkflow("W")
+    _doc, first, second = _structure_doc(workflow)
+    workflow.add_step(Step("Cut"), first.uid)
+
+    workflow.set_target_uids([second.uid])
+
+    assert workflow.steps == []
+    assert workflow.has_runnable_steps() is False
+
+
+def test_unknown_workflow_type_round_trips():
+    data = {
+        "uid": "wf-unknown",
+        "type": "workflow",
+        "workflow_type": "PluginFancy",
+        "name": "Fancy",
+        "matrix": Matrix.identity().to_list(),
+        "children": [],
+    }
+
+    workflow = Workflow.from_dict(data)
+
+    assert isinstance(workflow, StepwiseWorkflow)
+    assert workflow.to_dict()["workflow_type"] == "PluginFancy"
+
+
+def test_step_clone_preserves_children():
+    parent = Step("Parent")
+    parent.add_child(Step("Child"))
+
+    clone = parent.clone()
+
+    assert [child.name for child in clone.children] == ["Child"]
+    assert clone.children[0] is not parent.children[0]
+
+
+def test_workpiece_uids_alias_mutates_the_step():
+    step = Step("Cut")
+    step.set_part_target_uids(["a"])
+
+    step.workpiece_uids.append("b")
+
+    assert step.part_target_uids == ["a", "b"]

@@ -182,11 +182,16 @@ class SplitCmd:
         transaction: Any,
         name: str,
     ) -> None:
-        """Replaces one part uid in a step's filter."""
-        if old_uid not in target.workpiece_uids:
+        """Replaces one part uid in a step's target list.
+
+        Steps may name Groups instead of parts, so replacing a part
+        inside a group target is not a step edit: the group keeps its
+        uid and the part split is handled by the group's own children.
+        """
+        if old_uid not in target.part_target_uids:
             return
         updated: list[str] = []
-        for uid in target.workpiece_uids:
+        for uid in target.part_target_uids:
             if uid == old_uid:
                 updated.extend(new_uids)
             else:
@@ -194,10 +199,10 @@ class SplitCmd:
         transaction.execute(
             ChangePropertyCommand(
                 target=target,
-                property_name="workpiece_uids",
+                property_name="part_target_uids",
                 new_value=updated,
-                old_value=list(target.workpiece_uids),
-                setter_method_name="set_workpiece_uids",
+                old_value=list(target.part_target_uids),
+                setter_method_name="set_part_target_uids",
                 name=name,
             )
         )

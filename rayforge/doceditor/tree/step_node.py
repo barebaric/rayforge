@@ -2,12 +2,9 @@
 
 from collections.abc import Set as AbstractSet
 
-from gi.repository import Gtk
-
 from ...core.step import Step
 from .node import NodeRow
 from .specs import NodeSpec
-from .target_node import target_row
 
 _STEP_FALLBACK_ICON = "cut-symbolic"
 
@@ -56,27 +53,3 @@ class StepNode(NodeRow):
             ),
             expanded=step.uid in expanded,
         )
-
-    @classmethod
-    def build_rows(
-        cls,
-        step: Step,
-        depth: int,
-        expanded: AbstractSet[str],
-        selected: AbstractSet[str],
-        callbacks,
-    ) -> list[Gtk.Widget]:
-        rows: list[Gtk.Widget] = [cls(step, depth, expanded, callbacks)]
-        has_parts = step.needs_workpieces and bool(step.part_target_uids)
-        if step.uid not in expanded or not has_parts:
-            return rows
-        workflow = step.workflow
-        if workflow is None:
-            return rows
-        for uid in step.part_target_uids:
-            row = target_row(
-                workflow, uid, depth + 1, selected, callbacks, step=step
-            )
-            if row is not None:
-                rows.append(row)
-        return rows

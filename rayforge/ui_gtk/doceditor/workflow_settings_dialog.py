@@ -26,6 +26,10 @@ def _structure_entries() -> list[tuple[str, str, str]]:
     ]
 
 
+def _structure_descriptions() -> list[str]:
+    return [entry[2] for entry in _structure_entries()]
+
+
 class WorkflowSettingsDialog(PatchedDialogWindow):
     """Configures a workflow's settings, steps, and post processors."""
 
@@ -147,7 +151,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
 
         self.structure_row = Adw.ComboRow(
             title=_("Structure"),
-            subtitle=_("How parts and steps are ordered"),
+            subtitle=self._selected_structure_description(),
             model=Gtk.StringList.new(
                 [entry[1] for entry in _structure_entries()]
             ),
@@ -163,7 +167,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         self.structure_row.set_selected(current)
         self.structure_row.set_sensitive(self.editor is not None)
         self.structure_row.connect(
-            "notify::selected", self._on_structure_changed
+            "notify::selected", self._on_structure_selected
         )
         general_group.add(self.structure_row)
 
@@ -320,6 +324,21 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             ),
             0,
         )
+
+    def _selected_structure_description(self) -> str:
+        index = self._structure_index()
+        descriptions = _structure_descriptions()
+        if 0 <= index < len(descriptions):
+            return descriptions[index]
+        return _("How parts and steps are ordered")
+
+    def _on_structure_selected(self, row: Adw.ComboRow, param):
+        """Keeps the description current, then offers the conversion."""
+        descriptions = _structure_descriptions()
+        index = row.get_selected()
+        if 0 <= index < len(descriptions):
+            row.set_subtitle(descriptions[index])
+        self._on_structure_changed(row, param)
 
     def _on_structure_changed(self, row: Adw.ComboRow, _param):
         if self._is_initializing:

@@ -25,6 +25,7 @@ from raygeo.ops.material.spec import (
 from rayforge.core.doc import Doc
 from rayforge.core.material import Material
 from rayforge.core.setup import Setup
+from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workpiece import WorkPiece
@@ -509,11 +510,12 @@ def test_update_workpiece_images_rotary_layer_gets_cylinder_spec(
     layer = Setup(name="rot")
     layer.set_rotary_enabled(True)
     layer.set_rotary_diameter(50.0)
-    step = MagicMock()
-    step.workpiece_uids = [wp.uid]
+    step = Step(typelabel="Engrave", name="engrave")
+    step.set_part_target_uids([wp.uid])
     workflow = MagicMock()
     workflow.steps = [step]
     workflow.setup = layer
+    workflow.step_workpieces.side_effect = lambda s: (wp,)
 
     machine = MagicMock()
     rm = RotaryModule()

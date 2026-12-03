@@ -192,19 +192,66 @@ class WorkflowCmd:
 
     def add_target(self, workflow: Workflow, target_uid: str):
         """Adds a Group/WorkPiece target to a workflow, undoably."""
-        if not workflow.has_targets:
-            return
         if target_uid in workflow.target_uids:
             return
-        cmd = ChangePropertyCommand(
-            target=workflow,
-            property_name="target_uids",
-            new_value=[*workflow.target_uids, target_uid],
-            setter_method_name="set_target_uids",
-            on_change_callback=self._editor.pipeline.invalidate_job_output,
-            name=_("Add workflow target"),
-        )
-        self._editor.history_manager.execute(cmd)
+        if workflow.can_hold_targets():
+            cmd = ChangePropertyCommand(
+                target=workflow,
+                property_name="target_uids",
+                new_value=[*workflow.target_uids, target_uid],
+                setter_method_name="set_target_uids",
+                on_change_callback=(
+                    self._editor.pipeline.invalidate_job_output
+                ),
+                name=_("Add workflow target"),
+            )
+            self._editor.history_manager.execute(cmd)
+            return
+        with self._editor.doc.history_manager.transaction(
+            _("Assign part to workflow")
+        ):
+            for step in workflow.steps:
+                if not step.needs_workpieces:
+                    continue
+                if target_uid in step.part_target_uids:
+                    continue
+                self._editor.step.set_step_workpieces(
+                    step, [*step.part_target_uids, target_uid]
+                )
+
+    def remove_target(self, workflow: Workflow, target_uid: str):
+        """Removes a Group/WorkPiece target from a workflow, undoably."""
+        if target_uid not in workflow.target_uids:
+            return
+        if workflow.can_hold_targets():
+            cmd = ChangePropertyCommand(
+                target=workflow,
+                property_name="target_uids",
+                new_value=[
+                    uid for uid in workflow.target_uids if uid != target_uid
+                ],
+                setter_method_name="set_target_uids",
+                on_change_callback=(
+                    self._editor.pipeline.invalidate_job_output
+                ),
+                name=_("Remove workflow target"),
+            )
+            self._editor.history_manager.execute(cmd)
+            return
+        with self._editor.doc.history_manager.transaction(
+            _("Remove target from workflow")
+        ):
+            for step in workflow.steps:
+                if target_uid not in step.part_target_uids:
+                    continue
+                self._editor.step.set_step_workpieces(
+                    step,
+                    [
+                        uid
+                        for uid in step.part_target_uids
+                        if uid != target_uid
+                    ],
+                )
 
     def convert_workflow(self, workflow: Workflow, target_type: str):
         """Converts a workflow to another structure, undoably."""
