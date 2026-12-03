@@ -3,10 +3,9 @@
 Mirrors the step registry pattern: concrete workflow classes register
 by class name, the serialized ``workflow_type`` discriminator.
 
-The registry populates itself with the built-in structures on first
-lookup. Registration used to happen only as a side effect of importing
-``workflow_types``, so a caller that read the registry without that
-import saw an empty registry — and the structure combo offered nothing.
+``workflow_types`` registers the built-in structures and names the
+default one when it loads. The registry itself stays a plain map so it
+does not have to import the module that imports it.
 """
 
 from __future__ import annotations
@@ -23,35 +22,31 @@ class WorkflowRegistry:
 
     def __init__(self):
         self._classes: dict[str, type[Workflow]] = {}
-        self._builtins_loaded = False
+        self._default: type[Workflow] | None = None
 
-    def _load_builtins(self) -> None:
-        """Registers the built-in structures once, on first lookup.
+    def register(
+        self, workflow_cls: type[Workflow], is_default: bool = False
+    ) -> None:
+        """Registers *workflow_cls*, optionally as the default structure.
 
-        The import is deferred because ``workflow_types`` imports this
-        module; importing it at module scope would be circular. Each
-        instance loads them, so a fresh registry (a test, or a second
-        registry for an addon) is never empty either.
+        The default answers deserialization for a ``workflow_type`` this
+        build does not know, so a document from a newer version or a
+        missing addon still loads as a usable structure.
         """
-        if self._builtins_loaded:
-            return
-        self._builtins_loaded = True
-        from . import workflow_types
-
-        for workflow_cls in workflow_types.BUILTIN_WORKFLOWS:
-            self.register(workflow_cls)
-
-    def register(self, workflow_cls: type[Workflow]) -> None:
         self._classes[workflow_cls.__name__] = workflow_cls
+        if is_default or self._default is None:
+            self._default = workflow_cls
 
     def get(self, workflow_type: str) -> type[Workflow] | None:
         """The registered class for a ``workflow_type`` class name."""
-        self._load_builtins()
         return self._classes.get(workflow_type)
+
+    def default(self) -> type[Workflow] | None:
+        """The structure an unknown ``workflow_type`` loads as."""
+        return self._default
 
     def all(self) -> Iterable[type[Workflow]]:
         """All registered workflow classes, in registration order."""
-        self._load_builtins()
         return self._classes.values()
 
 

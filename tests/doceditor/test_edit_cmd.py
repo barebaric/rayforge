@@ -2,6 +2,7 @@ import pytest
 
 from rayforge.core.group import Group
 from rayforge.core.item import DocItem
+from rayforge.core.workflow_types import PartwiseWorkflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.edit_cmd import EditCmd
 from rayforge.doceditor.editor import DocEditor
@@ -343,7 +344,6 @@ def test_rename_item_ignores_empty_and_unchanged(
 
 def test_remove_items_drops_the_part_from_workflow_targets(edit_cmd):
     """Deleting a part must not leave a dangling workflow target."""
-    from rayforge.core.workflow_types import PartwiseWorkflow
 
     doc = edit_cmd._editor.doc
     workflow = PartwiseWorkflow("Partwise")
@@ -364,7 +364,6 @@ def test_remove_items_drops_the_part_from_workflow_targets(edit_cmd):
 
 def test_remove_items_drops_group_children_from_targets(edit_cmd):
     """Deleting a group also drops the parts inside it."""
-    from rayforge.core.workflow_types import PartwiseWorkflow
 
     doc = edit_cmd._editor.doc
     group = Group("Group")

@@ -7,6 +7,7 @@ from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
+from rayforge.core.workflow_registry import workflow_registry
 from rayforge.core.workflow_types import (
     PartwiseWorkflow,
     SimplePartwiseWorkflow,
@@ -719,13 +720,9 @@ class _GeometryLessStep(Step):
     needs_workpieces = False
 
 
-def test_registry_lists_structures_without_an_explicit_import():
-    """The registry populates itself, so the structure combo never empties."""
-    from rayforge.core.workflow_registry import WorkflowRegistry
-
-    registry = WorkflowRegistry()
-
-    names = [cls.__name__ for cls in registry.all()]
+def test_registry_lists_the_builtin_structures():
+    """Importing workflow_types registers every structure, in order."""
+    names = [cls.__name__ for cls in workflow_registry.all()]
 
     assert names == [
         "StepwiseWorkflow",
@@ -733,4 +730,5 @@ def test_registry_lists_structures_without_an_explicit_import():
         "SimpleStepwiseWorkflow",
         "SimplePartwiseWorkflow",
     ]
-    assert registry.get("PartwiseWorkflow") is PartwiseWorkflow
+    assert workflow_registry.get("PartwiseWorkflow") is PartwiseWorkflow
+    assert workflow_registry.default() is StepwiseWorkflow

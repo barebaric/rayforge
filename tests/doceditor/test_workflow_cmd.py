@@ -6,6 +6,10 @@ from rayforge.core.doc import Doc
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
+from rayforge.core.workflow_types import (
+    PartwiseWorkflow,
+    SimpleStepwiseWorkflow,
+)
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.workflow_cmd import WorkflowCmd
 
@@ -90,7 +94,6 @@ def test_workflow_parts_follow_step_order():
 
 def _partwise_doc(doc, parts: int = 2):
     """Replaces the doc's workflows with one partwise workflow."""
-    from rayforge.core.workflow_types import PartwiseWorkflow
 
     workflow = PartwiseWorkflow("Partwise")
     workflow.setup_uid = doc.setups[0].uid
@@ -123,7 +126,6 @@ def test_remove_target_restores_pruned_steps_on_undo(workflow_cmd):
 
 def test_add_target_keeps_simple_workflow_steps(workflow_cmd):
     """Adding a target to a simple workflow must not prune its steps."""
-    from rayforge.core.workflow_types import SimpleStepwiseWorkflow
 
     doc = workflow_cmd._editor.doc
     workflow = SimpleStepwiseWorkflow("Simple")

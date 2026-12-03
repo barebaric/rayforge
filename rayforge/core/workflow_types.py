@@ -337,8 +337,9 @@ def _derived_step_uid(step_uid: str, target_uid: str) -> str:
 
 
 #: Every concrete structure, in the order the structure combo lists
-#: them. The registry loads these itself so it is never empty, and this
-#: module registers them for callers that import it directly.
+#: them. This module owns the registration: importing it is what makes
+#: the structures known to the registry, and every entry point that
+#: loads a document imports it (``rayforge.core.doc`` does).
 BUILTIN_WORKFLOWS = (
     StepwiseWorkflow,
     PartwiseWorkflow,
@@ -346,5 +347,6 @@ BUILTIN_WORKFLOWS = (
     SimplePartwiseWorkflow,
 )
 
-for _workflow_cls in BUILTIN_WORKFLOWS:
+workflow_registry.register(StepwiseWorkflow, is_default=True)
+for _workflow_cls in BUILTIN_WORKFLOWS[1:]:
     workflow_registry.register(_workflow_cls)

@@ -133,12 +133,15 @@ class Workflow(DocItem, VisibleMixin):
         original discriminator so re-saving preserves the document.
         """
         if cls is Workflow:
-            from .workflow_types import StepwiseWorkflow
-
             type_name = data.get("workflow_type", "")
             target_cls = workflow_registry.get(type_name)
             if target_cls is None:
-                target_cls = StepwiseWorkflow
+                target_cls = workflow_registry.default()
+                if target_cls is None:
+                    raise RuntimeError(
+                        "No workflow structure is registered; load "
+                        "rayforge.core.workflow_types before a document"
+                    )
                 logger.warning(
                     "Unknown workflow type %r; loading %r as %s",
                     type_name,

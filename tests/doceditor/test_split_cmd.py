@@ -6,6 +6,7 @@ from raygeo.geo import Geometry, Matrix
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
 from rayforge.core.vectorization_spec import PassthroughSpec
+from rayforge.core.workflow_types import SimpleStepwiseWorkflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.split_cmd import SplitCmd, SplitStrategy
 
@@ -228,7 +229,6 @@ def test_connectivity_strategy_real_split(split_cmd, doc_editor):
 
 def test_split_retargets_a_workflow_owned_target_list(doc_editor):
     """Splitting a part updates the workflow's own target list."""
-    from rayforge.core.workflow_types import SimpleStepwiseWorkflow
 
     doc = doc_editor.doc
     workflow = SimpleStepwiseWorkflow("Simple")
