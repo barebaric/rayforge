@@ -401,10 +401,16 @@ def _same_list(rows, above, parent, before) -> bool:
 
     A container names its own items. A top-level list has no row to
     name, so its section does: two top-level lists are different lists.
+    The rows on either side of the gap can sit at different depths —
+    the gap under a group's last child is also the gap beside the next
+    top-level part — so the section, not the immediate owner, is what
+    tells them apart.
     """
     if parent is not None:
         return before.owner_row() is parent
-    return before.list_key() == above.list_key()
+    if above is None:
+        return True
+    return before.section_row() is above.section_row()
 
 
 def _row_at_depth(above, below, depth: int):

@@ -10,7 +10,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
 from ...ui_gtk.shared.gtk_color import accent_color_class
-from .specs import NodeSpec
+from .specs import NodeSpec, section_holds
 
 if TYPE_CHECKING:
     from .document_tree import DocumentTree
@@ -401,8 +401,8 @@ class NodeRow(Gtk.ListBoxRow):
                 return candidate
         return None
 
-    def list_key(self):
-        """The identity of the list this row's position belongs to.
+    def list_owner(self):
+        """The row that names the list this row's position belongs to.
 
         A row inside a container names that container. A row at the top
         level of a section has no parent row, so the section names the
@@ -410,10 +410,27 @@ class NodeRow(Gtk.ListBoxRow):
         they would look like the same list.
         """
         owner = self.owner_row()
-        if owner is not None:
-            return owner.spec.key
-        section = self.section_row()
-        return section.spec.key if section is not None else None
+        return owner if owner is not None else self.section_row()
+
+    def list_key(self):
+        """The identity of the list this row's position belongs to."""
+        owner = self.list_owner()
+        return owner.spec.key if owner is not None else None
+
+    def holds_kind(self, kind: str) -> bool:
+        """Whether the list this row's position belongs to takes *kind*.
+
+        ``kind`` is a row's ``movable``. A container sets its own rule.
+        The top level of a section is owned by the document rather than
+        by a row, so the section's own list decides, and the section
+        name lives on the header rather than on its children.
+        """
+        owner = self.list_owner()
+        if owner is None:
+            return False
+        if owner.spec.kind == "section":
+            return section_holds(owner.spec.section, kind)
+        return kind in owner.holds
 
     def last_row(self):
         """The last row belonging to this row's block, itself included."""

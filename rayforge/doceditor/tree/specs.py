@@ -103,6 +103,17 @@ def fold_key(spec: NodeSpec) -> str:
     return spec.section if spec.section is not None else spec.uid
 
 
+#: The kinds of row each section lists at its top level.
+_SECTION_HOLDS: dict[str, tuple[str, ...]] = {
+    "parts": ("part", "group"),
+}
+
+
+def section_holds(section: str | None, kind: str) -> bool:
+    """Whether the top-level list of *section* takes *kind*."""
+    return kind in _SECTION_HOLDS.get(section or "", ())
+
+
 def is_expanded(decisions: Mapping[str, bool], spec: NodeSpec) -> bool:
     """Whether *spec*'s row is unfolded, given the user's decisions."""
     explicit = decisions.get(fold_key(spec))

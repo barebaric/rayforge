@@ -323,20 +323,30 @@ class EditCmd:
         source: DocItem,
         before: DocItem | None,
         parent: DocItem | None = None,
+        *,
+        to_root: bool = False,
     ) -> bool:
         """Moves *source* in front of *before*, into *parent* if given.
 
         Within one parent this is a reorder. A different parent is a
         reparent, which is what dropping a part on a group means; both
         are one undoable step. ``before`` of ``None`` appends.
+        ``to_root`` moves the item to the document's own list, which is
+        how a part leaves the group it is in; without it a ``parent``
+        of None means "wherever the item already lives".
 
         Returns whether the document changed. A caller that reports a
         drop as handled has to know that it was not declined here.
         """
         owner = parent if parent is not None else source.parent
+        if to_root:
+            owner = self._editor.doc
         if owner is None:
             return False
         if before is not None and before.parent is not owner:
+            # A position only names a place in the list the anchor sits
+            # in; an anchor from another list says nothing about this
+            # one, so the drop is refused rather than silently appended.
             return False
         if source is owner or not owner.can_contain(source):
             return False
@@ -349,6 +359,9 @@ class EditCmd:
                 name=_("Move part"),
             )
             self._editor.history_manager.execute(command)
+            return True
+        if to_root:
+            self._place_at_root(source, before)
             return True
         order = [item for item in owner.children if item is not source]
         if before is None:
@@ -366,6 +379,37 @@ class EditCmd:
         )
         self._editor.history_manager.execute(command)
         return True
+
+    def _place_at_root(self, source: DocItem, before: DocItem | None):
+        """Puts *source* in the document's own content list.
+
+        The document mixes parts, groups, setups, and workflows in one
+        child list, so the new order is built from the current content
+        items and handed to the document, which keeps everything else
+        where it is.
+        """
+        doc = self._editor.doc
+        order = [item for item in doc.content_items if item is not source]
+        if before is None:
+            order.append(source)
+        elif before in order:
+            order.insert(order.index(before), source)
+        else:
+            order.append(source)
+        if source.parent is not doc:
+            command = ReparentCommand(
+                item=source, new_parent=doc, name=_("Move part")
+            )
+            self._editor.history_manager.execute(command)
+            return
+        command = ReorderListCommand(
+            target_obj=doc,
+            list_property_name="content_items",
+            new_list=order,
+            setter_method_name="reorder_content_items",
+            name=_("Reorder parts"),
+        )
+        self._editor.history_manager.execute(command)
 
     def set_item_visibility(self, item: DocItem, visible: bool):
         """Sets an item's visibility with an undoable command."""

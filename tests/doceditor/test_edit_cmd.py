@@ -495,3 +495,68 @@ def test_an_applied_reorder_reports_success(doc_editor):
 
     assert doc_editor.edit.reorder_content_items(second, first) is True
     assert doc.content_items == [second, first]
+
+
+def test_reorder_content_items_moves_a_part_out_of_its_group(doc_editor):
+    """``to_root`` names the document's list, not the part's group.
+
+    Without it a parent of None means "wherever the item already lives",
+    so a request to leave the group reordered the part inside the group
+    and the drag looked ignored.
+    """
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+    top = WorkPiece("Top")
+    doc.add_child(top)
+
+    changed = doc_editor.edit.reorder_content_items(inner, top, to_root=True)
+
+    assert changed is True
+    assert inner.parent is doc
+    assert inner not in group.children
+    assert [item.name for item in doc.content_items] == [
+        "Group",
+        "Inner",
+        "Top",
+    ]
+
+    doc.history_manager.undo()
+    assert inner.parent is group
+    assert inner in group.children
+
+
+def test_reorder_content_items_can_append_at_the_root(doc_editor):
+    """The end of the Parts list is a position too."""
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    doc.add_child(first)
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+
+    doc_editor.edit.reorder_content_items(inner, None, to_root=True)
+
+    assert inner.parent is doc
+    assert doc.content_items[-1] is inner
+
+
+def test_reorder_content_items_at_the_root_is_undoable(doc_editor):
+    """One step, so the part is never left half moved."""
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+
+    doc_editor.edit.reorder_content_items(inner, None, to_root=True)
+    doc.history_manager.undo()
+
+    assert inner.parent is group
+    assert doc.content_items == [group]

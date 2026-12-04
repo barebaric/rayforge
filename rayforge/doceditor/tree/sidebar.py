@@ -554,8 +554,10 @@ class Sidebar(Gtk.Box):
     ):
         """Moves a part in the Parts list, undoably.
 
-        ``parent_uid`` names a group the part joins; without one the
-        move is a reorder where it already lives.
+        ``parent_uid`` names a group the part joins. Without one the
+        move is a reorder where it already lives; a ``parent_uid`` that
+        names no item is a section, whose list is the document's own,
+        and the part moves to the top level.
         """
         if self._doc is None:
             return
@@ -572,7 +574,12 @@ class Sidebar(Gtk.Box):
             if parent_uid is None
             else self._doc.find_descendant_by_uid(parent_uid)
         )
-        self.editor.edit.reorder_content_items(source, before, parent)
+        self.editor.edit.reorder_content_items(
+            source,
+            before,
+            parent,
+            to_root=parent_uid is not None and parent is None,
+        )
 
     def _on_step_move_requested(
         self,
@@ -600,10 +607,7 @@ class Sidebar(Gtk.Box):
             return
         anchor = steps.get(before_step_uid) if before_step_uid else None
         workflow = anchor.workflow if anchor is not None else None
-        if anchor is not None:
-            before = anchor
-        else:
-            before = None
+        before = anchor
         if workflow is None and target_workflow_uid is not None:
             workflow = next(
                 (w for w in doc.workflows if w.uid == target_workflow_uid),

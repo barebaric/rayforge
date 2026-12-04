@@ -25,6 +25,7 @@ from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
 from rayforge.doceditor.tree.drag_drop import drag_payload
+from rayforge.doceditor.tree.sidebar import Sidebar
 
 
 def _make_two_step_tree() -> tuple[DocumentTree, Doc, Step, Step]:
@@ -1387,4 +1388,245 @@ def test_a_workflow_dropped_past_the_last_row_appends():
         assert [w.name for w in doc.workflows] == ["Second", "First"]
     finally:
         tree.drag._dragged = None
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_part_offers_a_position_outside_the_group_it_is_in():
+    """Leaving a group is a position the Parts list offers.
+
+    A position was compared against the list the item already lives in,
+    so every gap outside the group looked like a different list and the
+    whole drag was refused: a part could be dragged into a group but
+    never back out.
+    """
+    doc = Doc()
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+    top = WorkPiece("Top")
+    doc.add_child(top)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.content_reorder_requested)
+        moved = tree.find_row(inner.uid)
+        anchor = tree.find_row(top.uid)
+        assert moved is not None and anchor is not None
+        tree.drag._dragged = moved
+
+        zone = tree.drag._resolve(*_point(anchor, tree, "top"))
+        assert zone is not None
+        assert moved.can_land(zone)
+
+        assert _drop(tree, moved, anchor, "top") is True
+        assert events == [
+            {
+                "source_uid": inner.uid,
+                "before_uid": top.uid,
+                "parent_uid": "section:parts",
+            }
+        ]
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.asyncio
+@pytest.mark.ui
+async def test_a_part_dragged_out_of_a_group_moves_to_the_parts_list(
+    doc_editor,
+):
+    """The whole gesture: drag out of a group, drop on a top-level part.
+
+    The tree names the section as the parent, since no row stands for
+    the document. The sidebar resolves that to the document's own list,
+    so the part is reparented out of the group instead of being
+    reordered inside it, which is what made the drag look ignored.
+    """
+    doc = doc_editor.doc
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+    top = WorkPiece("Top")
+    doc.add_child(top)
+    sidebar = Sidebar(doc_editor)
+    sidebar.set_doc(doc)
+    tree = sidebar.tree
+    window = Gtk.Window()
+    window.set_default_size(320, 480)
+    window.set_child(sidebar)
+    window.present()
+    _pump()
+    try:
+        moved = tree.find_row(inner.uid)
+        anchor = tree.find_row(top.uid)
+        assert moved is not None and anchor is not None
+
+        assert _drop(tree, moved, anchor, "top") is True
+
+        assert inner.parent is doc
+        assert inner not in group.children
+        assert [item.name for item in doc.content_items] == [
+            "Group",
+            "Inner",
+            "Top",
+        ]
+
+        doc.history_manager.undo()
+        assert inner.parent is group
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_the_target_does_not_jump_back_under_a_groups_last_child():
+    """Pointing further down never moves the marker back up.
+
+    Part ``a``, group ``b`` holding ``c`` and ``d``, part ``e``. The gap
+    under ``d`` is shared by two positions: the end of ``b``'s list and
+    the space in front of ``e``. Further down, the second is meant. A
+    comparison by immediate owner saw a group row above and a top-level
+    row below, called them different lists, and reset the target to
+    appending inside ``b`` — so the marker slid back under ``d``.
+    """
+    doc = Doc()
+    labels = {}
+    for name in ("a", "e"):
+        part = WorkPiece(name)
+        labels[name] = part
+        doc.add_child(part)
+        if name == "a":
+            group = Group("b")
+            doc.add_child(group)
+            for child in ("c", "d"):
+                inner = WorkPiece(child)
+                labels[child] = inner
+                group.add_child(inner)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_row(labels["a"].uid)
+        child_d = tree.find_row(labels["d"].uid)
+        part_e = tree.find_row(labels["e"].uid)
+        assert (
+            source is not None and child_d is not None and part_e is not None
+        )
+        tree.drag._dragged = source
+
+        top = child_d.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        x = _content_x(child_d, tree)
+        height = child_d.get_height()
+
+        # Walk down over d's bottom edge and the space below it. Once
+        # the target has moved on to "in front of e" it must stay there;
+        # a comparison by immediate owner made it slide back under d.
+        seen = []
+        for offset in range(-8, 40):
+            zone = tree.drag._resolve(x, top[1] + height + offset)
+            assert zone is not None, f"no zone at {offset:+d}"
+            seen.append((offset, zone))
+
+        under_d = [o for o, z in seen if z.tail is child_d]
+        assert under_d, "the end of the group's list was never offered"
+
+        above_e = [o for o, z in seen if z.before is part_e]
+        assert above_e, "the space in front of e was never offered"
+
+        # Once "in front of e" is reached going down, nothing later may
+        # fall back to the group's list. The walk stops at the next
+        # section, which is a different list entirely.
+        first_e = min(above_e)
+        for offset, zone in seen:
+            if offset < first_e:
+                continue
+            if zone.before is not None and zone.before.spec.kind == "section":
+                break
+            assert zone.before is part_e or zone.tail is part_e, (
+                f"at {offset:+d} the marker jumped back: {zone}"
+            )
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_can_land_between_another_groups_children():
+    """A position inside a group is a move into it, not elsewhere.
+
+    Only the header offered "into"; every gap among the target's
+    children was compared against the list the dragged group already
+    lives in, which is a different list, so the drag was refused.
+    """
+    doc = Doc()
+    target = Group("Target")
+    doc.add_child(target)
+    first = WorkPiece("x")
+    second = WorkPiece("y")
+    target.add_child(first)
+    target.add_child(second)
+    source = Group("Source")
+    doc.add_child(source)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        moved = tree.find_row(source.uid)
+        anchor = tree.find_row(first.uid)
+        assert moved is not None and anchor is not None
+        tree.drag._dragged = moved
+
+        zone = tree.drag._resolve(*_point(anchor, tree, "top"))
+        assert zone is not None
+        assert moved.can_land(zone), "the gap before the first child refused"
+
+        zone = tree.drag._resolve(*_point(anchor, tree, "bottom"))
+        assert zone is not None
+        assert moved.can_land(zone), "the gap after the first child refused"
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.asyncio
+@pytest.mark.ui
+async def test_a_group_dragged_into_another_group_moves_there(doc_editor):
+    """The whole gesture: drop a group on another group's child.
+
+    The request names the target group, and the document reparents the
+    dragged group at the position that was pointed at.
+    """
+    doc = doc_editor.doc
+    target = Group("Target")
+    doc.add_child(target)
+    first = WorkPiece("x")
+    target.add_child(first)
+    source = Group("Source")
+    doc.add_child(source)
+    sidebar = Sidebar(doc_editor)
+    sidebar.set_doc(doc)
+    tree = sidebar.tree
+    window = Gtk.Window()
+    window.set_default_size(320, 480)
+    window.set_child(sidebar)
+    window.present()
+    _pump()
+    try:
+        moved = tree.find_row(source.uid)
+        anchor = tree.find_row(first.uid)
+        assert moved is not None and anchor is not None
+
+        assert _drop(tree, moved, anchor, "top") is True
+
+        assert source.parent is target
+        assert target.children == [source, first]
+    finally:
         window.destroy()

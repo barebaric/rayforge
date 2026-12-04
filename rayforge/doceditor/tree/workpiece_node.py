@@ -17,7 +17,8 @@ class WorkPieceNode(NodeRow):
 
         A position inside a group's child list is a move into that
         group, so the group is what has to accept it, not the part's
-        current owner.
+        current owner. The top level of Parts takes parts too, which is
+        how a part leaves the group it is in.
         """
         parent = zone.parent
         if zone.into:
@@ -32,10 +33,10 @@ class WorkPieceNode(NodeRow):
         if zone.before is None:
             if _step_target(parent) is not None:
                 return True
-            return parent is not None and _reparents(parent)
-        if _holds_parts(zone):
-            return True
-        return zone.before.list_key() == self.list_key()
+            if parent is not None:
+                return _reparents(parent)
+            return zone.tail is not None and zone.tail.holds_kind(self.movable)
+        return zone.before.holds_kind(self.movable)
 
     def on_dropped(self, drag, zone) -> bool:
         """Gives this part a position in a step, or moves it in a group.
@@ -58,13 +59,17 @@ class WorkPieceNode(NodeRow):
             step = _step_target(parent)
             if step is not None:
                 return self._place_in_step(host, step, None)
-            if parent is None or not _reparents(parent):
+            if parent is None:
+                return self._reparent(host, None, None)
+            if not _reparents(parent):
                 return False
             return self._reparent(host, parent, None)
         if _holds_parts(zone):
             step = _step_target(before.owner_row())
             if step is not None:
                 return self._place_in_step(host, step, before)
+            if before.owner_row() is self.owner_row():
+                return self._reorder(host, before)
             return self._reparent(host, parent, before)
         return self._reorder(host, before)
 
@@ -110,7 +115,7 @@ class WorkPieceNode(NodeRow):
         """Moves this part in front of *before*, if they share a list."""
         if before.spec.uid == self.spec.uid:
             return False
-        if before.list_key() != self.list_key():
+        if not before.holds_kind(self.movable):
             return False
         host.content_reorder_requested.send(
             host,
@@ -120,14 +125,26 @@ class WorkPieceNode(NodeRow):
         return True
 
     def _reparent(self, host, parent, before) -> bool:
-        """Moves this part into *parent*, in front of *before* if given."""
-        if parent.spec.uid == _owner_of(self):
+        """Moves this part into *parent*, in front of *before* if given.
+
+        A ``parent`` of None means the top level of the Parts section.
+        No row stands for the document, so the section names it; the
+        handler reads a parent uid that matches no item as the root.
+        """
+        if parent is None:
+            section = self.section_row()
+            parent_uid = section.spec.uid if section is not None else None
+        else:
+            parent_uid = parent.spec.uid
+        if parent is not None and parent_uid == _owner_of(self):
+            return False
+        if parent is None and _owner_of(self) is None:
             return False
         host.content_reorder_requested.send(
             host,
             source_uid=self.spec.uid,
             before_uid=None if before is None else before.spec.uid,
-            parent_uid=parent.spec.uid,
+            parent_uid=parent_uid,
         )
         return True
 
@@ -150,8 +167,9 @@ def _reparents(row) -> bool:
 
 def _holds_parts(zone) -> bool:
     """Whether the zone is a position inside a list that takes parts."""
-    owner = zone.before.owner_row() if zone.before is not None else None
-    return owner is not None and "part" in owner.holds
+    if zone.before is None:
+        return False
+    return zone.before.holds_kind("part")
 
 
 def _step_target(row):
