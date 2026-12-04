@@ -16,6 +16,8 @@ from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.tree.menus import workflow_items
+from rayforge.doceditor.tree.node import CheckMenuItem
 from rayforge.doceditor.tree.part_node import PartNode
 from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.machine import Machine
@@ -1398,9 +1400,12 @@ def test_workflow_context_menu_enables_the_workflow(app_and_window):
     process_events_for_duration(0.3)
     assert not workflow.enabled
 
-    items = tree._workflow_menu_items(workflow)
-    assert items[1][0] == "Enable Workflow"
-    items[1][1]()
+    items = workflow_items(tree, workflow)
+    entry = items[1]
+    assert not isinstance(entry, CheckMenuItem)
+    label, activate = entry
+    assert label == "Enable Workflow"
+    activate()
     process_events_for_duration(0.3)
 
     assert workflow.enabled is True
