@@ -127,8 +127,10 @@ def test_expansion_toggle_records_an_override():
 
 
 def test_expanded_uids_respects_kind_defaults():
+    from rayforge.doceditor.tree.workflow_node import WorkflowNode
+    from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
+
     state = ExpansionState()
 
-    assert state.expanded_uids(
-        [("workflow", "w"), ("workpiece", "p")]
-    ) == frozenset({"w"})
+    assert state.is_expanded(WorkflowNode, "w") is True
+    assert state.is_expanded(WorkPieceNode, "p") is False

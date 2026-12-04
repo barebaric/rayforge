@@ -90,7 +90,7 @@ def test_dropping_a_part_on_another_step_requests_a_move():
     target_row = tree.find_part_row(target.workpiece_uids[0])
     assert part_row is not None and target_row is not None
 
-    dropped = tree._drag._on_part_drop(None, part_row, 0, 0, target_row)
+    dropped = tree._drag.on_part_drop(None, part_row, 0, 0, target_row)
 
     assert dropped is True
     assert events == [
@@ -115,7 +115,7 @@ def test_dropping_a_part_below_a_row_inserts_after_it():
         height = target_row.get_height()
         assert height > 0
 
-        tree._drag._on_part_drop(None, part_row, 0, height - 1, target_row)
+        tree._drag.on_part_drop(None, part_row, 0, height - 1, target_row)
 
         assert events[0]["target_index"] == 1
     finally:
@@ -149,7 +149,7 @@ def test_reordering_within_a_step_is_unchanged():
         # Dragging the first part below the second one reverses the
         # list; dragging the second below the first would leave it as
         # it is, which proves nothing.
-        dropped = tree._drag._on_part_drop(
+        dropped = tree._drag.on_part_drop(
             None, first_row, 0, second_row.get_height() - 1, second_row
         )
 
@@ -167,7 +167,7 @@ def test_dropping_a_part_onto_a_step_row_appends_it():
     step_row = tree.find_row(target.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = tree._drag._on_part_step_drop(None, part_row, 0, 0, step_row)
+    dropped = tree._drag.on_part_step_drop(None, part_row, 0, 0, step_row)
 
     assert dropped is True
     assert events[0]["target_step"] is target
@@ -182,7 +182,7 @@ def test_dropping_a_part_onto_its_own_step_row_is_a_noop():
     step_row = tree.find_row(source.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = tree._drag._on_part_step_drop(None, part_row, 0, 0, step_row)
+    dropped = tree._drag.on_part_step_drop(None, part_row, 0, 0, step_row)
 
     assert dropped is False
     assert events == []
@@ -195,8 +195,8 @@ def test_only_one_row_is_marked_while_a_drag_moves():
     tree_row = tree.find_row(_target.uid)
     assert workflow_row is not None and tree_row is not None
 
-    tree._drag._on_assign_motion(None, 0, 1, workflow_row)
-    tree._drag._on_assign_motion(None, 0, 1, tree_row)
+    tree._drag.on_assign_motion(None, 0, 1, workflow_row)
+    tree._drag.on_assign_motion(None, 0, 1, tree_row)
 
     assert not workflow_row.has_css_class("drop-into")
     assert tree_row.has_css_class("drop-into")
@@ -208,7 +208,7 @@ def test_clearing_markers_leaves_every_row_unmarked():
     workflow_row = tree.find_row(doc.workflows[0].uid)
     assert workflow_row is not None
 
-    tree._drag._on_assign_motion(None, 0, 1, workflow_row)
+    tree._drag.on_assign_motion(None, 0, 1, workflow_row)
     tree.clear_drop_markers()
 
     assert not workflow_row.has_css_class("drop-into")
@@ -222,7 +222,7 @@ def test_dragging_a_workpiece_still_assigns_it():
     workflow_row = tree.find_row(workflow.uid)
     assert workpiece_row is not None and workflow_row is not None
 
-    dropped = tree._drag._on_assignment_drop(
+    dropped = tree._drag.on_assignment_drop(
         None, workpiece_row, 0, 0, workflow_row
     )
 

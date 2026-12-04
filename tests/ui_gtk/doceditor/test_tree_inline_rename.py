@@ -60,7 +60,7 @@ def _find_entry(widget):
 def _make_row():
     workpiece = WorkPiece("Part")
     callbacks = _Callbacks()
-    row = WorkPieceNode(workpiece, 0, set(), set(), callbacks)
+    row = WorkPieceNode(workpiece, callbacks)
     return row, callbacks
 
 

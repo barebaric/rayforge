@@ -1,6 +1,6 @@
 """The row for one stock item."""
 
-from collections.abc import Set as AbstractSet
+from gettext import gettext as _
 
 from ...core.stock import StockItem
 from .node import NodeRow
@@ -12,23 +12,17 @@ _STOCK_ICON = "stock-symbolic"
 class StockNode(NodeRow):
     """The row for one stock item placed in the document."""
 
-    def __init__(
-        self,
-        stock: StockItem,
-        depth: int = 1,
-        selected: AbstractSet[str] = frozenset(),
-        callbacks=None,
-    ):
-        super().__init__(self.build_spec(stock, depth, selected), callbacks)
+    SPEC_KIND = "stock"
+    has_twisty = False
+    multi_selectable = True
 
-    @staticmethod
-    def build_spec(
-        stock: StockItem,
-        depth: int = 1,
-        selected: AbstractSet[str] = frozenset(),
-    ) -> NodeSpec:
-        return NodeSpec(
-            kind="stock",
+    @property
+    def stock(self):
+        return self.item
+
+    @classmethod
+    def build_spec(cls, stock: StockItem, depth: int, context) -> NodeSpec:
+        return cls.make_spec(
             uid=stock.uid,
             depth=depth,
             label=stock.name,
@@ -38,7 +32,29 @@ class StockNode(NodeRow):
             on=stock.visible,
             disabled=not stock.enabled,
             multi_selectable=True,
-            selected=stock.uid in selected,
+            selected=stock.uid in context.selected,
+        )
+
+    def menu_items(self) -> list:
+        host = self._callbacks
+        stock = self.stock
+        return [
+            (
+                _("Stock Settings…"),
+                lambda: host.stock_settings_requested.send(host, stock=stock),
+            ),
+            (
+                _("Disable Stock") if stock.enabled else _("Enable Stock"),
+                lambda: host.stock_enabled_toggled.send(
+                    host, stock=stock, enabled=not stock.enabled
+                ),
+            ),
+            (_("Rename"), self.start_rename),
+        ]
+
+    def on_activate(self, double: bool) -> None:
+        self._callbacks.stock_settings_requested.send(
+            self._callbacks, stock=self.stock
         )
 
 

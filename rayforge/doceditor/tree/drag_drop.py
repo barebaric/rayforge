@@ -18,12 +18,7 @@ from typing import TYPE_CHECKING
 
 from gi.repository import Gdk, Gtk
 
-from ...core.step import Step
-from ...core.workflow import Workflow
-from .part_node import PartNode
-from .step_node import StepNode
-from .workflow_node import WorkflowNode
-from .workpiece_node import WorkPieceNode
+from .node import NodeRow
 
 if TYPE_CHECKING:
     from .document_tree import DocumentTree
@@ -41,60 +36,53 @@ _AUTOSCROLL_STEP = 12
 class DragController:
     """Attaches drag sources and drop targets to freshly built rows."""
 
+    #: Drag actions a row can ask for, so row classes do not import Gdk.
+    COPY = Gdk.DragAction.COPY
+    MOVE = Gdk.DragAction.MOVE
+
     def __init__(self, host: DocumentTree):
         self._host = host
         self._marked: Gtk.Widget | None = None
 
     # ── Installation ──────────────────────────────────────────────
 
-    def install(self, rows: list[Gtk.Widget]) -> None:
-        """Adds the controllers a row needs, based on its type."""
+    def install(self, rows: list[NodeRow]) -> None:
+        """Adds the controllers each row asks for."""
         for row in rows:
-            if isinstance(row, WorkPieceNode):
-                self._add_source(row, Gdk.DragAction.COPY)
-            elif isinstance(row, WorkflowNode):
-                self._add_source(row, Gdk.DragAction.MOVE)
-                self._add_workflow_target(row)
-                self._add_assignment_target(row)
-            elif isinstance(row, StepNode):
-                self._add_assignment_target(row)
-                self._add_part_move_target(row)
-            elif isinstance(row, PartNode):
-                self._add_source(row, Gdk.DragAction.MOVE)
-                self._add_part_reorder_target(row)
+            row.install_drag(self)
 
-    def _add_source(self, row: Gtk.Widget, action: Gdk.DragAction) -> None:
+    def add_source(self, row: Gtk.Widget, action: Gdk.DragAction) -> None:
         source = Gtk.DragSource(actions=action)
         source.connect("prepare", self._on_prepare, row)
         source.connect("drag-end", self._on_drag_end)
         row.add_controller(source)
 
-    def _add_workflow_target(self, row: Gtk.Widget) -> None:
-        target = Gtk.DropTarget.new(WorkflowNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self._on_reorder_motion, row)
-        target.connect("leave", self._on_leave)
-        target.connect("drop", self._on_workflow_drop, row)
+    def add_workflow_target(self, row: Gtk.Widget) -> None:
+        target = Gtk.DropTarget.new(type(row), Gdk.DragAction.MOVE)
+        target.connect("motion", self.on_reorder_motion, row)
+        target.connect("leave", self.on_leave)
+        target.connect("drop", self.on_workflow_drop, row)
         row.add_controller(target)
 
-    def _add_assignment_target(self, row: Gtk.Widget) -> None:
-        target = Gtk.DropTarget.new(WorkPieceNode, Gdk.DragAction.COPY)
-        target.connect("motion", self._on_assign_motion, row)
-        target.connect("leave", self._on_leave)
-        target.connect("drop", self._on_assignment_drop, row)
+    def add_assignment_target(self, row: Gtk.Widget) -> None:
+        target = Gtk.DropTarget.new(NodeRow, Gdk.DragAction.COPY)
+        target.connect("motion", self.on_assign_motion, row)
+        target.connect("leave", self.on_leave)
+        target.connect("drop", self.on_assignment_drop, row)
         row.add_controller(target)
 
-    def _add_part_reorder_target(self, row: PartNode) -> None:
-        target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self._on_reorder_motion, row)
-        target.connect("leave", self._on_leave)
-        target.connect("drop", self._on_part_drop, row)
+    def add_part_reorder_target(self, row: Gtk.Widget) -> None:
+        target = Gtk.DropTarget.new(type(row), Gdk.DragAction.MOVE)
+        target.connect("motion", self.on_reorder_motion, row)
+        target.connect("leave", self.on_leave)
+        target.connect("drop", self.on_part_drop, row)
         row.add_controller(target)
 
-    def _add_part_move_target(self, row: StepNode) -> None:
-        target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self._on_assign_motion, row)
-        target.connect("leave", self._on_leave)
-        target.connect("drop", self._on_part_step_drop, row)
+    def add_part_move_target(self, row: Gtk.Widget) -> None:
+        target = Gtk.DropTarget.new(NodeRow, Gdk.DragAction.MOVE)
+        target.connect("motion", self.on_assign_motion, row)
+        target.connect("leave", self.on_leave)
+        target.connect("drop", self.on_part_step_drop, row)
         row.add_controller(target)
 
     # ── Drop markers ──────────────────────────────────────────────
@@ -114,7 +102,7 @@ class DragController:
         self._marked = row
 
     def _mark_edge(self, row: Gtk.Widget, y: float) -> None:
-        self._mark(row, _DROP_BELOW if self._below(row, y) else _DROP_ABOVE)
+        self._mark(row, _DROP_BELOW if self.below(row, y) else _DROP_ABOVE)
 
     # ── Drag events ───────────────────────────────────────────────
 
@@ -155,7 +143,7 @@ class DragController:
 
     # ── Drops ─────────────────────────────────────────────────────
 
-    def _below(self, row: Gtk.Widget, y: float) -> bool:
+    def below(self, row: Gtk.Widget, y: float) -> bool:
         """Whether the pointer is past the row's midpoint.
 
         Before a row is allocated its height is 0, which would make
@@ -165,13 +153,37 @@ class DragController:
         height = row.get_height()
         return height > 0 and y >= height / 2
 
-    def _on_workflow_drop(self, target, value, x, y, row) -> bool:
+    def host(self):
+        """The tree this controller serves, for row classes to ask."""
+        return self._host
+
+    def notify(self, signal_name: str, **kwargs) -> None:
+        """Sends one of the tree's request signals."""
+        getattr(self._host, signal_name).send(self._host, **kwargs)
+
+    # ── The handlers rows connect ─────────────────────────────────
+
+    def on_reorder_motion(self, target, x, y, row):
+        self._mark_edge(row, y)
+        self._autoscroll(row, y)
+        return Gdk.DragAction.MOVE
+
+    def on_assign_motion(self, target, x, y, row):
+        self._mark(row, _DROP_INTO)
+        self._autoscroll(row, y)
+        return Gdk.DragAction.COPY
+
+    def on_leave(self, target, row):
+        self.clear_markers()
+
+    def on_workflow_drop(self, target, value, x, y, row) -> bool:
+        """Reorders a dragged workflow relative to the drop row."""
         self.clear_markers()
         doc = self._host.doc
-        if doc is None or not isinstance(value, WorkflowNode):
+        if doc is None:
             return False
-        source = self._host.workflow_by_uid(value.spec.uid)
-        destination = self._host.workflow_by_uid(row.spec.uid)
+        source = value.drag_payload
+        destination = row.workflow
         if source is None or destination is None:
             return False
         order = list(doc.workflows)
@@ -179,30 +191,53 @@ class DragController:
             return False
         order.remove(source)
         index = order.index(destination)
-        if self._below(row, y):
+        if self.below(row, y):
             index += 1
         order.insert(index, source)
-        self._host.workflow_reorder_requested.send(self._host, workflows=order)
+        self.notify("workflow_reorder_requested", workflows=order)
         return True
 
-    def _on_part_drop(self, target, value, x, y, row) -> bool:
+    def on_part_drop(self, target, value, x, y, row) -> bool:
         """Reorders a part within its step, or moves it between steps."""
         self.clear_markers()
-        if not isinstance(value, PartNode) or not isinstance(row, PartNode):
+        source_step = value.step
+        target_step = row.step
+        if source_step is None or target_step is None:
             return False
-        destination = row.step
-        if destination is None:
-            return False
-        source = value.step
-        if source is None:
-            return False
-        if source is destination:
+        if source_step is target_step:
             return self._reorder_within_step(row, value, y)
-        return self._move_between_steps(row, value, destination, y)
+        return self._move_between_steps(row, value, target_step, y)
+
+    def on_part_step_drop(self, target, value, x, y, row) -> bool:
+        """Moves a part onto a step row, appending it to that step."""
+        self.clear_markers()
+        source_step = value.step
+        step = row.step
+        if source_step is None or step is None or source_step is step:
+            return False
+        if not step.needs_workpieces:
+            return False
+        if value.spec.uid in step.workpiece_uids:
+            return False
+        self.notify(
+            "step_part_moved",
+            source_step=source_step,
+            target_step=step,
+            workpiece_uid=value.spec.uid,
+            target_index=len(step.workpiece_uids),
+        )
+        return True
+
+    def on_assignment_drop(self, target, value, x, y, row) -> bool:
+        """Assigns a dragged workpiece to the workflow or step row."""
+        self.clear_markers()
+        workpiece = value.drag_payload
+        if workpiece is None:
+            return False
+        return row.accept_workpiece(self, workpiece)
 
     def _reorder_within_step(self, row, value, y: float) -> bool:
         step = row.step
-        assert step is not None
         uids = list(step.workpiece_uids)
         source_uid = value.spec.uid
         target_uid = row.spec.uid
@@ -210,12 +245,10 @@ class DragController:
             return False
         uids.remove(source_uid)
         index = uids.index(target_uid)
-        if self._below(row, y):
+        if self.below(row, y):
             index += 1
         uids.insert(index, source_uid)
-        self._host.step_parts_changed.send(
-            self._host, step=step, workpiece_uids=uids
-        )
+        self.notify("step_parts_changed", step=step, workpiece_uids=uids)
         return True
 
     def _move_between_steps(self, row, value, destination, y: float) -> bool:
@@ -226,75 +259,13 @@ class DragController:
         if source_uid in uids:
             return False
         index = uids.index(row.spec.uid)
-        if self._below(row, y):
+        if self.below(row, y):
             index += 1
-        self._host.step_part_moved.send(
-            self._host,
+        self.notify(
+            "step_part_moved",
             source_step=value.step,
             target_step=destination,
             workpiece_uid=source_uid,
             target_index=index,
-        )
-        return True
-
-    def _on_part_step_drop(self, target, value, x, y, row) -> bool:
-        """Moves a part onto a step row, appending it to that step."""
-        self.clear_markers()
-        if not isinstance(value, PartNode) or not isinstance(row, StepNode):
-            return False
-        step = self._host.step_by_uid(row.spec.uid)
-        if step is None or not step.needs_workpieces:
-            return False
-        if value.step is step:
-            return False
-        if value.spec.uid in step.workpiece_uids:
-            return False
-        self._host.step_part_moved.send(
-            self._host,
-            source_step=value.step,
-            target_step=step,
-            workpiece_uid=value.spec.uid,
-            target_index=len(step.workpiece_uids),
-        )
-        return True
-
-    def _on_assignment_drop(self, target, value, x, y, row) -> bool:
-        """Assigns a dragged workpiece to a workflow or a step."""
-        self.clear_markers()
-        if not isinstance(value, WorkPieceNode):
-            return False
-        if isinstance(row, StepNode):
-            step = self._host.step_by_uid(row.spec.uid)
-            if step is None:
-                return False
-            return self._request_assignment(
-                value.workpiece, step.workflow, step
-            )
-        workflow = self._host.workflow_by_uid(row.spec.uid)
-        if workflow is None:
-            return False
-        return self._request_assignment(value.workpiece, workflow, None)
-
-    def _request_assignment(
-        self, workpiece, workflow: Workflow | None, step: Step | None
-    ) -> bool:
-        if workflow is None:
-            return False
-        if step is not None and (
-            step.workflow is not workflow or not step.needs_workpieces
-        ):
-            return False
-        targets = [step] if step is not None else workflow.steps
-        if not any(
-            target.needs_workpieces
-            and workpiece.uid not in target.workpiece_uids
-            for target in targets
-        ):
-            return False
-        self._host.workpiece_assignment_requested.send(
-            self._host,
-            workflow=workflow,
-            step=step,
-            workpiece_uid=workpiece.uid,
         )
         return True

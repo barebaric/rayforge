@@ -42,7 +42,7 @@ class _Callbacks:
 
 def _clicked_row(state: Gdk.ModifierType):
     callback = _Callbacks()
-    row = WorkPieceNode(WorkPiece("Part"), 0, set(), set(), callback)
+    row = WorkPieceNode(WorkPiece("Part"), callback)
     gesture = SimpleNamespace(get_current_event_state=lambda: state)
     row._on_clicked(gesture, 1, 0, 0)
     return callback.activations[-1]

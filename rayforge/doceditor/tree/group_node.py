@@ -1,44 +1,47 @@
-"""The row for one group of parts."""
+"""The row for one group of parts, and the mixin its siblings share.
 
-from collections.abc import Set as AbstractSet
+A group and a workpiece are both canvas content: they can be selected
+together, hidden, and dragged onto a workflow. That shared behaviour
+lives in :class:`ContentNode` so neither class has to restate it and no
+caller has to ask which of the two it is holding.
+"""
+
+from gettext import gettext as _
 from gettext import ngettext
 
-from gi.repository import Gtk
-
 from ...core.group import Group
-from ...core.workpiece import WorkPiece
-from .node import NodeRow, reused_row
+from .node import NodeRow
 from .specs import NodeSpec
-from .workpiece_node import WorkPieceNode
 
 _GROUP_ICON = "layers-symbolic"
 
 
-class GroupNode(NodeRow):
+class ContentNode(NodeRow):
+    """A row for an item that exists on the canvas.
+
+    Anything that can take part in a multi-row selection, carry a
+    visibility toggle and be assigned to a workflow is content. The
+    group and the workpiece both are; the row kinds that merely describe
+    a document are not.
+    """
+
+    multi_selectable = True
+
+    def menu_items(self) -> list:
+        return [(_("Rename"), self.start_rename)]
+
+
+class GroupNode(ContentNode):
     """The row for one group, optionally followed by the parts inside."""
 
-    def __init__(
-        self,
-        group: Group,
-        depth: int = 1,
-        expanded: AbstractSet[str] = frozenset(),
-        selected: AbstractSet[str] = frozenset(),
-        callbacks=None,
-    ):
-        super().__init__(
-            self.build_spec(group, depth, expanded, selected), callbacks
-        )
+    SPEC_KIND = "group"
+    default_expanded = True
+    hover_reporting = True
 
-    @staticmethod
-    def build_spec(
-        group: Group,
-        depth: int = 1,
-        expanded: AbstractSet[str] = frozenset(),
-        selected: AbstractSet[str] = frozenset(),
-    ) -> NodeSpec:
+    @classmethod
+    def build_spec(cls, group: Group, depth: int, context) -> NodeSpec:
         members = group.all_workpieces
-        return NodeSpec(
-            kind="group",
+        return cls.make_spec(
             uid=group.uid,
             depth=depth,
             label=group.name,
@@ -49,53 +52,21 @@ class GroupNode(NodeRow):
             eye=True,
             on=group.visible,
             multi_selectable=True,
-            selected=group.uid in selected,
+            selected=group.uid in context.selected,
             has_children=bool(group.children),
-            expanded=group.uid in expanded,
+            expanded=context.is_expanded(cls, group.uid),
         )
 
     @classmethod
-    def build_rows(
-        cls,
-        group: Group,
-        depth: int,
-        expanded: AbstractSet[str],
-        selected: AbstractSet[str],
-        callbacks,
-        reuse=None,
-    ) -> list[Gtk.Widget]:
-        spec = cls.build_spec(group, depth, expanded, selected)
-        rows: list[Gtk.Widget] = [
-            reused_row(
-                reuse,
-                spec,
-                cls,
-                lambda: cls(group, depth, expanded, selected, callbacks),
-            )
-        ]
-        if group.uid not in expanded:
-            return rows
+    def child_rows(cls, group: Group, depth: int, context):
+        if not context.is_expanded(cls, group.uid):
+            return []
+        from .sections import CONTENT_ROWS
+
+        rows: list[NodeRow] = []
         for member in group.children:
-            if isinstance(member, Group):
-                rows.extend(
-                    cls.build_rows(
-                        member,
-                        depth + 1,
-                        expanded,
-                        selected,
-                        callbacks,
-                        reuse=reuse,
-                    )
-                )
-            elif isinstance(member, WorkPiece):
-                rows.extend(
-                    WorkPieceNode.build_rows(
-                        member,
-                        depth + 1,
-                        expanded,
-                        selected,
-                        callbacks,
-                        reuse=reuse,
-                    )
-                )
+            row_class = CONTENT_ROWS.get(type(member))
+            if row_class is None:
+                continue
+            rows.extend(context.extend(row_class, [member], depth))
         return rows

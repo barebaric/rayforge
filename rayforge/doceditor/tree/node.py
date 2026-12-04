@@ -3,6 +3,7 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from gettext import gettext as _
+from typing import Any
 
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
@@ -19,22 +20,6 @@ _ROW_MARGIN_START = 6
 _ROW_MARGIN_END = 6
 _FEATURE_LEAD_WIDTH = 60
 _FEATURE_TRAIL_WIDTH = 28
-
-
-def row_indent(spec: NodeSpec) -> int:
-    """The start margin that puts a row at its nesting depth."""
-    margin = _ROW_MARGIN_START + spec.depth * _DEPTH_INDENT
-    if spec.kind == "feature":
-        margin += _FEATURE_LEAD_WIDTH
-    return margin
-
-
-def row_margin_end(spec: NodeSpec) -> int:
-    """The end margin, widened on feature rows to clear the eye column."""
-    margin = _ROW_MARGIN_END
-    if spec.kind == "feature":
-        margin += _FEATURE_TRAIL_WIDTH
-    return margin
 
 
 _CSS = """
@@ -293,30 +278,27 @@ def show_row_menu(
     return popover
 
 
-def reused_row(reuse, spec: NodeSpec, row_class, build):
-    """An updated existing row for *spec*, or a newly built one.
-
-    ``reuse`` maps a row key to the row already on screen, or is None
-    when the caller has no previous rows. Building a row is the
-    expensive half of a refresh and the row a refresh produces is
-    usually one already present with a new label, so prefer updating.
-
-    ``row_class`` is checked against the existing row so a spec is never
-    handed to a widget type that cannot show it.
-    """
-    existing = reuse(spec.key) if reuse is not None else None
-    if existing is not None and type(existing) is row_class:
-        existing.apply_spec(spec)
-        return existing
-    return build()
-
-
 class NodeRow(Gtk.ListBoxRow):
     """Base class for all node rows.
 
-    Subclasses build their :class:`NodeSpec` from a model item and pass
-    it, together with the owning tab (``callbacks``), to this base. The
-    callbacks object provides ``on_row_activated(spec, row, extend,
+    A subclass states what it looks like and what it does; this base
+    only assembles the widgets those declarations ask for. That keeps
+    every decision about one row kind inside that row's class instead of
+    a chain of ``isinstance`` or ``kind ==`` checks somewhere central.
+
+    A concrete row declares:
+
+    ``SPEC_KIND``
+        The short name this row kind is known by.
+    ``has_twisty`` / ``has_eye`` / ``has_active_toggle``
+        Which of the trailing controls the row shows.
+    ``css_class``
+        An extra class on the row, or ``None``.
+
+    and may override ``default_expanded``, ``menu_items()``,
+    ``on_activate()``, ``install_drag()`` and ``row_indent()``.
+
+    The callbacks object provides ``on_row_activated(spec, row, extend,
     toggle)``, ``on_row_double_clicked(spec, row, extend, toggle)``,
     ``on_eye_toggled(spec)``, ``on_twisty_toggled(spec)``,
     ``on_row_renamed(spec, name)``, ``on_row_hover(spec, hovered)``,
@@ -325,11 +307,58 @@ class NodeRow(Gtk.ListBoxRow):
     Ctrl+Shift-click.
     """
 
-    def __init__(self, spec: NodeSpec, callbacks):
+    #: Short name of this row kind.
+    SPEC_KIND = "row"
+    #: Whether the row shows an expander, an eye, an active checkbox.
+    has_twisty = True
+    has_eye = True
+    has_active_toggle = False
+    #: Extra CSS class for this row kind.
+    css_class: str | None = None
+    #: Whether this kind of row starts unfolded when untouched.
+    default_expanded = False
+    #: Extra start margin, beyond the depth indent.
+    lead_width = 0
+    #: Extra end margin, to clear a column this row does not draw.
+    trail_width = 0
+
+    #: The model item this row shows, when it has one.
+    item: Any = None
+
+    @property
+    def visible_item(self) -> Any:
+        """The model item a visibility toggle on this row acts on.
+
+        Usually the item itself. A row that describes one item in the
+        context of another overrides this with the item it shows, so
+        callers do not have to know the difference.
+        """
+        return self.item
+
+    #: The step this row is bound to, for the rows drag-and-drop treats
+    #: as part assignments. ``None`` on every other row kind.
+    step: Any = None
+    #: The model object a drag out of this row carries, if any.
+    drag_payload: Any = None
+
+    #: The tree the row reports its gestures to.
+    _callbacks: Any = None
+
+    def __init__(self, item, callbacks=None, context=None, depth: int = 0):
+        """Builds the row for *item*.
+
+        A caller that already has a :class:`RowContext` passes it and the
+        row uses the build's expansion and selection state. A standalone
+        row — a test, or a row added on its own — may pass the callbacks
+        directly and gets a context of its own.
+        """
         super().__init__()
         apply_css(_CSS)
+        self.item = item
+        self._context = context or self._standalone_context(callbacks)
+        self._callbacks = self._context.callbacks
+        spec = type(self).build_spec(item, depth, self._context)
         self.spec = spec
-        self._callbacks = callbacks
         self._name_label: Gtk.Label | None = None
         self._subtitle_label: Gtk.Label | None = None
         self._detail_label: Gtk.Label | None = None
@@ -342,6 +371,68 @@ class NodeRow(Gtk.ListBoxRow):
         self._row_box: Gtk.Box | None = None
         self._build(spec)
 
+    @staticmethod
+    def _standalone_context(callbacks) -> Any:
+        """A context for a row built outside a tree refresh."""
+        from .context import RowContext
+        from .expansion import ExpansionState
+
+        return RowContext(expansion=ExpansionState(), callbacks=callbacks)
+
+    # ── What a subclass must answer ───────────────────────────────
+
+    @classmethod
+    def build_spec(cls, item, depth: int, context) -> NodeSpec:
+        """The spec this class shows for *item* at *depth*."""
+        raise NotImplementedError
+
+    @classmethod
+    def make_spec(cls, **fields) -> NodeSpec:
+        """A spec stamped with this class's kind."""
+        return NodeSpec(kind=cls.SPEC_KIND, **fields)
+
+    @classmethod
+    def child_rows(cls, item, depth: int, context) -> list["NodeRow"]:
+        """The rows nested beneath *item*, given the current expansion."""
+        return []
+
+    # ── What a subclass may answer ────────────────────────────────
+
+    def build_widgets(self, spec: NodeSpec) -> bool:
+        """Builds a completely custom row, reporting whether it did.
+
+        Most rows are assembled from the parts the base declares. The
+        section header and the empty-section hint are not: they are one
+        label, or a header with two buttons. Returning True means the
+        row has set its own child and the base should stop.
+        """
+        return False
+
+    def menu_items(self) -> list:
+        """Context-menu entries for this row, in display order."""
+        return [(_("Rename"), self.start_rename)]
+
+    def install_drag(self, drag) -> None:
+        """Adds the drag sources and drop targets this row offers."""
+
+    def on_activate(self, double: bool) -> None:
+        """Reports a double-click; the selection is handled by the host."""
+
+    @property
+    def key(self) -> tuple[str, str, str | None]:
+        """This row's identity across refreshes."""
+        return self.spec.key
+
+    def row_indent(self, spec: NodeSpec) -> int:
+        """The start margin that puts this row at its depth."""
+        return _ROW_MARGIN_START + spec.depth * _DEPTH_INDENT + self.lead_width
+
+    def row_margin_end(self, spec: NodeSpec) -> int:
+        """The end margin, widened when the row skips a trailing column."""
+        return _ROW_MARGIN_END + self.trail_width
+
+    # ── Building ──────────────────────────────────────────────────
+
     def _build(self, spec: NodeSpec) -> None:
         """Builds the widget tree for *spec*.
 
@@ -349,38 +440,23 @@ class NodeRow(Gtk.ListBoxRow):
         :meth:`apply_spec` when the row has to change structure.
         """
         self._remove_gestures()
-        if spec.kind == "section":
-            self._build_section_row(spec)
-            return
-        if spec.kind == "placeholder":
-            self._build_placeholder_row(spec)
+        if self.build_widgets(spec):
             return
 
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         box.add_css_class("rf-row")
         self._row_box = box
-        box.set_margin_start(row_indent(spec))
-        box.set_margin_end(row_margin_end(spec))
+        box.set_margin_start(self.row_indent(spec))
+        box.set_margin_end(self.row_margin_end(spec))
         self.set_child(box)
-        if spec.selected:
-            self.add_css_class("selected-row")
-        if not spec.on:
-            self.add_css_class("off")
-        if spec.kind == "feature":
-            self.add_css_class("rf-feature")
-        elif spec.kind == "placeholder":
-            self.add_css_class("rf-placeholder")
-        elif spec.kind == "setup":
-            self.add_css_class("rf-setup")
-        elif spec.kind == "workflow":
-            self.add_css_class("rf-workflow-row")
-        if spec.disabled:
-            self.add_css_class("rf-workflow-disabled")
+        self._update_classes(spec)
+        if self.css_class:
+            self.add_css_class(self.css_class)
 
-        if spec.kind in ("setup", "stock"):
+        if not self.has_twisty and self.spec.icon:
             self._lead = self._build_leaf_icon()
             box.append(self._lead)
-        elif spec.kind != "feature":
+        elif self.has_twisty:
             self._twisty = self._build_twisty()
             box.append(self._twisty)
             self._lead = self._build_lead()
@@ -401,10 +477,10 @@ class NodeRow(Gtk.ListBoxRow):
         box.append(self._detail_label)
         self._duration_label = self._build_duration()
         box.append(self._duration_label)
-        if spec.kind == "setup":
+        if self.has_active_toggle:
             self._active_button = self._build_active_toggle()
             box.append(self._active_button)
-        elif spec.kind != "feature":
+        if self.has_eye:
             self._eye_button = self._build_eye()
             box.append(self._eye_button)
 
@@ -418,22 +494,24 @@ class NodeRow(Gtk.ListBoxRow):
         context.connect("pressed", self._on_context_pressed)
         self.add_controller(context)
 
-        if spec.kind == "group":
+        if self.hover_reporting:
             motion = Gtk.EventControllerMotion()
             motion.connect("enter", self._on_motion_enter)
             motion.connect("leave", self._on_motion_leave)
             self.add_controller(motion)
 
+    #: Whether the row reports hover, so the canvas can outline it.
+    hover_reporting = False
+
     def apply_spec(self, spec: NodeSpec) -> None:
         """Refreshes the row from a newly built spec.
 
-        A row that keeps its kind and shape is updated in place: labels,
-        eye state, dimming and expansion. GTK keeps the focus and the
-        scroll position, and the row object stays identical, so a
-        selection anchor or an in-flight drag that refers to it keeps
-        working. Only a structural change — a section or placeholder
-        appearing or disappearing, a different kind, or a subtitle that
-        appeared or vanished — rebuilds the widget tree.
+        A row that keeps its shape is updated in place: labels, eye
+        state, dimming and expansion. GTK keeps the focus and the scroll
+        position, and the row object stays identical, so a selection
+        anchor or an in-flight drag that refers to it keeps working.
+        Only a structural change — a different kind, a different depth,
+        or a subtitle that appeared or vanished — rebuilds the widgets.
         """
         if self._needs_rebuild(spec):
             self.set_child(None)
@@ -446,7 +524,6 @@ class NodeRow(Gtk.ListBoxRow):
             self._twisty = None
             self._lead = None
             self._row_box = None
-            self._update_classes(spec)
             self.spec = spec
             self._build(spec)
             return
@@ -454,8 +531,8 @@ class NodeRow(Gtk.ListBoxRow):
         self.spec = spec
         self._update_classes(spec)
         if self._row_box is not None:
-            self._row_box.set_margin_start(row_indent(spec))
-            self._row_box.set_margin_end(row_margin_end(spec))
+            self._row_box.set_margin_start(self.row_indent(spec))
+            self._row_box.set_margin_end(self.row_margin_end(spec))
         if self._name_label is not None:
             self._name_label.set_text(spec.label)
             self._name_label.set_visible(True)
@@ -476,7 +553,7 @@ class NodeRow(Gtk.ListBoxRow):
         old = self.spec
         if old.kind != spec.kind:
             return True
-        if old.kind in ("section", "placeholder"):
+        if spec.kind in ("section", "placeholder"):
             return True
         if bool(old.subtitle) != bool(spec.subtitle):
             return True
@@ -656,7 +733,8 @@ class NodeRow(Gtk.ListBoxRow):
         state = gesture.get_current_event_state()
         extend = bool(state & Gdk.ModifierType.SHIFT_MASK)
         toggle = bool(state & Gdk.ModifierType.CONTROL_MASK)
-        if n_press == 2:
+        double = n_press == 2
+        if double:
             self._callbacks.on_row_double_clicked(
                 self.spec, row=self, extend=extend, toggle=toggle
             )
@@ -664,6 +742,8 @@ class NodeRow(Gtk.ListBoxRow):
             self._callbacks.on_row_activated(
                 self.spec, row=self, extend=extend, toggle=toggle
             )
+        if double:
+            self.on_activate(double=True)
 
     def _on_context_pressed(self, gesture, n_press, x, y):
         if not self.spec.selectable:

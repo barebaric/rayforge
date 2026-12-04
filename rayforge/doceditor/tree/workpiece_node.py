@@ -1,14 +1,11 @@
 """The row for one workpiece, with the features detected in it."""
 
-from collections.abc import Set as AbstractSet
 from gettext import gettext as _
 from gettext import ngettext
 
-from gi.repository import Gtk
-
 from ...core.workpiece import WorkPiece, WorkpieceFeatureKind
-from .feature_node import FeatureNode
-from .node import NodeRow, reused_row
+from .feature_node import FeatureNode, FeatureRef
+from .group_node import ContentNode
 from .specs import NodeSpec
 
 _WORKPIECE_ICON = "model-symbolic"
@@ -20,31 +17,24 @@ _FEATURE_LABELS = {
 }
 
 
-class WorkPieceNode(NodeRow):
+class WorkPieceNode(ContentNode):
     """The row for one part, optionally followed by its features."""
 
-    def __init__(
-        self,
-        workpiece: WorkPiece,
-        depth: int = 1,
-        expanded: AbstractSet[str] = frozenset(),
-        selected: AbstractSet[str] = frozenset(),
-        callbacks=None,
-    ):
-        super().__init__(
-            self.build_spec(workpiece, depth, expanded, selected), callbacks
-        )
-        self.workpiece = workpiece
+    SPEC_KIND = "workpiece"
+    default_expanded = False
 
-    @staticmethod
-    def build_spec(
-        workpiece: WorkPiece,
-        depth: int = 1,
-        expanded: AbstractSet[str] = frozenset(),
-        selected: AbstractSet[str] = frozenset(),
-    ) -> NodeSpec:
-        return NodeSpec(
-            kind="workpiece",
+    @property
+    def workpiece(self) -> WorkPiece:
+        return self.item
+
+    @property
+    def drag_payload(self) -> WorkPiece:
+        """Dragging a part row carries the workpiece."""
+        return self.workpiece
+
+    @classmethod
+    def build_spec(cls, workpiece: WorkPiece, depth: int, context) -> NodeSpec:
+        return cls.make_spec(
             uid=workpiece.uid,
             depth=depth,
             label=workpiece.name,
@@ -53,34 +43,19 @@ class WorkPieceNode(NodeRow):
             eye=True,
             on=workpiece.visible,
             multi_selectable=True,
-            selected=workpiece.uid in selected,
+            selected=workpiece.uid in context.selected,
             has_children=_has_features(workpiece),
-            expanded=workpiece.uid in expanded,
+            expanded=context.is_expanded(cls, workpiece.uid),
         )
 
+    def install_drag(self, drag) -> None:
+        drag.add_source(self, drag.COPY)
+
     @classmethod
-    def build_rows(
-        cls,
-        workpiece: WorkPiece,
-        depth: int,
-        expanded: AbstractSet[str],
-        selected: AbstractSet[str],
-        callbacks,
-        reuse=None,
-    ) -> list[Gtk.Widget]:
-        spec = cls.build_spec(workpiece, depth, expanded, selected)
-        rows: list[Gtk.Widget] = [
-            reused_row(
-                reuse,
-                spec,
-                cls,
-                lambda: cls(workpiece, depth, expanded, selected, callbacks),
-            )
-        ]
-        if workpiece.uid not in expanded:
-            return rows
-        rows.extend(_feature_rows(workpiece, depth, callbacks))
-        return rows
+    def child_rows(cls, workpiece: WorkPiece, depth: int, context):
+        if not context.is_expanded(cls, workpiece.uid):
+            return []
+        return _feature_rows(workpiece, depth, context)
 
 
 def _has_features(workpiece: WorkPiece) -> bool:
@@ -90,10 +65,8 @@ def _has_features(workpiece: WorkPiece) -> bool:
     return bool(workpiece.fills)
 
 
-def _feature_rows(
-    workpiece: WorkPiece, depth: int, callbacks
-) -> list[Gtk.Widget]:
-    rows: list[Gtk.Widget] = []
+def _feature_rows(workpiece: WorkPiece, depth: int, context):
+    rows = []
     for feature in workpiece.detect_features():
         if feature.kind is WorkpieceFeatureKind.FILLS:
             detail = ngettext("{n} fill", "{n} fills", feature.count).format(
@@ -103,12 +76,14 @@ def _feature_rows(
             detail = _("{n} paths").format(n=feature.count)
         rows.append(
             FeatureNode(
-                workpiece.uid,
-                feature.kind.value,
-                _FEATURE_LABELS[feature.kind],
-                detail,
-                depth,
-                callbacks,
+                FeatureRef(
+                    workpiece.uid,
+                    feature.kind.value,
+                    _FEATURE_LABELS[feature.kind],
+                    detail,
+                ),
+                context=context,
+                depth=depth,
             )
         )
     return rows

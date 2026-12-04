@@ -16,7 +16,6 @@ from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
-from rayforge.doceditor.tree.menus import workflow_items
 from rayforge.doceditor.tree.node import CheckMenuItem
 from rayforge.doceditor.tree.part_node import PartNode
 from rayforge.machine.models.laser import LaserHead
@@ -291,7 +290,7 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._drag._on_assignment_drop(
+    dropped = win.sidebar.tree._drag.on_assignment_drop(
         None, part_row, 0, 0, workflow_row
     )
 
@@ -317,7 +316,7 @@ def test_drop_part_on_empty_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._drag._on_assignment_drop(
+    dropped = win.sidebar.tree._drag.on_assignment_drop(
         None, part_row, 0, 0, step_row
     )
 
@@ -341,7 +340,7 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._drag._on_assignment_drop(
+    dropped = win.sidebar.tree._drag.on_assignment_drop(
         None, part_row, 0, 0, step_row
     )
 
@@ -475,7 +474,7 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._drag._on_assignment_drop(
+    dropped = win.sidebar.tree._drag.on_assignment_drop(
         None, part_row, 0, 0, step_row
     )
 
@@ -501,7 +500,7 @@ def test_drop_part_on_workflow_without_steps_is_rejected(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._drag._on_assignment_drop(
+    dropped = win.sidebar.tree._drag.on_assignment_drop(
         None, part_row, 0, 0, workflow_row
     )
 
@@ -1400,7 +1399,7 @@ def test_workflow_context_menu_enables_the_workflow(app_and_window):
     process_events_for_duration(0.3)
     assert not workflow.enabled
 
-    items = workflow_items(tree, workflow)
+    items = tree.find_row(workflow.uid).menu_items()
     entry = items[1]
     assert not isinstance(entry, CheckMenuItem)
     label, activate = entry

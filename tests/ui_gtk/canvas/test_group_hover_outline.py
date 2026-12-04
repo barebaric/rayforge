@@ -130,7 +130,7 @@ class TestTreeGroupHover:
 
     def test_group_row_motion_reports_hover_changes(self):
         callbacks = MagicMock()
-        row = GroupNode(Group("Group"), callbacks=callbacks)
+        row = GroupNode(Group("Group"), callbacks)
 
         row._on_motion_enter(None, 0.0, 0.0)
         callbacks.on_row_hover.assert_called_once_with(row.spec, True)

@@ -2,8 +2,8 @@
 
 The tree is a thin coordinator over four collaborators:
 
-- :class:`~rayforge.doceditor.tree.rows.RowBuilder` turns the document
-  into a flat list of rows
+- :func:`~rayforge.doceditor.tree.sections.build_rows` walks the four
+  sections into a flat list of rows
 - :class:`~rayforge.doceditor.tree.expansion.ExpansionState` remembers
   which rows are folded
 - :class:`~rayforge.doceditor.tree.selection.SelectionState` owns the
@@ -19,35 +19,23 @@ sidebar turns that into an undoable command.
 
 from __future__ import annotations
 
-from gettext import gettext as _
-
 from blinker import Signal
 from gi.repository import Gio, Gtk
 
 from ...core.doc import Doc
-from ...core.group import Group
 from ...core.item import DocItem, VisibleMixin
 from ...core.step import Step
-from ...core.stock import StockItem
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
+from .context import RowContext
 from .drag_drop import DragController
 from .expansion import ExpansionState
-from .menus import (
-    part_items,
-    setup_items,
-    step_items,
-    stock_items,
-    workflow_items,
-)
 from .node import NodeRow, show_row_menu
 from .part_node import PartNode
-from .rows import RowBuilder
+from .sections import build_rows
 from .selection import SelectionState
 from .specs import NodeSpec
-from .step_node import StepNode
-from .stock_node import StockNode
 from .tree import TreeWidget
 
 
@@ -181,23 +169,8 @@ class DocumentTree(Gtk.Box):
 
     def expand(self, uid: str):
         """Expands the row with the given uid and refreshes."""
-        kind = self._kind_of_uid(uid)
-        if kind is not None:
-            self._expansion.expand(uid)
-        self.refresh()
-
-    def _kind_of_uid(self, uid: str) -> str | None:
-        """The row kind a uid belongs to, when the document has it."""
-        doc = self._doc
-        if doc is None:
-            return None
-        for workflow in doc.workflows:
-            if workflow.uid == uid:
-                return "workflow"
-            for step in workflow.steps:
-                if step.uid == uid:
-                    return "step"
-        return _content_kind(doc.find_descendant_by_uid(uid))
+        if self._expansion.expand(uid):
+            self.refresh()
 
     def expand_section(self, name: str):
         """Expands a top-level section and refreshes."""
@@ -205,7 +178,10 @@ class DocumentTree(Gtk.Box):
             self.refresh()
 
     def on_twisty_toggled(self, spec: NodeSpec):
-        self._expansion.toggle(spec.kind, _expansion_key(spec))
+        row = self._tree.find_row(spec.uid)
+        row_class = type(row) if row is not None else NodeRow
+        key = spec.section if spec.section is not None else spec.uid
+        self._expansion.toggle(row_class, key)
         self.refresh()
 
     # ── Refresh ───────────────────────────────────────────────────
@@ -216,13 +192,14 @@ class DocumentTree(Gtk.Box):
             self._update_visibility_action()
             return
         existing = {row.spec.key: row for row in self._tree.rows()}
-        builder = RowBuilder(
+        context = RowContext.for_doc(
+            self._doc,
             self._expansion,
             sorted(self._selection.uids),
             self,
             reuse=existing.get,
         )
-        rows = builder.build(self._doc)
+        rows = build_rows(self._doc, context)
         created = self._tree.reconcile(rows, tail=self._bar)
         self._drag.install(list(created))
         self.refresh_quick_colors()
@@ -290,22 +267,22 @@ class DocumentTree(Gtk.Box):
         if self._doc is None:
             return []
         items: list[VisibleMixin] = []
-        for spec in self._selected_specs():
-            if not spec.eye:
+        for row in self._tree.rows():
+            if row.spec.uid not in self._selection.uids:
                 continue
-            item = self._doc.find_descendant_by_uid(spec.uid)
+            if not row.has_eye:
+                continue
+            item = row.visible_item
             if isinstance(item, VisibleMixin):
                 items.append(item)
         return items
 
     def on_row_hover(self, spec: NodeSpec, hovered: bool):
         """Reports a hovered group row so the canvas can outline it."""
-        if spec.kind != "group":
-            return
         item = self.find_item(spec.uid)
         self.group_hovered.send(
             self,
-            group=item if hovered and item is not None else None,
+            group=item if hovered else None,
         )
 
     def _selected_specs(
@@ -363,22 +340,9 @@ class DocumentTree(Gtk.Box):
         toggle: bool = False,
     ):
         self.on_row_activated(spec, row=row, extend=extend, toggle=toggle)
-        if spec.kind == "setup":
-            setup = self.setup_by_uid(spec.uid)
-            if setup is not None:
-                self.setup_settings_requested.send(self, setup=setup)
-        elif spec.kind == "workflow":
-            workflow = self.workflow_by_uid(spec.uid)
-            if workflow is not None:
-                self.workflow_settings_requested.send(self, workflow=workflow)
-        elif spec.kind == "step":
-            step = self.step_by_uid(spec.uid)
-            if step is not None:
-                self.step_settings_requested.send(self, step=step)
-        elif spec.kind == "stock":
-            stock = self.find_item(spec.uid)
-            if isinstance(stock, StockItem):
-                self.stock_settings_requested.send(self, stock=stock)
+        target = row if row is not None else self._tree.find_row(spec.uid)
+        if target is not None:
+            target.on_activate(double=True)
 
     def on_row_renamed(self, spec: NodeSpec, name: str):
         self.rename_requested.send(self, uid=spec.uid, name=name)
@@ -393,33 +357,7 @@ class DocumentTree(Gtk.Box):
     def on_row_context_menu(
         self, spec: NodeSpec, row: NodeRow, x: float, y: float
     ):
-        if spec.kind == "setup":
-            setup = self.setup_by_uid(spec.uid)
-            if setup is not None:
-                show_row_menu(row, setup_items(self, setup), x=x, y=y)
-            return
-        if spec.kind == "workflow":
-            workflow = self.workflow_by_uid(spec.uid)
-            if workflow is not None:
-                show_row_menu(row, workflow_items(self, workflow), x=x, y=y)
-            return
-        if isinstance(row, StepNode):
-            show_row_menu(row, step_items(self, row.step), x=x, y=y)
-            return
-        if isinstance(row, PartNode):
-            show_row_menu(row, part_items(self, spec, row), x=x, y=y)
-            return
-        if isinstance(row, StockNode):
-            stock = self.find_item(spec.uid)
-            if isinstance(stock, StockItem):
-                show_row_menu(row, stock_items(self, stock), x=x, y=y)
-            return
-        show_row_menu(
-            row,
-            [(_("Rename"), lambda: self.start_rename(spec.uid))],
-            x=x,
-            y=y,
-        )
+        show_row_menu(row, row.menu_items(), x=x, y=y)
 
     # ── Model lookups ─────────────────────────────────────────────
 
@@ -487,7 +425,10 @@ class DocumentTree(Gtk.Box):
         workpiece = self._doc.find_descendant_by_uid(spec.uid)
         if not isinstance(workpiece, WorkPiece):
             return None
-        return row.workflow, row.step, workpiece
+        workflow = row.workflow
+        if workflow is None:
+            return None
+        return workflow, row.step, workpiece
 
     # ── Public helpers ────────────────────────────────────────────
 
@@ -506,25 +447,3 @@ class DocumentTree(Gtk.Box):
     def start_rename(self, uid: str) -> bool:
         """Starts inline renaming of the row with the given uid."""
         return self._tree.start_rename(uid)
-
-
-def _content_kind(item: DocItem | None) -> str | None:
-    """The row kind of a document item that is not a step or workflow."""
-    if isinstance(item, Group):
-        return "group"
-    if isinstance(item, WorkPiece):
-        return "workpiece"
-    return None
-
-
-def _expansion_key(spec: NodeSpec) -> str:
-    """The key expansion state is stored under for a row.
-
-    A section's row uid is namespaced (``section:stock``) so it cannot
-    collide with a model uid, but the builder asks about the section by
-    name. Both have to use the same key or a toggle would be recorded
-    under a name nothing reads.
-    """
-    if spec.section is not None:
-        return spec.section
-    return spec.uid

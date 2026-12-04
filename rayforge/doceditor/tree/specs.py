@@ -33,8 +33,9 @@ class NodeSpec:
     ``None`` and are identified by ``uid`` alone.
     """
 
-    kind: str
-    uid: str
+    #: The row kind, filled in from the row class's ``SPEC_KIND``.
+    kind: str = ""
+    uid: str = ""
     section: str | None = None
     parent_uid: str | None = None
 
