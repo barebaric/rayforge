@@ -20,6 +20,9 @@ from rayforge.core.doc import Doc
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
+from rayforge.doceditor.tree.part_node import PartNode
+from rayforge.doceditor.tree.workflow_node import WorkflowNode
+from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
 
 
 def _make_two_step_tree() -> tuple[DocumentTree, Doc, Step, Step]:
@@ -227,3 +230,64 @@ def test_dragging_a_workpiece_still_assigns_it():
     )
 
     assert dropped is True
+
+
+@pytest.mark.ui
+def test_every_drop_target_accepts_a_real_row_type():
+    """A drop target must name a type GTK can match against a drag.
+
+    GTK matches a target against the dragged value's own type. The tree
+    once keyed two targets on the base ``NodeRow``, so the target never
+    fired: the drag showed an icon but no row ever highlighted. Naming a
+    concrete row class is what makes the target reachable.
+    """
+    tree, _doc, _source, _target = _make_two_step_tree()
+    wanted = {
+        "workflow": {WorkflowNode, WorkPieceNode},
+        "step": {PartNode, WorkPieceNode},
+        "part": {PartNode},
+    }
+    for row in tree.rows():
+        expected = wanted.get(row.spec.kind)
+        if expected is None:
+            continue
+        actual = set()
+        for controller in row.observe_controllers():
+            if not isinstance(controller, Gtk.DropTarget):
+                continue
+            gtypes = controller.get_gtypes() or ()
+            actual.update(gtype.pytype for gtype in gtypes)
+        assert actual == expected, (
+            f"{row.spec.kind} row accepts {actual}, expected {expected}"
+        )
+
+
+@pytest.mark.ui
+def test_the_workflow_marker_falls_after_its_steps():
+    """Dropping below a workflow means after its steps, not after its
+    header. An unfolded workflow owns the rows beneath it, so the marker
+    belongs under the last of them.
+    """
+    tree, doc, _source, _target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        workflow = doc.workflows[0]
+        row = tree.find_row(workflow.uid)
+        assert row is not None
+        height = row.get_height()
+        assert height > 0
+
+        tree.drag.on_reorder_motion(None, 0, height - 1, row)
+
+        marked = [
+            candidate
+            for candidate in tree.rows()
+            if candidate.has_css_class("drop-below")
+        ]
+        assert len(marked) == 1
+        assert marked[0].spec.depth > row.spec.depth, (
+            "the marker landed on the header of an unfolded workflow"
+        )
+        tree.clear_drop_markers()
+    finally:
+        window.destroy()

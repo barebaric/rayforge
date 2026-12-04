@@ -19,6 +19,8 @@ from typing import TYPE_CHECKING
 from gi.repository import Gdk, Gtk
 
 from .node import NodeRow
+from .part_node import PartNode
+from .workpiece_node import WorkPieceNode
 
 if TYPE_CHECKING:
     from .document_tree import DocumentTree
@@ -58,6 +60,7 @@ class DragController:
         row.add_controller(source)
 
     def add_workflow_target(self, row: Gtk.Widget) -> None:
+        """Accepts a dragged workflow row, for reordering."""
         target = Gtk.DropTarget.new(type(row), Gdk.DragAction.MOVE)
         target.connect("motion", self.on_reorder_motion, row)
         target.connect("leave", self.on_leave)
@@ -65,21 +68,29 @@ class DragController:
         row.add_controller(target)
 
     def add_assignment_target(self, row: Gtk.Widget) -> None:
-        target = Gtk.DropTarget.new(NodeRow, Gdk.DragAction.COPY)
+        """Accepts a dragged part row, to assign it here.
+
+        GTK matches a drop target against the dragged value's own type,
+        so this has to name the type that is actually dragged. A target
+        keyed on a base class does not receive a subclass value.
+        """
+        target = Gtk.DropTarget.new(WorkPieceNode, Gdk.DragAction.COPY)
         target.connect("motion", self.on_assign_motion, row)
         target.connect("leave", self.on_leave)
         target.connect("drop", self.on_assignment_drop, row)
         row.add_controller(target)
 
     def add_part_reorder_target(self, row: Gtk.Widget) -> None:
-        target = Gtk.DropTarget.new(type(row), Gdk.DragAction.MOVE)
+        """Accepts a dragged part row, to reorder or move it."""
+        target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
         target.connect("motion", self.on_reorder_motion, row)
         target.connect("leave", self.on_leave)
         target.connect("drop", self.on_part_drop, row)
         row.add_controller(target)
 
     def add_part_move_target(self, row: Gtk.Widget) -> None:
-        target = Gtk.DropTarget.new(NodeRow, Gdk.DragAction.MOVE)
+        """Accepts a dragged part row, to append it to this step."""
+        target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
         target.connect("motion", self.on_assign_motion, row)
         target.connect("leave", self.on_leave)
         target.connect("drop", self.on_part_step_drop, row)
@@ -103,6 +114,26 @@ class DragController:
 
     def _mark_edge(self, row: Gtk.Widget, y: float) -> None:
         self._mark(row, _DROP_BELOW if self.below(row, y) else _DROP_ABOVE)
+
+    def _last_row_for(self, row: NodeRow) -> NodeRow:
+        """The last row that belongs to *row*'s block.
+
+        An unfolded workflow is followed by its steps and their parts, and
+        an unfolded step by its parts. Dropping "after" such a row means
+        after everything it contains, so the marker belongs under the last
+        row of the block rather than under the header.
+        """
+        rows = list(self._host.rows())
+        try:
+            index = rows.index(row)
+        except ValueError:
+            return row
+        last = row
+        for candidate in rows[index + 1 :]:
+            if candidate.spec.depth <= row.spec.depth:
+                break
+            last = candidate
+        return last
 
     # ── Drag events ───────────────────────────────────────────────
 
@@ -147,7 +178,10 @@ class DragController:
     # ── The handlers rows connect ─────────────────────────────────
 
     def on_reorder_motion(self, target, x, y, row):
-        self._mark_edge(row, y)
+        if self.below(row, y):
+            self._mark(self._last_row_for(row), _DROP_BELOW)
+        else:
+            self._mark(row, _DROP_ABOVE)
         self._autoscroll(row, y)
         return Gdk.DragAction.MOVE
 
