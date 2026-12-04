@@ -130,6 +130,11 @@ Ein ausgeblendeter Schritt läuft weiter, ein deaktivierter nicht. Beides entfer
 aus der Canvas, daher wird der Name eines deaktivierten Schritts in der Seitenleiste gedimmt
 dargestellt.
 
+Für Stock gilt dieselbe Regel. Klicke mit der rechten Maustaste auf einen Stock, um **Stock
+deaktivieren** zu wählen: ein ausgeblendeter Stock bleibt im Job modelliert und begrenzt weiterhin
+den Bereich, auf den ein Zuschneide-Schritt zuschneidet, während ein deaktivierter in beidem fehlt.
+Ausblenden ist der Weg, die Teile ohne das Stock-Rechteck im Weg zu betrachten.
+
 ![Workflow-Einstellungen](/screenshots/workflow-settings.webp)
 
 Ein Klick auf die Einstellungen-Schaltfläche eines Schritts öffnet einen Dialog, in dem du den

@@ -774,6 +774,7 @@ def _make_doc_with_stock(
     step: _TestStep,
     wp: WorkPiece,
     stock_visible: bool = True,
+    stock_enabled: bool = True,
 ) -> Doc:
     """Build a Doc containing *step*, *wp*, and a single visible
     StockItem backed by a rectangular StockAsset."""
@@ -791,6 +792,10 @@ def _make_doc_with_stock(
     doc.add_asset(asset)
     item = StockItem(stock_asset_uid=asset.uid, name="sheet")
     item.visible = stock_visible
+    item.enabled = stock_enabled
+    # Place and size it far from the workarea rectangle so a resolved
+    # geometry can be attributed to the stock or to the fallback.
+    item.matrix = Matrix.translation(500, 400) @ Matrix.scale(120, 90)
     doc.add_child(item)
     return doc
 
@@ -811,14 +816,34 @@ def test_stock_items_resolved_into_geometries(isolated_machine):
     assert not geos[0].is_empty()
 
 
-def test_hidden_stock_skipped(isolated_machine):
-    """Hidden StockItems must not appear in the stock geometries.
+def test_hidden_stock_still_bounds_the_crop(isolated_machine):
+    """Hiding a stock item does not remove it from the crop boundary.
 
-    The hidden stock contributes no geometry, so only the machine
-    workarea fallback remains (1 geometry instead of 2)."""
+    Visibility is a display concern. A cropping step must keep clipping
+    to the same stock whether it is drawn or not.
+    """
     step = _TestStep(name="s1")
     wp = WorkPiece(name="wp")
     doc = _make_doc_with_stock(step, wp, stock_visible=False)
+    builder = IntentBuilder(machine=isolated_machine)
+    builder.build(doc)
+    geos = builder._resolve_stock_geometries()
+    assert geos is not None
+    assert len(geos) == 1
+    # The stock sits at (500, 400) at 120x90 mm; the workarea
+    # fallback does not, so this identifies which one was resolved.
+    assert geos[0].rect() == (500.0, 400.0, 620.0, 490.0)
+
+
+def test_disabled_stock_skipped(isolated_machine):
+    """A disabled stock item contributes no crop boundary.
+
+    With no other stock, only the machine workarea fallback remains,
+    which is a different rectangle from the stock's own.
+    """
+    step = _TestStep(name="s1")
+    wp = WorkPiece(name="wp")
+    doc = _make_doc_with_stock(step, wp, stock_enabled=False)
 
     builder = IntentBuilder(machine=isolated_machine)
     builder.build(doc)
@@ -826,6 +851,7 @@ def test_hidden_stock_skipped(isolated_machine):
 
     assert geos is not None
     assert len(geos) == 1
+    assert geos[0].rect() != (500.0, 400.0, 620.0, 490.0)
 
 
 def test_no_stock_falls_back_to_workarea(lite_context):

@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 2
+CURRENT_DOC_SCHEMA_VERSION = 3
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -514,9 +514,33 @@ def _migrate_v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _migrate_v2_to_v3(data: dict[str, Any]) -> dict[str, Any]:
+    """Gives every stock item an ``enabled`` flag.
+
+    Before this version, hiding a stock item also left it out of the
+    job: the material fold and the boundary cropping steps clip to both
+    read ``visible``. The two concerns are now separate, so an old file
+    whose stock was hidden must load as disabled to keep producing the
+    same job.
+    """
+    result = copy.deepcopy(data)
+
+    def _enable(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            if item.get("type") == "stockitem" and "enabled" not in item:
+                item["enabled"] = item.get("visible", True)
+            # Schema 1 kept stock inside a setup's children; visit the
+            # subtree so either shape is covered.
+            _enable(item.get("children") or [])
+
+    _enable(result.get("children") or [])
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
     2: _migrate_v1_to_v2,
+    3: _migrate_v2_to_v3,
 }
 
 

@@ -53,6 +53,7 @@ def _make_doc_with_stock_and_wp(
     step: _TestStep,
     wp: WorkPiece,
     stock_visible: bool = True,
+    stock_enabled: bool = True,
     thickness: float = 18.0,
 ) -> tuple[Doc, StockItem]:
     """Build a Doc with *step*, *wp*, and a 100×80 mm stock item that
@@ -70,6 +71,7 @@ def _make_doc_with_stock_and_wp(
     doc.add_asset(asset)
     item = StockItem(stock_asset_uid=asset.uid, name="sheet")
     item.visible = stock_visible
+    item.enabled = stock_enabled
     doc.add_child(item)
     return doc, item
 
@@ -110,11 +112,25 @@ def test_builds_one_fold_node_per_visible_stock(isolated_machine):
     assert stock_key(item2.uid) in keys
 
 
-def test_no_fold_node_for_invisible_stock(isolated_machine):
-    """An invisible stock item emits no fold node."""
+def test_hidden_stock_still_folds(isolated_machine):
+    """Hiding a stock item does not remove it from the job.
+
+    Visibility is a display concern; only disabling excludes stock.
+    """
     step = _TestStep(name="s1")
     wp = _wp_with_geometry()
     doc, item = _make_doc_with_stock_and_wp(step, wp, stock_visible=False)
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    keys = [n.key for n in nodes]
+    assert stock_key(item.uid) in keys
+
+
+def test_no_fold_node_for_disabled_stock(isolated_machine):
+    """A disabled stock item emits no fold node."""
+    step = _TestStep(name="s1")
+    wp = _wp_with_geometry()
+    doc, item = _make_doc_with_stock_and_wp(step, wp, stock_enabled=False)
 
     nodes = IntentBuilder(machine=isolated_machine).build(doc)
     keys = [n.key for n in nodes]

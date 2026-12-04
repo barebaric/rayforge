@@ -119,7 +119,7 @@ class BuildContextMixin:
             return 0
         payload = []
         for item in self._doc.stock_items:
-            if not item.visible:
+            if not item.enabled:
                 continue
             payload.append(
                 {
@@ -235,7 +235,7 @@ class BuildContextMixin:
 
         if self._doc is not None:
             for item in self._doc.stock_items:
-                if not item.visible:
+                if not item.enabled:
                     continue
                 try:
                     geo = item.get_world_rect_geometry()

@@ -196,6 +196,24 @@ class StockCmd:
         )
         self._editor.doc.history_manager.execute(command)
 
+    def set_stock_enabled(self, stock_item: StockItem, enabled: bool):
+        """Includes or excludes a stock item in the generated job.
+
+        Separate from visibility: a hidden stock item is still folded
+        and still bounds a crop, it is only not drawn.
+        """
+        if enabled == stock_item.enabled:
+            return
+        command = ChangePropertyCommand(
+            target=stock_item,
+            property_name="enabled",
+            new_value=enabled,
+            setter_method_name="set_enabled",
+            on_change_callback=self._editor.pipeline.invalidate_job_output,
+            name=_("Toggle stock"),
+        )
+        self._editor.doc.history_manager.execute(command)
+
     def rename_stock_asset(self, stock_asset: StockAsset, new_name: str):
         """
         Renames a StockAsset with an undoable command. It also finds and

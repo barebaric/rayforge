@@ -119,15 +119,18 @@ class FoldStageMixin(BuildContextMixin):
         wp_compute_keys: list[tuple[str, WorkPiece]],
         out: list[NodeRequest],
     ) -> None:
-        """Emit one ``MaterialFold`` compute node per visible stock item.
+        """Emit one ``MaterialFold`` compute node per enabled stock item.
 
         Each fold node depends on every workpiece compute node whose
         world AABB intersects that stock's world AABB and whose
         workflows use the stock's setup. Stock items with no
         intersecting workpiece (nothing to fold) are skipped.
+
+        Visibility is not consulted: hiding a stock item removes it
+        from the canvas, not from the job.
         """
         for stock_item in doc.stock_items:
-            if not stock_item.visible:
+            if not stock_item.enabled:
                 continue
             setup = next(
                 (

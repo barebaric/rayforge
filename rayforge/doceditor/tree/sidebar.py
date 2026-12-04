@@ -91,6 +91,7 @@ class Sidebar(Gtk.Box):
         self.tree.stock_settings_requested.connect(
             self._on_stock_settings_requested
         )
+        self.tree.stock_enabled_toggled.connect(self._on_stock_enabled_toggled)
         self.tree.active_setup_requested.connect(
             self._on_active_setup_requested
         )
@@ -189,6 +190,11 @@ class Sidebar(Gtk.Box):
 
     def _on_stock_settings_requested(self, sender, stock: StockItem):
         self._open_stock_properties(stock)
+
+    def _on_stock_enabled_toggled(
+        self, sender, stock: StockItem, enabled: bool
+    ):
+        self.editor.stock.set_stock_enabled(stock, enabled)
 
     def _open_stock_properties(self, stock: StockItem):
         if self._stock_properties_dialog is not None:

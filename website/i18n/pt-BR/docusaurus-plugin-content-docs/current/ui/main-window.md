@@ -126,6 +126,11 @@ O botão de olho e o interruptor de ativação respondem a perguntas diferentes:
 Uma etapa oculta continua sendo executada; uma desativada não. Ambos removem a trajetória da tela,
 então a barra lateral esmaece o nome de uma etapa desativada.
 
+O stock segue a mesma regra. Clique com o botão direito em um stock e escolha **Desativar stock**:
+um stock oculto continua modelado no trabalho e continua delimitando a área em que uma etapa de
+recorte recorta, enquanto um desativado fica fora de ambos. Ocultar é a forma de olhar as peças sem
+o retângulo de stock atrapalhando.
+
 ![Configurações do fluxo de trabalho](/screenshots/workflow-settings.webp)
 
 Clicar no botão de configurações de uma etapa abre um diálogo onde você configura o tipo de

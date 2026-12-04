@@ -57,6 +57,7 @@ class DocumentTree(Gtk.Box):
         self.workflow_reorder_requested = Signal()
         self.workpiece_assignment_requested = Signal()
         self.stock_settings_requested = Signal()
+        self.stock_enabled_toggled = Signal()
         self.active_setup_requested = Signal()
         self.part_delete_requested = Signal()
         self.setup_settings_requested = Signal()
@@ -560,6 +561,14 @@ class DocumentTree(Gtk.Box):
             show_row_menu(row, self._step_menu_items(row.step), x=x, y=y)
         elif isinstance(row, PartNode):
             self._show_part_menu(spec, row, x, y)
+        elif isinstance(row, StockNode):
+            stock = (
+                self._doc.find_descendant_by_uid(spec.uid)
+                if self._doc is not None
+                else None
+            )
+            if isinstance(stock, StockItem):
+                show_row_menu(row, self._stock_menu_items(stock), x=x, y=y)
         else:
             show_row_menu(
                 row,
@@ -600,6 +609,26 @@ class DocumentTree(Gtk.Box):
                 )
             )
         show_row_menu(row, items, x=x, y=y)
+
+    def _stock_menu_items(
+        self, stock: StockItem
+    ) -> list[tuple[str, Callable[[], object]]]:
+        return [
+            (
+                _("Stock Settings…"),
+                lambda: self.stock_settings_requested.send(self, stock=stock),
+            ),
+            (
+                _("Disable Stock") if stock.enabled else _("Enable Stock"),
+                lambda: self.stock_enabled_toggled.send(
+                    self, stock=stock, enabled=not stock.enabled
+                ),
+            ),
+            (
+                _("Rename"),
+                lambda: self.start_rename(stock.uid),
+            ),
+        ]
 
     def _show_workflow_menu(
         self, spec: NodeSpec, row: NodeRow, x: float, y: float

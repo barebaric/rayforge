@@ -130,6 +130,11 @@ El botón del ojo y el conmutador de activación responden a preguntas distintas
 Un paso oculto se sigue ejecutando; uno desactivado no. Ambos quitan la trayectoria del lienzo, así
 que la barra lateral atenúa el nombre de un paso desactivado.
 
+El stock sigue la misma regla. Haz clic derecho en un stock y elige **Desactivar stock**: un stock
+oculto sigue modelándose en el trabajo y sigue delimitando la zona a la que recorta un paso de
+recorte, mientras que uno desactivado se queda fuera de ambas cosas. Ocultar es la forma de mirar
+las piezas sin el rectángulo de stock estorbando.
+
 ![Ajustes del flujo de trabajo](/screenshots/workflow-settings.webp)
 
 Al hacer clic en el botón de ajustes de un paso, se abre un diálogo donde configuras el tipo de
