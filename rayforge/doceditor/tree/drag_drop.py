@@ -1,28 +1,24 @@
 """Drag-and-drop for the document tree.
 
-Three kinds of drag exist, each with its own drop target and marker:
+Rows are drag sources; the list is the one drop target. A drop is
+resolved from the pointer position to a :class:`DropZone`: the row that
+will hold the moved item, and the item it will land before. Both axes
+matter — y says which gap the pointer is in, x says how deep that gap
+is, so a drop at the left margin of an indented row means "beside its
+parent", not "before this row".
 
-- a part row dragged onto another part row reorders it within its step
-- a part row dragged onto another step moves it there
-- a workpiece row dragged onto a workflow or step assigns it
-
-The marked row is tracked instead of being rediscovered: motion events
-fire many times per second, and clearing a drop marker used to walk
-every row in the tree each time. Only the previously marked row and the
-newly marked one are touched per event now.
+Which zones accept a drag is the dragged row's business; the controller
+only reports where the pointer is pointing.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from gi.repository import Gdk, Gtk
 
 from .node import NodeRow
-from .part_node import PartNode
-from .step_node import StepNode
-from .workflow_node import WorkflowNode
-from .workpiece_node import WorkPieceNode
 
 if TYPE_CHECKING:
     from .document_tree import DocumentTree
@@ -31,209 +27,316 @@ _DROP_ABOVE = "drop-above"
 _DROP_BELOW = "drop-below"
 _DROP_INTO = "drop-into"
 
+#: Joins the parts of a drag payload. A uid never contains it, so a uid
+#: can never be mistaken for the kind or the parent.
+_SEPARATOR = "\x1f"
+
 # Distance from the top or bottom edge at which a drag starts scrolling,
 # and how far one motion event scrolls. Both are in pixels.
 _AUTOSCROLL_MARGIN = 28
 _AUTOSCROLL_STEP = 12
 
+#: The value a drag carries. It is the dragged row's key as a string
+#: rather than the row itself: GTK matches a drop target against the exact
+#: type a provider advertises, and a provider built from a Python object
+#: advertises that object's concrete class. One target for the whole list
+#: must accept every row kind, so both sides speak ``str``.
+DRAG_TYPE = str
+
+#: How close to a row's edge the pointer must be to mean an insertion
+#: rather than a drop into the row, in pixels.
+_EDGE_BAND = 6
+
+
+@dataclass(frozen=True)
+class DropZone:
+    """Where a drop would go: a container row, and the item before it.
+
+    ``parent`` is the container whose list the drop edits, or None when
+    that list belongs to the document itself — the top level of a
+    section has no row to name. ``before`` is the row the item lands in
+    front of, or None to append. ``into`` marks a drop onto the row
+    itself rather than at a position among its items.
+    """
+
+    parent: NodeRow | None
+    before: NodeRow | None
+    into: bool = False
+    tail: NodeRow | None = None
+
+    @property
+    def key(self) -> tuple[str, str, bool]:
+        """The zone's identity, for deciding whether to repaint."""
+        parent = str(self.parent.spec.key) if self.parent else ""
+        before = str(self.before.spec.key) if self.before else ""
+        return (parent, before, self.into)
+
+
+def drag_payload(spec) -> str:
+    """The string a drag of *spec* carries: its whole row key."""
+    return _SEPARATOR.join((spec.kind, spec.uid, spec.parent_uid or ""))
+
+
+def payload_key(payload: str) -> tuple[str, str, str | None]:
+    """The row key a drag payload names."""
+    kind, uid, parent = (payload.split(_SEPARATOR) + ["", ""])[:3]
+    return kind, uid, parent or None
+
 
 class DragController:
-    """Attaches drag sources and drop targets to freshly built rows."""
+    """Owns the tree's drag sources and its one drop target."""
 
-    #: Drag actions a row can ask for, so row classes do not import Gdk.
-    COPY = Gdk.DragAction.COPY
+    #: The drag action. Every drag in this tree moves an item rather than
+    #: copying it, and a source and its target must agree or GTK refuses
+    #: the drop with a gdk_drop_status assertion.
     MOVE = Gdk.DragAction.MOVE
 
     def __init__(self, host: DocumentTree):
         self._host = host
-        self._marked: Gtk.Widget | None = None
+        self._marked: NodeRow | None = None
+        self._dragged: NodeRow | None = None
+
+    @property
+    def host(self) -> DocumentTree:
+        """The tree the rows report to."""
+        return self._host
 
     # ── Installation ──────────────────────────────────────────────
 
     def install(self, rows: list[NodeRow]) -> None:
-        """Adds the controllers each row asks for."""
+        """Adds a drag source to each row that says it can be dragged."""
         for row in rows:
-            row.install_drag(self)
+            if row.draggable:
+                self.add_source(row, self.MOVE)
+
+    def install_target(self, widget: Gtk.Widget) -> None:
+        """Makes *widget* the one place drops may land."""
+        target = Gtk.DropTarget.new(DRAG_TYPE, self.MOVE)
+        target.connect("motion", self.on_motion)
+        target.connect("leave", self.on_leave)
+        target.connect("drop", self.on_drop)
+        widget.add_controller(target)
 
     def add_source(self, row: NodeRow, action: Gdk.DragAction) -> None:
-        """Makes *row* draggable, carrying the row itself as the value.
-
-        The provider advertises the row's own type and ``NodeRow``, so a
-        target can be keyed on either. Without the base type a target
-        could only match the exact class that happened to be dragged,
-        which is what made part and step drops unreachable.
-        """
+        """Makes *row* draggable, carrying its key as the value."""
         source = Gtk.DragSource(actions=action)
         source.connect("prepare", self._on_prepare, row)
         source.connect("drag-end", self._on_drag_end)
         row.add_controller(source)
 
-    def add_workflow_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged workflow or step row.
+    # ── Resolving a pointer position to one zone ──────────────────
 
-        A workflow row is reordered against its siblings; a step row
-        dropped on it moves into that workflow. The two are separate
-        targets because GTK matches on the dragged value's type.
+    def _top(self, row: NodeRow) -> float | None:
+        """The row's top edge, in the coordinates drops arrive in."""
+        position = row.translate_coordinates(self._host.tree_widget, 0, 0)
+        return None if position is None else position[1]
+
+    def _row_at(self, y: float) -> NodeRow | None:
+        """The row under *y*, or None outside every row."""
+        for row in self._host.rows():
+            height = row.get_height()
+            top = self._top(row)
+            if height <= 0 or top is None:
+                continue
+            if top <= y < top + height:
+                return row
+        return None
+
+    def zone_at(self, x: float, y: float) -> DropZone | None:
+        """The zone the pointer is in, or None if nothing could land there.
+
+        Resolving and validating are one step: a marker is only ever
+        drawn where a drop would actually happen, so the highlight can
+        never promise an edit that is then refused.
         """
-        target = Gtk.DropTarget.new(WorkflowNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self.on_reorder_motion, row)
-        target.connect("leave", self.on_leave)
-        target.connect("drop", self.on_workflow_drop, row)
-        row.add_controller(target)
+        zone = self._resolve(x, y)
+        if zone is None or self._dragged is None:
+            return zone
+        return zone if self._dragged.can_land(zone) else None
 
-        step_target = Gtk.DropTarget.new(StepNode, Gdk.DragAction.MOVE)
-        step_target.connect("motion", self.on_assign_motion, row)
-        step_target.connect("leave", self.on_leave)
-        step_target.connect("drop", self.on_step_into_workflow_drop, row)
-        row.add_controller(step_target)
+    def _resolve(self, x: float, y: float) -> DropZone | None:
+        """The drop zone the pointer is in, or None outside the rows.
 
-    def on_step_into_workflow_drop(self, target, value, x, y, row) -> bool:
-        """Appends a dragged step to the workflow it was dropped on."""
-        self.clear_markers()
-        if value.spec.parent_uid == row.spec.uid:
-            return False
-        self.notify(
-            "step_move_requested",
-            step_uid=value.spec.uid,
-            target_workflow_uid=row.spec.uid,
-        )
-        return True
-
-    def add_step_reorder_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged step, to move or reorder it here."""
-        target = Gtk.DropTarget.new(StepNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self.on_reorder_motion, row)
-        target.connect("leave", self.on_leave)
-        target.connect("drop", self.on_step_reorder_drop, row)
-        row.add_controller(target)
-
-    def on_step_reorder_drop(self, target, value, x, y, row) -> bool:
-        """Moves the dragged step next to the step it was dropped on."""
-        self.clear_markers()
-        if value.spec.uid == row.spec.uid:
-            return False
-        self.notify(
-            "step_move_requested",
-            step_uid=value.spec.uid,
-            before_step_uid=row.spec.uid,
-            after=bool(self.below(row, y)),
-        )
-        return True
-
-    def add_assignment_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged part row, to assign it here.
-
-        GTK matches a drop target against the dragged value's own type,
-        so this has to name the type that is actually dragged. A target
-        keyed on a base class does not receive a subclass value.
+        The pointer's height picks the gap; its depth picks which of the
+        levels that gap offers is meant. A gap can offer two — the space
+        between a step and its first part is both "beside that step" and
+        "the first part of that step" — so x has to choose. Within a few
+        pixels of a row's top or bottom edge the drop is always an
+        insertion; anywhere else a row that takes the dragged item means
+        "into me".
         """
-        target = Gtk.DropTarget.new(WorkPieceNode, Gdk.DragAction.COPY)
-        target.connect("motion", self.on_assign_motion, row)
-        target.connect("leave", self.on_leave)
-        target.connect("drop", self.on_assignment_drop, row)
-        row.add_controller(target)
-
-    def add_part_reorder_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged part row, to reorder or move it."""
-        target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self.on_reorder_motion, row)
-        target.connect("leave", self.on_leave)
-        target.connect("drop", self.on_part_drop, row)
-        row.add_controller(target)
-
-    def add_content_reorder_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged part, to reorder it in the Parts list."""
-        target = Gtk.DropTarget.new(WorkPieceNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self.on_reorder_motion, row)
-        target.connect("leave", self.on_leave)
-        target.connect("drop", self.on_content_drop, row)
-        row.add_controller(target)
-
-    def on_content_drop(self, target, value, x, y, row) -> bool:
-        """Reorders a part relative to the part row it was dropped on."""
-        self.clear_markers()
-        if value.spec.uid == row.spec.uid:
-            return False
-        self.notify(
-            "content_reorder_requested",
-            source_uid=value.spec.uid,
-            before_uid=None if self.below(row, y) else row.spec.uid,
+        rows = list(self._host.rows())
+        if not rows:
+            return None
+        row = self._row_at(y)
+        if row is None:
+            return self._outside_zone(rows, x, y)
+        top = self._top(row)
+        height = row.get_height()
+        index = rows.index(row)
+        if top is not None and y < top + _EDGE_BAND:
+            return _before(row)
+        if top is not None and y > top + height - _EDGE_BAND:
+            return _below(rows, index)
+        source = self._dragged
+        if source is not None and row.accepts(source):
+            return DropZone(row, None, into=True)
+        above_side = top is None or y < top + height / 2
+        return self._insertion(
+            rows,
+            index if above_side else index + 1,
+            x,
+            row.spec.depth,
         )
-        return True
 
-    def add_step_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged row on a step.
+    def _outside_zone(self, rows, x: float, y: float) -> DropZone:
+        """The zone above the first row or below the last one."""
+        first = self._top(rows[0])
+        if first is not None and y < first:
+            return _before(rows[0])
+        return _append_zone(rows[-1])
 
-        A step offers two different drops at different places: a part
-        dropped on the step's own header joins the step, while a part
-        dropped among the step's children is placed there. Two targets on
-        one widget cannot express that — GTK resolves the first that
-        matches and the second is unreachable — so one target decides
-        from the pointer's position.
+    def _insertion(
+        self, rows, gap: int, x: float, limit: int | None
+    ) -> DropZone:
+        """The zone that inserts into the *gap* at the level nearest *x*.
+
+        The rows on either side of the gap give the depths it could
+        mean, and the deepest one the pointer has reached wins.
+
+        *limit* caps that depth, and is used for the middle of a row: a
+        pointer there cannot mean the row's children, because the
+        children's content can start left of where it sits on the row.
+        At a row's edge no cap applies, because the gap really is shared
+        with the child list and only the pointer's depth can pick.
         """
-        target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self.on_step_motion, row)
-        target.connect("leave", self.on_leave)
-        target.connect("drop", self.on_step_drop, row)
-        row.add_controller(target)
+        above = rows[gap - 1] if gap > 0 else None
+        below = rows[gap] if gap < len(rows) else None
+        if below is None:
+            return _append_zone(above)
+        depths = sorted(
+            {
+                row.spec.depth
+                for row in (above, below)
+                if row is not None
+                and (limit is None or row.spec.depth <= limit)
+            }
+        )
+        if not depths:
+            return DropZone(None, None)
+        depth = depths[0]
+        tree = self._host.tree_widget
+        for candidate in depths:
+            sample = _row_at_depth(above, below, candidate)
+            if _x_reaches(sample, tree, x):
+                depth = candidate
+        parent = _parent_at(rows, gap, depth)
+        item_depth = depth if parent is None else parent.spec.depth + 1
+        before = _first_at(rows, gap, item_depth)
+        if before is not None and not _same_list(rows, above, parent, before):
+            # The row below is in another list, so nothing can be
+            # inserted in front of it: this is the end of this one.
+            before = None
+        if before is None:
+            return _append_zone(above, parent)
+        return DropZone(parent, before)
 
-    # ── Drop markers ──────────────────────────────────────────────
+    # ── Drag events ───────────────────────────────────────────────
+
+    def _on_prepare(self, source, x, y, row: NodeRow):
+        """Puts the dragged row's key into the drag."""
+        self._dragged = row
+        return Gdk.ContentProvider.new_for_value(drag_payload(row.spec))
+
+    def _on_drag_end(self, source, drag, delete_data):
+        self._dragged = None
+        self.clear_markers()
+
+    def on_motion(self, target, x, y):
+        """Marks the one zone the pointer is in."""
+        self._mark_zone(self.zone_at(x, y))
+        self._autoscroll(y)
+        return self.MOVE
+
+    def on_leave(self, target):
+        """Clears the marker when the pointer leaves the list.
+
+        ``GtkDropTarget``'s "leave" signal passes only the target, so this
+        handler must not expect anything else; a bound extra argument made
+        it raise, which GTK swallows, leaving the marker stuck on screen.
+        """
+        self.clear_markers()
+
+    def on_drop(self, target, value, x, y) -> bool:
+        """Applies the drop in the zone the pointer resolved to."""
+        self.clear_markers()
+        if not isinstance(value, str):
+            return False
+        source = self._row_for(*payload_key(value))
+        if source is None:
+            return False
+        self._dragged = source
+        zone = self.zone_at(x, y)
+        self._dragged = None
+        if zone is None:
+            return False
+        return source.on_dropped(self, zone)
+
+    def _row_for(
+        self, kind: str, uid: str, parent: str | None
+    ) -> NodeRow | None:
+        """The row a drag payload names, if it is still on screen."""
+        for row in self._host.rows():
+            spec = row.spec
+            if (
+                spec.kind == kind
+                and spec.uid == uid
+                and spec.parent_uid == parent
+            ):
+                return row
+        return None
+
+    # ── Marking ───────────────────────────────────────────────────
 
     def clear_markers(self) -> None:
-        """Removes every drop marker, touching at most one row."""
+        """Removes the drop marker, touching at most one row."""
         if self._marked is not None:
-            for name in (_DROP_ABOVE, _DROP_BELOW, _DROP_INTO):
-                self._marked.remove_css_class(name)
+            self._marked.remove_css_class(_DROP_ABOVE)
+            self._marked.remove_css_class(_DROP_BELOW)
+            self._marked.remove_css_class(_DROP_INTO)
             self._marked = None
 
-    def _mark(self, row: Gtk.Widget, css_class: str) -> None:
-        """Marks *row* with *css_class*, replacing any other marker.
+    def _mark_zone(self, zone: DropZone | None) -> None:
+        """Draws the zone exactly where the item would land.
 
-        Moving within one row swaps the edge, so the class has to be
-        applied even when the row is already the marked one; only the
-        clearing of the other markers can be skipped.
+        A drop into a row marks that row. An insertion is the line above
+        the row it lands in front of. An append is the line below the
+        container's last item, so it never appears on the next section's
+        header.
         """
-        if row.has_css_class(css_class):
+        if zone is None:
+            self.clear_markers()
+        elif zone.into and zone.parent is not None:
+            self._mark(zone.parent, _DROP_INTO)
+        elif zone.before is not None:
+            self._mark(zone.before, _DROP_ABOVE)
+        elif zone.tail is not None:
+            self._mark(zone.tail, _DROP_BELOW)
+        elif zone.parent is not None:
+            self._mark(zone.parent.last_row(), _DROP_BELOW)
+        else:
+            self.clear_markers()
+
+    def _mark(self, row: NodeRow, css_class: str) -> None:
+        if self._marked is row and row.has_css_class(css_class):
             return
         self.clear_markers()
         row.add_css_class(css_class)
         self._marked = row
 
-    def _mark_edge(self, row: Gtk.Widget, y: float) -> None:
-        self._mark(row, _DROP_BELOW if self.below(row, y) else _DROP_ABOVE)
-
-    def _last_row_for(self, row: NodeRow) -> NodeRow:
-        """The last row that belongs to *row*'s block.
-
-        An unfolded workflow is followed by its steps and their parts, and
-        an unfolded step by its parts. Dropping "after" such a row means
-        after everything it contains, so the marker belongs under the last
-        row of the block rather than under the header.
-        """
-        rows = list(self._host.rows())
-        try:
-            index = rows.index(row)
-        except ValueError:
-            return row
-        last = row
-        for candidate in rows[index + 1 :]:
-            if candidate.spec.depth <= row.spec.depth:
-                break
-            last = candidate
-        return last
-
-    # ── Drag events ───────────────────────────────────────────────
-
-    def _on_prepare(self, source, x, y, row):
-        return Gdk.ContentProvider.new_for_value(row)
-
-    def _on_drag_end(self, source, drag, delete_data):
-        self.clear_markers()
-
-    def _autoscroll(self, row, y) -> None:
+    def _autoscroll(self, y: float) -> None:
         """Scrolls the tree while a drag approaches its top or bottom."""
         tree = self._host.tree_widget
-        _x, tree_y = row.translate_coordinates(tree, 0, y)
         adjustment = tree.get_vadjustment()
         if adjustment is None:
             return
@@ -241,162 +344,110 @@ class DragController:
         value = adjustment.get_value()
         lower = adjustment.get_lower()
         upper = adjustment.get_upper() - adjustment.get_page_size()
-        if tree_y < _AUTOSCROLL_MARGIN:
+        if y < _AUTOSCROLL_MARGIN:
             adjustment.set_value(max(lower, value - _AUTOSCROLL_STEP))
-        elif tree_y > height - _AUTOSCROLL_MARGIN:
+        elif y > height - _AUTOSCROLL_MARGIN:
             adjustment.set_value(min(upper, value + _AUTOSCROLL_STEP))
 
-    # ── Drops ─────────────────────────────────────────────────────
 
-    def below(self, row: Gtk.Widget, y: float) -> bool:
-        """Whether the pointer is past the row's midpoint.
+def _first_at(rows, gap: int, depth: int):
+    """The first row at *gap* or below that sits at *depth*.
 
-        Before a row is allocated its height is 0, which would make
-        every y look like the bottom half. Treat such a row as the top
-        half so a drop lands before it rather than after it.
-        """
-        height = row.get_height()
-        return height > 0 and y >= height / 2
+    The search stops as soon as a shallower row appears, so it never
+    wanders out of the block it started in.
+    """
+    for row in rows[gap:]:
+        if row.spec.depth < depth:
+            return None
+        if row.spec.depth == depth:
+            return row
+    return None
 
-    def notify(self, signal_name: str, **kwargs) -> None:
-        """Sends one of the tree's request signals."""
-        getattr(self._host, signal_name).send(self._host, **kwargs)
 
-    # ── The handlers rows connect ─────────────────────────────────
+def _parent_at(rows, gap: int, depth: int):
+    """The row above *gap* that sits one level out from *depth*.
 
-    def on_reorder_motion(self, target, x, y, row):
-        if self.below(row, y):
-            self._mark(self._last_row_for(row), _DROP_BELOW)
-        else:
-            self._mark(row, _DROP_ABOVE)
-        self._autoscroll(row, y)
-        return Gdk.DragAction.MOVE
+    A top-level list has no such row, because its container is the
+    document rather than another row; None says exactly that.
+    """
+    for row in reversed(rows[:gap]):
+        if row.spec.depth < depth:
+            return row
+    return None
 
-    def on_assign_motion(self, target, x, y, row):
-        self._mark(row, _DROP_INTO)
-        self._autoscroll(row, y)
-        return Gdk.DragAction.COPY
 
-    def on_step_motion(self, target, x, y, row):
-        """Highlights where the dragged part would land in this step.
+def _append_zone(above, parent=None):
+    """The zone that appends to the list *above* belongs to.
 
-        Dropping on the step's own header appends to its part list, so it
-        highlights the whole row. Dropping on one of its part rows places
-        the part at that row's edge, so the marker goes above or below.
-        """
-        if row.spec.kind == "step":
-            self._mark(row, _DROP_INTO)
-            return Gdk.DragAction.MOVE
-        self._mark_edge(row, y)
-        return Gdk.DragAction.MOVE
+    There is no item below to insert in front of, so the drop appends
+    and the marker is the line under the list's last row.
+    """
+    if above is None:
+        return DropZone(parent, None)
+    return DropZone(
+        parent if parent is not None else above.owner_row(),
+        None,
+        tail=above.last_row(),
+    )
 
-    def on_step_drop(self, target, value, x, y, row) -> bool:
-        """Appends the part to the step, or places it at the row's edge."""
-        if row.spec.kind == "step":
-            return self.on_part_step_drop(target, value, x, y, row)
-        return self.on_part_drop(target, value, x, y, row)
 
-    def on_leave(self, target):
-        """Clears the marker when the pointer leaves a drop target.
+def _same_list(rows, above, parent, before) -> bool:
+    """Whether *before* sits in the same list the drop is aimed at.
 
-        ``GtkDropTarget``'s "leave" signal passes only the target, so this
-        handler must not expect the row; a bound extra argument made it
-        raise, which GTK swallows, leaving the marker stuck on screen.
-        """
-        self.clear_markers()
+    A container names its own items. A top-level list has no row to
+    name, so its section does: two top-level lists are different lists.
+    """
+    if parent is not None:
+        return before.owner_row() is parent
+    return _section_of(rows, before) is _section_of(rows, above)
 
-    def on_workflow_drop(self, target, value, x, y, row) -> bool:
-        """Reorders a dragged workflow relative to the drop row."""
-        self.clear_markers()
-        doc = self._host.doc
-        if doc is None:
-            return False
-        source = self._host.find_workflow(value.spec.uid)
-        destination = self._host.find_workflow(row.spec.uid)
-        if source is None or destination is None:
-            return False
-        order = list(doc.workflows)
-        if source not in order:
-            return False
-        order.remove(source)
-        index = order.index(destination)
-        if self.below(row, y):
-            index += 1
-        order.insert(index, source)
-        self.notify("workflow_reorder_requested", workflows=order)
-        return True
 
-    def on_part_drop(self, target, value, x, y, row) -> bool:
-        """Reorders a part within its step, or moves it between steps."""
-        self.clear_markers()
-        source_step = self._host.find_step(value.spec.parent_uid or "")
-        target_step = self._host.find_step(row.spec.parent_uid or "")
-        if source_step is None or target_step is None:
-            return False
-        if source_step is target_step:
-            return self._reorder_within_step(row, value, y)
-        return self._move_between_steps(row, value, target_step, y)
+def _section_of(rows, row):
+    """The section header whose list *row* belongs to."""
+    try:
+        index = rows.index(row)
+    except ValueError:
+        return None
+    for candidate in reversed(rows[: index + 1]):
+        if candidate.spec.kind == "section":
+            return candidate
+    return None
 
-    def on_part_step_drop(self, target, value, x, y, row) -> bool:
-        """Moves a part onto a step row, appending it to that step."""
-        self.clear_markers()
-        source_step = self._host.find_step(value.spec.parent_uid or "")
-        step = self._host.find_step(row.spec.uid)
-        if source_step is None or step is None or source_step is step:
-            return False
-        if not step.needs_workpieces:
-            return False
-        if value.spec.uid in step.workpiece_uids:
-            return False
-        self.notify(
-            "step_part_moved",
-            source_step=source_step,
-            target_step=step,
-            workpiece_uid=value.spec.uid,
-            target_index=len(step.workpiece_uids),
-        )
-        return True
 
-    def on_assignment_drop(self, target, value, x, y, row) -> bool:
-        """Assigns a dragged workpiece to the workflow or step row."""
-        self.clear_markers()
-        workpiece = self._host.find_workpiece(value.spec.uid)
-        if workpiece is None:
-            return False
-        return row.accept_workpiece(self, workpiece)
+def _row_at_depth(above, below, depth: int):
+    """One of the two rows beside a gap, whichever sits at *depth*."""
+    for row in (below, above):
+        if row is not None and row.spec.depth == depth:
+            return row
+    return below if below is not None else above
 
-    def _reorder_within_step(self, row, value, y: float) -> bool:
-        step = self._host.find_step(row.spec.parent_uid or "")
-        if step is None:
-            return False
-        uids = list(step.workpiece_uids)
-        source_uid = value.spec.uid
-        target_uid = row.spec.uid
-        if source_uid == target_uid or source_uid not in uids:
-            return False
-        uids.remove(source_uid)
-        index = uids.index(target_uid)
-        if self.below(row, y):
-            index += 1
-        uids.insert(index, source_uid)
-        self.notify("step_parts_changed", step=step, workpiece_uids=uids)
-        return True
 
-    def _move_between_steps(self, row, value, destination, y: float) -> bool:
-        if not destination.needs_workpieces:
-            return False
-        source_uid = value.spec.uid
-        uids = list(destination.workpiece_uids)
-        if source_uid in uids:
-            return False
-        index = uids.index(row.spec.uid)
-        if self.below(row, y):
-            index += 1
-        self.notify(
-            "step_part_moved",
-            source_step=self._host.find_step(value.spec.parent_uid or ""),
-            target_step=destination,
-            workpiece_uid=source_uid,
-            target_index=index,
-        )
-        return True
+def _x_reaches(row, tree, x: float) -> bool:
+    """Whether a pointer at *x* has reached *row*'s content.
+
+    The content position is the row's own: indentation, padding and a
+    lead icon all push it inward, so a formula cannot say it.
+    """
+    if row is None:
+        return False
+    start = row.content_x(tree)
+    return start is not None and x >= start
+
+
+def _before(row):
+    """The zone that inserts in front of *row*, at its own level."""
+    return DropZone(row.owner_row(), row)
+
+
+def _below(rows, index):
+    """The zone in the gap under ``rows[index]``.
+
+    An edge names one place, so no depth has to be guessed. The row
+    beneath the gap is where the insertion goes: under a row with
+    children that is its first child, and under any other row it is the
+    next row. The last row has nothing beneath it, so the item appends.
+    """
+    following = rows[index + 1] if index + 1 < len(rows) else None
+    if following is None:
+        return _append_zone(rows[index])
+    return _before(following)

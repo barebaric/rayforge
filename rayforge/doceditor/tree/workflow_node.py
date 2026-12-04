@@ -46,28 +46,60 @@ class WorkflowNode(NodeRow):
                 self._host, workflow=workflow
             )
 
-    def install_drag(self, drag) -> None:
-        drag.add_source(self, drag.MOVE)
-        drag.add_workflow_target(self)
-        drag.add_assignment_target(self)
+    draggable = True
+    movable = "workflow"
+    #: A workflow owns steps, not parts. A part joins the steps, which
+    #: is what assignment_target is for; it must never be reparented
+    #: under the workflow itself, because nothing renders that.
+    holds = ("step",)
 
-    def accept_workpiece(self, drag, workpiece) -> bool:
-        """Adds *workpiece* to every step of this workflow that lacks it."""
+    def accepts(self, source: NodeRow) -> bool:
+        """A workflow holds its steps, and parts through them.
+
+        A step from this same workflow is a reorder, which its own row
+        handles, so accepting it here would be ambiguous. A part needs a
+        step to join, so a workflow without steps takes none.
+        """
+        if source.movable == "step":
+            return source.owner_row() is not self
+        if source.movable == "part":
+            return self.assignment_target() is not None
+        return super().accepts(source)
+
+    def assignment_target(self):
+        """A part dropped here joins every step of this workflow.
+
+        A workflow with no steps has nowhere to put a part, so it offers
+        no target rather than accepting a drop it cannot carry out.
+        """
         workflow = self._host.find_workflow(self.spec.uid)
-        if workflow is None:
+        if workflow is None or not workflow.steps:
+            return None
+        return workflow, None
+
+    def can_land(self, zone) -> bool:
+        """A workflow only reorders among workflows."""
+        before = zone.before
+        return (
+            before is not None
+            and before.movable == self.movable
+            and before.spec.uid != self.spec.uid
+        )
+
+    def on_dropped(self, drag, zone) -> bool:
+        """Reorders this workflow among the workflows."""
+        host = drag.host
+        before = zone.before
+        if before is not None and before.movable != self.movable:
+            # A workflow only reorders among workflows, so a gap named
+            # by a step or a part is not a position it can take.
             return False
-        targets = [
-            step
-            for step in workflow.steps
-            if step.needs_workpieces
-            and workpiece.uid not in step.workpiece_uids
-        ]
-        if not targets:
+        before_uid = None if before is None else before.spec.uid
+        if before_uid == self.spec.uid:
             return False
-        drag.notify(
-            "workpiece_assignment_requested",
-            workflow=workflow,
-            step=None,
-            workpiece_uid=workpiece.uid,
+        host.workflow_reorder_requested.send(
+            host,
+            source_uid=self.spec.uid,
+            before_uid=before_uid,
         )
         return True

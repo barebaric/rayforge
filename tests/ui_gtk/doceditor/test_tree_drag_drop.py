@@ -1,9 +1,10 @@
 # flake8: noqa: E402
-"""UI tests for dragging parts and workpieces in the document tree.
+"""UI tests for dragging rows in the document tree.
 
-A part could only be reordered within the step it already belonged to;
-moving it between steps required deleting it and dragging it back in
-from Parts. Dropping it on another step is now a move.
+A drag carries a string, and the list is the one drop target: a pointer
+position resolves to the single gap it is nearest to. What a drop means
+is decided by the dragged row, so these tests start a drag at the row,
+drop it at a position, and watch the request the tree emits.
 """
 
 import time
@@ -17,13 +18,12 @@ import pytest
 from gi.repository import GLib, Gtk
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.step import Step
+from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
-from rayforge.doceditor.tree.part_node import PartNode
-from rayforge.doceditor.tree.step_node import StepNode
-from rayforge.doceditor.tree.workflow_node import WorkflowNode
-from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
+from rayforge.doceditor.tree.drag_drop import drag_payload
 
 
 def _make_two_step_tree() -> tuple[DocumentTree, Doc, Step, Step]:
@@ -67,61 +67,149 @@ def _pump(duration: float = 0.2) -> None:
         time.sleep(0.01)
 
 
-def _dropped_events(tree: DocumentTree) -> list[dict]:
+def _content_x(row, tree) -> float:
+    """A point just inside *row*'s leading content."""
+    x = row.content_x(tree.tree_widget)
+    assert x is not None
+    return x + 4
+
+
+def _point(row, tree, edge=None):
+    """A point on *row*: its centre, or just inside one of its edges.
+
+    The x of the point is the row's own indent plus a little, which is
+    how the controller learns the level a drop belongs to.
+    """
+    top = row.translate_coordinates(tree.tree_widget, 0, 0)
+    assert top is not None
+    x = row.content_x(tree.tree_widget)
+    assert x is not None
+    x += 4
+    if edge == "top":
+        return x, top[1] + 1
+    if edge == "bottom":
+        return x, top[1] + row.get_height() - 1
+    return x, top[1] + row.get_height() / 2
+
+
+def _drop(tree: DocumentTree, source, target, edge=None) -> bool:
+    """Drops *source* on *target*: at its centre, or at one of its edges.
+
+    The centre means "into the row"; the edges mean "before this row"
+    and "before the next one", which are the three places a drop can go.
+    """
+    x, y = _point(target, tree, edge)
+    return tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+
+def _drop_outside(tree: DocumentTree, source, row, below: bool) -> bool:
+    """Drops *source* in the empty space above or below *row*'s block."""
+    x, y = _point(row, tree, "bottom" if below else "top")
+    return tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+
+def _captured(signal) -> list[dict]:
     events: list[dict] = []
 
-    def on_moved(
-        sender, source_step, target_step, workpiece_uid, target_index
-    ):
-        events.append(
-            {
-                "source_step": source_step,
-                "target_step": target_step,
-                "workpiece_uid": workpiece_uid,
-                "target_index": target_index,
-            }
-        )
+    def record(sender, **kwargs):
+        events.append(kwargs)
 
-    tree.step_part_moved.connect(on_moved, weak=False)
+    signal.connect(record, weak=False)
     return events
 
 
 @pytest.mark.ui
-def test_dropping_a_part_on_another_step_requests_a_move():
-    tree, _doc, source, target = _make_two_step_tree()
-    events = _dropped_events(tree)
-    part_row = tree.find_part_row(source.workpiece_uids[0])
-    target_row = tree.find_part_row(target.workpiece_uids[0])
-    assert part_row is not None and target_row is not None
-
-    dropped = tree.drag.on_part_drop(None, part_row, 0, 0, target_row)
-
-    assert dropped is True
-    assert events == [
-        {
-            "source_step": source,
-            "target_step": target,
-            "workpiece_uid": part_row.spec.uid,
-            "target_index": 0,
-        }
-    ]
-
-
-@pytest.mark.ui
-def test_dropping_a_part_below_a_row_inserts_after_it():
+def test_dropping_a_part_on_another_steps_part_requests_a_move():
     tree, _doc, source, target = _make_two_step_tree()
     window = _mapped_tree(tree)
     try:
-        events = _dropped_events(tree)
+        events = _captured(tree.part_move_requested)
         part_row = tree.find_part_row(source.workpiece_uids[0])
         target_row = tree.find_part_row(target.workpiece_uids[0])
         assert part_row is not None and target_row is not None
-        height = target_row.get_height()
-        assert height > 0
 
-        tree.drag.on_part_drop(None, part_row, 0, height - 1, target_row)
+        dropped = _drop(tree, part_row, target_row, "top")
 
-        assert events[0]["target_index"] == 1
+        assert dropped is True
+        assert events == [
+            {
+                "workpiece_uid": part_row.spec.uid,
+                "source_step_uid": source.uid,
+                "target_step_uid": target.uid,
+                "before_workpiece_uid": target.workpiece_uids[0],
+            }
+        ]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dropping_a_part_below_a_part_row_inserts_after_it():
+    tree, _doc, source, target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        part_row = tree.find_part_row(source.workpiece_uids[0])
+        target_row = tree.find_part_row(target.workpiece_uids[0])
+        assert part_row is not None and target_row is not None
+
+        _drop(tree, part_row, target_row, "bottom")
+
+        assert events[0]["before_workpiece_uid"] is None
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dropping_a_part_on_its_own_row_is_a_noop():
+    tree, _doc, source, _target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        part_row = tree.find_part_row(source.workpiece_uids[0])
+        assert part_row is not None
+
+        dropped = _drop(tree, part_row, part_row)
+
+        assert dropped is False
+        assert events == []
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dropping_a_part_on_a_step_row_appends_it():
+    tree, _doc, source, target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        part_row = tree.find_part_row(source.workpiece_uids[0])
+        step_row = tree.find_row(target.uid)
+        assert part_row is not None and step_row is not None
+
+        dropped = _drop(tree, part_row, step_row)
+
+        assert dropped is True
+        assert events[0]["target_step_uid"] == target.uid
+        assert events[0]["before_workpiece_uid"] is None
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dropping_a_part_on_its_own_step_row_is_a_noop():
+    tree, _doc, source, _target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        part_row = tree.find_part_row(source.workpiece_uids[0])
+        step_row = tree.find_row(source.uid)
+        assert part_row is not None and step_row is not None
+
+        dropped = _drop(tree, part_row, step_row)
+
+        assert dropped is False
+        assert events == []
     finally:
         window.destroy()
 
@@ -140,163 +228,21 @@ def test_reordering_within_a_step_is_unchanged():
     tree.set_doc(doc)
     window = _mapped_tree(tree)
     try:
-        changes: list[list[str]] = []
-
-        def on_changed(sender, step, workpiece_uids):
-            changes.append(list(workpiece_uids))
-
-        tree.step_parts_changed.connect(on_changed, weak=False)
+        events = _captured(tree.part_move_requested)
         first_row = tree.find_part_row(first.uid)
         second_row = tree.find_part_row(second.uid)
         assert first_row is not None and second_row is not None
 
-        # Dragging the first part below the second one reverses the
-        # list; dragging the second below the first would leave it as
-        # it is, which proves nothing.
-        dropped = tree.drag.on_part_drop(
-            None, first_row, 0, second_row.get_height() - 1, second_row
-        )
+        _drop(tree, first_row, second_row, "bottom")
 
-        assert dropped is True
-        assert changes == [[second.uid, first.uid]]
-    finally:
-        window.destroy()
-
-
-@pytest.mark.ui
-def test_dropping_a_part_onto_a_step_row_appends_it():
-    tree, _doc, source, target = _make_two_step_tree()
-    events = _dropped_events(tree)
-    part_row = tree.find_part_row(source.workpiece_uids[0])
-    step_row = tree.find_row(target.uid)
-    assert part_row is not None and step_row is not None
-
-    dropped = tree.drag.on_part_step_drop(None, part_row, 0, 0, step_row)
-
-    assert dropped is True
-    assert events[0]["target_step"] is target
-    assert events[0]["target_index"] == len(target.workpiece_uids)
-
-
-@pytest.mark.ui
-def test_dropping_a_part_onto_its_own_step_row_is_a_noop():
-    tree, _doc, source, _target = _make_two_step_tree()
-    events = _dropped_events(tree)
-    part_row = tree.find_part_row(source.workpiece_uids[0])
-    step_row = tree.find_row(source.uid)
-    assert part_row is not None and step_row is not None
-
-    dropped = tree.drag.on_part_step_drop(None, part_row, 0, 0, step_row)
-
-    assert dropped is False
-    assert events == []
-
-
-@pytest.mark.ui
-def test_only_one_row_is_marked_while_a_drag_moves():
-    tree, doc, _source, _target = _make_two_step_tree()
-    workflow_row = tree.find_row(doc.workflows[0].uid)
-    tree_row = tree.find_row(_target.uid)
-    assert workflow_row is not None and tree_row is not None
-
-    tree.drag.on_assign_motion(None, 0, 1, workflow_row)
-    tree.drag.on_assign_motion(None, 0, 1, tree_row)
-
-    assert not workflow_row.has_css_class("drop-into")
-    assert tree_row.has_css_class("drop-into")
-
-
-@pytest.mark.ui
-def test_clearing_markers_leaves_every_row_unmarked():
-    tree, doc, _source, _target = _make_two_step_tree()
-    workflow_row = tree.find_row(doc.workflows[0].uid)
-    assert workflow_row is not None
-
-    tree.drag.on_assign_motion(None, 0, 1, workflow_row)
-    tree.clear_drop_markers()
-
-    assert not workflow_row.has_css_class("drop-into")
-
-
-@pytest.mark.ui
-def test_dragging_a_workpiece_still_assigns_it():
-    tree, doc, _source, _target = _make_two_step_tree()
-    workflow = doc.workflows[0]
-    workpiece_row = tree.find_row(doc.all_workpieces[0].uid)
-    workflow_row = tree.find_row(workflow.uid)
-    assert workpiece_row is not None and workflow_row is not None
-
-    dropped = tree.drag.on_assignment_drop(
-        None, workpiece_row, 0, 0, workflow_row
-    )
-
-    assert dropped is True
-
-
-@pytest.mark.ui
-def test_every_drop_target_accepts_a_real_row_type():
-    """A drop target must name a type GTK can match against a drag.
-
-    GTK matches a target against the dragged value's own type. The tree
-    once keyed two targets on the base ``NodeRow``, so the target never
-    fired: the drag showed an icon but no row ever highlighted. Naming a
-    concrete row class is what makes the target reachable.
-    """
-    tree, _doc, _source, _target = _make_two_step_tree()
-    wanted = {
-        "workpiece": {WorkPieceNode},
-        "workflow": {WorkflowNode, StepNode, WorkPieceNode},
-        "step": {StepNode, PartNode},
-        "part": {PartNode},
-    }
-    for row in tree.rows():
-        expected = wanted.get(row.spec.kind)
-        if expected is None:
-            continue
-        actual = set()
-        for controller in row.observe_controllers():
-            if not isinstance(controller, Gtk.DropTarget):
-                continue
-            gtypes = controller.get_gtypes() or ()
-            actual.update(gtype.pytype for gtype in gtypes)
-        assert actual == expected, (
-            f"{row.spec.kind} row accepts {actual}, expected {expected}"
-        )
-
-
-@pytest.mark.ui
-def test_the_workflow_marker_falls_after_its_steps():
-    """Dropping below a workflow means after its steps, not after its
-    header. An unfolded workflow owns the rows beneath it, so the marker
-    belongs under the last of them.
-    """
-    tree, doc, _source, _target = _make_two_step_tree()
-    window = _mapped_tree(tree)
-    try:
-        workflow = doc.workflows[0]
-        row = tree.find_row(workflow.uid)
-        assert row is not None
-        height = row.get_height()
-        assert height > 0
-
-        tree.drag.on_reorder_motion(None, 0, height - 1, row)
-
-        marked = [
-            candidate
-            for candidate in tree.rows()
-            if candidate.has_css_class("drop-below")
-        ]
-        assert len(marked) == 1
-        assert marked[0].spec.depth > row.spec.depth, (
-            "the marker landed on the header of an unfolded workflow"
-        )
-        tree.clear_drop_markers()
+        assert events[0]["target_step_uid"] == step.uid
+        assert events[0]["before_workpiece_uid"] is None
     finally:
         window.destroy()
 
 
 def _three_part_tree():
-    """A step holding three parts, in order, plus a mapped window."""
+    """A step holding three parts, in order."""
     doc = Doc()
     parts = []
     for name in ("P1", "P2", "P3"):
@@ -318,25 +264,18 @@ def test_dropping_a_part_above_the_first_one_moves_it_to_the_front():
     The edge marker only ever landed below the first part, so the first
     position was unreachable.
     """
-    tree, doc, _step, parts = _three_part_tree()
+    tree, _doc, _step, parts = _three_part_tree()
     window = _mapped_tree(tree)
     try:
-        orders: list[list[str]] = []
-        names = {part.uid: part.name for part in doc.all_workpieces}
-        tree.step_parts_changed.connect(
-            lambda sender, step, workpiece_uids: orders.append(
-                [names[uid] for uid in workpiece_uids]
-            ),
-            weak=False,
-        )
+        events = _captured(tree.part_move_requested)
         last = tree.find_part_row(parts[2].uid)
         first = tree.find_part_row(parts[0].uid)
         assert last is not None and first is not None
 
-        dropped = tree.drag.on_step_drop(None, last, 0, 1, first)
+        dropped = _drop(tree, last, first, "top")
 
         assert dropped is True
-        assert orders == [["P3", "P1", "P2"]]
+        assert events[0]["before_workpiece_uid"] == parts[0].uid
     finally:
         window.destroy()
 
@@ -351,18 +290,77 @@ def test_a_dragged_part_marks_the_edge_of_a_part_row():
         assert first is not None
         height = first.get_height()
         assert height > 0
+        start = first.translate_coordinates(tree.tree_widget, 0, 0)
+        assert start is not None
 
-        tree.drag.on_step_motion(None, 0, 1, first)
+        x = _content_x(first, tree)
+
+        tree.drag.on_motion(None, x, start[1] + 1)
         assert first.has_css_class("drop-above")
 
-        tree.drag.on_step_motion(None, 0, height - 1, first)
-        assert first.has_css_class("drop-below")
-        assert not any(row.has_css_class("drop-into") for row in tree.rows())
+        tree.drag.clear_markers()
+        tree.drag.on_motion(None, x, start[1] + height - 1)
+        rows = list(tree.rows())
+        below = rows[rows.index(first) + 1]
+        assert below.has_css_class("drop-above")
+        marked = [
+            row
+            for row in tree.rows()
+            if row.has_css_class("drop-above")
+            or row.has_css_class("drop-below")
+        ]
+        assert len(marked) == 1
     finally:
         tree.clear_drop_markers()
         window.destroy()
 
 
+@pytest.mark.ui
+def test_dragging_a_workpiece_onto_a_workflow_assigns_it():
+    tree, doc, _source, _target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.workpiece_assignment_requested)
+        workpiece_row = tree.find_row(doc.all_workpieces[0].uid)
+        workflow_row = tree.find_row(doc.workflows[0].uid)
+        assert workpiece_row is not None and workflow_row is not None
+
+        dropped = _drop(tree, workpiece_row, workflow_row)
+
+        assert dropped is True
+        assert events[0]["workflow"] is doc.workflows[0]
+        assert events[0]["step"] is None
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_the_drag_carries_a_string_so_one_target_serves_every_row():
+    """A target matches the dragged value's own type.
+
+    GTK matches a target against the type a provider advertises, and a
+    provider built from a Python object advertises that object's class.
+    The tree once keyed two targets on the base ``NodeRow``, so no target
+    ever fired: the drag showed an icon but no row highlighted. The drag
+    therefore carries a string, which one target accepts for every row.
+    """
+    tree, _doc, _source, _target = _make_two_step_tree()
+    row = tree.find_row(_target.uid)
+    assert row is not None
+    provider = tree.drag._on_prepare(None, 0, 0, row)
+    assert provider is not None
+
+    targets = [
+        controller
+        for controller in tree.tree_widget.observe_controllers()
+        if isinstance(controller, Gtk.DropTarget)
+    ]
+    assert len(targets) == 1
+    gtypes = targets[0].get_gtypes() or ()
+    assert [gtype.name for gtype in gtypes] == ["gchararray"]
+
+
+@pytest.mark.ui
 @pytest.mark.ui
 def test_leaving_a_target_clears_the_marker():
     """GTK's leave signal passes only the target.
@@ -373,9 +371,716 @@ def test_leaving_a_target_clears_the_marker():
     tree, _doc, step, _parts = _three_part_tree()
     row = tree.find_row(step.uid)
     assert row is not None
-    tree.drag._mark(row, "drop-into")
-    assert row.has_css_class("drop-into")
+    tree.drag._mark(row, "drop-above")
+    assert row.has_css_class("drop-above")
 
     tree.drag.on_leave(None)
 
-    assert not row.has_css_class("drop-into")
+    assert not row.has_css_class("drop-above")
+
+
+def _apply_workflow_reorders(tree, doc):
+    """Does what the sidebar does with a reorder request."""
+
+    def on_requested(sender, source_uid, before_uid):
+        source = next((w for w in doc.workflows if w.uid == source_uid), None)
+        order = [w for w in doc.workflows if w is not source]
+        if source is None:
+            return
+        if before_uid is None:
+            order.append(source)
+        else:
+            anchor = next((w for w in order if w.uid == before_uid), None)
+            if anchor is None:
+                return
+            order.insert(order.index(anchor), source)
+        doc.reorder_workflows(order)
+
+    tree.workflow_reorder_requested.connect(on_requested, weak=False)
+
+
+def _two_workflow_tree():
+    """Two workflows in one setup, each with a step, and parts to drag."""
+    doc = Doc()
+    parts = [WorkPiece(name) for name in ("P1", "P2")]
+    for part in parts:
+        doc.add_child(part)
+    first = doc.workflows[0]
+    first.name = "First"
+    second = Workflow("Second")
+    second.setup_uid = doc.setups[0].uid
+    doc.add_child(second)
+    for workflow in (first, second):
+        step = Step(typelabel="Contour", name=f"{workflow.name} step")
+        workflow.add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    return tree, doc, first, second
+
+
+@pytest.mark.ui
+def test_dragging_a_workflow_before_another_reorders_the_document():
+    """The workflow row only highlighted; the order never changed."""
+    tree, doc, first, second = _two_workflow_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.workflow_reorder_requested)
+        moved = tree.find_row(first.uid)
+        anchor = tree.find_row(second.uid)
+        assert moved is not None and anchor is not None
+
+        _apply_workflow_reorders(tree, doc)
+
+        dropped = _drop(tree, moved, anchor, "top")
+
+        assert dropped is True
+        assert events == [{"source_uid": first.uid, "before_uid": second.uid}]
+        assert [w.name for w in doc.workflows] == ["First", "Second"]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dragging_a_workflow_above_the_first_reorders_the_document():
+    tree, doc, first, second = _two_workflow_tree()
+    window = _mapped_tree(tree)
+    try:
+        top = tree.find_row(second.uid)
+        bottom = tree.find_row(first.uid)
+        assert top is not None and bottom is not None
+
+        _apply_workflow_reorders(tree, doc)
+
+        dropped = _drop(tree, top, bottom, "top")
+
+        assert dropped is True
+        assert [w.name for w in doc.workflows] == ["Second", "First"]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_the_marker_never_survives_the_drag():
+    """A highlight left behind stays on screen for the whole session."""
+    tree, _doc, step, _parts = _three_part_tree()
+    window = _mapped_tree(tree)
+    try:
+        row = tree.find_row(step.uid)
+        assert row is not None
+        start = row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert start is not None
+
+        x = _content_x(row, tree)
+
+        tree.drag.on_motion(None, x, start[1] + 1)
+        assert any(
+            candidate.has_css_class("drop-above") for candidate in tree.rows()
+        )
+
+        tree.drag.on_drop(None, "payload", x, start[1] + 1)
+
+        assert not any(
+            candidate.has_css_class("drop-above")
+            or candidate.has_css_class("drop-below")
+            or candidate.has_css_class("drop-into")
+            for candidate in tree.rows()
+        )
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dropping_a_part_after_the_last_one_moves_it_to_the_end():
+    """The last position is reachable, not just the first.
+
+    A drop below the last part used to leave the order untouched, so the
+    final position could not be reached by dragging.
+    """
+    tree, _doc, _step, parts = _three_part_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        last = tree.find_part_row(parts[2].uid)
+        first = tree.find_part_row(parts[0].uid)
+        assert last is not None and first is not None
+
+        dropped = _drop(tree, first, last, "bottom")
+
+        assert dropped is True
+        assert events[0]["before_workpiece_uid"] is None
+    finally:
+        window.destroy()
+
+
+def _apply_step_moves(tree, doc):
+    """Does what the sidebar does with a step move request."""
+
+    def on_requested(
+        sender,
+        step_uid,
+        target_workflow_uid=None,
+        before_step_uid=None,
+        after=False,
+    ):
+        step = next(
+            s for w in doc.workflows for s in w.steps if s.uid == step_uid
+        )
+        target = next(w for w in doc.workflows if w.uid == target_workflow_uid)
+        anchor = (
+            next(
+                s
+                for w in doc.workflows
+                for s in w.steps
+                if s.uid == before_step_uid
+            )
+            if before_step_uid
+            else None
+        )
+        source = step.workflow
+        if source is not None and source is not target:
+            source.set_steps([s for s in source.steps if s is not step])
+        order = [s for s in target.steps if s is not step]
+        if anchor is None:
+            order.append(step)
+        else:
+            order.insert(order.index(anchor) + (1 if after else 0), step)
+        target.set_steps(order)
+
+    tree.step_move_requested.connect(on_requested, weak=False)
+
+
+def _step_drop_tree():
+    """Two workflows: the first has a step, the second has none."""
+    doc = Doc()
+    first = doc.workflows[0]
+    first.name = "Source"
+    second = Workflow("Empty")
+    second.setup_uid = doc.setups[0].uid
+    doc.add_child(second)
+    step = Step(typelabel="Contour", name="Only")
+    first.add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    return tree, doc, first, second, step
+
+
+@pytest.mark.ui
+def test_dropping_a_step_on_an_empty_workflow_moves_it_there():
+    """The step must join the workflow it was dropped on.
+
+    It used to look for a step next to the gap, find none beside the
+    empty header, and take the one above instead: its own workflow's
+    last step, which the move then read as "append to where it is".
+    """
+    tree, doc, first, second, step = _step_drop_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.step_move_requested)
+        _apply_step_moves(tree, doc)
+        source_row = tree.find_row(step.uid)
+        empty_header = tree.find_row(second.uid)
+        assert source_row is not None and empty_header is not None
+
+        dropped = _drop(tree, source_row, empty_header)
+
+        assert dropped is True
+        assert events == [
+            {
+                "step_uid": step.uid,
+                "target_workflow_uid": second.uid,
+                "before_step_uid": None,
+            }
+        ]
+        assert first.steps == []
+        assert second.steps == [step]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dropping_a_step_above_a_step_lands_before_it():
+    tree, doc, _first, second, step = _step_drop_tree()
+    other = Step(typelabel="Contour", name="Other")
+    second.add_step(other)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.step_move_requested)
+        _apply_step_moves(tree, doc)
+        source_row = tree.find_row(step.uid)
+        target_row = tree.find_row(other.uid)
+        assert source_row is not None and target_row is not None
+
+        _drop(tree, source_row, target_row, "top")
+
+        assert events[0]["before_step_uid"] == other.uid
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_the_last_row_of_a_section_appends_instead_of_marking_the_header():
+    """The row after a section's last item is the next section's header.
+
+    Treating that as "insert before the header" put the marker on a row
+    that cannot hold the item. The gap is the end of the list, so the
+    drop appends and the marker stays below the last item.
+    """
+    tree, _doc, _step, parts = _three_part_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        last = tree.find_part_row(parts[-1].uid)
+        first = tree.find_part_row(parts[0].uid)
+        assert last is not None and first is not None
+        tree.drag._dragged = first
+
+        x = _content_x(last, tree)
+        top = last.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        tree.drag.on_motion(None, x, top[1] + last.get_height() - 1)
+
+        marked = [
+            row
+            for row in tree.rows()
+            if row.has_css_class("drop-above")
+            or row.has_css_class("drop-below")
+        ]
+        assert marked == [last]
+        assert last.has_css_class("drop-below")
+        assert not last.has_css_class("drop-above")
+
+        tree.drag.on_drop(
+            None, drag_payload(first.spec), x, top[1] + last.get_height() - 1
+        )
+
+        assert events[0]["before_workpiece_uid"] is None
+    finally:
+        tree.drag._dragged = None
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_hovering_a_row_that_takes_the_drag_marks_the_row_itself():
+    """Over a container the marker is the row, not a line beside it.
+
+    A part dragged onto a step or workflow goes *into* it, so the whole
+    row lights up. Drawing an insertion line there said "beside this
+    row", which is a different edit.
+    """
+    tree, doc, _source, _target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        part = tree.find_row(doc.all_workpieces[0].uid)
+        workflow = tree.find_row(doc.workflows[0].uid)
+        assert part is not None and workflow is not None
+        tree.drag._dragged = part
+
+        top = workflow.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        x = _content_x(workflow, tree)
+        tree.drag.on_motion(None, x, top[1] + workflow.get_height() / 2)
+
+        assert workflow.has_css_class("drop-into")
+        assert not workflow.has_css_class("drop-above")
+        assert not workflow.has_css_class("drop-below")
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_hovering_a_part_row_does_not_offer_to_drop_inside_it():
+    """A part holds nothing, so the marker must be an edge, not the row.
+
+    Marking a part row as a container promised an edit it cannot make.
+    """
+    tree, _doc, _step, parts = _three_part_tree()
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_part_row(parts[0].uid)
+        target = tree.find_part_row(parts[1].uid)
+        assert source is not None and target is not None
+        tree.drag._dragged = source
+
+        top = target.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        x = target.row_indent(target.spec) + 20
+        tree.drag.on_motion(None, x, top[1] + target.get_height() / 2)
+
+        assert not target.has_css_class("drop-into")
+        marked = [
+            row
+            for row in tree.rows()
+            if row.has_css_class("drop-above")
+            or row.has_css_class("drop-below")
+        ]
+        assert len(marked) == 1
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_reordering_parts_at_the_top_level_reaches_the_document():
+    """A part dropped before another in the Parts list reorders them.
+
+    The list belongs to the document, not to a row, so it has no parent
+    row to name; the drop still has to reach the document.
+    """
+    doc = Doc()
+    parts = [WorkPiece(name) for name in ("P1", "P2", "P3")]
+    for part in parts:
+        doc.add_child(part)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.content_reorder_requested)
+        last = tree.find_row(parts[2].uid)
+        first = tree.find_row(parts[0].uid)
+        assert last is not None and first is not None
+
+        dropped = _drop(tree, last, first, "top")
+
+        assert dropped is True
+        assert events == [
+            {"source_uid": parts[2].uid, "before_uid": parts[0].uid}
+        ]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_dropping_a_step_beside_another_joins_that_workflow():
+    """A target that appears must act; the move used to be a no-op.
+
+    The zone names the step to land before, and the workflow comes from
+    that step, not from a row at the pointer.
+    """
+    tree, doc, first, second, step = _step_drop_tree()
+    other = Step(typelabel="Contour", name="Anchor")
+    second.add_step(other)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.step_move_requested)
+        _apply_step_moves(tree, doc)
+        source_row = tree.find_row(step.uid)
+        anchor = tree.find_row(other.uid)
+        assert source_row is not None and anchor is not None
+
+        dropped = _drop(tree, source_row, anchor, "top")
+
+        assert dropped is True
+        assert events[0]["target_workflow_uid"] == second.uid
+        assert events[0]["before_step_uid"] == other.uid
+        assert second.steps == [step, other]
+        assert first.steps == []
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_rows_edge_names_the_row_itself_whatever_the_pointer_depth():
+    """An edge is one place, so the pointer's x must not change it.
+
+    Letting x choose the level at an edge made the target depend on
+    where inside the row the pointer was, which is not a distinction the
+    user can see.
+    """
+    tree, _doc, _step, parts = _three_part_tree()
+    window = _mapped_tree(tree)
+    try:
+        first = tree.find_part_row(parts[0].uid)
+        assert first is not None
+        tree.drag._dragged = first
+        top = first.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        y = top[1] + 1
+        indent = _content_x(first, tree)
+
+        at_content = tree.drag._resolve(indent, y)
+        at_edge = tree.drag._resolve(2, y)
+
+        assert at_content is not None and at_content.before is first
+        assert at_edge is not None and at_edge.before is first
+    finally:
+        tree.drag._dragged = None
+        window.destroy()
+
+
+@pytest.mark.ui
+@pytest.mark.ui
+def test_dropping_a_part_on_a_group_moves_it_into_the_group():
+    """A group holds parts, so dropping one on it reparents that part."""
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    inside = WorkPiece("Inside")
+    group.add_child(inside)
+    loose = WorkPiece("Loose")
+    doc.add_child(loose)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([inside.uid, loose.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.content_reorder_requested)
+        source = tree.find_row(loose.uid)
+        group_row = tree.find_row(group.uid)
+        assert source is not None and group_row is not None
+        tree.drag._dragged = source
+
+        top = group_row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        x = _content_x(group_row, tree)
+        tree.drag.on_motion(None, x, top[1] + group_row.get_height() / 2)
+        assert group_row.has_css_class("drop-into")
+
+        dropped = tree.drag.on_drop(
+            None,
+            drag_payload(source.spec),
+            x,
+            top[1] + group_row.get_height() / 2,
+        )
+
+        assert dropped is True
+        assert events == [
+            {
+                "source_uid": loose.uid,
+                "before_uid": None,
+                "parent_uid": group.uid,
+            }
+        ]
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_pointer_on_a_parent_is_never_promoted_to_its_child():
+    """A child's content starts left of the pointer on its parent.
+
+    Comparing against the deepest level whose indent the pointer has
+    passed put a drop on the group itself among the group's children.
+    """
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    child = WorkPiece("Child")
+    group.add_child(child)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([child.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_row(child.uid)
+        group_row = tree.find_row(group.uid)
+        child_row = tree.find_row(child.uid)
+        assert source is not None
+        assert group_row is not None and child_row is not None
+        tree.drag._dragged = source
+
+        child_x = child_row.content_x(tree.tree_widget)
+        assert child_x is not None
+        top = group_row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        y = top[1] + group_row.get_height() / 2
+
+        child_top = child_row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert child_top is not None
+        on_parent = tree.drag._resolve(child_x - 1, y)
+        on_child = tree.drag._resolve(child_x, child_top[1] + 1)
+
+        assert on_parent is not None and on_parent.into
+        assert on_parent.parent is group_row
+        assert on_child is not None and on_child.before is child_row
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_the_bottom_edge_of_a_group_targets_its_first_child():
+    """Under a group with children is the front of the child list.
+
+    The marker was drawn below the group as a whole, so the only thing
+    that distinguished it from "after the group" was invisible.
+    """
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    child = WorkPiece("Child")
+    group.add_child(child)
+    loose = WorkPiece("Loose")
+    doc.add_child(loose)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([child.uid, loose.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_row(loose.uid)
+        group_row = tree.find_row(group.uid)
+        child_row = tree.find_row(child.uid)
+        assert source is not None
+        assert group_row is not None and child_row is not None
+        tree.drag._dragged = source
+
+        top = group_row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        zone = tree.drag._resolve(
+            _content_x(group_row, tree), top[1] + group_row.get_height() - 1
+        )
+
+        assert zone is not None
+        assert zone.parent is group_row
+        assert zone.before is child_row
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+def _grouped_tree():
+    """One group with two children, plus a part outside it."""
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    inside = [WorkPiece(name) for name in ("A", "B")]
+    for part in inside:
+        group.add_child(part)
+    loose = WorkPiece("Loose")
+    doc.add_child(loose)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([*(p.uid for p in inside), loose.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    return tree, doc, group, inside, loose
+
+
+@pytest.mark.ui
+def test_a_part_can_be_dropped_between_a_groups_children():
+    """A gap inside a group's child list must offer a target.
+
+    The zone names the group, and the part's current owner is the
+    document, so comparing the two owners refused every such drop.
+    """
+    tree, _doc, group, inside, loose = _grouped_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.content_reorder_requested)
+        source = tree.find_row(loose.uid)
+        second = tree.find_row(inside[1].uid)
+        assert source is not None and second is not None
+        tree.drag._dragged = source
+
+        top = second.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        x = _content_x(second, tree)
+        tree.drag.on_motion(None, x, top[1] + 1)
+
+        marked = [
+            row for row in tree.rows() if row.has_css_class("drop-above")
+        ]
+        assert marked == [second], "no marker appeared inside the group"
+
+        dropped = tree.drag.on_drop(
+            None, drag_payload(source.spec), x, top[1] + 1
+        )
+
+        assert dropped is True
+        assert events == [
+            {
+                "source_uid": loose.uid,
+                "before_uid": inside[1].uid,
+                "parent_uid": group.uid,
+            }
+        ]
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_groups_can_be_reordered():
+    """A group is a content item, so it drags like one."""
+    doc = Doc()
+    first = Group("G1")
+    doc.add_child(first)
+    first.add_child(WorkPiece("A"))
+    second = Group("G2")
+    doc.add_child(second)
+    second.add_child(WorkPiece("B"))
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.content_reorder_requested)
+        moved = tree.find_row(second.uid)
+        anchor = tree.find_row(first.uid)
+        assert moved is not None and anchor is not None
+
+        dropped = _drop(tree, moved, anchor, "top")
+
+        assert dropped is True
+        assert events == [{"source_uid": second.uid, "before_uid": first.uid}]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_offers_no_target_on_a_step():
+    """A step takes parts, and a group is not one.
+
+    Moving a group into a step would have to keep the group intact
+    while the step's list holds parts, which is a separate piece of
+    work; until then the drop is refused rather than flattened.
+    """
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("A"))
+    step = Step(typelabel="Contour", name="S")
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_row(group.uid)
+        step_row = tree.find_row(step.uid)
+        assert source is not None and step_row is not None
+        tree.drag._dragged = source
+
+        top = step_row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        tree.drag.on_motion(
+            None,
+            _content_x(step_row, tree),
+            top[1] + step_row.get_height() / 2,
+        )
+
+        assert not step_row.has_css_class("drop-into")
+        assert (
+            source.can_land(
+                tree.drag._resolve(
+                    _content_x(step_row, tree),
+                    top[1] + step_row.get_height() / 2,
+                )
+            )
+            is False
+        )
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()

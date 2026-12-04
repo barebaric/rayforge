@@ -372,3 +372,53 @@ def test_reorder_content_items_appends_without_an_anchor(doc_editor):
     doc_editor.edit.reorder_content_items(first, None)
 
     assert doc.content_items == [second, first]
+
+
+def test_reorder_content_items_moves_a_part_inside_its_group(doc_editor):
+    """A row inside a group moves within that group, not out of it.
+
+    The tree lists a group's parts under it, so dragging one there is a
+    reorder of the group's own children. Resolving the move against the
+    document's top-level parts instead raised, and the drop did nothing.
+    """
+    from rayforge.core.group import Group
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    third = WorkPiece("Third")
+    doc.add_child(group)
+    for part in (first, second, third):
+        group.add_child(part)
+
+    doc_editor.edit.reorder_content_items(third, first)
+
+    assert group.children == [third, first, second]
+    assert doc.content_items == [group]
+
+    doc.history_manager.undo()
+    assert group.children == [first, second, third]
+
+
+def test_reorder_content_items_ignores_an_anchor_in_another_group(
+    doc_editor,
+):
+    from rayforge.core.group import Group
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = doc_editor.doc
+    one = Group("One")
+    other = Group("Other")
+    inside = WorkPiece("Inside")
+    elsewhere = WorkPiece("Elsewhere")
+    doc.add_child(one)
+    doc.add_child(other)
+    one.add_child(inside)
+    other.add_child(elsewhere)
+
+    doc_editor.edit.reorder_content_items(inside, elsewhere)
+
+    assert one.children == [inside]
+    assert other.children == [elsewhere]

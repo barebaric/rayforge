@@ -63,9 +63,9 @@ class DocumentTree(Gtk.Box):
         self.step_enabled_toggled = Signal()
         self.step_delete_requested = Signal()
         self.step_parts_changed = Signal()
-        self.step_part_moved = Signal()
         self.step_move_requested = Signal()
         self.content_reorder_requested = Signal()
+        self.part_move_requested = Signal()
         self.step_moved = Signal()
         self.content_reordered = Signal()
         self.workflow_reorder_requested = Signal()
@@ -85,6 +85,7 @@ class DocumentTree(Gtk.Box):
         self._anchor: tuple[str, str, str | None] | None = None
         self._tree = TreeWidget()
         self._drag = DragController(self)
+        self._drag.install_target(self._tree)
         self._bar = WorkflowBar()
         self._bar.workflow_requested.connect(self._on_workflow_requested)
         self.append(self._tree)

@@ -272,6 +272,21 @@ def test_sidebar_sections_fold(app_and_window):
     assert win.sidebar.tree.find_row(part.uid) is not None
 
 
+def _drop_row(tree, source, target):
+    """Drops the row *source* onto *target*, as a drag would.
+
+    The point is the middle of the row at its own indent, which is the
+    zone that means "into this row".
+    """
+    from rayforge.doceditor.tree.drag_drop import drag_payload
+
+    start = target.translate_coordinates(tree.tree_widget, 0, 0)
+    assert start is not None
+    x = target.row_indent(target.spec) + 20
+    y = start[1] + target.get_height() / 2
+    return tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+
 @pytest.mark.ui
 def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     _app, win = app_and_window
@@ -290,9 +305,7 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree.drag.on_assignment_drop(
-        None, part_row, 0, 0, workflow_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, workflow_row)
 
     assert dropped is True
     assert step.workpiece_uids == [part_a.uid, part_b.uid]
@@ -316,9 +329,7 @@ def test_drop_part_on_empty_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree.drag.on_assignment_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
     assert step.workpiece_uids == [part.uid]
@@ -340,9 +351,7 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree.drag.on_assignment_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is False
     assert step.workpiece_uids == [part.uid]
@@ -448,10 +457,17 @@ def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
 
     row = win.sidebar.tree.find_row(workflow.uid)
     assert row is not None
+    start = row.translate_coordinates(win.sidebar.tree.tree_widget, 0, 0)
+    assert start is not None
     try:
-        action = win.sidebar.tree.drag.on_assign_motion(None, 0, 1, row)
-        assert action == Gdk.DragAction.COPY
-        assert row.has_css_class("drop-into")
+        action = win.sidebar.tree.drag.on_motion(None, 0, start[1] + 1)
+        assert action == Gdk.DragAction.MOVE
+        marked = [
+            candidate
+            for candidate in win.sidebar.tree.rows()
+            if candidate.has_css_class("drop-above")
+        ]
+        assert len(marked) == 1
     finally:
         win.sidebar.tree.clear_drop_markers()
 
@@ -474,9 +490,7 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree.drag.on_assignment_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
     assert step.workpiece_uids == [part_a.uid, part_b.uid]
@@ -500,9 +514,7 @@ def test_drop_part_on_workflow_without_steps_is_rejected(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree.drag.on_assignment_drop(
-        None, part_row, 0, 0, workflow_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, workflow_row)
 
     assert dropped is False
     assert workflow.workpieces == []

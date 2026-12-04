@@ -86,17 +86,20 @@ dialog as well. A setup that is used by a workflow cannot be deleted; delete tha
 Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
 Workflows and their steps start unfolded, so the parts each step operates on are visible right away;
 click a workflow or step header to fold or unfold it. Drag a part onto a workflow to add it to every
-step in that workflow, or onto a step to add it only there. Dragging a part that already belongs to
-a step moves it when you drop it on another step: onto a part of that step it takes that part's
-position, onto the step header it is appended at the end. Dropping it on another part in the same
-step reorders it. Right-click a part to remove it from its step or delete it from the document.
-Click a part to select it, <kbd>shift</kbd>-click another row to extend the selection over the rows
-in between, and <kbd>ctrl</kbd>-click a row to add or remove it. A
-<kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the range to the current selection. The selection is
-mirrored on the canvas and in the properties panel, so several parts can be moved, aligned,
-distributed, or grouped together. Press <kbd>space</kbd> while the sidebar has focus to hide or show
-the selected items. Each step stores its own part list, so a step with no parts runs for no parts.
-The canvas shows all document parts and stock.
+step in that workflow, or onto a step to add it only there. Dropping a part on another part in the
+same list reorders the two, and dropping it into a group puts it inside that group. Dragging a part
+that already belongs to a step moves it when you drop it on another step: on the upper edge of one
+of that step's parts it takes that part's position, and on the step header it is appended at the
+end. A short line shows where the drop will land; its indent tells you which list it joins, so a
+line drawn against a group's child adds the part to the group, while one at the group's own indent
+places it beside the group. Entire groups and workflows can be dragged the same way to reorder them.
+Right-click a part to remove it from its step or delete it from the document. Click a part to select
+it, <kbd>shift</kbd>-click another row to extend the selection over the rows in between, and
+<kbd>ctrl</kbd>-click a row to add or remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the
+range to the current selection. The selection is mirrored on the canvas and in the properties panel,
+so several parts can be moved, aligned, distributed, or grouped together. Press <kbd>space</kbd>
+while the sidebar has focus to hide or show the selected items. Each step stores its own part list,
+so a step with no parts runs for no parts. The canvas shows all document parts and stock.
 
 ### 5. Item Properties Panel
 

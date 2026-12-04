@@ -82,7 +82,6 @@ class Sidebar(Gtk.Box):
         self.tree.step_enabled_toggled.connect(self._on_step_enabled_toggled)
         self.tree.step_delete_requested.connect(self._on_step_delete_requested)
         self.tree.step_parts_changed.connect(self._on_step_parts_changed)
-        self.tree.step_part_moved.connect(self._on_step_part_moved)
         self.tree.workflow_reorder_requested.connect(
             self._on_workflow_reorder_requested
         )
@@ -90,6 +89,7 @@ class Sidebar(Gtk.Box):
             self._on_content_reorder_requested
         )
         self.tree.step_move_requested.connect(self._on_step_move_requested)
+        self.tree.part_move_requested.connect(self._on_part_move_requested)
         self.tree.workpiece_assignment_requested.connect(
             self._on_workpiece_assignment_requested
         )
@@ -375,39 +375,66 @@ class Sidebar(Gtk.Box):
     ):
         self.editor.step.set_step_workpieces(step, workpiece_uids)
 
-    def _on_step_part_moved(
+    def _on_part_move_requested(
         self,
         sender,
-        source_step: Step | None,
-        target_step: Step,
         workpiece_uid: str,
-        target_index: int,
+        source_step_uid: str,
+        target_step_uid: str,
+        before_workpiece_uid: str | None,
     ):
-        """Moves a part from one step's list into another's, undoably.
+        """Moves a part to a position in a step, undoably.
 
-        Dropping onto a different step is one user gesture, so it is one
-        transaction: either the part leaves the old step and joins the
-        new one, or neither happens.
+        Within one step this is a reorder. Across steps the part leaves
+        the old list and joins the new one in one transaction, because
+        dropping it is one gesture: either both happen or neither does.
         """
-        if source_step is target_step:
+        if self._doc is None:
             return
-        if workpiece_uid in target_step.workpiece_uids:
+        source = next(
+            (
+                item
+                for workflow in self._doc.workflows
+                for item in workflow.steps
+                if item.uid == source_step_uid
+            ),
+            None,
+        )
+        target = next(
+            (
+                item
+                for workflow in self._doc.workflows
+                for item in workflow.steps
+                if item.uid == target_step_uid
+            ),
+            None,
+        )
+        if target is None:
             return
-        target_uids = list(target_step.workpiece_uids)
-        target_uids.insert(min(target_index, len(target_uids)), workpiece_uid)
-        with self.editor.doc.history_manager.transaction(
-            _("Move part to step")
-        ):
-            if source_step is not None:
+        uids = [uid for uid in target.workpiece_uids if uid != workpiece_uid]
+        if before_workpiece_uid is None:
+            uids.append(workpiece_uid)
+        else:
+            index = (
+                uids.index(before_workpiece_uid)
+                if before_workpiece_uid in uids
+                else len(uids)
+            )
+            uids.insert(index, workpiece_uid)
+        label = (
+            _("Move part to step") if source is not target else _("Move part")
+        )
+        with self._doc.history_manager.transaction(label):
+            if source is not None and source is not target:
                 self.editor.step.set_step_workpieces(
-                    source_step,
+                    source,
                     [
                         uid
-                        for uid in source_step.workpiece_uids
+                        for uid in source.workpiece_uids
                         if uid != workpiece_uid
                     ],
                 )
-            self.editor.step.set_step_workpieces(target_step, target_uids)
+            self.editor.step.set_step_workpieces(target, uids)
 
     def _on_part_delete_requested(self, sender, workpiece: WorkPiece):
         self._selected_ops_part = None
@@ -475,13 +502,42 @@ class Sidebar(Gtk.Box):
                     target, [*target.workpiece_uids, workpiece_uid]
                 )
 
-    def _on_workflow_reorder_requested(self, sender, workflows):
-        self.editor.workflow.reorder_workflows(workflows)
+    def _on_workflow_reorder_requested(
+        self,
+        sender,
+        source_uid: str,
+        before_uid: str | None,
+    ):
+        """Places a dragged workflow in front of a neighbouring one."""
+        if self._doc is None:
+            return
+        source = next(
+            (w for w in self._doc.workflows if w.uid == source_uid), None
+        )
+        if source is None:
+            return
+        order = [w for w in self._doc.workflows if w is not source]
+        if before_uid is None:
+            order.append(source)
+        else:
+            anchor = next((w for w in order if w.uid == before_uid), None)
+            if anchor is None:
+                return
+            order.insert(order.index(anchor), source)
+        self.editor.workflow.reorder_workflows(order)
 
     def _on_content_reorder_requested(
-        self, sender, source_uid: str, before_uid: str | None
+        self,
+        sender,
+        source_uid: str,
+        before_uid: str | None,
+        parent_uid: str | None = None,
     ):
-        """Moves a part in the Parts list, undoably."""
+        """Moves a part in the Parts list, undoably.
+
+        ``parent_uid`` names a group the part joins; without one the
+        move is a reorder where it already lives.
+        """
         if self._doc is None:
             return
         source = self._doc.find_descendant_by_uid(source_uid)
@@ -492,7 +548,12 @@ class Sidebar(Gtk.Box):
             if before_uid is None
             else self._doc.find_descendant_by_uid(before_uid)
         )
-        self.editor.edit.reorder_content_items(source, before)
+        parent = (
+            None
+            if parent_uid is None
+            else self._doc.find_descendant_by_uid(parent_uid)
+        )
+        self.editor.edit.reorder_content_items(source, before, parent)
 
     def _on_step_move_requested(
         self,

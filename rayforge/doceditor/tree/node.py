@@ -107,20 +107,40 @@ _CSS = """
     font-style: italic;
     opacity: 0.5;
 }
+/* A drop edge is one straight line and nothing else. It is drawn on the
+   row's content box rather than across the whole row, because that box
+   starts at the row's indent: a line for a drop among a group's children
+   then begins further in than one for a drop beside the group, which is
+   what tells the two apart. The box's 6px radius would bend the line at
+   the ends, so the radius is cleared, and its background is cleared too:
+   a line drawn over a filled box is hard to see, and the line is the
+   whole message. Both background-color and background-image are cleared
+   because a theme may paint a hover or selection with either. */
 .rf-tree-list > row.drop-above,
 .rf-tree-list > row.drop-below {
+    background-color: transparent;
+    background-image: none;
+}
+.rf-tree-list > row.drop-above .rf-row,
+.rf-tree-list > row.drop-below .rf-row {
     border-radius: 0;
-    border-top: 2px solid @accent_bg_color;
+    background-color: transparent;
+    background-image: none;
 }
-.rf-tree-list > row.drop-below {
-    border-top: none;
-    border-bottom: 2px solid @accent_bg_color;
+.rf-tree-list > row.drop-above .rf-row {
+    box-shadow: inset 0 3px 0 @accent_bg_color;
 }
+.rf-tree-list > row.drop-below .rf-row {
+    box-shadow: inset 0 -3px 0 @accent_bg_color;
+}
+/* A drop into a row fills the row's content box and only that: painting
+   the row as well would draw two overlapping tints. */
 .rf-tree-list > row.drop-into {
-    background-color: alpha(@accent_bg_color, 0.25);
+    background-color: transparent;
+    background-image: none;
 }
 .rf-tree-list > row.drop-into .rf-row {
-    background-color: alpha(@accent_bg_color, 0.25);
+    background-color: alpha(@accent_bg_color, 0.3);
 }
 .rf-duration {
     font-size: 93%;
@@ -341,7 +361,84 @@ class NodeRow(Gtk.ListBoxRow):
         """Reports a double-click; selection is the host's business."""
 
     def install_drag(self, drag: "DragController") -> None:
-        """Adds the drag sources and drop targets this row offers."""
+        """Adds the drag sources this row offers."""
+
+    # ── What this row supports as a drop target ──────────────────
+
+    #: Whether the row can be dragged at all.
+    draggable = False
+    #: The kind of item this row moves, if any.
+    movable: str | None = None
+    #: The kinds of item this row can hold as children.
+    holds: tuple[str, ...] = ()
+
+    def accepts(self, source: "NodeRow") -> bool:
+        """Whether *source* may be dropped into this row.
+
+        A row says what it holds, so a drag never needs to know what
+        kinds exist: it asks the row it is pointing at. Holding is a
+        capability, not a fact about the row's current children: an
+        empty step still takes parts.
+        """
+        return source.movable is not None and source.movable in self.holds
+
+    def assignment_target(self):
+        """The (workflow, step) a part dropped into this row joins.
+
+        Rows that can hold parts answer this; the rest inherit None.
+        """
+
+    def owner_row(self):
+        """The row this one sits inside, if it also has one on screen."""
+        return self._host.find_row(self.spec.parent_uid or "")
+
+    def last_row(self):
+        """The last row belonging to this row's block, itself included."""
+        rows = list(self._host.rows())
+        try:
+            index = rows.index(self)
+        except ValueError:
+            return self
+        last = self
+        for row in rows[index + 1 :]:
+            if row.spec.depth <= self.spec.depth:
+                break
+            last = row
+        return last
+
+    def next_sibling(self):
+        """The row right after this one, if it has the same owner."""
+        rows = list(self._host.rows())
+        try:
+            index = rows.index(self)
+        except ValueError:
+            return None
+        if index + 1 >= len(rows):
+            return None
+        following = rows[index + 1]
+        if following.owner_row() is not self.owner_row():
+            return None
+        if type(following) is not type(self):
+            return None
+        return following
+
+    def can_land(self, zone) -> bool:
+        """Whether this row could be dropped at *zone*.
+
+        The marker is drawn only where the drop would really go, so a
+        row that cannot be moved somewhere must say so before anything
+        is highlighted.
+        """
+        return False
+
+    def on_dropped(self, drag: "DragController", zone) -> bool:
+        """Applies a drop of this row at the zone the pointer named.
+
+        ``zone`` holds the row that will own the moved item and the item
+        it lands in front of, so it names a position rather than a row.
+        Returns whether the document accepted it.
+        """
+        return False
 
     def build_widgets(self, spec: NodeSpec) -> bool:
         """Builds a wholly custom row, reporting whether it did.
@@ -358,6 +455,21 @@ class NodeRow(Gtk.ListBoxRow):
     def row_indent(self, spec: NodeSpec) -> int:
         """The start margin that puts this row at its depth."""
         return _ROW_MARGIN_START + spec.depth * _DEPTH_INDENT + self.lead_width
+
+    def content_x(self, tree: Gtk.Widget) -> float | None:
+        """Where this row's leading content starts, in the tree's space.
+
+        This is what a pointer's x is compared against: left of it the
+        pointer is beside the row rather than inside it. It comes from
+        the widgets, not from a formula, because padding and the lead
+        widget shift the content away from the row's own edge.
+        """
+        widget = self._lead if self._lead is not None else self._name_label
+        if widget is None:
+            position = self.translate_coordinates(tree, 0, 0)
+            return None if position is None else position[0]
+        position = widget.translate_coordinates(tree, 0, 0)
+        return None if position is None else position[0]
 
     def row_margin_end(self, spec: NodeSpec) -> int:
         """The end margin, widened when the row skips a trailing column."""

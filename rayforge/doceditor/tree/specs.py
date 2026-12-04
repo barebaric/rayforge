@@ -263,10 +263,12 @@ def _parts_rows(state: TreeState) -> list[NodeSpec]:
 
 def group_rows(group: Group, depth: int, state: TreeState) -> list[NodeSpec]:
     members = group.all_workpieces
+    owner = group.parent.uid if group.parent is not None else None
     rows = [
         NodeSpec(
             kind="group",
             uid=group.uid,
+            parent_uid=owner,
             depth=depth,
             label=group.name,
             icon=_GROUP_ICON,
@@ -294,10 +296,13 @@ def group_rows(group: Group, depth: int, state: TreeState) -> list[NodeSpec]:
 def workpiece_rows(
     workpiece: WorkPiece, depth: int, state: TreeState
 ) -> list[NodeSpec]:
+    group = workpiece.parent
+    owner = group.uid if isinstance(group, Group) else None
     rows = [
         NodeSpec(
             kind="workpiece",
             uid=workpiece.uid,
+            parent_uid=owner,
             depth=depth,
             label=workpiece.name,
             icon=_WORKPIECE_ICON,

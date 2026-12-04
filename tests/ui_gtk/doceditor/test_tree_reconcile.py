@@ -142,7 +142,7 @@ def test_refreshing_does_not_stack_drag_controllers():
     """
     from gi.repository import Gtk
 
-    tree, _doc, step, _part = _make_tree()
+    tree, _doc, _step, _part = _make_tree()
 
     def counts():
         result = []
@@ -166,16 +166,19 @@ def test_refreshing_does_not_stack_drag_controllers():
     tree.refresh()
 
     assert counts() == before
-    step_row = tree.find_row(step.uid)
-    assert step_row is not None
+    assert not any(
+        isinstance(controller, Gtk.DropTarget)
+        for row in tree.rows()
+        for controller in row.observe_controllers()
+    ), "rows carry drag sources only; the list owns the one drop target"
     assert (
         sum(
             1
-            for controller in step_row.observe_controllers()
+            for controller in tree.tree_widget.observe_controllers()
             if isinstance(controller, Gtk.DropTarget)
         )
-        == 2
-    ), "a step needs exactly its assignment and part-move targets"
+        == 1
+    ), "a refresh must not stack a second drop target on the list"
 
 
 @pytest.mark.ui

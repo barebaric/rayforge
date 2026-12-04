@@ -15,6 +15,7 @@ from ..core.undo import (
     ChangePropertyCommand,
     ListItemCommand,
     ReorderListCommand,
+    ReparentCommand,
 )
 from ..core.workpiece import WorkPiece
 from .boundaries import edited_boundaries_command
@@ -298,27 +299,42 @@ class EditCmd:
         self._editor.history_manager.execute(command)
 
     def reorder_content_items(
-        self, source: DocItem, before: DocItem | None
+        self, source: DocItem, before: DocItem | None, parent=None
     ) -> None:
-        """Moves *source* before *before* among the document's parts.
+        """Moves *source* in front of *before*, into *parent* if given.
 
-        Parts and groups share one ordered list on the document, so the
-        move is expressed as a new order of that list and applied as a
-        single undoable command. ``before`` of ``None`` appends.
+        Within one parent this is a reorder. A different parent is a
+        reparent, which is what dropping a part on a group means; both
+        are one undoable step, so the item is never left detached.
+        ``before`` of ``None`` appends.
         """
-        doc = self._editor.doc
-        order = [item for item in doc.content_items if item is not source]
+        owner = parent if parent is not None else source.parent
+        if owner is None:
+            return
+        if before is not None and before.parent is not owner:
+            return
+        if source not in owner.children:
+            index = _insert_index(owner, before)
+            command = ReparentCommand(
+                item=source,
+                new_parent=owner,
+                index=index,
+                name=_("Move part"),
+            )
+            self._editor.history_manager.execute(command)
+            return
+        order = [item for item in owner.children if item is not source]
         if before is None:
             order.append(source)
         else:
             order.insert(order.index(before), source)
-        if order == list(doc.content_items):
+        if order == list(owner.children):
             return
         command = ReorderListCommand(
-            target_obj=doc,
-            list_property_name="content_items",
+            target_obj=owner,
+            list_property_name="children",
             new_list=order,
-            setter_method_name="reorder_content_items",
+            setter_method_name="set_children",
             name=_("Reorder parts"),
         )
         self._editor.history_manager.execute(command)
@@ -494,3 +510,13 @@ class EditCmd:
             t.execute(command)
 
         return new_workpiece
+
+
+def _insert_index(owner, before) -> int | None:
+    """Where an item lands among *owner*'s children."""
+    if before is None:
+        return None
+    for index, child in enumerate(owner.children):
+        if child is before:
+            return index
+    return None
