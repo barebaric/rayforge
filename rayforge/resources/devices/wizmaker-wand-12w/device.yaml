@@ -1,0 +1,33 @@
+api_version: 1
+device:
+  name: Wizmaker Wand 12W
+  vendor: Wizmaker
+  model: Wand 12W
+  description: 12W diode laser engraver with 300x300mm work area
+machine:
+  driver: GrblSerialDriver
+  driver_args:
+    baudrate: '460800'
+    poll_status_while_running: false
+  gcode_precision: 3
+  supports_arcs: true
+  supports_curves: false
+  axis_extents:
+  - 300.0
+  - 300.0
+  origin: bottom_left
+  max_travel_speed: 10000
+  max_cut_speed: 10000
+  home_on_start: true
+  acceleration: 1000
+  single_axis_homing_enabled: true
+  has_z: false
+  rotary_enabled_default: false
+  heads:
+  - max_power: 1000
+    wavelength_nm: 455
+    max_power_watts: 12
+    frame_power_percent: 1.0
+    spot_size_mm:
+    - 0.04
+    - 0.04
