@@ -416,3 +416,46 @@ def test_reorder_content_items_ignores_an_anchor_in_another_group(
 
     assert one.children == [inside]
     assert other.children == [elsewhere]
+
+
+def test_reparenting_keeps_the_part_where_it_is_on_the_canvas(doc_editor):
+    """A group carries its own transform, so moving into one must rebase.
+
+    Left as it was, the local matrix would be read relative to the new
+    parent, and the part would jump by the group's offset.
+    """
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    group.pos = (100, 50)
+    doc.add_child(group)
+    part = WorkPiece("Part")
+    part.pos = (10, 20)
+    doc.add_child(part)
+    world_before = part.get_world_transform()
+
+    doc_editor.edit.reorder_content_items(part, None, group)
+
+    assert part.parent is group
+    assert part.get_world_transform().is_close(world_before)
+
+    doc.history_manager.undo()
+    assert part.parent is doc
+    assert part.get_world_transform().is_close(world_before)
+
+
+def test_reparenting_onto_its_own_group_is_refused(doc_editor):
+    """A group dropped on itself would hang below itself."""
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    inner = Group("Inner")
+    doc.add_child(group)
+    group.add_child(inner)
+    part = WorkPiece("Part")
+    inner.add_child(part)
+
+    doc_editor.edit.reorder_content_items(group, None, inner)
+
+    assert group.parent is doc
+    assert inner in group.children

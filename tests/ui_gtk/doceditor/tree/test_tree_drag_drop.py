@@ -1084,3 +1084,51 @@ def test_a_group_offers_no_target_on_a_step():
         tree.drag._dragged = None
         tree.clear_drop_markers()
         window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_offers_no_target_inside_itself():
+    """A group dropped on its own row would hang below itself.
+
+    The group's own row is a container, so it accepts the dragged kind
+    unless the drop is refused explicitly. Accepting it detaches the
+    group from the document and re-attaches it under itself.
+    """
+    doc = Doc()
+    outer = Group("Outer")
+    doc.add_child(outer)
+    inner = Group("Inner")
+    outer.add_child(inner)
+    inner.add_child(WorkPiece("A"))
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_row(outer.uid)
+        own_row = tree.find_row(outer.uid)
+        child_row = tree.find_row(inner.uid)
+        assert source is not None
+        assert own_row is not None and child_row is not None
+        tree.drag._dragged = source
+        events = _captured(tree.content_reorder_requested)
+
+        for row in (own_row, child_row):
+            top = row.translate_coordinates(tree.tree_widget, 0, 0)
+            assert top is not None
+            x = _content_x(row, tree)
+            y = top[1] + row.get_height() / 2
+
+            tree.drag.on_motion(None, x, y)
+            assert not row.has_css_class("drop-into")
+            assert (
+                tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+                is False
+            )
+
+        assert events == []
+        assert outer.parent is doc
+        assert inner in outer.children
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()

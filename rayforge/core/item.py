@@ -590,8 +590,28 @@ class DocItem(ABC):
 
         self.matrix = final_local_matrix
 
+    def can_contain(self, child: DocItem) -> bool:
+        """Whether this item may take *child* as a direct child.
+
+        False when doing so would form a cycle, which a drag can request
+        by naming a row that sits inside the item it is moving. The move
+        would detach the item and re-attach it below itself, so
+        `get_descendants` and every walk built on it would recurse until
+        it hits the recursion limit.
+        """
+        if child is self:
+            return False
+        ancestor: DocItem | None = self
+        while ancestor is not None:
+            if ancestor is child:
+                return False
+            ancestor = ancestor.parent
+        return True
+
     def add_child(self, child: T, index: int | None = None) -> T:
         if child in self.children:
+            return child
+        if not self.can_contain(child):
             return child
 
         if child.parent:

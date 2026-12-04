@@ -12,9 +12,17 @@ class GroupNode(NodeRow):
     holds = ("part", "group")
 
     def can_land(self, zone) -> bool:
-        """A group moves within its list, or into another group."""
+        """A group moves within its list, or into another group.
+
+        A group never lands in itself or in one of its own descendants,
+        because that would take it out of the document and hang it
+        below itself.
+        """
         if zone.into:
-            return zone.parent is not None and "group" in zone.parent.holds
+            parent = zone.parent
+            if parent is None or "group" not in parent.holds:
+                return False
+            return not self._is_own_subtree(parent)
         if zone.before is None:
             return False
         return _owner_uid(zone.before) == _owner_uid(self)
@@ -24,6 +32,8 @@ class GroupNode(NodeRow):
         host = drag.host
         parent = zone.parent
         if zone.into and parent is not None:
+            if self._is_own_subtree(parent):
+                return False
             if parent.spec.uid == _owner_uid(self):
                 return False
             host.content_reorder_requested.send(
@@ -44,6 +54,19 @@ class GroupNode(NodeRow):
             before_uid=before.spec.uid,
         )
         return True
+
+    def _is_own_subtree(self, row) -> bool:
+        """Whether *row* is this group, or a group nested inside it."""
+        group = self._host.find_item(self.spec.uid)
+        target = self._host.find_item(row.spec.uid)
+        if group is None or target is None:
+            return True
+        ancestor = target
+        while ancestor is not None:
+            if ancestor is group:
+                return True
+            ancestor = ancestor.parent
+        return False
 
 
 def _owner_uid(row):

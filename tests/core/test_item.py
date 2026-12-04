@@ -126,6 +126,27 @@ def test_add_child_and_reparenting():
     assert p2.children == children_before
 
 
+def test_add_child_refuses_to_form_a_cycle():
+    """A drag can name a row inside the item it is moving.
+
+    Taking that row as the new parent detaches the item and hangs it
+    below itself, which makes every descendant walk recurse forever.
+    """
+    outer = GroupItem()
+    inner = GroupItem()
+    outer.add_child(inner)
+
+    assert outer.can_contain(outer) is False
+    assert inner.can_contain(outer) is False
+
+    outer.add_child(outer)
+    inner.add_child(outer)
+
+    assert outer.parent is None
+    assert outer.children == [inner]
+    assert inner.children == []
+
+
 def test_remove_child():
     """Tests removing a child from its parent."""
     parent = GroupItem()

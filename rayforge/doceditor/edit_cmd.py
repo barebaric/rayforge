@@ -8,7 +8,7 @@ from typing import (
     cast,
 )
 
-from raygeo.geo import Geometry, Move
+from raygeo.geo import Geometry, Matrix, Move
 
 from ..core.item import DocItem, VisibleMixin
 from ..core.undo import (
@@ -319,19 +319,23 @@ class EditCmd:
         self._editor.history_manager.execute(command)
 
     def reorder_content_items(
-        self, source: DocItem, before: DocItem | None, parent=None
+        self,
+        source: DocItem,
+        before: DocItem | None,
+        parent: DocItem | None = None,
     ) -> None:
         """Moves *source* in front of *before*, into *parent* if given.
 
         Within one parent this is a reorder. A different parent is a
         reparent, which is what dropping a part on a group means; both
-        are one undoable step, so the item is never left detached.
-        ``before`` of ``None`` appends.
+        are one undoable step. ``before`` of ``None`` appends.
         """
         owner = parent if parent is not None else source.parent
         if owner is None:
             return
         if before is not None and before.parent is not owner:
+            return
+        if source is owner or not owner.can_contain(source):
             return
         if source not in owner.children:
             index = _insert_index(owner, before)
@@ -535,16 +539,16 @@ class EditCmd:
 class ReparentCommand(Command):
     """Moves an item into a new parent, at a position among its children.
 
-    The move is one command rather than a remove and an add, because a
-    remove on its own would leave the item detached for a moment, and a
-    half-applied move is not something a user should be able to undo
-    into.
+    The item keeps its place on the canvas. A group's own transform is
+    usually not the identity, so the item's local matrix is rebased onto
+    the new parent instead of being left as it was; both the old parent
+    and the old matrix are restored on undo.
     """
 
     def __init__(
         self,
-        item,
-        new_parent,
+        item: DocItem,
+        new_parent: DocItem,
         index: int | None = None,
         name: str | None = None,
     ):
@@ -554,13 +558,35 @@ class ReparentCommand(Command):
         self.old_parent = item.parent
         self.old_index = _child_index(self.old_parent, item)
         self.new_index = index
+        self.old_matrix = item.matrix.copy()
+        self.new_matrix = self._rebased_matrix()
+
+    def _rebased_matrix(self) -> Matrix:
+        """The local matrix that keeps the item where it is on the canvas.
+
+        Both transforms are read before the move, while the item still
+        hangs off its old parent. A parent that cannot be inverted
+        leaves the matrix alone rather than dropping the item at an
+        arbitrary spot.
+        """
+        try:
+            parent_inv = self.new_parent.get_world_transform().invert()
+        except ValueError:
+            logger.warning(
+                "Cannot rebase a reparented item: the new parent's "
+                "transform is not invertible."
+            )
+            return self.old_matrix
+        return parent_inv @ self.item.get_world_transform()
 
     def execute(self) -> None:
-        """Moves the item to its new parent."""
+        """Moves the item to its new parent, keeping its world position."""
         self.new_parent.add_child(self.item, self.new_index)
+        self.item.matrix = self.new_matrix
 
     def undo(self) -> None:
         """Puts the item back where it was."""
         if self.old_parent is None:
             return
         self.old_parent.add_child(self.item, self.old_index)
+        self.item.matrix = self.old_matrix
