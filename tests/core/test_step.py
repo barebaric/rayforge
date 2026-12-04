@@ -163,7 +163,6 @@ def test_serialization_to_dict_all_properties(step):
     non-default values.
     """
     step.name = "My Engrave Step"
-    step.matrix = Matrix.translation(1, 2)
     step.visible = False
     step.selected_head_uid = "laser-abc"
     step.workpiece_uids = ["wp-xyz"]
@@ -178,7 +177,7 @@ def test_serialization_to_dict_all_properties(step):
     assert data["uid"] == step.uid
     assert data["type"] == "step"
     assert data["name"] == "My Engrave Step"
-    assert data["matrix"] == Matrix.translation(1, 2).to_list()
+    assert "matrix" not in data
     assert data["typelabel"] == "TestType"
     assert data["visible"] is False
     assert data["selected_head_uid"] == "laser-abc"
@@ -216,7 +215,7 @@ def test_deserialization_from_dict(step):
 
     assert restored.uid == "step-123"
     assert restored.name == "Restored Step"
-    assert restored.matrix == Matrix.rotation(45)
+    assert restored.matrix == Matrix.identity()
     assert restored.typelabel == "RestoredType"
     assert restored.visible is False
     assert restored.selected_head_uid == "laser-def"
@@ -263,7 +262,6 @@ def test_step_roundtrip_serialization():
     original.set_cut_speed(3000)
     original.selected_head_uid = "the-best-laser"
     original.applied_recipe_uid = "recipe-abc"
-    original.matrix = Matrix.translation(50, 50)
 
     # 2. Serialize
     data = original.to_dict()
@@ -279,7 +277,6 @@ def test_step_roundtrip_serialization():
     assert restored.cut_speed == original.cut_speed
     assert restored.selected_head_uid == original.selected_head_uid
     assert restored.applied_recipe_uid == original.applied_recipe_uid
-    assert restored.matrix == original.matrix
 
 
 def test_step_forward_compatibility_with_extra_fields():

@@ -11,7 +11,6 @@ from typing import (
 
 from blinker import Signal
 from raygeo.cnc.execution.specs import ComputePayload, LinkMode
-from raygeo.geo import Matrix
 from raygeo.ops import Ops
 from raygeo.ops.assembly import Assembler
 from raygeo.ops.assembly.contour import ContourSpec
@@ -610,7 +609,6 @@ class Step(DocItem, VisibleMixin):
             "type": "step",
             "step_type": step_type,
             "name": self.name,
-            "matrix": self.matrix.to_list(),
             "typelabel": self.typelabel,
             "visible": self.visible,
             "enabled": self.enabled,
@@ -726,7 +724,6 @@ class Step(DocItem, VisibleMixin):
         if original_step_type:
             step._original_step_type = original_step_type
         step.uid = data["uid"]
-        step.matrix = Matrix.from_list(data["matrix"])
         step.visible = data["visible"]
         # Files written before the split conflated the two flags: a
         # hidden step produced no output. Preserve that reading so an

@@ -16,6 +16,7 @@ from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.tree.node import CheckMenuItem
 from rayforge.doceditor.tree.part_node import PartNode
 from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.machine import Machine
@@ -271,6 +272,21 @@ def test_sidebar_sections_fold(app_and_window):
     assert win.sidebar.tree.find_row(part.uid) is not None
 
 
+def _drop_row(tree, source, target):
+    """Drops the row *source* onto *target*, as a drag would.
+
+    The point is the middle of the row at its own indent, which is the
+    zone that means "into this row".
+    """
+    from rayforge.doceditor.tree.drag_drop import drag_payload
+
+    start = target.translate_coordinates(tree.tree_widget, 0, 0)
+    assert start is not None
+    x = target.row_indent(target.spec) + 20
+    y = start[1] + target.get_height() / 2
+    return tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+
 @pytest.mark.ui
 def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     _app, win = app_and_window
@@ -289,9 +305,7 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_workflow_drop(
-        None, part_row, 0, 0, workflow_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, workflow_row)
 
     assert dropped is True
     assert step.workpiece_uids == [part_a.uid, part_b.uid]
@@ -315,9 +329,7 @@ def test_drop_part_on_empty_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_step_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
     assert step.workpiece_uids == [part.uid]
@@ -339,9 +351,7 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_step_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is False
     assert step.workpiece_uids == [part.uid]
@@ -362,7 +372,7 @@ def test_delete_on_operations_part_removes_step_assignment(app_and_window):
     process_events_for_duration(0.3)
 
     part_row = win.sidebar.tree.find_part_row(part.uid)
-    assert part_row is not None and part_row.step is step
+    assert part_row is not None and part_row.spec.parent_uid == step.uid
     win.sidebar.tree.on_row_activated(part_row.spec)
     win.on_menu_remove(None, None)
 
@@ -401,7 +411,7 @@ def test_delete_on_second_step_row_removes_that_assignment(app_and_window):
     second_row = next(
         row
         for row in tree.rows()
-        if isinstance(row, PartNode) and row.step is second
+        if isinstance(row, PartNode) and row.spec.parent_uid == second.uid
     )
     tree.on_row_activated(second_row.spec)
     win.on_menu_remove(None, None)
@@ -447,10 +457,17 @@ def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
 
     row = win.sidebar.tree.find_row(workflow.uid)
     assert row is not None
+    start = row.translate_coordinates(win.sidebar.tree.tree_widget, 0, 0)
+    assert start is not None
     try:
-        action = win.sidebar.tree._on_workpiece_motion(None, 0, 1, row)
-        assert action == Gdk.DragAction.COPY
-        assert row.has_css_class("drop-into")
+        action = win.sidebar.tree.drag.on_motion(None, 0, start[1] + 1)
+        assert action == Gdk.DragAction.MOVE
+        marked = [
+            candidate
+            for candidate in win.sidebar.tree.rows()
+            if candidate.has_css_class("drop-above")
+        ]
+        assert len(marked) == 1
     finally:
         win.sidebar.tree.clear_drop_markers()
 
@@ -473,9 +490,7 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_step_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
     assert step.workpiece_uids == [part_a.uid, part_b.uid]
@@ -499,9 +514,7 @@ def test_drop_part_on_workflow_without_steps_is_rejected(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_workflow_drop(
-        None, part_row, 0, 0, workflow_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, workflow_row)
 
     assert dropped is False
     assert workflow.workpieces == []
@@ -834,7 +847,7 @@ def test_workflow_settings_delete_clears_the_selection(app_and_window):
     process_events_for_duration(0.2)
 
     assert workflow not in win.doc_editor.doc.workflows
-    assert win.sidebar.tree._selected == set()
+    assert win.sidebar.tree.selected_uids == set()
 
 
 @pytest.mark.ui
@@ -1398,9 +1411,12 @@ def test_workflow_context_menu_enables_the_workflow(app_and_window):
     process_events_for_duration(0.3)
     assert not workflow.enabled
 
-    items = tree._workflow_menu_items(workflow)
-    assert items[1][0] == "Enable Workflow"
-    items[1][1]()
+    items = tree.find_row(workflow.uid).menu_items()
+    entry = items[1]
+    assert not isinstance(entry, CheckMenuItem)
+    label, activate = entry
+    assert label == "Enable Workflow"
+    activate()
     process_events_for_duration(0.3)
 
     assert workflow.enabled is True
@@ -1443,7 +1459,7 @@ def test_adding_a_step_updates_workflow_properties(app_and_window):
 def test_adding_a_workflow_refreshes_the_quick_colors(app_and_window):
     _app, win = app_and_window
     layer = win.doc_editor.doc.setups[0]
-    bar = win.sidebar.tree._bar
+    bar = win.sidebar.tree.workflow_bar
     before = set(bar.quick_colors)
     chosen = bar.quick_colors[0]
     count = len(layer.workflows)
@@ -1472,7 +1488,7 @@ def test_reordering_steps_keeps_the_workflow_selected(app_and_window):
 
     assert win._sidebar_item is workflow
     assert win.item_revealer.get_reveal_child()
-    assert win.sidebar.tree._selected == {workflow.uid}
+    assert win.sidebar.tree.selected_uids == {workflow.uid}
 
 
 @pytest.mark.ui
@@ -1489,7 +1505,7 @@ def test_empty_canvas_selection_keeps_the_sidebar_workflow(app_and_window):
 
     assert win._sidebar_item is workflow
     assert win.item_revealer.get_reveal_child()
-    assert win.sidebar.tree._selected == {workflow.uid}
+    assert win.sidebar.tree.selected_uids == {workflow.uid}
 
 
 @pytest.mark.ui

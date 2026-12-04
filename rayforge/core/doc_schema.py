@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 2
+CURRENT_DOC_SCHEMA_VERSION = 3
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -199,7 +199,6 @@ def _layer_children_to_v1(source: dict[str, Any]) -> list[dict[str, Any]]:
                 index,
                 workpiece_uids,
                 part_names,
-                layer_matrix,
             )
         )
     for item in content:
@@ -215,12 +214,14 @@ def _workflow_to_v1(
     index: int,
     workpiece_uids: list[str],
     part_names: set[str],
-    layer_matrix: list[list[float]] | None,
 ) -> dict[str, Any]:
     """Builds the workflow for one old layer."""
     migrated = copy.deepcopy(workflow)
     migrated["type"] = "workflow"
-    migrated["matrix"] = _bake_matrix(layer_matrix, workflow.get("matrix"))
+    # The old layer transform has nowhere to go: a workflow's matrix is
+    # not consumed by anything. Drop it rather than carry a value that
+    # only ever round-trips.
+    migrated.pop("matrix", None)
     migrated["workpiece_uids"] = list(workpiece_uids)
     if index == 0:
         # The old layer's uid identified the cut span in jobs, so the
@@ -431,11 +432,7 @@ def _layer_children_to_flat(layer: dict[str, Any]) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for child in layer.get("children", []):
         if child.get("type") == "workflow":
-            items.append(
-                _workflow_to_flat(
-                    child, layer["uid"], layer_uids, layer_matrix
-                )
-            )
+            items.append(_workflow_to_flat(child, layer["uid"], layer_uids))
             continue
         item = copy.deepcopy(child)
         item["matrix"] = _bake_matrix(layer_matrix, child.get("matrix"))
@@ -447,12 +444,11 @@ def _workflow_to_flat(
     workflow: dict[str, Any],
     setup_uid: str,
     layer_uids: list[str],
-    layer_matrix: list[list[float]] | None,
 ) -> dict[str, Any]:
     """Moves one workflow out of its layer and assigns its steps' parts."""
     migrated = copy.deepcopy(workflow)
     migrated["setup_uid"] = setup_uid
-    migrated["matrix"] = _bake_matrix(layer_matrix, workflow.get("matrix"))
+    migrated.pop("matrix", None)
     workflow_uids = migrated.pop("workpiece_uids", None)
     if not workflow_uids:
         workflow_uids = list(layer_uids)
@@ -514,9 +510,33 @@ def _migrate_v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _migrate_v2_to_v3(data: dict[str, Any]) -> dict[str, Any]:
+    """Gives every stock item an ``enabled`` flag.
+
+    Before this version, hiding a stock item also left it out of the
+    job: the material fold and the boundary cropping steps clip to both
+    read ``visible``. The two concerns are now separate, so an old file
+    whose stock was hidden must load as disabled to keep producing the
+    same job.
+    """
+    result = copy.deepcopy(data)
+
+    def _enable(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            if item.get("type") == "stockitem" and "enabled" not in item:
+                item["enabled"] = item.get("visible", True)
+            # Schema 1 kept stock inside a setup's children; visit the
+            # subtree so either shape is covered.
+            _enable(item.get("children") or [])
+
+    _enable(result.get("children") or [])
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
     2: _migrate_v1_to_v2,
+    3: _migrate_v2_to_v3,
 }
 
 

@@ -52,10 +52,11 @@ class Pipeline:
 
     Consumers (:class:`~rayforge.doceditor.editor.DocEditor`,
     :class:`ViewManager`, UI widgets, test code) should depend on this
-    class only.  :class:`IntentController` and
+    class only: it is the whole public surface of the pipeline package.
+    :class:`IntentController` and
     :class:`~rayforge.pipeline.intent_builder.IntentBuilder` are
-    implementation details of the facade and may change without
-    notice.
+    package-internal collaborators of this facade. The facade talks to
+    the controller through its public methods only.
     """
 
     def __init__(
@@ -102,7 +103,7 @@ class Pipeline:
         if doc:
             self._intent_ctl.connect()
             if self._doc and self._has_workflow_content():
-                self._intent_ctl._schedule_rebuild()
+                self._intent_ctl.request_rebuild()
 
     def _has_workflow_content(self) -> bool:
         """Whether the document has any workflow worth a first build.
@@ -294,7 +295,14 @@ class Pipeline:
     # ------------------------------------------------------------------
 
     def recalculate(self, force: bool = False) -> None:
-        self._intent_ctl.force_rebuild()
+        """Rebuild the machine output now, bypassing the debounce.
+
+        With *force*, the raygeo cache is dropped first so every node
+        is computed again. That is the manual escape hatch for a stale
+        toolpath the version tokens failed to invalidate, so the user
+        gets a clean run rather than the same cached result.
+        """
+        self._intent_ctl.force_rebuild(clear_cache=force)
 
     def set_cache_budget_bytes(self, budget: int) -> None:
         """Update the pipeline cache byte budget dynamically."""
@@ -318,7 +326,7 @@ class Pipeline:
     def _on_machine_changed(self, sender, **kwargs) -> None:
         """Trigger a rebuild when the machine config changes (e.g.
         rotary mode, supports_curves, axis settings)."""
-        self._intent_ctl._schedule_rebuild()
+        self._intent_ctl.request_rebuild()
 
     def _on_rebuild_started(self, sender) -> None:
         self._set_busy(True)

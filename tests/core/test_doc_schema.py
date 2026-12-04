@@ -99,6 +99,12 @@ def test_migrate_groups_layers_by_setup():
 
 
 def test_migrate_bakes_layer_transform_into_children():
+    """The old layer transform lands on the content, not the workflow.
+
+    A workflow's matrix is not consumed by anything, so the migration
+    does not carry it; only the items that are actually placed get the
+    baked transform.
+    """
     v0 = _v0_doc()
     transform = Matrix.translation(10, 20)
     v0["children"][0]["matrix"] = transform.to_list()
@@ -106,7 +112,7 @@ def test_migrate_bakes_layer_transform_into_children():
     migrated = migrate(v0)
 
     workflow = _children(migrated, "workflow")[0]
-    assert workflow["matrix"] == transform.to_list()
+    assert "matrix" not in workflow
     assert _one(migrated, "workpiece")["matrix"] == transform.to_list()
 
 
@@ -290,3 +296,70 @@ def test_migrate_uses_workflow_name_when_layer_matches_part():
     migrated = migrate(v0)
 
     assert _one(migrated, "workflow")["name"] == "Cut Workflow"
+
+
+def test_migrate_hidden_stock_becomes_disabled():
+    """A hidden stock item from before the split loads as disabled.
+
+    Hiding a stock item used to remove it from the job, so an old file
+    whose stock was hidden must keep producing the same output now that
+    visibility is display-only.
+    """
+    data = Doc().to_dict()
+    data["schema_version"] = 2
+    data["children"].append(
+        {
+            "uid": "stock-1",
+            "type": "stockitem",
+            "name": "Hidden Stock",
+            "matrix": IDENTITY,
+            "stock_asset_uid": "asset-1",
+            "visible": False,
+        }
+    )
+
+    migrated = migrate(data)
+
+    item = _one(migrated, "stockitem")
+    assert item["visible"] is False
+    assert item["enabled"] is False
+
+
+def test_migrate_visible_stock_stays_enabled():
+    data = Doc().to_dict()
+    data["schema_version"] = 2
+    data["children"].append(
+        {
+            "uid": "stock-1",
+            "type": "stockitem",
+            "name": "Shown Stock",
+            "matrix": IDENTITY,
+            "stock_asset_uid": "asset-1",
+            "visible": True,
+        }
+    )
+
+    migrated = migrate(data)
+
+    assert _one(migrated, "stockitem")["enabled"] is True
+
+
+def test_migrate_keeps_an_existing_enabled_flag():
+    """The migration does not overwrite a flag the file already has."""
+    data = Doc().to_dict()
+    data["schema_version"] = 2
+    data["children"].append(
+        {
+            "uid": "stock-1",
+            "type": "stockitem",
+            "name": "Stock",
+            "matrix": IDENTITY,
+            "stock_asset_uid": "asset-1",
+            "visible": True,
+            "enabled": False,
+        }
+    )
+
+    migrated = migrate(data)
+
+    assert _one(migrated, "stockitem")["enabled"] is False

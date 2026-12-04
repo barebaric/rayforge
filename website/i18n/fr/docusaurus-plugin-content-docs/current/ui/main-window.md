@@ -94,7 +94,12 @@ vides affichent une courte indication au lieu de lignes enfants. Cliquez sur l�
 pour la replier ou la déplier. Les workflows et leurs étapes sont dépliés par défaut, afin que les
 pièces sur lesquelles agit chaque étape soient visibles immédiatement ; cliquez sur l’en-tête d’un
 workflow ou d’une étape pour le replier ou le déplier. Faites glisser une pièce sur un workflow pour
-l’ajouter à toutes ses étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Cliquez avec
+l’ajouter à toutes ses étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Faites glisser
+une pièce qui appartient déjà à une étape sur une autre étape pour la déplacer : sur une pièce de
+cette étape elle prend sa position, sur l’en-tête de l’étape elle est ajoutée à la fin. Déposez-la
+sur une autre pièce de la même liste pour les réordonner, ou sur un groupe pour la placer dans ce
+groupe. Une ligne indique où la pièce va atterrir, et son retrait montre à quelle liste elle se
+joint. Les groupes et les workflows se glissent de la même façon pour les réordonner. Cliquez avec
 le bouton droit sur une pièce pour la retirer de son étape ou la supprimer du document. Cliquez sur
 une pièce pour la sélectionner, faites <kbd>shift</kbd>-clic sur une autre ligne pour étendre la
 sélection aux lignes intermédiaires, et <kbd>ctrl</kbd>-clic sur une ligne pour l’ajouter ou la
@@ -131,6 +136,11 @@ Le bouton en forme d’œil et le commutateur d’activation répondent à des q
 
 Une étape masquée continue de s’exécuter ; une étape désactivée non. Les deux retirent la
 trajectoire du canevas, c’est pourquoi la barre latérale grise le nom d’une étape désactivée.
+
+Le stock suit la même règle. Cliquez avec le bouton droit sur un stock et choisissez **Désactiver le
+stock** : un stock masqué reste modélisé dans le travail et délimite toujours la zone sur laquelle
+une étape de découpe rogne, tandis qu’un stock désactivé disparaît des deux. Masquer est le moyen de
+regarder les pièces sans que le rectangle de stock gêne.
 
 ![Paramètres du workflow](/screenshots/workflow-settings.webp)
 

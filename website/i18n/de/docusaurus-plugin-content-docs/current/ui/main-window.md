@@ -90,16 +90,21 @@ Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Wo
 Schritte sind standardmäßig ausgeklappt, sodass die Teile, auf denen jeder Schritt arbeitet, sofort
 sichtbar sind; klicke auf die Überschrift eines Workflows oder Schritts, um ihn ein- oder
 auszuklappen. Ziehe ein Teil auf einen Workflow, um es allen Schritten dieses Workflows
-hinzuzufügen, oder auf einen Schritt, um es nur dort hinzuzufügen. Klicke mit der rechten Maustaste
-auf ein Teil, um es aus seinem Schritt zu entfernen oder aus dem Dokument zu löschen. Klicke auf ein
-Teil, um es auszuwählen; mit <kbd>Umschalt</kbd>-Klick auf eine weitere Zeile erweiterst du die
-Auswahl auf die Zeilen dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du eine Zeile hinzu oder
-entfernst sie. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den Bereich zur aktuellen
-Auswahl hinzu. Die Auswahl wird auf der Canvas und im Eigenschaftenbereich gespiegelt, sodass
-mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden können. Drücke
-<kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, um die ausgewählten Elemente ein- oder
-auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft für
-keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
+hinzuzufügen, oder auf einen Schritt, um es nur dort hinzuzufügen. Ziehst du ein Teil, das bereits
+zu einem Schritt gehört, auf einen anderen Schritt, wird es dorthin verschoben: auf ein Teil dieses
+Schritts übernimmt es dessen Position, auf die Schrittüberschrift wird es am Ende angehängt. Ziehe
+es auf ein anderes Teil derselben Liste, um die beiden umzusortieren, oder auf eine Gruppe, um es in
+diese Gruppe zu legen. Eine Linie zeigt an, wo das Teil landet; ihre Einrückung verrät, in welche
+Liste es kommt. Gruppen und Workflows lassen sich genauso ziehen, um sie umzusortieren. Klicke mit
+der rechten Maustaste auf ein Teil, um es aus seinem Schritt zu entfernen oder aus dem Dokument zu
+löschen. Klicke auf ein Teil, um es auszuwählen; mit <kbd>Umschalt</kbd>-Klick auf eine weitere
+Zeile erweiterst du die Auswahl auf die Zeilen dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du
+eine Zeile hinzu oder entfernst sie. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den
+Bereich zur aktuellen Auswahl hinzu. Die Auswahl wird auf der Canvas und im Eigenschaftenbereich
+gespiegelt, sodass mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden
+können. Drücke <kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, um die ausgewählten
+Elemente ein- oder auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne
+Teile läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
 
 ### 5. Elementeigenschaften
 
@@ -129,6 +134,11 @@ Die Augenschaltfläche und der Aktiviert-Schalter beantworten unterschiedliche F
 Ein ausgeblendeter Schritt läuft weiter, ein deaktivierter nicht. Beides entfernt die Werkzeugbahn
 aus der Canvas, daher wird der Name eines deaktivierten Schritts in der Seitenleiste gedimmt
 dargestellt.
+
+Für Stock gilt dieselbe Regel. Klicke mit der rechten Maustaste auf einen Stock, um **Stock
+deaktivieren** zu wählen: ein ausgeblendeter Stock bleibt im Job modelliert und begrenzt weiterhin
+den Bereich, auf den ein Zuschneide-Schritt zuschneidet, während ein deaktivierter in beidem fehlt.
+Ausblenden ist der Weg, die Teile ohne das Stock-Rechteck im Weg zu betrachten.
 
 ![Workflow-Einstellungen](/screenshots/workflow-settings.webp)
 

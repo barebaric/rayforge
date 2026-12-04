@@ -86,14 +86,18 @@ dialog as well. A setup that is used by a workflow cannot be deleted; delete tha
 Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
 Workflows and their steps start unfolded, so the parts each step operates on are visible right away;
 click a workflow or step header to fold or unfold it. Drag a part onto a workflow to add it to every
-step in that workflow, or onto a step to add it only there. Right-click a part to remove it from its
-step or delete it from the document. Click a part to select it, <kbd>shift</kbd>-click another row
-to extend the selection over the rows in between, and <kbd>ctrl</kbd>-click a row to add or remove
-it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the range to the current selection. The selection
-is mirrored on the canvas and in the properties panel, so several parts can be moved, aligned,
-distributed, or grouped together. Press <kbd>space</kbd> while the sidebar has focus to hide or show
-the selected items. Each step stores its own part list, so a step with no parts runs for no parts.
-The canvas shows all document parts and stock.
+step in that workflow, or onto a step to add it only there. Dragging a part that already belongs to
+a step moves it: dropped on a part of another step it takes that part's position, and dropped on the
+step header it is appended. Drop a part on another part in the same list to reorder the two, or on a
+group to move it into that group. A line marks where the drop lands, and its indent shows which list
+it joins. Groups and workflows can be dragged to reorder them. Right-click a part to remove it from
+its step or delete it from the document. Click a part to select it, <kbd>shift</kbd>-click another
+row to extend the selection over the rows in between, and <kbd>ctrl</kbd>-click a row to add or
+remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the range to the current selection. The
+selection is mirrored on the canvas and in the properties panel, so several parts can be moved,
+aligned, distributed, or grouped together. Press <kbd>space</kbd> while the sidebar has focus to
+hide or show the selected items. Each step stores its own part list, so a step with no parts runs
+for no parts. The canvas shows all document parts and stock.
 
 ### 5. Item Properties Panel
 
@@ -109,8 +113,8 @@ dialog for the workflow's name, color, setup, enabled state, steps, and workflow
 The eye button and the enabled switch answer different questions:
 
 - **Eye button (visibility)** hides an item from the canvas and the 3D preview. A hidden workflow,
-  part, or step is still processed, and its toolpath still appears in the G-code viewer. Use it to
-  inspect one operation at a time without changing what the machine will do.
+  part, step, or stock item is still processed, and its toolpath still appears in the G-code viewer.
+  Use it to inspect one operation at a time without changing what the machine will do.
 - **Enabled switch** decides whether an item produces output at all. A disabled step is treated as
   if it were not there: its toolpath leaves the job and the G-code, and it stops being drawn because
   there is nothing left to draw. A disabled workflow is skipped entirely. Right-click a step for the
@@ -118,6 +122,11 @@ The eye button and the enabled switch answer different questions:
 
 A hidden step keeps running; a disabled step does not. Both remove the toolpath from the canvas, so
 the sidebar dims a disabled step's name to keep the two states distinguishable.
+
+Stock follows the same rule. Right-click a stock item for **Disable Stock**: a hidden stock item is
+still modelled in the job and still bounds the area a cropping step clips to, while a disabled one
+is left out of both. Hiding stock is the way to look at the parts without the stock rectangle in the
+way.
 
 ![Workflow Settings](/screenshots/workflow-settings.webp)
 

@@ -16,6 +16,7 @@ from ..core.vectorization_spec import LayerSource, PassthroughSpec
 if TYPE_CHECKING:
     from ..core.recipe import Recipe
     from ..core.step import Step
+    from ..core.workflow import Workflow
     from ..core.workpiece import WorkPiece
     from .editor import DocEditor
 
@@ -173,6 +174,49 @@ class StepCmd:
             name=_("Remove step '{name}'").format(name=step.name),
         )
         self._editor.history_manager.execute(cmd)
+
+    def move_step(
+        self, step: Step, target: Workflow, before: Step | None
+    ) -> None:
+        """Moves *step* into *target*, placing it before *before*.
+
+        The step leaves its current workflow and joins the target as one
+        undoable action, so a dragged step cannot end up in both lists.
+        ``before`` of ``None`` appends. Moving within one workflow is a
+        reorder.
+        """
+        source = step.workflow
+        if source is None:
+            return
+        if source is target and before is step:
+            return
+        with self._editor.doc.history_manager.transaction(_("Move step")):
+            if source is not target:
+                self._editor.history_manager.execute(
+                    ReorderListCommand(
+                        target_obj=source,
+                        list_property_name="steps",
+                        new_list=[
+                            item for item in source.steps if item is not step
+                        ],
+                        setter_method_name="set_steps",
+                        name=_("Remove step from workflow"),
+                    )
+                )
+            order = [item for item in target.steps if item is not step]
+            if before is None:
+                order.append(step)
+            else:
+                order.insert(order.index(before), step)
+            self._editor.history_manager.execute(
+                ReorderListCommand(
+                    target_obj=target,
+                    list_property_name="steps",
+                    new_list=order,
+                    setter_method_name="set_steps",
+                    name=_("Move step"),
+                )
+            )
 
     def set_step_enabled(self, step: Step, enabled: bool):
         """Includes or excludes a step's work from the generated job.

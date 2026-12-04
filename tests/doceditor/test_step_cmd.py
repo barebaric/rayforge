@@ -273,3 +273,59 @@ def test_set_recipe_value_prefers_setter():
 
     step.set_recipe_value("power", 0.9)
     assert step.power == 0.9
+
+
+def _step_named(name: str) -> Step:
+    step = Step(typelabel="Contour", name=name)
+    step.set_workpiece_uids([])
+    return step
+
+
+def test_move_step_to_another_workflow(step_cmd, doc_editor):
+    """A dragged step leaves its workflow and joins the target."""
+    doc = doc_editor.doc
+    source = doc.workflows[0]
+    target = Workflow("Target")
+    target.setup_uid = doc.setups[0].uid
+    doc.add_child(target)
+    step = _step_named("Moved")
+    source.add_step(step)
+
+    step_cmd.move_step(step, target, None)
+
+    assert step in target.steps
+    assert step not in source.steps
+    assert step.parent is target
+
+    doc.history_manager.undo()
+    assert step in source.steps
+    assert step not in target.steps
+
+
+def test_move_step_before_another_step(step_cmd, doc_editor):
+    """Dropping on the upper half of a step inserts before it."""
+    doc = doc_editor.doc
+    workflow = doc.workflows[0]
+    first = _step_named("First")
+    second = _step_named("Second")
+    moved = _step_named("Moved")
+    workflow.add_step(first)
+    workflow.add_step(second)
+    workflow.add_step(moved)
+
+    step_cmd.move_step(moved, workflow, first)
+
+    assert [s.name for s in workflow.steps] == ["Moved", "First", "Second"]
+
+
+def test_move_step_appends_without_an_anchor(step_cmd, doc_editor):
+    doc = doc_editor.doc
+    workflow = doc.workflows[0]
+    first = _step_named("First")
+    moved = _step_named("Moved")
+    workflow.add_step(first)
+    workflow.add_step(moved)
+
+    step_cmd.move_step(moved, workflow, None)
+
+    assert [s.name for s in workflow.steps] == ["First", "Moved"]

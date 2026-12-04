@@ -9,12 +9,16 @@ from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
-from rayforge.doceditor.tree.group_node import GroupNode
-from rayforge.doceditor.tree.part_node import PartNode
-from rayforge.doceditor.tree.step_node import StepNode, step_parts
-from rayforge.doceditor.tree.stock_node import StockNode
-from rayforge.doceditor.tree.workflow_node import WorkflowNode
-from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
+from rayforge.doceditor.tree.specs import (
+    TreeState,
+    build_rows,
+    group_rows,
+    part_spec,
+    step_parts,
+    stock_spec,
+    workflow_rows,
+    workpiece_rows,
+)
 
 
 class CutStep(Step):
@@ -36,6 +40,20 @@ class EngraveStep(Step):
 class DitherEngraveStep(EngraveStep):
     def get_operation_mode_short(self):
         return "Dither"
+
+
+def _state(doc, expanded=(), selected=()) -> TreeState:
+    """The state one spec build needs: fold overrides and the selection."""
+    overrides = {uid: True for uid in expanded}
+    return TreeState(doc, overrides, selected)
+
+
+def step_spec(doc, step):
+    """The spec for one step, found in the full build."""
+    for spec in build_rows(doc):
+        if spec.kind == "step" and spec.uid == step.uid:
+            return spec
+    raise AssertionError("step has no row")
 
 
 @pytest.fixture
@@ -82,7 +100,7 @@ def doc() -> Doc:
 
 def test_stock_spec(doc):
     stock = doc.stock_items[0]
-    spec = StockNode.build_spec(stock, 1, set())
+    spec = stock_spec(stock, 1, _state(doc))
     assert spec.kind == "stock"
     assert spec.label == "Balsa 3 mm"
     assert spec.detail == "3.0 mm"
@@ -91,37 +109,35 @@ def test_stock_spec(doc):
     assert spec.has_children is False
 
     stock.visible = False
-    spec = StockNode.build_spec(stock, 1, set())
+    spec = stock_spec(stock, 1, _state(doc))
     assert spec.on is False
 
 
 def test_stock_spec_selection(doc):
     stock = doc.stock_items[0]
-    spec = StockNode.build_spec(stock, 1, {stock.uid})
+    spec = stock_spec(stock, 1, _state(doc, selected={stock.uid}))
     assert spec.selected is True
 
 
 def test_group_spec(doc):
     group = doc.content_items[0]
-    spec = GroupNode.build_spec(group, 1)
+    spec = group_rows(group, 1, _state(doc))[0]
     assert spec.kind == "group"
     assert spec.label == "Ribs"
     assert spec.detail == "2 parts"
     assert spec.eye is True and spec.on is True
     assert spec.multi_selectable is True
     assert spec.has_children is True
-    assert spec.expanded is False
-
-    spec = GroupNode.build_spec(group, 1, expanded={group.uid})
+    # A group starts unfolded, like it always has in the tree.
     assert spec.expanded is True
 
     group.visible = False
-    assert GroupNode.build_spec(group, 1).on is False
+    assert group_rows(group, 1, _state(doc))[0].on is False
 
 
 def test_workpiece_spec(doc):
     workpiece = doc.all_workpieces[0]
-    spec = WorkPieceNode.build_spec(workpiece, 2)
+    spec = workpiece_rows(workpiece, 2, _state(doc))[0]
     assert spec.kind == "workpiece"
     assert spec.label == "Rib L"
     assert spec.detail == "70 × 40 mm"
@@ -130,11 +146,13 @@ def test_workpiece_spec(doc):
     assert spec.has_children is False
     assert spec.expanded is False
 
-    spec = WorkPieceNode.build_spec(workpiece, 2, expanded={workpiece.uid})
+    spec = workpiece_rows(workpiece, 2, _state(doc, expanded=[workpiece.uid]))[
+        0
+    ]
     assert spec.expanded is True
 
     workpiece.visible = False
-    assert WorkPieceNode.build_spec(workpiece, 2).on is False
+    assert workpiece_rows(workpiece, 2, _state(doc))[0].on is False
 
 
 def test_step_parts_respects_step_scoping(doc):
@@ -165,7 +183,7 @@ def test_step_parts_is_empty_for_geometry_less_steps(doc):
 def test_step_spec(doc):
     parts_workflow = doc.workflows[0]
     step = parts_workflow.steps[0]
-    spec = StepNode.build_spec(step, 2)
+    spec = step_spec(doc, step)
     assert spec.kind == "step"
     assert spec.label == "Contour outer"
     assert spec.icon == "cut-symbolic"
@@ -173,13 +191,14 @@ def test_step_spec(doc):
     assert spec.on is True
     assert spec.multi_selectable is False
     assert spec.has_children is True
-    assert spec.expanded is False
-
-    spec = StepNode.build_spec(step, 2, expanded={step.uid})
+    # A step starts unfolded so its parts are visible right away.
     assert spec.expanded is True
 
     step.visible = False
-    assert StepNode.build_spec(step, 2).on is False
+    assert (
+        build_rows(doc, _state(doc).overrides)[0]
+        and step_spec(doc, step).on is False
+    )
 
 
 def test_step_spec_has_no_children_for_geometry_less_steps(doc):
@@ -189,13 +208,16 @@ def test_step_spec_has_no_children_for_geometry_less_steps(doc):
     step = NoPartsStep(name="Command")
     doc.workflows[0].add_step(step)
 
-    assert StepNode.build_spec(step).has_children is False
+    assert (
+        build_rows(doc, _state(doc).overrides)[0]
+        and step_spec(doc, step).has_children is False
+    )
 
 
 def test_workflow_spec(doc):
     parts = doc
     workflow = parts.workflows[0]
-    spec = WorkflowNode.build_spec(workflow, 1)
+    spec = workflow_rows(workflow, 1, _state(doc))[0]
     assert spec.kind == "workflow"
     assert spec.label == "Workflow 1"
     assert spec.color == workflow.color
@@ -203,18 +225,16 @@ def test_workflow_spec(doc):
     assert spec.subtitle == "Contour outer, Contour inner"
     assert spec.multi_selectable is False
     assert spec.has_children is True
-    assert spec.expanded is False
-
-    spec = WorkflowNode.build_spec(workflow, 1, expanded={workflow.uid})
+    # A workflow starts unfolded, like it always has in the tree.
     assert spec.expanded is True
 
     workflow.set_visible(False)
-    spec = WorkflowNode.build_spec(workflow, 1)
+    spec = workflow_rows(workflow, 1, _state(doc))[0]
     assert spec.on is False
     assert spec.disabled is False
 
     workflow.set_enabled(False)
-    spec = WorkflowNode.build_spec(workflow, 1)
+    spec = workflow_rows(workflow, 1, _state(doc))[0]
     assert spec.on is False
     assert spec.disabled is True
 
@@ -224,7 +244,7 @@ def test_workflow_spec_truncates_the_step_subtitle(doc):
     workflow.add_step(CutStep(name="Third"))
     workflow.add_step(CutStep(name="Fourth"))
 
-    spec = WorkflowNode.build_spec(workflow, 1)
+    spec = workflow_rows(workflow, 1, _state(doc))[0]
 
     assert spec.subtitle == ("Contour outer, Contour inner, Third, … [1 more]")
 
@@ -233,7 +253,7 @@ def test_workflow_spec_includes_the_operation_mode(doc):
     workflow = doc.workflows[1]
     workflow.set_steps([DitherEngraveStep(name="Engrave")])
 
-    spec = WorkflowNode.build_spec(workflow, 1)
+    spec = workflow_rows(workflow, 1, _state(doc))[0]
 
     assert spec.subtitle == "Engrave (Dither)"
 
@@ -242,16 +262,22 @@ def test_workflow_spec_without_steps_has_no_children(doc):
     workflow = doc.workflows[0]
     workflow.set_steps([])
 
-    spec = WorkflowNode.build_spec(workflow, 1)
+    spec = workflow_rows(workflow, 1, _state(doc))[0]
 
     assert spec.has_children is False
 
 
 def test_part_spec(doc):
+    workflow = doc.workflows[0]
     rib_left = doc.all_workpieces[0]
     fuselage = next(wp for wp in doc.all_workpieces if wp.name == "Fuselage")
 
-    spec = PartNode.build_spec(rib_left, 2)
+    spec = part_spec(
+        workflow.steps[0],
+        rib_left,
+        2,
+        _state(doc, expanded=[workflow.steps[0].uid]),
+    )
     assert spec.kind == "part"
     assert spec.label == "Rib L"
     assert spec.icon == "model-symbolic"
@@ -259,19 +285,39 @@ def test_part_spec(doc):
     assert spec.multi_selectable is True
     assert spec.detail == ""
 
-    spec = PartNode.build_spec(fuselage, 2)
+    spec = part_spec(
+        workflow.steps[0],
+        fuselage,
+        2,
+        _state(doc, expanded=[workflow.steps[0].uid]),
+    )
     assert spec.label == "Fuselage"
     assert spec.icon == "model-symbolic"
     assert spec.eye is True
     assert spec.detail == ""
 
     fuselage.visible = False
-    assert PartNode.build_spec(fuselage, 2).on is False
+    assert (
+        part_spec(
+            workflow.steps[0],
+            fuselage,
+            2,
+            _state(doc, expanded=[workflow.steps[0].uid]),
+        ).on
+        is False
+    )
 
 
 def test_part_spec_selection(doc):
+    workflow = doc.workflows[0]
     rib_left = doc.all_workpieces[0]
-    spec = PartNode.build_spec(rib_left, 2, {rib_left.uid})
+    step = workflow.steps[0]
+    spec = part_spec(
+        step,
+        rib_left,
+        2,
+        _state(doc, expanded=[step.uid], selected={rib_left.uid}),
+    )
     assert spec.selected is True
 
 
@@ -293,5 +339,35 @@ def test_workpiece_feature_rows(doc):
     geometry.extend(inner)
     workpiece._edited_boundaries = geometry
 
-    spec = WorkPieceNode.build_spec(workpiece, 2)
+    spec = workpiece_rows(workpiece, 2, _state(doc))[0]
     assert spec.has_children is True
+
+
+def test_folding_a_section_hides_its_children(doc):
+    """The fold key must match what the model asks about.
+
+    A section row's uid is namespaced (``section:stock``) while the model
+    asks by section name; when the two disagreed a toggle was stored
+    under a key nothing read and folding did nothing.
+    """
+    unfolded = build_rows(doc)
+    folded = build_rows(doc, {"stock": False})
+
+    assert any(spec.kind == "stock" for spec in unfolded)
+    assert not any(spec.kind == "stock" for spec in folded)
+
+    header = next(spec for spec in folded if spec.section == "stock")
+    assert header.expanded is False
+
+
+def test_folding_a_workflow_hides_its_steps(doc):
+    workflow = doc.workflows[0]
+
+    folded = build_rows(doc, {workflow.uid: False})
+
+    assert not any(
+        spec.kind == "step" and spec.uid == workflow.steps[0].uid
+        for spec in folded
+    )
+    header = next(spec for spec in folded if spec.uid == workflow.uid)
+    assert header.expanded is False

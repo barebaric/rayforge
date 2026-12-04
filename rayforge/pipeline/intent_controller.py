@@ -125,9 +125,11 @@ class IntentController:
     """
     Owns a raygeo :class:`Intent` and the surrounding rebuild lifecycle.
 
-    Pairs with the existing :class:`~rayforge.pipeline.pipeline.Pipeline`
-    instance; it consumes the same signals but generates a parallel,
-    cache-aware Intent that the future pipeline cutover will use.
+    Collaborator of :class:`~rayforge.pipeline.pipeline.Pipeline`, which
+    owns one instance and is the only in-package caller. It listens to
+    the document and machine signals, debounces them, builds an intent
+    from the document, executes it, and reports completed outputs back
+    to the facade.
     """
 
     def __init__(
@@ -161,6 +163,10 @@ class IntentController:
         self._pause_count: int = 0
         self._auto_rebuild: bool = True
         self._data_stale_flag: bool = False
+        # A force recalculation drops the raygeo cache before building.
+        # Deferred to the worker so an in-flight rebuild cannot refill
+        # it after the caller asked for a cold start.
+        self._clear_cache_on_rebuild: bool = False
         # Node keys currently reported as active by ``on_batch_progress``
         # mapped to their translated status message, in first-seen order.
         # Completed nodes are removed via the ``\t{key}`` completion
@@ -241,7 +247,7 @@ class IntentController:
         self._auto_rebuild = value
         if value and self._data_stale_flag:
             self._data_stale_flag = False
-            self._schedule_rebuild()
+            self.request_rebuild()
 
     def pause(self) -> None:
         self._pause_count += 1
@@ -253,7 +259,7 @@ class IntentController:
         if self._pause_count == 0 and self._data_stale_flag:
             self._data_stale_flag = False
             if self._auto_rebuild:
-                self._schedule_rebuild()
+                self.request_rebuild()
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -292,7 +298,7 @@ class IntentController:
                 self._data_stale_flag = True
                 self.data_stale.send(self)
             return
-        self._schedule_rebuild()
+        self.request_rebuild()
 
     def set_doc(self, doc: Doc | None) -> None:
         """Replace the document and trigger a rebuild.
@@ -317,7 +323,11 @@ class IntentController:
         self._machine = machine
         self.force_rebuild()
 
-    def force_rebuild(self, setup_uids: frozenset[str] | None = None) -> None:
+    def force_rebuild(
+        self,
+        setup_uids: frozenset[str] | None = None,
+        clear_cache: bool = False,
+    ) -> None:
         """Cancel any pending debounce and rebuild immediately.
 
         If a rebuild is already running on the background thread, the
@@ -329,9 +339,19 @@ class IntentController:
         intent to those setups' workflows (used to run a subset of a
         multi-setup document); the scope is consumed by the rebuild so
         the next one covers the whole document again.
+
+        When *clear_cache* is set, the raygeo cache is dropped as part
+        of the rebuild. The drop is deferred to the worker rather than
+        done here: a rebuild that is already running would otherwise
+        refill the cache after the call returned, and an intent update
+        would find every token unchanged and hand back the cached
+        result the caller is trying to discard.
         """
         self._next_rebuild_setup_uids = (
             frozenset(setup_uids) if setup_uids is not None else None
+        )
+        self._clear_cache_on_rebuild = (
+            self._clear_cache_on_rebuild or clear_cache
         )
         self._data_stale_flag = False
         if self._rebuild_timer is not None:
@@ -383,7 +403,15 @@ class IntentController:
             if not self.is_rebuild_pending:
                 return
 
-    def _schedule_rebuild(self) -> None:
+    def request_rebuild(self) -> None:
+        """Schedule a rebuild after the debounce window.
+
+        The debounce coalesces a burst of changes into one build: a
+        slider drag emits one ``updated`` per tick but must produce a
+        single rebuild. Callers that cannot wait use
+        :meth:`force_rebuild` instead, and callers that must observe the
+        result use :meth:`wait_until_idle`.
+        """
         if self._rebuild_timer is not None:
             self._rebuild_timer.cancel()
         if self._rebuilding:
@@ -413,6 +441,8 @@ class IntentController:
         self._rebuild_timer = None
         setup_uids = self._next_rebuild_setup_uids
         self._next_rebuild_setup_uids = None
+        clear_cache = self._clear_cache_on_rebuild
+        self._clear_cache_on_rebuild = False
         self._generation_id += 1
         self._rebuilding = True
         self._active_progress = {}
@@ -423,6 +453,8 @@ class IntentController:
             doc = self._doc
             if doc is None or self._machine is None:
                 return
+            if clear_cache:
+                self._raygeo_pipeline.clear_cache()
             builder = IntentBuilder(
                 machine=self._machine,
                 generation_id=gen,

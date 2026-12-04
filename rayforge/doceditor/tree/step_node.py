@@ -1,90 +1,122 @@
 """The row for one step of a workflow, with the parts it operates on."""
 
-from collections.abc import Set as AbstractSet
+from gettext import gettext as _
 
-from gi.repository import Gtk
-
-from ...core.step import Step
-from ...core.workpiece import WorkPiece
 from .node import NodeRow
-from .part_node import PartNode
-from .specs import NodeSpec
-
-_STEP_FALLBACK_ICON = "cut-symbolic"
-
-
-def step_parts(step: Step) -> list[WorkPiece]:
-    """The parts the step operates on.
-
-    A step without a workpiece list operates on no parts. Geometry-less
-    steps operate on no parts either.
-    """
-    workflow = step.workflow
-    if workflow is None or not step.needs_workpieces:
-        return []
-    return step.selected_workpieces(workflow.workpieces)
-
-
-def _has_parts(step: Step) -> bool:
-    return bool(step_parts(step))
 
 
 class StepNode(NodeRow):
     """The row for one step, shown beneath its workflow."""
 
-    def __init__(
-        self,
-        step: Step,
-        depth: int = 1,
-        expanded: AbstractSet[str] = frozenset(),
-        callbacks=None,
-    ):
-        super().__init__(self.build_spec(step, depth, expanded), callbacks)
-        self.step = step
+    draggable = True
+    movable = "step"
+    holds = ("part",)
 
-    @staticmethod
-    def build_spec(
-        step: Step,
-        depth: int = 1,
-        expanded: AbstractSet[str] = frozenset(),
-    ) -> NodeSpec:
-        return NodeSpec(
-            kind="step",
-            uid=step.uid,
-            depth=depth,
-            label=step.name,
-            icon=step.ICON or _STEP_FALLBACK_ICON,
-            eye=True,
-            on=step.visible,
-            disabled=not step.enabled,
-            has_children=_has_parts(step),
-            expanded=step.uid in expanded,
-        )
+    def menu_items(self):
+        host = self._host
+        step = host.find_step(self.spec.uid)
+        if step is None:
+            return []
+        return [
+            (
+                _("Disable Step") if step.enabled else _("Enable Step"),
+                lambda: host.step_enabled_toggled.send(
+                    host, step=step, enabled=not step.enabled
+                ),
+            ),
+            (
+                _("Step Settings…"),
+                lambda: host.step_settings_requested.send(host, step=step),
+            ),
+            (_("Rename"), self.start_rename),
+            (
+                _("Delete"),
+                lambda: host.step_delete_requested.send(host, step=step),
+            ),
+        ]
 
-    @classmethod
-    def build_rows(
-        cls,
-        step: Step,
-        depth: int,
-        expanded: AbstractSet[str],
-        selected: AbstractSet[str],
-        callbacks,
-    ) -> list[Gtk.Widget]:
-        rows: list[Gtk.Widget] = [cls(step, depth, expanded, callbacks)]
-        if step.uid not in expanded or not step.needs_workpieces:
-            return rows
-        workflow = step.workflow
+    def on_activate(self) -> None:
+        step = self._host.find_step(self.spec.uid)
+        if step is not None:
+            self._host.step_settings_requested.send(self._host, step=step)
+
+    def owner_row(self):
+        """The workflow row this step sits in."""
+        return self._host.find_row(self.spec.parent_uid or "")
+
+    def accepts(self, source: NodeRow) -> bool:
+        """A step holds parts, and only when it has a workflow to edit.
+
+        A step dropped on a step belongs to the workflow around it, so
+        that case goes to the owner rather than being accepted here.
+        """
+        if source.movable == "step":
+            return False
+        step = self._host.find_step(self.spec.uid)
+        if step is None or step.workflow is None:
+            return False
+        return super().accepts(source)
+
+    def assignment_target(self):
+        """The workflow and step a part dropped here joins."""
+        step = self._host.find_step(self.spec.uid)
+        if step is None:
+            return None
+        return step.workflow, step
+
+    def can_land(self, zone) -> bool:
+        """A step goes into a workflow, so the zone must name one.
+
+        A zone formed by another row's list is not a place a step can
+        go, so no marker is drawn there.
+        """
+        return _workflow_for(self._host, zone) is not None
+
+    def on_dropped(self, drag, zone) -> bool:
+        """Reorders this step, or moves it into the workflow it named.
+
+        The zone names the workflow directly when it holds the drop; at
+        a position among steps it names the row to land before, and the
+        workflow is the one that row belongs to. A position that names
+        something other than a step has no step to land in front of, so
+        the step is appended rather than refused: the marker showed the
+        end of the list.
+        """
+        host = drag.host
+        workflow = _workflow_for(host, zone)
         if workflow is None:
-            return rows
-        for workpiece in step_parts(step):
-            rows.append(
-                PartNode(
-                    workpiece,
-                    workflow,
-                    depth + 1,
-                    selected,
-                    callbacks,
-                    step=step,
-                )
-            )
-        return rows
+            return False
+        before = zone.before
+        before_uid = (
+            before.spec.uid
+            if before is not None and before.movable == "step"
+            else None
+        )
+        host.step_move_requested.send(
+            host,
+            step_uid=self.spec.uid,
+            target_workflow_uid=workflow.uid,
+            before_step_uid=before_uid,
+        )
+        return True
+
+
+def _workflow_for(host, zone):
+    """The workflow a step drop joins.
+
+    The zone either names a workflow to join or a step to land before;
+    in both cases the answer is the workflow that row belongs to.
+    """
+    for row in (zone.before, zone.parent):
+        if row is None:
+            continue
+        owner = row.owner_row()
+        if (
+            owner is not None
+            and host.find_workflow(owner.spec.uid) is not None
+        ):
+            return host.find_workflow(owner.spec.uid)
+        workflow = host.find_workflow(row.spec.uid)
+        if workflow is not None:
+            return workflow
+    return None

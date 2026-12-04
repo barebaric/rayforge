@@ -9,7 +9,6 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from blinker import Signal
-from raygeo.geo import Matrix
 
 from .color import COLOR_PALETTE
 from .item import DocItem, VisibleMixin
@@ -69,7 +68,6 @@ class Workflow(DocItem, VisibleMixin):
             "uid": self.uid,
             "type": "workflow",
             "name": self.name,
-            "matrix": self.matrix.to_list(),
             "color": self.color,
             "setup_uid": self.setup_uid,
             "visible": self.visible,
@@ -99,7 +97,6 @@ class Workflow(DocItem, VisibleMixin):
 
         workflow = cls(name=data.get("name", "Workflow"))
         workflow.uid = data["uid"]
-        workflow.matrix = Matrix.from_list(data["matrix"])
         workflow.color = data.get("color", cls.DEFAULT_COLOR)
         workflow.setup_uid = data.get("setup_uid")
         workflow.visible = data.get("visible", True)

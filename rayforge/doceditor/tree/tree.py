@@ -1,9 +1,42 @@
-"""The generic tree container used by the Parts and Operations tabs."""
+"""The scrolling container that turns row specs into row widgets.
+
+It owns no model and no application state: given a list of
+:class:`~rayforge.doceditor.tree.specs.NodeSpec` it keeps the rows whose
+identity survived, builds the ones that appeared, and drops the ones
+that are gone. That is what preserves focus and scroll position across a
+refresh without saving either by hand.
+"""
 
 from gi.repository import Gtk
 
 from ...ui_gtk.shared.gtk import apply_css
+from .feature_node import FeatureNode
+from .group_node import GroupNode
 from .node import NodeRow
+from .part_node import PartNode
+from .placeholder_node import PlaceholderNode
+from .section_node import SectionNode
+from .setup_node import SetupNode
+from .specs import NodeSpec
+from .step_node import StepNode
+from .stock_node import StockNode
+from .workflow_node import WorkflowNode
+from .workpiece_node import WorkPieceNode
+
+#: Which widget draws which row kind. A new kind is one entry here plus
+#: the class; nothing else in the view has to learn about it.
+ROW_CLASSES: dict[str, type[NodeRow]] = {
+    "section": SectionNode,
+    "placeholder": PlaceholderNode,
+    "feature": FeatureNode,
+    "stock": StockNode,
+    "group": GroupNode,
+    "workpiece": WorkPieceNode,
+    "setup": SetupNode,
+    "workflow": WorkflowNode,
+    "step": StepNode,
+    "part": PartNode,
+}
 
 _CSS = """
 .rf-tree-list {
@@ -34,9 +67,10 @@ def _child_at(widget: Gtk.Widget, index: int) -> Gtk.Widget | None:
 class TreeWidget(Gtk.ScrolledWindow):
     """Hosts the rows of a tree; stateless beyond its child widgets.
 
-    Callers rebuild the row list on every model change; rows carry
-    their interactions through the callbacks object they were
-    constructed with.
+    Callers hand it a fresh list of rows whenever the model changes.
+    :meth:`reconcile` keeps rows whose identity survives the change and
+    reuses them, so focus, scroll position, selection anchors and any
+    controller attached to a row survive an edit that did not remove it.
     """
 
     def __init__(self):
@@ -57,15 +91,28 @@ class TreeWidget(Gtk.ScrolledWindow):
         outer.append(self._tail_box)
         self.set_child(outer)
 
-    def show(self, rows: list[Gtk.Widget], tail: Gtk.Widget | None = None):
-        """Replaces the rows and the trailing widget below them.
+    def reconcile(
+        self,
+        specs: list[NodeSpec],
+        host,
+        tail: Gtk.Widget | None = None,
+    ) -> list[NodeRow]:
+        """Makes the displayed rows match *specs*, reusing where possible.
 
-        The focused row is restored after the rebuild. Otherwise GTK
-        moves the focus to the first row and scrolls back to the top,
-        losing the user's scroll position on every refresh.
+        A row whose ``spec.key`` is still present is kept and refreshed
+        with the new spec; only rows whose identity appeared or
+        disappeared are created or destroyed. Rows are then moved into
+        the given order.
+
+        Unlike a full replacement this keeps the focused widget alive,
+        so GTK never has to guess where focus and scroll position should
+        go.
+
+        Returns the rows that are newly displayed, which is the set a
+        caller has to attach controllers to: a reused row already has
+        them.
         """
         focus = self._focus_context()
-
         viewport = self._auto_viewport()
         scroll_to_focus = (
             viewport.get_scroll_to_focus() if viewport is not None else False
@@ -73,35 +120,72 @@ class TreeWidget(Gtk.ScrolledWindow):
         if viewport is not None:
             viewport.set_scroll_to_focus(False)
         try:
-            child = self._list.get_first_child()
-            while child:
-                next_child = child.get_next_sibling()
-                self._list.remove(child)
-                child = next_child
+            existing = {row.spec.key: row for row in self.rows()}
+            wanted: dict[tuple[str, str, str | None], NodeRow] = {}
+            ordered: list[NodeRow] = []
+            for spec in specs:
+                row_class = ROW_CLASSES[spec.kind]
+                current = existing.get(spec.key)
+                if current is None or type(current) is not row_class:
+                    row = row_class(spec, host)
+                else:
+                    current.apply_spec(spec)
+                    row = current
+                ordered.append(row)
+                wanted[spec.key] = row
 
-            for row in rows:
-                self._list.append(row)
+            created = [
+                row for row in ordered if row.get_parent() is not self._list
+            ]
+            for row in existing.values():
+                if wanted.get(row.spec.key) is not row:
+                    self._list.remove(row)
 
-            child = self._tail_box.get_first_child()
-            while child:
-                next_child = child.get_next_sibling()
-                self._tail_box.remove(child)
-                child = next_child
-            if tail is not None:
-                self._tail_box.append(tail)
+            # A refresh that only changed labels or classes leaves the
+            # order untouched, which is the common case while a slider
+            # is being dragged. Only reorder when the sequence changed.
+            if [row.spec.key for row in self.rows()] != [
+                row.spec.key for row in ordered
+            ]:
+                for row in list(self.rows()):
+                    self._list.remove(row)
+                for row in ordered:
+                    self._list.append(row)
 
+            self._replace_tail(tail)
             self._restore_focus(focus)
         finally:
             if viewport is not None and scroll_to_focus:
                 viewport.set_scroll_to_focus(True)
+        return created
 
     def _auto_viewport(self) -> Gtk.Viewport | None:
         """The viewport GTK adds for a non-scrollable child."""
         child = self.get_child()
         return child if isinstance(child, Gtk.Viewport) else None
 
-    def _focus_context(self) -> tuple[str, tuple[int, ...]] | None:
-        """The focused row's uid and the child path to the focused widget.
+    def clear(self):
+        """Removes every row."""
+        for row in list(self.rows()):
+            self._list.remove(row)
+
+    def _replace_tail(self, tail: Gtk.Widget | None) -> None:
+        child = self._tail_box.get_first_child()
+        while child:
+            next_child = child.get_next_sibling()
+            self._tail_box.remove(child)
+            child = next_child
+        if tail is not None:
+            self._tail_box.append(tail)
+
+    def _focus_context(
+        self,
+    ) -> tuple[tuple[str, str, str | None], tuple[int, ...]] | None:
+        """The focused row's key and the child path to the focused widget.
+
+        The key, not the uid alone: one part is listed under Parts and
+        again under every step that targets it, so a uid names several
+        rows and restoring focus by it would pick whichever comes first.
 
         The path is empty when the row itself holds the focus. Returns
         None when the focus is outside the tree.
@@ -126,14 +210,17 @@ class TreeWidget(Gtk.ScrolledWindow):
             path.append(_child_index(widget))
             widget = parent
         path.reverse()
-        return row.spec.uid, tuple(path)
+        return row.spec.key, tuple(path)
 
-    def _restore_focus(self, context: tuple[str, tuple[int, ...]] | None):
+    def _restore_focus(
+        self,
+        context: tuple[tuple[str, str, str | None], tuple[int, ...]] | None,
+    ):
         """Focuses the matching widget of the rebuilt row."""
         if context is None:
             return
-        uid, path = context
-        row = self.find_row(uid)
+        key, path = context
+        row = self.find_row_by_key(key)
         if row is None:
             return
         target: Gtk.Widget = row
@@ -159,9 +246,20 @@ class TreeWidget(Gtk.ScrolledWindow):
             child = child.get_next_sibling()
 
     def find_row(self, uid: str):
-        """Returns the row with the given uid, or None."""
+        """Returns the first row with the given uid, or None."""
         for row in self.rows():
             if row.spec.uid == uid:
+                return row
+        return None
+
+    def find_row_by_key(self, key: tuple[str, str, str | None]):
+        """Returns the row with the given identity, or None.
+
+        Use this whenever a row is named across a refresh: a uid alone
+        can match several rows.
+        """
+        for row in self.rows():
+            if row.spec.key == key:
                 return row
         return None
 
