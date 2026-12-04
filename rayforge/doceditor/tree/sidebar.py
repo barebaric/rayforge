@@ -561,7 +561,6 @@ class Sidebar(Gtk.Box):
         step_uid: str,
         target_workflow_uid: str | None = None,
         before_step_uid: str | None = None,
-        after: bool = False,
     ):
         """Moves a step into a workflow, before another step or at the end.
 
@@ -581,11 +580,8 @@ class Sidebar(Gtk.Box):
         if step is None:
             return
         anchor = steps.get(before_step_uid) if before_step_uid else None
+        workflow = anchor.workflow if anchor is not None else None
         if anchor is not None:
-            workflow = anchor.workflow
-        else:
-            workflow = None
-        if before_step_uid and not after:
             before = anchor
         else:
             before = None

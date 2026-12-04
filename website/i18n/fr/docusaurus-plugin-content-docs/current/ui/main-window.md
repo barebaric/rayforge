@@ -94,8 +94,10 @@ vides affichent une courte indication au lieu de lignes enfants. Cliquez sur l�
 pour la replier ou la déplier. Les workflows et leurs étapes sont dépliés par défaut, afin que les
 pièces sur lesquelles agit chaque étape soient visibles immédiatement ; cliquez sur l’en-tête d’un
 workflow ou d’une étape pour le replier ou le déplier. Faites glisser une pièce sur un workflow pour
-l’ajouter à toutes ses étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Déposez-la sur
-une autre pièce de la même liste pour les réordonner, ou sur un groupe pour la placer dans ce
+l’ajouter à toutes ses étapes, ou sur une étape pour l’ajouter uniquement à celle-ci. Faites glisser
+une pièce qui appartient déjà à une étape sur une autre étape pour la déplacer : sur une pièce de
+cette étape elle prend sa position, sur l’en-tête de l’étape elle est ajoutée à la fin. Déposez-la
+sur une autre pièce de la même liste pour les réordonner, ou sur un groupe pour la placer dans ce
 groupe. Une ligne indique où la pièce va atterrir, et son retrait montre à quelle liste elle se
 joint. Les groupes et les workflows se glissent de la même façon pour les réordonner. Cliquez avec
 le bouton droit sur une pièce pour la retirer de son étape ou la supprimer du document. Cliquez sur

@@ -64,13 +64,6 @@ class DropZone:
     into: bool = False
     tail: NodeRow | None = None
 
-    @property
-    def key(self) -> tuple[str, str, bool]:
-        """The zone's identity, for deciding whether to repaint."""
-        parent = str(self.parent.spec.key) if self.parent else ""
-        before = str(self.before.spec.key) if self.before else ""
-        return (parent, before, self.into)
-
 
 def drag_payload(spec) -> str:
     """The string a drag of *spec* carries: its whole row key."""

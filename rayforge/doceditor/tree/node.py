@@ -17,13 +17,10 @@ if TYPE_CHECKING:
     from .drag_drop import DragController
 
 # Row layout. The indent and the trailing gap line the eye toggles of
-# rows at different depths up with one another; the feature offsets add
-# the widths a feature row skips because it has no twisty and no eye.
+# rows at different depths up with one another.
 _DEPTH_INDENT = 16
 _ROW_MARGIN_START = 6
 _ROW_MARGIN_END = 6
-_FEATURE_LEAD_WIDTH = 60
-_FEATURE_TRAIL_WIDTH = 28
 
 
 _CSS = """
@@ -311,7 +308,7 @@ class NodeRow(Gtk.ListBoxRow):
 
     A subclass states what it looks like (``has_twisty``, ``has_eye``,
     ``css_class``, the margins) and what it does (``menu_items``,
-    ``on_activate``, ``install_drag``). The base assembles the widgets.
+    ``on_activate``). The base assembles the widgets.
     """
 
     #: Whether the row shows an expander, an eye, an active checkbox.
@@ -362,9 +359,6 @@ class NodeRow(Gtk.ListBoxRow):
 
     def on_activate(self) -> None:
         """Opens the row's own editor, if it has one."""
-
-    def install_drag(self, drag: "DragController") -> None:
-        """Adds the drag sources this row offers."""
 
     # ── What this row supports as a drop target ──────────────────
 

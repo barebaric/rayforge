@@ -66,8 +66,6 @@ class DocumentTree(Gtk.Box):
         self.step_move_requested = Signal()
         self.content_reorder_requested = Signal()
         self.part_move_requested = Signal()
-        self.step_moved = Signal()
-        self.content_reordered = Signal()
         self.workflow_reorder_requested = Signal()
         self.workpiece_assignment_requested = Signal()
         self.stock_settings_requested = Signal()
@@ -215,7 +213,7 @@ class DocumentTree(Gtk.Box):
             self._tree.clear()
             self._update_visibility_action()
             return
-        specs = build_rows(self._doc, self._expanded, sorted(self._selected))
+        specs = build_rows(self._doc, self._expanded, self._selected)
         created = self._tree.reconcile(specs, self, tail=self._bar)
         self._drag.install(created)
         self.refresh_quick_colors()

@@ -77,18 +77,26 @@ class StepNode(NodeRow):
 
         The zone names the workflow directly when it holds the drop; at
         a position among steps it names the row to land before, and the
-        workflow is the one that row belongs to.
+        workflow is the one that row belongs to. A position that names
+        something other than a step has no step to land in front of, so
+        the step is appended rather than refused: the marker showed the
+        end of the list.
         """
         host = drag.host
         workflow = _workflow_for(host, zone)
         if workflow is None:
             return False
         before = zone.before
+        before_uid = (
+            before.spec.uid
+            if before is not None and before.movable == "step"
+            else None
+        )
         host.step_move_requested.send(
             host,
             step_uid=self.spec.uid,
             target_workflow_uid=workflow.uid,
-            before_step_uid=None if before is None else before.spec.uid,
+            before_step_uid=before_uid,
         )
         return True
 

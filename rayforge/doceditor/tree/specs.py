@@ -10,7 +10,7 @@ tree. Anything that changes what is listed belongs here.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from gettext import gettext as _
 from gettext import ngettext
@@ -138,7 +138,7 @@ class TreeState:
 def build_rows(
     doc: Doc,
     overrides: Mapping[str, bool] | None = None,
-    selected: Sequence[str] = (),
+    selected: Iterable[str] = (),
 ) -> list[NodeSpec]:
     """Every visible row of *doc*, in display order.
 
