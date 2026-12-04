@@ -78,13 +78,23 @@ class WorkflowNode(NodeRow):
         return workflow, None
 
     def can_land(self, zone) -> bool:
-        """A workflow only reorders among workflows."""
+        """A workflow only reorders among workflows.
+
+        The end of the list is a position too, named by the row the
+        line is drawn under. Only the last row of the tree is that end:
+        an append resolved anywhere else is a position in the middle of
+        another workflow's block, which a workflow cannot take.
+        """
         before = zone.before
+        if before is None:
+            return zone.tail is not None and self._is_last_row(zone.tail)
         return (
-            before is not None
-            and before.movable == self.movable
-            and before.spec.uid != self.spec.uid
+            before.movable == self.movable and before.spec.uid != self.spec.uid
         )
+
+    def _is_last_row(self, row) -> bool:
+        rows = list(self._host.rows())
+        return bool(rows) and rows[-1] is row
 
     def on_dropped(self, drag, zone) -> bool:
         """Reorders this workflow among the workflows."""
@@ -97,9 +107,20 @@ class WorkflowNode(NodeRow):
         before_uid = None if before is None else before.spec.uid
         if before_uid == self.spec.uid:
             return False
+        if before_uid is None and self._is_last_workflow():
+            # Appending a workflow that is already last changes no
+            # order, so it is not worth an undo step.
+            return False
         host.workflow_reorder_requested.send(
             host,
             source_uid=self.spec.uid,
             before_uid=before_uid,
         )
         return True
+
+    def _is_last_workflow(self) -> bool:
+        workflow = self._host.find_workflow(self.spec.uid)
+        if workflow is None or self._host.doc is None:
+            return False
+        workflows = self._host.doc.workflows
+        return bool(workflows) and workflows[-1] is workflow

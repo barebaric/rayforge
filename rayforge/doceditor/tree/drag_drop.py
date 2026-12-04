@@ -191,7 +191,7 @@ class DragController:
 
     def _insertion(
         self, rows, gap: int, x: float, limit: int | None
-    ) -> DropZone:
+    ) -> DropZone | None:
         """The zone that inserts into the *gap* at the level nearest *x*.
 
         The rows on either side of the gap give the depths it could
@@ -202,6 +202,10 @@ class DragController:
         children's content can start left of where it sits on the row.
         At a row's edge no cap applies, because the gap really is shared
         with the child list and only the pointer's depth can pick.
+
+        Returns None when the gap names no position at the level the
+        pointer reached, which is the case inside a block the dragged
+        item cannot enter.
         """
         above = rows[gap - 1] if gap > 0 else None
         below = rows[gap] if gap < len(rows) else None
@@ -226,6 +230,14 @@ class DragController:
         parent = _parent_at(rows, gap, depth)
         item_depth = depth if parent is None else parent.spec.depth + 1
         before = _first_at(rows, gap, item_depth)
+        if before is not None and before is not below:
+            # The row reached is not the one beside the gap, so the rows
+            # in between belong to the block above. The position "in
+            # front of before" therefore lies past that whole block,
+            # which is not where the pointer is: a container that does
+            # not take the dragged item only offers a position at its
+            # own edges, never in the middle of its children.
+            return None
         if before is not None and not _same_list(rows, above, parent, before):
             # The row below is in another list, so nothing can be
             # inserted in front of it: this is the end of this one.

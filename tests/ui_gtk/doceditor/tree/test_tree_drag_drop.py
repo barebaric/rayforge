@@ -1267,3 +1267,124 @@ def test_a_part_dropped_below_a_steps_last_part_appends():
         assert events[0]["target_step_uid"] == step.uid
     finally:
         window.destroy()
+
+
+@pytest.mark.ui
+def test_a_workflow_header_offers_no_position_past_its_own_children():
+    """The lower half of an expanded header is inside its block.
+
+    The gap under the header is only shared with the child list at the
+    row's edges. Lower down, resolving "in front of the next workflow"
+    skips over every step in between, so the line appeared at the far
+    end of the block while the pointer was on the header.
+    """
+    doc = Doc()
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    workflows = [doc.workflows[0]]
+    workflows[0].name = "First"
+    for name in ("Second", "Third"):
+        workflow = Workflow(name)
+        workflow.setup_uid = doc.setups[0].uid
+        doc.add_child(workflow)
+        workflows.append(workflow)
+    for workflow in workflows:
+        step = Step(typelabel="Contour", name=f"{workflow.name} step")
+        step.set_workpiece_uids([part.uid])
+        workflow.add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_row(workflows[2].uid)
+        header = tree.find_row(workflows[0].uid)
+        assert source is not None and header is not None
+        tree.drag._dragged = source
+
+        top = header.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        x = _content_x(header, tree)
+        y = top[1] + header.get_height() * 0.75
+
+        assert tree.drag.zone_at(x, y) is None
+
+        tree.drag.on_motion(None, x, y)
+        assert not any(
+            row.has_css_class("drop-above")
+            or row.has_css_class("drop-below")
+            or row.has_css_class("drop-into")
+            for row in tree.rows()
+        )
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_collapsed_workflow_header_names_the_next_workflow():
+    """A collapsed workflow is adjacent to the gap itself.
+
+    Nothing sits between its header and the next workflow, so the
+    position "before that workflow" is exactly where the pointer is.
+    """
+    doc = Doc()
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    workflows = [doc.workflows[0]]
+    workflows[0].name = "First"
+    for name in ("Second", "Third"):
+        workflow = Workflow(name)
+        workflow.setup_uid = doc.setups[0].uid
+        doc.add_child(workflow)
+        workflows.append(workflow)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        for workflow in workflows:
+            row = tree.find_row(workflow.uid)
+            assert row is not None
+            tree.on_twisty_toggled(row.spec)
+
+        source = tree.find_row(workflows[2].uid)
+        header = tree.find_row(workflows[0].uid)
+        assert source is not None and header is not None
+        tree.drag._dragged = source
+
+        top = header.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        y = top[1] + header.get_height() * 0.75
+        zone = tree.drag.zone_at(_content_x(header, tree), y)
+
+        assert zone is not None
+        assert zone.before is tree.find_row(workflows[1].uid)
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_workflow_dropped_past_the_last_row_appends():
+    """The end of the list is reachable by dragging a workflow there."""
+    tree, doc, first, _second = _two_workflow_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.workflow_reorder_requested)
+        _apply_workflow_reorders(tree, doc)
+        moved = tree.find_row(first.uid)
+        assert moved is not None
+
+        last_row = list(tree.rows())[-1]
+        bottom = last_row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert bottom is not None
+        x = _content_x(last_row, tree)
+        y = bottom[1] + last_row.get_height() + 20
+
+        assert tree.drag.on_drop(None, drag_payload(moved.spec), x, y) is True
+        assert events == [{"source_uid": first.uid, "before_uid": None}]
+        assert [w.name for w in doc.workflows] == ["Second", "First"]
+    finally:
+        tree.drag._dragged = None
+        window.destroy()
