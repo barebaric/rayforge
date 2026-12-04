@@ -199,7 +199,6 @@ def _layer_children_to_v1(source: dict[str, Any]) -> list[dict[str, Any]]:
                 index,
                 workpiece_uids,
                 part_names,
-                layer_matrix,
             )
         )
     for item in content:
@@ -215,12 +214,14 @@ def _workflow_to_v1(
     index: int,
     workpiece_uids: list[str],
     part_names: set[str],
-    layer_matrix: list[list[float]] | None,
 ) -> dict[str, Any]:
     """Builds the workflow for one old layer."""
     migrated = copy.deepcopy(workflow)
     migrated["type"] = "workflow"
-    migrated["matrix"] = _bake_matrix(layer_matrix, workflow.get("matrix"))
+    # The old layer transform has nowhere to go: a workflow's matrix is
+    # not consumed by anything. Drop it rather than carry a value that
+    # only ever round-trips.
+    migrated.pop("matrix", None)
     migrated["workpiece_uids"] = list(workpiece_uids)
     if index == 0:
         # The old layer's uid identified the cut span in jobs, so the
@@ -431,11 +432,7 @@ def _layer_children_to_flat(layer: dict[str, Any]) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for child in layer.get("children", []):
         if child.get("type") == "workflow":
-            items.append(
-                _workflow_to_flat(
-                    child, layer["uid"], layer_uids, layer_matrix
-                )
-            )
+            items.append(_workflow_to_flat(child, layer["uid"], layer_uids))
             continue
         item = copy.deepcopy(child)
         item["matrix"] = _bake_matrix(layer_matrix, child.get("matrix"))
@@ -447,12 +444,11 @@ def _workflow_to_flat(
     workflow: dict[str, Any],
     setup_uid: str,
     layer_uids: list[str],
-    layer_matrix: list[list[float]] | None,
 ) -> dict[str, Any]:
     """Moves one workflow out of its layer and assigns its steps' parts."""
     migrated = copy.deepcopy(workflow)
     migrated["setup_uid"] = setup_uid
-    migrated["matrix"] = _bake_matrix(layer_matrix, workflow.get("matrix"))
+    migrated.pop("matrix", None)
     workflow_uids = migrated.pop("workpiece_uids", None)
     if not workflow_uids:
         workflow_uids = list(layer_uids)

@@ -102,7 +102,6 @@ def test_step_change_fires_workflow_descendant_updated_signal(workflow):
 def test_workflow_to_dict_serialization():
     """Tests serializing a Workflow to a dictionary."""
     workflow = Workflow("Test Workflow")
-    workflow.matrix = Matrix.translation(5, 10) @ Matrix.rotation(45)
 
     step1 = Step("Step 1")
     step2 = Step("Step 2")
@@ -111,14 +110,29 @@ def test_workflow_to_dict_serialization():
 
     data = workflow.to_dict()
 
-    expected_matrix = Matrix.translation(5, 10) @ Matrix.rotation(45)
-
     assert data["type"] == "workflow"
     assert data["name"] == "Test Workflow"
-    assert data["matrix"] == expected_matrix.to_list()
+    assert "matrix" not in data
     assert data["visible"] is True
     assert "children" in data
     assert len(data["children"]) == 2
+
+
+def test_workflow_ignores_a_saved_matrix():
+    """A file carrying a workflow matrix still loads, matrix discarded.
+
+    The field is neither written nor read any more. It stays a known key
+    so a legacy value is dropped rather than preserved in ``extra`` and
+    written back on the next save.
+    """
+    data = Workflow("W").to_dict()
+    data["matrix"] = Matrix.translation(5, 10).to_list()
+
+    restored = Workflow.from_dict(data)
+
+    assert restored.name == "W"
+    assert restored.matrix == Matrix.identity()
+    assert "matrix" not in restored.extra
 
 
 def test_workflow_visibility_roundtrip():
@@ -148,7 +162,7 @@ def test_workflow_from_dict_deserialization():
     assert isinstance(workflow, Workflow)
     assert workflow.uid == "test-workflow-uid"
     assert workflow.name == "Deserialized Workflow"
-    assert workflow.matrix == Matrix.translation(10, 20)
+    assert workflow.matrix == Matrix.identity()
 
 
 def test_workflow_from_dict_with_no_children():
@@ -212,7 +226,6 @@ def test_workflow_roundtrip_serialization():
     """
     # Create a workflow with steps
     original = Workflow("Roundtrip Workflow")
-    original.matrix = Matrix.translation(5, 10) @ Matrix.rotation(30)
 
     step1 = Step("Step 1")
     step1.set_cut_speed(2000)
@@ -229,7 +242,6 @@ def test_workflow_roundtrip_serialization():
     # Check that the restored object has the same properties
     assert restored.uid == original.uid
     assert restored.name == original.name
-    assert restored.matrix == original.matrix
     assert len(restored.steps) == len(original.steps)
 
     # Check that child step properties were restored

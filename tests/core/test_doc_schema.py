@@ -99,6 +99,12 @@ def test_migrate_groups_layers_by_setup():
 
 
 def test_migrate_bakes_layer_transform_into_children():
+    """The old layer transform lands on the content, not the workflow.
+
+    A workflow's matrix is not consumed by anything, so the migration
+    does not carry it; only the items that are actually placed get the
+    baked transform.
+    """
     v0 = _v0_doc()
     transform = Matrix.translation(10, 20)
     v0["children"][0]["matrix"] = transform.to_list()
@@ -106,7 +112,7 @@ def test_migrate_bakes_layer_transform_into_children():
     migrated = migrate(v0)
 
     workflow = _children(migrated, "workflow")[0]
-    assert workflow["matrix"] == transform.to_list()
+    assert "matrix" not in workflow
     assert _one(migrated, "workpiece")["matrix"] == transform.to_list()
 
 
