@@ -107,11 +107,14 @@ _CSS = """
     font-style: italic;
     opacity: 0.5;
 }
-.rf-tree-list > row.drop-above {
-    box-shadow: inset 0 2px 0 @accent_bg_color;
+.rf-tree-list > row.drop-above,
+.rf-tree-list > row.drop-below {
+    border-radius: 0;
+    border-top: 2px solid @accent_bg_color;
 }
 .rf-tree-list > row.drop-below {
-    box-shadow: inset 0 -2px 0 @accent_bg_color;
+    border-top: none;
+    border-bottom: 2px solid @accent_bg_color;
 }
 .rf-tree-list > row.drop-into {
     background-color: alpha(@accent_bg_color, 0.25);

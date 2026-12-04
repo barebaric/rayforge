@@ -21,6 +21,7 @@ from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
 from rayforge.doceditor.tree.part_node import PartNode
+from rayforge.doceditor.tree.step_node import StepNode
 from rayforge.doceditor.tree.workflow_node import WorkflowNode
 from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
 
@@ -243,8 +244,9 @@ def test_every_drop_target_accepts_a_real_row_type():
     """
     tree, _doc, _source, _target = _make_two_step_tree()
     wanted = {
-        "workflow": {WorkflowNode, WorkPieceNode},
-        "step": {PartNode, WorkPieceNode},
+        "workpiece": {WorkPieceNode},
+        "workflow": {WorkflowNode, StepNode, WorkPieceNode},
+        "step": {StepNode, PartNode},
         "part": {PartNode},
     }
     for row in tree.rows():

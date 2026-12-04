@@ -86,6 +86,10 @@ class Sidebar(Gtk.Box):
         self.tree.workflow_reorder_requested.connect(
             self._on_workflow_reorder_requested
         )
+        self.tree.content_reorder_requested.connect(
+            self._on_content_reorder_requested
+        )
+        self.tree.step_move_requested.connect(self._on_step_move_requested)
         self.tree.workpiece_assignment_requested.connect(
             self._on_workpiece_assignment_requested
         )
@@ -473,6 +477,65 @@ class Sidebar(Gtk.Box):
 
     def _on_workflow_reorder_requested(self, sender, workflows):
         self.editor.workflow.reorder_workflows(workflows)
+
+    def _on_content_reorder_requested(
+        self, sender, source_uid: str, before_uid: str | None
+    ):
+        """Moves a part in the Parts list, undoably."""
+        if self._doc is None:
+            return
+        source = self._doc.find_descendant_by_uid(source_uid)
+        if source is None:
+            return
+        before = (
+            None
+            if before_uid is None
+            else self._doc.find_descendant_by_uid(before_uid)
+        )
+        self.editor.edit.reorder_content_items(source, before)
+
+    def _on_step_move_requested(
+        self,
+        sender,
+        step_uid: str,
+        target_workflow_uid: str | None = None,
+        before_step_uid: str | None = None,
+        after: bool = False,
+    ):
+        """Moves a step into a workflow, before another step or at the end.
+
+        The request names either a neighbouring step (the row it was
+        dropped on) or a workflow (a row it was dropped on directly). The
+        owning workflow comes from whichever of those was given.
+        """
+        doc = self._doc
+        if doc is None:
+            return
+        steps = {
+            item.uid: item
+            for workflow in doc.workflows
+            for item in workflow.steps
+        }
+        step = steps.get(step_uid)
+        if step is None:
+            return
+        anchor = steps.get(before_step_uid) if before_step_uid else None
+        if anchor is not None:
+            workflow = anchor.workflow
+        else:
+            workflow = None
+        if before_step_uid and not after:
+            before = anchor
+        else:
+            before = None
+        if workflow is None and target_workflow_uid is not None:
+            workflow = next(
+                (w for w in doc.workflows if w.uid == target_workflow_uid),
+                None,
+            )
+        if workflow is None:
+            return
+        self.editor.step.move_step(step, workflow, before)
 
     def _on_workflow_delete_requested(self, sender, workflow: Workflow):
         self.editor.workflow.delete_workflow(workflow)

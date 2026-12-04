@@ -14,6 +14,7 @@ from ..core.item import DocItem, VisibleMixin
 from ..core.undo import (
     ChangePropertyCommand,
     ListItemCommand,
+    ReorderListCommand,
 )
 from ..core.workpiece import WorkPiece
 from .boundaries import edited_boundaries_command
@@ -293,6 +294,32 @@ class EditCmd:
             property_name="name",
             new_value=new_name,
             name=_("Rename item"),
+        )
+        self._editor.history_manager.execute(command)
+
+    def reorder_content_items(
+        self, source: DocItem, before: DocItem | None
+    ) -> None:
+        """Moves *source* before *before* among the document's parts.
+
+        Parts and groups share one ordered list on the document, so the
+        move is expressed as a new order of that list and applied as a
+        single undoable command. ``before`` of ``None`` appends.
+        """
+        doc = self._editor.doc
+        order = [item for item in doc.content_items if item is not source]
+        if before is None:
+            order.append(source)
+        else:
+            order.insert(order.index(before), source)
+        if order == list(doc.content_items):
+            return
+        command = ReorderListCommand(
+            target_obj=doc,
+            list_property_name="content_items",
+            new_list=order,
+            setter_method_name="reorder_content_items",
+            name=_("Reorder parts"),
         )
         self._editor.history_manager.execute(command)
 

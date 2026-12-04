@@ -339,3 +339,36 @@ def test_rename_item_ignores_empty_and_unchanged(
     edit_cmd.rename_item(wp, "front panel")
     assert wp.name == "front panel"
     assert len(doc_editor.history_manager.undo_stack) == 1
+
+
+def test_reorder_content_items_moves_a_part_before_another(doc_editor):
+    """Reordering in the Parts list moves one part before another."""
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    third = WorkPiece("Third")
+    for part in (first, second, third):
+        doc.add_child(part)
+
+    doc_editor.edit.reorder_content_items(third, first)
+
+    assert doc.content_items == [third, first, second]
+
+    doc.history_manager.undo()
+    assert doc.content_items == [first, second, third]
+
+
+def test_reorder_content_items_appends_without_an_anchor(doc_editor):
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    for part in (first, second):
+        doc.add_child(part)
+
+    doc_editor.edit.reorder_content_items(first, None)
+
+    assert doc.content_items == [second, first]

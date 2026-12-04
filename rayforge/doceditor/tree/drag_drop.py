@@ -20,6 +20,8 @@ from gi.repository import Gdk, Gtk
 
 from .node import NodeRow
 from .part_node import PartNode
+from .step_node import StepNode
+from .workflow_node import WorkflowNode
 from .workpiece_node import WorkPieceNode
 
 if TYPE_CHECKING:
@@ -67,12 +69,56 @@ class DragController:
         row.add_controller(source)
 
     def add_workflow_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged workflow row, for reordering."""
-        target = Gtk.DropTarget.new(type(row), Gdk.DragAction.MOVE)
+        """Accepts a dragged workflow or step row.
+
+        A workflow row is reordered against its siblings; a step row
+        dropped on it moves into that workflow. The two are separate
+        targets because GTK matches on the dragged value's type.
+        """
+        target = Gtk.DropTarget.new(WorkflowNode, Gdk.DragAction.MOVE)
         target.connect("motion", self.on_reorder_motion, row)
         target.connect("leave", self.on_leave)
         target.connect("drop", self.on_workflow_drop, row)
         row.add_controller(target)
+
+        step_target = Gtk.DropTarget.new(StepNode, Gdk.DragAction.MOVE)
+        step_target.connect("motion", self.on_assign_motion, row)
+        step_target.connect("leave", self.on_leave)
+        step_target.connect("drop", self.on_step_into_workflow_drop, row)
+        row.add_controller(step_target)
+
+    def on_step_into_workflow_drop(self, target, value, x, y, row) -> bool:
+        """Appends a dragged step to the workflow it was dropped on."""
+        self.clear_markers()
+        if value.spec.parent_uid == row.spec.uid:
+            return False
+        self.notify(
+            "step_move_requested",
+            step_uid=value.spec.uid,
+            target_workflow_uid=row.spec.uid,
+        )
+        return True
+
+    def add_step_reorder_target(self, row: Gtk.Widget) -> None:
+        """Accepts a dragged step, to move or reorder it here."""
+        target = Gtk.DropTarget.new(StepNode, Gdk.DragAction.MOVE)
+        target.connect("motion", self.on_reorder_motion, row)
+        target.connect("leave", self.on_leave)
+        target.connect("drop", self.on_step_reorder_drop, row)
+        row.add_controller(target)
+
+    def on_step_reorder_drop(self, target, value, x, y, row) -> bool:
+        """Moves the dragged step next to the step it was dropped on."""
+        self.clear_markers()
+        if value.spec.uid == row.spec.uid:
+            return False
+        self.notify(
+            "step_move_requested",
+            step_uid=value.spec.uid,
+            before_step_uid=row.spec.uid,
+            after=bool(self.below(row, y)),
+        )
+        return True
 
     def add_assignment_target(self, row: Gtk.Widget) -> None:
         """Accepts a dragged part row, to assign it here.
@@ -94,6 +140,26 @@ class DragController:
         target.connect("leave", self.on_leave)
         target.connect("drop", self.on_part_drop, row)
         row.add_controller(target)
+
+    def add_content_reorder_target(self, row: Gtk.Widget) -> None:
+        """Accepts a dragged part, to reorder it in the Parts list."""
+        target = Gtk.DropTarget.new(WorkPieceNode, Gdk.DragAction.MOVE)
+        target.connect("motion", self.on_reorder_motion, row)
+        target.connect("leave", self.on_leave)
+        target.connect("drop", self.on_content_drop, row)
+        row.add_controller(target)
+
+    def on_content_drop(self, target, value, x, y, row) -> bool:
+        """Reorders a part relative to the part row it was dropped on."""
+        self.clear_markers()
+        if value.spec.uid == row.spec.uid:
+            return False
+        self.notify(
+            "content_reorder_requested",
+            source_uid=value.spec.uid,
+            before_uid=None if self.below(row, y) else row.spec.uid,
+        )
+        return True
 
     def add_step_target(self, row: Gtk.Widget) -> None:
         """Accepts a dragged row on a step.
