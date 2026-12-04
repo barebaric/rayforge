@@ -343,7 +343,6 @@ def test_rename_item_ignores_empty_and_unchanged(
 
 def test_reorder_content_items_moves_a_part_before_another(doc_editor):
     """Reordering in the Parts list moves one part before another."""
-    from rayforge.core.workpiece import WorkPiece
 
     doc = doc_editor.doc
     first = WorkPiece("First")
@@ -361,7 +360,6 @@ def test_reorder_content_items_moves_a_part_before_another(doc_editor):
 
 
 def test_reorder_content_items_appends_without_an_anchor(doc_editor):
-    from rayforge.core.workpiece import WorkPiece
 
     doc = doc_editor.doc
     first = WorkPiece("First")
@@ -381,8 +379,6 @@ def test_reorder_content_items_moves_a_part_inside_its_group(doc_editor):
     reorder of the group's own children. Resolving the move against the
     document's top-level parts instead raised, and the drop did nothing.
     """
-    from rayforge.core.group import Group
-    from rayforge.core.workpiece import WorkPiece
 
     doc = doc_editor.doc
     group = Group("Group")
@@ -405,8 +401,6 @@ def test_reorder_content_items_moves_a_part_inside_its_group(doc_editor):
 def test_reorder_content_items_ignores_an_anchor_in_another_group(
     doc_editor,
 ):
-    from rayforge.core.group import Group
-    from rayforge.core.workpiece import WorkPiece
 
     doc = doc_editor.doc
     one = Group("One")

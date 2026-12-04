@@ -13,9 +13,9 @@ from raygeo.geo import Geometry, Move
 from ..core.item import DocItem, VisibleMixin
 from ..core.undo import (
     ChangePropertyCommand,
+    Command,
     ListItemCommand,
     ReorderListCommand,
-    ReparentCommand,
 )
 from ..core.workpiece import WorkPiece
 from .boundaries import edited_boundaries_command
@@ -512,11 +512,55 @@ class EditCmd:
         return new_workpiece
 
 
+class ReparentCommand(Command):
+    """Moves an item into a new parent, at a position among its children.
+
+    The move is one command rather than a remove and an add, because a
+    remove on its own would leave the item detached for a moment, and a
+    half-applied move is not something a user should be able to undo
+    into.
+    """
+
+    def __init__(
+        self,
+        item,
+        new_parent,
+        index: int | None = None,
+        name: str | None = None,
+    ):
+        super().__init__(name)
+        self.item = item
+        self.new_parent = new_parent
+        self.old_parent = item.parent
+        self.old_index = _child_index(self.old_parent, item)
+        self.new_index = index
+
+    def execute(self) -> None:
+        """Moves the item to its new parent."""
+        self.new_parent.add_child(self.item, self.new_index)
+
+    def undo(self) -> None:
+        """Puts the item back where it was."""
+        if self.old_parent is None:
+            return
+        self.old_parent.add_child(self.item, self.old_index)
+
+
 def _insert_index(owner, before) -> int | None:
     """Where an item lands among *owner*'s children."""
     if before is None:
         return None
     for index, child in enumerate(owner.children):
         if child is before:
+            return index
+    return None
+
+
+def _child_index(parent, item) -> int | None:
+    """Where *item* sits among *parent*'s children, if it is there."""
+    if parent is None:
+        return None
+    for index, child in enumerate(parent.children):
+        if child is item:
             return index
     return None

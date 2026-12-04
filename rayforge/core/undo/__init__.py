@@ -11,7 +11,6 @@ from .dict_cmd import DictItemCommand
 from .history import HistoryManager
 from .list_cmd import ListItemCommand, ReorderListCommand
 from .property_cmd import ChangePropertyCommand
-from .reparent_cmd import ReparentCommand
 from .setter_cmd import SetterCommand
 
 __all__ = [
@@ -22,6 +21,5 @@ __all__ = [
     "HistoryManager",
     "ListItemCommand",
     "ReorderListCommand",
-    "ReparentCommand",
     "SetterCommand",
 ]
