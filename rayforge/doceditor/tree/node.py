@@ -142,11 +142,6 @@ _CSS = """
 .rf-tree-list > row.drop-into .rf-row {
     background-color: alpha(@accent_bg_color, 0.3);
 }
-.rf-duration {
-    font-size: 93%;
-    opacity: 0.6;
-    font-variant-numeric: tabular-nums;
-}
 .rf-pill {
     background-color: alpha(currentColor, 0.08);
     border-radius: 99px;
@@ -340,7 +335,6 @@ class NodeRow(Gtk.ListBoxRow):
         self._name_label: Gtk.Label | None = None
         self._subtitle_label: Gtk.Label | None = None
         self._detail_label: Gtk.Label | None = None
-        self._duration_label: Gtk.Label | None = None
         self._eye_button: Gtk.Button | None = None
         self._active_button: Gtk.ToggleButton | None = None
         self._updating_active = False
@@ -517,8 +511,6 @@ class NodeRow(Gtk.ListBoxRow):
             box.append(self._name_label)
         self._detail_label = self._build_detail()
         box.append(self._detail_label)
-        self._duration_label = self._build_duration()
-        box.append(self._duration_label)
         if self.has_active_toggle:
             self._active_button = self._build_active_toggle()
             box.append(self._active_button)
@@ -557,7 +549,6 @@ class NodeRow(Gtk.ListBoxRow):
             self._name_label = None
             self._subtitle_label = None
             self._detail_label = None
-            self._duration_label = None
             self._eye_button = None
             self._active_button = None
             self._twisty = None
@@ -580,9 +571,6 @@ class NodeRow(Gtk.ListBoxRow):
         if self._detail_label is not None:
             self._detail_label.set_text(spec.detail)
             self._detail_label.set_visible(bool(spec.detail))
-        if self._duration_label is not None:
-            self._duration_label.set_text(spec.duration)
-            self._duration_label.set_visible(bool(spec.duration))
         self._update_twisty(spec)
         self._update_eye(spec)
         self._update_active(spec)
@@ -935,12 +923,6 @@ class NodeRow(Gtk.ListBoxRow):
         detail.set_max_width_chars(24)
         detail.set_visible(bool(self.spec.detail))
         return detail
-
-    def _build_duration(self) -> Gtk.Label:
-        duration = Gtk.Label(label=self.spec.duration, xalign=1)
-        duration.add_css_class("rf-duration")
-        duration.set_visible(bool(self.spec.duration))
-        return duration
 
     def _build_active_toggle(self) -> Gtk.ToggleButton:
         button = Gtk.ToggleButton()

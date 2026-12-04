@@ -50,8 +50,7 @@ class NodeSpec:
     ``kind`` names the row type; it also selects the view class
     that draws the row. ``depth`` controls the indent, ``color`` renders
     a colored dot and ``icon`` a symbolic icon; at most one of the two is
-    shown. ``detail`` is a dimmed summary and ``duration`` a
-    right-aligned text column. ``subtitle`` is a dimmed second line
+    shown. ``detail`` is a dimmed summary. ``subtitle`` is a dimmed second line
     beneath the label. ``eye`` shows a visibility toggle whose state is
     ``on``. ``active`` marks a setup as the document's active setup.
     ``selectable`` allows a row to be selected at all; ``multi_selectable``
@@ -77,7 +76,6 @@ class NodeSpec:
     color: str | None = None
     detail: str = ""
     subtitle: str = ""
-    duration: str = ""
     eye: bool = False
     on: bool = True
     active: bool = False
