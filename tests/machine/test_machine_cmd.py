@@ -1084,6 +1084,7 @@ class TestFrameOverscan:
         )
         await asyncio.sleep(0)
         assert frame_mock.await_count == 1
+        await machine_cmd._editor.wait_until_settled()
         return frame_mock.await_args.args[0]
 
     @pytest.mark.asyncio
@@ -1209,6 +1210,7 @@ class TestFrameAction:
             artifact, machine, None, outline=True
         )
         await asyncio.sleep(0)
+        await machine_cmd._editor.wait_until_settled()
 
         corners = frame_mock.await_args.args[0]
         assert len(corners) == 5
@@ -1235,6 +1237,11 @@ class TestFrameAction:
         message = notification_spy.call_args.kwargs["message"]
         assert "nothing to frame" in message
 
+        # The editor's initial rebuild can still be running when the
+        # assertion above passes; let it finish so the strict teardown
+        # check does not see it as a task that outlived the test.
+        await machine_cmd._editor.wait_until_settled()
+
 
 class TestDriverFrameDefault:
     """Driver.frame() falls back to an encoded job run."""
@@ -1253,3 +1260,4 @@ class TestDriverFrameDefault:
         encoded = run_spy.call_args.args[0]
         assert "F6000" in encoded.text
         assert "M3" in encoded.text
+        await doc_editor.wait_until_settled()
