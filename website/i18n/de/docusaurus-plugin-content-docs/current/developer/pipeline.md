@@ -139,12 +139,16 @@ aufgebaut) erlaubt es dem `on_completed`-Epochenfilter-Callback, Ausgaben ohne e
 des Docs auf das ursprüngliche `WorkPiece` oder `Step` zu beziehen. Knotenschlüssel werden nach Form
 dispatchet:
 
-| Knotenschlüssel                 | Bezug zu                   | Ausgelöstes Signal         |
-| ------------------------------- | -------------------------- | -------------------------- |
-| `workpiece:{wp_uid}:{step_uid}` | Das besitzende `WorkPiece` | `workpiece_artifact_ready` |
-| `step:{step_uid}`               | Das besitzende `Step`      | `step_artifact_ready`      |
-| `job`                           | Das `Doc`                  | `job_aggregate_ready`      |
-| `job:encode`                    | Das `Doc`                  | `job_generation_finished`  |
+| Knotenschlüssel             | Bezug zu                   | Ausgelöstes Signal         |
+| --------------------------- | -------------------------- | -------------------------- |
+| Workpiece-Schlüssel — 2 IDs | Das besitzende `WorkPiece` | `workpiece_artifact_ready` |
+| `step` + 1 ID               | Das besitzende `Step`      | `job_aggregate_ready`      |
+| `job`                       | Das `Doc`                  | `job_aggregate_ready`      |
+| `job:encode`                | Das `Doc`                  | `job_generation_finished`  |
+
+Die IDs werden durch `SEP` aus `rayforge.pipeline.intent.keys` verbunden — ein NUL-Byte statt eines
+Doppelpunkts, weil UIDs undurchsichtige Zeichenketten sind und eine UID mit dem Trennzeichen einen
+nicht zerlegbaren Schlüssel ergäbe. Schlüssel über `intent/keys.py` erzeugen und lesen.
 
 ## IntentBuilder
 
@@ -155,8 +159,8 @@ die zum Verpacken in einen raygeo `Intent` geeignet ist.
 
 ### Stabile Schlüssel
 
-- `workpiece:{wp_uid}:{step_uid}` — ein Compute-Knoten pro Workpiece/Step-Paar.
-- `step:{step_uid}` — ein Aggregatknoten pro Step, der die Workpiece-Compute-Ausgaben konkateniert
+- ein Workpiece-Schlüssel — ein Compute-Knoten pro Workpiece/Step-Paar.
+- ein Step-Schlüssel — ein Aggregatknoten pro Step, der die Workpiece-Compute-Ausgaben konkateniert
   und Pro-Step-Transformer anwendet.
 - `job` — ein finaler Aggregatknoten, der alle Step-Ausgaben mit Job-Level-Markern und
   Maschinenparametern verknüpft.

@@ -49,6 +49,7 @@ from raygeo.pipeline.request import NodeRequest
 from .intent.keys import (
     JOB_ENCODE_KEY,
     JOB_KEY,
+    key_kind,
     parse_command_key,
     parse_step_key,
     parse_stock_key,
@@ -706,7 +707,7 @@ class IntentController:
         """
         handler = _EXACT_REATTACH_HANDLERS.get(key)
         if handler is None:
-            handler = _PREFIX_REATTACH_HANDLERS.get(key.partition(":")[0])
+            handler = _PREFIX_REATTACH_HANDLERS.get(key_kind(key))
         if handler is not None:
             handler(self, key, item, output, gen)
 
@@ -809,7 +810,7 @@ class IntentController:
             key = n.key
             resolver = _EXACT_ITEM_RESOLVERS.get(key)
             if resolver is None:
-                resolver = _PREFIX_ITEM_RESOLVERS.get(key.partition(":")[0])
+                resolver = _PREFIX_ITEM_RESOLVERS.get(key_kind(key))
             if resolver is None:
                 continue
             item = resolver(self, key)

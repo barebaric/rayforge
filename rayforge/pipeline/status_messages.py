@@ -20,6 +20,7 @@ from .intent.keys import (
     JOB_ENCODE_KEY,
     JOB_KEY,
     JOB_MACHINEXFORM_KEY,
+    key_kind,
     parse_command_key,
     parse_step_key,
     parse_workpiece_key,
@@ -152,7 +153,7 @@ def _node_status_message(
     exact = _EXACT_STATUS_MESSAGES.get(node_key)
     if exact is not None:
         return exact()
-    prefix = node_key.partition(":")[0]
+    prefix = key_kind(node_key)
     formatter = _PREFIX_STATUS_FORMATTERS.get(prefix)
     if formatter is not None:
         return formatter(node_key, workpieces_by_uid, steps_by_uid)

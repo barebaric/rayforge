@@ -1,17 +1,14 @@
 """Stage builders and helpers for :class:`IntentBuilder`."""
 
 from .keys import (
-    COMMAND_KEY_FMT,
     JOB_ENCODE_KEY,
     JOB_KEY,
     JOB_MACHINEXFORM_KEY,
-    STEP_KEY_FMT,
-    STOCK_KEY_FMT,
-    WORKPIECE_KEY_FMT,
     command_key,
     job_encode_key,
     job_key,
     job_machinexform_key,
+    key_kind,
     parse_command_key,
     parse_step_key,
     parse_stock_key,
@@ -31,13 +28,9 @@ from .validation import (
 )
 
 __all__ = [
-    "COMMAND_KEY_FMT",
     "JOB_ENCODE_KEY",
     "JOB_KEY",
     "JOB_MACHINEXFORM_KEY",
-    "STEP_KEY_FMT",
-    "STOCK_KEY_FMT",
-    "WORKPIECE_KEY_FMT",
     "PipelineConfigurationError",
     "UnavailableDriverError",
     "UnsupportedRotaryPanelOrientationError",
@@ -46,6 +39,7 @@ __all__ = [
     "job_encode_key",
     "job_key",
     "job_machinexform_key",
+    "key_kind",
     "parse_command_key",
     "parse_step_key",
     "parse_stock_key",

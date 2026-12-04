@@ -17,6 +17,7 @@ import pytest
 import rayforge.machine.driver as driver_module
 from rayforge.machine.driver.driver import DriverSetupError
 from rayforge.machine.driver.dummy import NoDeviceDriver
+from rayforge.machine.models import controller as controller_module
 from rayforge.machine.models.controller import MachineController
 from rayforge.machine.models.machine import Machine
 from rayforge.shared.tasker import task_mgr
@@ -40,6 +41,11 @@ driver_module.register_driver(OptOutDriver)
 
 async def wait_until_settled(task_mgr, timeout=2000):
     await asyncio.to_thread(task_mgr.wait_until_settled, timeout)
+
+
+async def _wait_for_debounce(grace: float = 1.0) -> None:
+    """Wait out a widened debounce window plus a settling grace."""
+    await asyncio.sleep(controller_module._REBUILD_DEBOUNCE_SECONDS + grace)
 
 
 @pytest.mark.usefixtures("lite_context")
@@ -84,8 +90,19 @@ class TestDriverRebuildDebounce:
 
     @pytest.mark.asyncio
     async def test_set_driver_args_burst_rebuilds_once(
-        self, machine, mocker, task_mgr
+        self, machine, mocker, task_mgr, monkeypatch
     ):
+        """Three changes in quick succession coalesce into one rebuild.
+
+        The debounce window is widened for the test: the assertions
+        below mean "these three calls are one burst", but the calls are
+        three ordinary statements whose spacing depends on machine
+        load. On a busy CI runner the default 0.3 s window can elapse
+        between them, which is a correct rebuild, not a bug.
+        """
+        monkeypatch.setattr(
+            controller_module, "_REBUILD_DEBOUNCE_SECONDS", 5.0
+        )
         await wait_until_settled(task_mgr)
         machine.auto_connect = False
         rebuild_spy = mocker.spy(machine.controller, "rebuild_driver")
@@ -93,7 +110,8 @@ class TestDriverRebuildDebounce:
         machine.set_driver_args({"port": "/dev/one"})
         machine.set_driver_args({"port": "/dev/one-two"})
         machine.set_driver_args({"port": "/dev/one-two-three"})
-        await wait_until_settled(task_mgr)
+        # Let the single surviving debounce fire.
+        await _wait_for_debounce()
 
         assert rebuild_spy.call_count == 1
         assert machine.driver_args == {"port": "/dev/one-two-three"}
@@ -119,13 +137,19 @@ class TestDriverRebuildDebounce:
 
     @pytest.mark.asyncio
     async def test_burst_rebuild_uses_latest_configuration(
-        self, machine, mocker, task_mgr
+        self, machine, mocker, task_mgr, monkeypatch
     ):
         """
         No superseded debounce may rebuild the driver, and the rebuild
         that survives a burst must see the final configuration, even
         when a superseded debounce was cancelled only after it started.
+
+        The window is widened for the same reason as the test above:
+        the three calls have to be one burst regardless of machine load.
         """
+        monkeypatch.setattr(
+            controller_module, "_REBUILD_DEBOUNCE_SECONDS", 5.0
+        )
         await wait_until_settled(task_mgr)
         machine.auto_connect = False
         seen = []
@@ -142,7 +166,7 @@ class TestDriverRebuildDebounce:
         machine.set_driver_args({"port": "/dev/one"})
         machine.set_driver_args({"port": "/dev/one-two"})
         machine.set_driver_args({"port": "/dev/one-two-three"})
-        await wait_until_settled(task_mgr)
+        await _wait_for_debounce()
 
         assert seen == [{"port": "/dev/one-two-three"}]
 

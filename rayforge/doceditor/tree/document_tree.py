@@ -724,20 +724,35 @@ class DocumentTree(Gtk.Box):
 
     def find_part_row(self, uid: str) -> PartNode | None:
         """Returns the operation part row with the given uid, or None."""
-
         for row in self._tree.rows():
             if isinstance(row, PartNode) and row.spec.uid == uid:
                 return row
         return None
 
     def part_assignment(
-        self, uid: str
+        self, spec: NodeSpec
     ) -> tuple[Workflow, Step | None, WorkPiece] | None:
-        """The workflow/step/part represented by a visible part row."""
-        row = self.find_part_row(uid)
-        if row is None or self._doc is None:
+        """The workflow/step/part represented by one part row.
+
+        The spec identifies the row, including the step it hangs off.
+        A workpiece can appear under several steps, so resolving by uid
+        alone would pick whichever row happens to be first.
+        """
+        if self._doc is None:
             return None
-        workpiece = self._doc.find_descendant_by_uid(uid)
+        row = next(
+            (
+                candidate
+                for candidate in self._tree.rows()
+                if isinstance(candidate, PartNode)
+                and candidate.spec.uid == spec.uid
+                and candidate.spec.parent_uid == spec.parent_uid
+            ),
+            None,
+        )
+        if row is None:
+            return None
+        workpiece = self._doc.find_descendant_by_uid(spec.uid)
         if not isinstance(workpiece, WorkPiece):
             return None
         return row.workflow, row.step, workpiece

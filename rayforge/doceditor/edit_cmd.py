@@ -236,6 +236,19 @@ class EditCmd:
         history = self._editor.history_manager
         top_level_items = self._get_top_level_items(items)
 
+        # Every workpiece about to disappear, including those inside a
+        # removed group. Steps reference workpieces by uid, so a stale
+        # reference would otherwise outlive the part in the saved file.
+        removed_workpiece_uids = {
+            workpiece.uid
+            for item in top_level_items
+            for workpiece in (
+                [item]
+                if isinstance(item, WorkPiece)
+                else item.get_descendants(of_type=WorkPiece)
+            )
+        }
+
         with history.transaction(_(transaction_name)) as t:
             for item in top_level_items:
                 if not item.parent:
@@ -253,6 +266,22 @@ class EditCmd:
                     name=_("Remove item"),
                 )
                 t.execute(command)
+
+            if removed_workpiece_uids:
+                self._drop_step_references(removed_workpiece_uids)
+
+    def _drop_step_references(self, removed_uids: set[str]) -> None:
+        """Removes deleted workpieces from every step's target list.
+
+        Runs inside the removal transaction so undo restores the step
+        assignments together with the parts.
+        """
+        for step in self._editor.doc.steps:
+            remaining = [
+                uid for uid in step.workpiece_uids if uid not in removed_uids
+            ]
+            if remaining != step.workpiece_uids:
+                step.set_workpiece_uids(remaining)
 
     def rename_item(self, item: DocItem, new_name: str):
         """Renames a document item with an undoable command."""

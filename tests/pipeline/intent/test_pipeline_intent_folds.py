@@ -18,6 +18,8 @@ from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.rotary_module import RotaryModule
 from rayforge.pipeline.intent.keys import (
+    SEP,
+    key_kind,
     parse_stock_key,
     stock_key,
     workpiece_key,
@@ -75,11 +77,12 @@ def _make_doc_with_stock_and_wp(
 def test_stock_key_roundtrip():
     """``stock_key``/``parse_stock_key`` are inverse."""
     key = stock_key("abc-123")
-    assert key == "stock:abc-123"
     assert parse_stock_key(key) == "abc-123"
-    assert parse_stock_key("workpiece:x:y") is None
-    assert parse_stock_key("stock:") is None
-    assert parse_stock_key("stock:a:b") is None
+    assert parse_stock_key(workpiece_key("x", "y")) is None
+    assert parse_stock_key("") is None
+    assert parse_stock_key(SEP.join(("stock", ""))) is None
+    # A uid carrying the separator is rejected rather than mis-parsed.
+    assert parse_stock_key(stock_key("a" + SEP + "b")) is None
 
 
 def test_builds_one_fold_node_per_visible_stock(isolated_machine):
@@ -298,9 +301,7 @@ def test_existing_node_count_unchanged_with_stock(isolated_machine):
     no_stock = IntentBuilder(machine=isolated_machine).build(doc_no_stock)
     with_stock = IntentBuilder(machine=isolated_machine).build(doc_with_stock)
 
-    non_stock_keys = [
-        n.key for n in with_stock if not n.key.startswith("stock:")
-    ]
+    non_stock_keys = [n.key for n in with_stock if key_kind(n.key) != "stock"]
     assert len(non_stock_keys) == len(no_stock)
 
 
@@ -414,7 +415,7 @@ def test_flat_stock_node_not_emitted_for_rotary_layer(isolated_machine):
     doc = _make_doc_with_rotary_wp(step, wp)
 
     nodes = IntentBuilder(machine=isolated_machine).build(doc)
-    stock_keys = [n.key for n in nodes if n.key.startswith("stock:")]
+    stock_keys = [n.key for n in nodes if key_kind(n.key) == "stock"]
     assert stock_keys == [stock_key(doc.setups[0].uid)]
 
 

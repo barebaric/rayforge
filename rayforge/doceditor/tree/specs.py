@@ -25,11 +25,18 @@ class NodeSpec:
     multi-row selection, which is true for items that exist on the
     canvas. ``section`` names the top-level section a section row
     controls, and ``add_tooltip`` labels its add button.
+
+    ``parent_uid`` scopes a row whose ``uid`` is not unique. A part
+    appears once under Parts and once under every step that targets it,
+    and all of those rows carry the workpiece uid; the step a part row
+    hangs off disambiguates them. Rows that are unique leave it
+    ``None`` and are identified by ``uid`` alone.
     """
 
     kind: str
     uid: str
     section: str | None = None
+    parent_uid: str | None = None
     depth: int = 0
     label: str = ""
     icon: str | None = None

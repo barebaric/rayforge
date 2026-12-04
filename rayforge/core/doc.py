@@ -773,7 +773,13 @@ class Doc(DocItem):
 
     @property
     def missing_step_types(self) -> set[str]:
-        """Step type names referenced but not registered in step_registry."""
+        """Step type names referenced but not registered in step_registry.
+
+        Reports the stored type name, not the display label: the label
+        is translated, so it would name a different string in every
+        language and could not be matched against what a user is asked
+        to install.
+        """
         from .step_registry import step_registry
 
         missing: set[str] = set()
@@ -781,7 +787,7 @@ class Doc(DocItem):
             for step in workflow.steps:
                 name = type(step).__name__
                 if step_registry.get(name) is None:
-                    missing.add(step.original_step_type or step.typelabel)
+                    missing.add(step.original_step_type or name)
         return missing
 
 

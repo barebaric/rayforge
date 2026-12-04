@@ -138,12 +138,16 @@ La carte `_key_to_item` du contrôleur (reconstruite à chaque appel réussi à 
 permet au callback `on_completed` avec filtre d'époque de rattacher les sorties au `WorkPiece` ou
 `Step` d'origine sans reparcourir le Doc. Les clés de nœud sont distribuées par forme :
 
-| Clé de nœud                     | Rattaché à                  | Signal émis                |
-| ------------------------------- | --------------------------- | -------------------------- |
-| `workpiece:{wp_uid}:{step_uid}` | Le `WorkPiece` propriétaire | `workpiece_artifact_ready` |
-| `step:{step_uid}`               | Le `Step` propriétaire      | `step_artifact_ready`      |
-| `job`                           | Le `Doc`                    | `job_aggregate_ready`      |
-| `job:encode`                    | Le `Doc`                    | `job_generation_finished`  |
+| Clé de nœud           | Rattaché à                  | Signal émis                |
+| --------------------- | --------------------------- | -------------------------- |
+| Clé workpiece — 2 ids | Le `WorkPiece` propriétaire | `workpiece_artifact_ready` |
+| `step` + 1 id         | Le `Step` propriétaire      | `job_aggregate_ready`      |
+| `job`                 | Le `Doc`                    | `job_aggregate_ready`      |
+| `job:encode`          | Le `Doc`                    | `job_generation_finished`  |
+
+Les ids sont joints par `SEP` de `rayforge.pipeline.intent.keys` — un octet NUL plutôt qu’un
+deux-points, car les uids sont des chaînes opaques et un uid contenant le séparateur donnerait une
+clé inanalysable. Construisez et lisez les clés via `intent/keys.py`.
 
 ## IntentBuilder
 
@@ -154,9 +158,9 @@ permet au callback `on_completed` avec filtre d'époque de rattacher les sorties
 
 ### Clés Stables
 
-- `workpiece:{wp_uid}:{step_uid}` — un nœud de calcul par paire workpiece/step.
-- `step:{step_uid}` — un nœud d'agrégat par step qui concatène les sorties de calcul des workpieces
-  et applique les transformers par step.
+- une clé workpiece — un nœud de calcul par paire workpiece/step.
+- une clé step — un nœud d'agrégat par step qui concatène les sorties de calcul des workpieces et
+  applique les transformers par step.
 - `job` — un nœud d'agrégat final liant toutes les sorties des steps avec des marqueurs de niveau
   job et des paramètres machine.
 - `job:machinexform` — nœud de calcul de transformation machine qui consomme les ops en espace monde

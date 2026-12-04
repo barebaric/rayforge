@@ -139,12 +139,16 @@ O mapa `_key_to_item` do controlador (reconstruído a cada chamada bem- sucedida
 ao `WorkPiece` ou `Step` original sem percorrer novamente o Doc. As chaves de nó são despachadas por
 forma:
 
-| Chave de nó                     | Reassociado a              | Sinal emitido              |
-| ------------------------------- | -------------------------- | -------------------------- |
-| `workpiece:{wp_uid}:{step_uid}` | O `WorkPiece` proprietário | `workpiece_artifact_ready` |
-| `step:{step_uid}`               | O `Step` proprietário      | `step_artifact_ready`      |
-| `job`                           | O `Doc`                    | `job_aggregate_ready`      |
-| `job:encode`                    | O `Doc`                    | `job_generation_finished`  |
+| Chave de nó             | Reassociado a              | Sinal emitido              |
+| ----------------------- | -------------------------- | -------------------------- |
+| Chave workpiece — 2 ids | O `WorkPiece` proprietário | `workpiece_artifact_ready` |
+| `step` + 1 id           | O `Step` proprietário      | `job_aggregate_ready`      |
+| `job`                   | O `Doc`                    | `job_aggregate_ready`      |
+| `job:encode`            | O `Doc`                    | `job_generation_finished`  |
+
+Os ids são unidos por `SEP` de `rayforge.pipeline.intent.keys` — um byte NUL em vez de dois-pontos,
+pois uids são strings opacas e um uid com o separador geraria uma chave impossível de analisar. Crie
+e leia chaves por `intent/keys.py`.
 
 ## IntentBuilder
 
@@ -155,8 +159,8 @@ estado: cada chamada a `build` produz uma lista fresca e autocontida adequada pa
 
 ### Chaves Estáveis
 
-- `workpiece:{wp_uid}:{step_uid}` — um nó de computação por par workpiece/step.
-- `step:{step_uid}` — um nó agregado por step que concatena as saídas de computação dos workpieces e
+- uma chave workpiece — um nó de computação por par workpiece/step.
+- uma chave step — um nó agregado por step que concatena as saídas de computação dos workpieces e
   aplica transformers por step.
 - `job` — um nó agregado final ligando todas as saídas dos steps com marcadores de nível de job e
   parâmetros de máquina.

@@ -51,3 +51,31 @@ def test_collapsed_steps_stay_collapsed_across_refresh():
 
     tree.refresh()
     assert tree.find_part_row(part.uid) is None
+
+
+@pytest.mark.ui
+def test_nested_groups_render_their_own_row():
+    """A group inside a group gets a row, and expands its members.
+
+    Only the top level used to be walked, so a nested group could not
+    be selected, renamed, hidden, or targeted at all.
+    """
+    from rayforge.core.group import Group
+
+    doc = Doc()
+    outer = Group("Outer")
+    inner = Group("Inner")
+    part = WorkPiece("Nested Part")
+    inner.add_child(part)
+    outer.add_child(inner)
+    doc.add_child(outer)
+
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    tree.expand(outer.uid)
+    tree.expand(inner.uid)
+
+    rows = {row.spec.uid: row.spec for row in tree._tree.rows()}
+    assert inner.uid in rows, "nested group has no row"
+    assert rows[inner.uid].kind == "group"
+    assert part.uid in rows, "nested group's part has no row"

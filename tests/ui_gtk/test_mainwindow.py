@@ -16,6 +16,7 @@ from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.tree.part_node import PartNode
 from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.machine import Machine
 from rayforge.ui_gtk.canvas2d.ops_cache_registry import registry
@@ -370,6 +371,43 @@ def test_delete_on_operations_part_removes_step_assignment(app_and_window):
 
     win.doc_editor.history_manager.undo()
     assert step.workpiece_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_delete_on_second_step_row_removes_that_assignment(app_and_window):
+    """Removing a part acts on the step whose row was clicked.
+
+    The same workpiece is listed under every step that targets it, and
+    those rows share its uid. Before the row identity included its
+    parent step, the removal resolved by uid and hit whichever row came
+    first in the tree.
+    """
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    first = Step(typelabel="Contour", name="First")
+    second = Step(typelabel="Contour", name="Second")
+    for step in (first, second):
+        step.set_workpiece_uids([part.uid])
+        workflow.add_step(step)
+    tree = win.sidebar.tree
+    tree.expand(workflow.uid)
+    tree.expand(first.uid)
+    tree.expand(second.uid)
+    process_events_for_duration(0.3)
+
+    second_row = next(
+        row
+        for row in tree.rows()
+        if isinstance(row, PartNode) and row.step is second
+    )
+    tree.on_row_activated(second_row.spec)
+    win.on_menu_remove(None, None)
+
+    assert first.workpiece_uids == [part.uid]
+    assert second.workpiece_uids == []
 
 
 @pytest.mark.ui

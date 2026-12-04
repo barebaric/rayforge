@@ -257,7 +257,10 @@ class Sidebar(Gtk.Box):
                 items.append(item)
         self._selected_ops_part = None
         if len(specs) == 1 and specs[0].kind == "part":
-            self._selected_ops_part = self.tree.part_assignment(specs[0].uid)
+            # Resolve through the selected spec, not by uid: the same
+            # workpiece is listed under every step that targets it, and
+            # a uid lookup would return whichever row comes first.
+            self._selected_ops_part = self.tree.part_assignment(specs[0])
         self.item_selected.send(self, items=items)
 
     def _on_group_hovered(self, sender, group):

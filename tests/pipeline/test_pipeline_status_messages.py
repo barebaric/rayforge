@@ -7,6 +7,7 @@ import pytest
 from rayforge.core.step import Step
 from rayforge.core.step_registry import step_registry
 from rayforge.core.workpiece import WorkPiece
+from rayforge.pipeline.intent.keys import step_key, workpiece_key
 from rayforge.pipeline.status_messages import status_message_for_key
 from rayforge.pipeline.transformer.base import OpsTransformer
 from rayforge.pipeline.transformer.registry import transformer_registry
@@ -136,7 +137,7 @@ def test_workpiece_key_uses_names():
     step = _TestStep()
     workpieces = {wp.uid: wp}
     steps = {step.uid: step}
-    key = f"workpiece:{wp.uid}:{step.uid}"
+    key = workpiece_key(wp.uid, step.uid)
     assert (
         status_message_for_key(key, workpieces, steps)
         == "Processing 'front plate' — contour"
@@ -144,19 +145,19 @@ def test_workpiece_key_uses_names():
 
 
 def test_workpiece_key_with_unknown_uid():
-    key = "workpiece:missing:also-missing"
+    key = workpiece_key("missing", "also-missing")
     assert status_message_for_key(key, {}, {}) == "Processing"
 
 
 def test_step_key_uses_typelabel():
     step = _TestStep()
     steps = {step.uid: step}
-    key = f"step:{step.uid}"
+    key = step_key(step.uid)
     assert status_message_for_key(key, {}, steps) == "Assembling 'contour'"
 
 
 def test_step_key_with_unknown_uid():
-    assert status_message_for_key("step:missing", {}, {}) == "Assembling"
+    assert status_message_for_key(step_key("missing"), {}, {}) == "Assembling"
 
 
 def test_unknown_key_falls_back():
@@ -172,7 +173,7 @@ def test_workpiece_key_with_transformer():
     step = _TestStep()
     workpieces = {wp.uid: wp}
     steps = {step.uid: step}
-    key = f"workpiece:{wp.uid}:{step.uid}\toverscan"
+    key = f"{workpiece_key(wp.uid, step.uid)}\toverscan"
     assert (
         status_message_for_key(key, workpieces, steps)
         == "Processing 'front plate' — contour — Overscan"
@@ -182,7 +183,7 @@ def test_workpiece_key_with_transformer():
 def test_step_key_with_transformer():
     step = _TestStep()
     steps = {step.uid: step}
-    key = f"step:{step.uid}\tmultipass"
+    key = f"{step_key(step.uid)}\tmultipass"
     assert (
         status_message_for_key(key, {}, steps)
         == "Assembling 'contour' — Multi-Pass"
@@ -194,7 +195,7 @@ def test_workpiece_key_with_assembler():
     step = _TestStep()
     workpieces = {wp.uid: wp}
     steps = {step.uid: step}
-    key = f"workpiece:{wp.uid}:{step.uid}\traster: assemble"
+    key = f"{workpiece_key(wp.uid, step.uid)}\traster: assemble"
     assert (
         status_message_for_key(key, workpieces, steps)
         == "Processing 'front plate' — contour — Raster"
@@ -211,7 +212,7 @@ def test_unknown_detail_ignored():
     step = _TestStep()
     workpieces = {wp.uid: wp}
     steps = {step.uid: step}
-    key = f"workpiece:{wp.uid}:{step.uid}\tcompute: done"
+    key = f"{workpiece_key(wp.uid, step.uid)}\tcompute: done"
     assert (
         status_message_for_key(key, workpieces, steps)
         == "Processing 'front plate' — contour"

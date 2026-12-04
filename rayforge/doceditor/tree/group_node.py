@@ -6,6 +6,7 @@ from gettext import ngettext
 from gi.repository import Gtk
 
 from ...core.group import Group
+from ...core.workpiece import WorkPiece
 from .node import NodeRow
 from .specs import NodeSpec
 from .workpiece_node import WorkPieceNode
@@ -49,7 +50,7 @@ class GroupNode(NodeRow):
             on=group.visible,
             multi_selectable=True,
             selected=group.uid in selected,
-            has_children=bool(members),
+            has_children=bool(group.children),
             expanded=group.uid in expanded,
         )
 
@@ -67,10 +68,17 @@ class GroupNode(NodeRow):
         ]
         if group.uid not in expanded:
             return rows
-        for member in group.all_workpieces:
-            rows.extend(
-                WorkPieceNode.build_rows(
-                    member, depth + 1, expanded, selected, callbacks
+        for member in group.children:
+            if isinstance(member, Group):
+                rows.extend(
+                    cls.build_rows(
+                        member, depth + 1, expanded, selected, callbacks
+                    )
                 )
-            )
+            elif isinstance(member, WorkPiece):
+                rows.extend(
+                    WorkPieceNode.build_rows(
+                        member, depth + 1, expanded, selected, callbacks
+                    )
+                )
         return rows
