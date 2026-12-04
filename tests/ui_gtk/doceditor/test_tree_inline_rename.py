@@ -13,42 +13,24 @@ gi.require_version("Adw", "1")
 import pytest
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from rayforge.core.doc import Doc
 from rayforge.core.workpiece import WorkPiece
-from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
+from rayforge.doceditor.tree.document_tree import DocumentTree
 
 
-class _Callbacks:
-    def __init__(self):
-        self.renamed = []
-
-    def on_row_activated(self, spec):
-        pass
-
-    def on_eye_toggled(self, spec):
-        pass
-
-    def on_twisty_toggled(self, spec):
-        pass
-
-    def on_row_renamed(self, spec, name):
-        self.renamed.append(name)
-
-    def on_row_context_menu(self, spec, row, x, y):
-        pass
-
-
-def _pump(seconds: float = 0.2):
-    context = GLib.MainContext.default()
+def _pump(seconds: float = 0.2) -> None:
     end = time.monotonic() + seconds
+    context = GLib.main_context_default()
     while time.monotonic() < end:
-        context.iteration(False)
-        time.sleep(0.005)
+        while context.pending():
+            context.iteration(False)
+        time.sleep(0.01)
 
 
 def _walk(widget):
     yield widget
     child = widget.get_first_child()
-    while child:
+    while child is not None:
         yield from _walk(child)
         child = child.get_next_sibling()
 
@@ -57,11 +39,26 @@ def _find_entry(widget):
     return next((w for w in _walk(widget) if isinstance(w, Gtk.Entry)), None)
 
 
-def _make_row():
+def _build_row():
+    """A part row inside a real tree, the row, and the names it reports."""
+    doc = Doc()
     workpiece = WorkPiece("Part")
-    callbacks = _Callbacks()
-    row = WorkPieceNode(workpiece, callbacks)
-    return row, callbacks
+    doc.add_child(workpiece)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    row = tree.find_row(workpiece.uid)
+    assert row is not None
+    renames: list[str] = []
+    tree.rename_requested.connect(
+        lambda sender, uid, name: renames.append(name), weak=False
+    )
+    return tree, row, renames
+
+
+def _make_row():
+    """A row plus the names it reports, for a test with no own window."""
+    _tree, row, renames = _build_row()
+    return row, renames
 
 
 def _start_rename(row):
@@ -73,7 +70,7 @@ def _start_rename(row):
 
 @pytest.mark.ui
 def test_enter_commits_and_removes_the_entry():
-    row, callbacks = _make_row()
+    row, renames = _make_row()
     entry = _start_rename(row)
 
     entry.set_text("Renamed")
@@ -82,12 +79,12 @@ def test_enter_commits_and_removes_the_entry():
 
     assert _find_entry(row) is None
     assert row._name_label is not None and row._name_label.get_visible()
-    assert callbacks.renamed == ["Renamed"]
+    assert renames == ["Renamed"]
 
 
 @pytest.mark.ui
 def test_escape_cancels_the_rename():
-    row, callbacks = _make_row()
+    row, renames = _make_row()
     entry = _start_rename(row)
 
     entry.set_text("Renamed")
@@ -102,7 +99,7 @@ def test_escape_cancels_the_rename():
     assert handled
     assert _find_entry(row) is None
     assert row._name_label is not None and row._name_label.get_visible()
-    assert callbacks.renamed == []
+    assert renames == []
 
 
 def _wait_for(predicate, timeout: float = 3.0) -> bool:
@@ -123,7 +120,8 @@ def test_tabbing_out_commits_and_removes_the_entry():
     app.register(None)
     app.activate()
     window = Gtk.ApplicationWindow(application=app)
-    row, callbacks = _make_row()
+    _tree, row, renames = _build_row()
+    row.unparent()
     button = Gtk.Button(label="Elsewhere")
 
     listbox = Gtk.ListBox()
@@ -148,7 +146,7 @@ def test_tabbing_out_commits_and_removes_the_entry():
         assert _wait_for(lambda: _find_entry(row) is None)
 
         assert row._name_label is not None and row._name_label.get_visible()
-        assert callbacks.renamed == ["Renamed"]
+        assert renames == ["Renamed"]
     finally:
         window.destroy()
         app.quit()

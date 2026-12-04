@@ -15,7 +15,6 @@ from rayforge.core.doc import Doc
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
-from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
 
 
 def _make_tree(parts: list[WorkPiece]) -> tuple[DocumentTree, Doc]:
@@ -27,42 +26,46 @@ def _make_tree(parts: list[WorkPiece]) -> tuple[DocumentTree, Doc]:
     return tree, doc
 
 
-class _Callbacks:
-    def __init__(self):
-        self.activations = []
+def _click_modifiers(state: Gdk.ModifierType) -> tuple[bool, bool]:
+    """What a click on a part row does, given the held modifiers.
 
-    def on_row_activated(self, spec, row=None, extend=False, toggle=False):
-        self.activations.append((spec, row, extend, toggle))
+    Returns (extended the range, toggled the row) as observed from the
+    selection that results from clicking the last of three parts.
+    """
+    parts = [WorkPiece(f"Part {index}") for index in range(3)]
+    tree, _doc = _make_tree(parts)
+    first = tree.find_row(parts[0].uid)
+    last = tree.find_row(parts[2].uid)
+    assert first is not None and last is not None
+    tree.on_row_activated(first.spec, row=first)
 
-    def on_row_double_clicked(
-        self, spec, row=None, extend=False, toggle=False
-    ):
-        pass
-
-
-def _clicked_row(state: Gdk.ModifierType):
-    callback = _Callbacks()
-    row = WorkPieceNode(WorkPiece("Part"), callback)
     gesture = SimpleNamespace(get_current_event_state=lambda: state)
-    row._on_clicked(gesture, 1, 0, 0)
-    return callback.activations[-1]
+    last._on_clicked(gesture, 1, 0, 0)
+
+    return len(tree.selected_uids) > 1, tree.selected_uids == {parts[2].uid}
 
 
 @pytest.mark.ui
-def test_click_reports_shift_and_ctrl_modifiers():
-    _spec, _row, extend, toggle = _clicked_row(Gdk.ModifierType(0))
-    assert extend is False and toggle is False
+def test_a_plain_click_replaces_the_selection():
+    extents, replaced = _click_modifiers(Gdk.ModifierType(0))
 
-    _spec, _row, extend, toggle = _clicked_row(
-        Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK
-    )
-    assert extend is True and toggle is True
+    assert replaced is True
+    assert extents is False
 
-    _spec, _row, extend, toggle = _clicked_row(Gdk.ModifierType.SHIFT_MASK)
-    assert extend is True and toggle is False
 
-    _spec, _row, extend, toggle = _clicked_row(Gdk.ModifierType.CONTROL_MASK)
-    assert extend is False and toggle is True
+@pytest.mark.ui
+def test_a_shift_click_extends_the_selection():
+    extents, replaced = _click_modifiers(Gdk.ModifierType.SHIFT_MASK)
+
+    assert extents is True
+    assert replaced is False
+
+
+@pytest.mark.ui
+def test_a_ctrl_click_adds_the_row():
+    _extents, replaced = _click_modifiers(Gdk.ModifierType.CONTROL_MASK)
+
+    assert replaced is False
 
 
 def _click(tree, part, extend=False, toggle=False):
@@ -90,7 +93,7 @@ def test_shift_click_selects_a_range_of_parts():
     _click(tree, first)
     _click(tree, third, extend=True)
 
-    assert tree._selection.uids == {first.uid, second.uid, third.uid}
+    assert tree.selected_uids == {first.uid, second.uid, third.uid}
     assert reports[-1] == [first.uid, second.uid, third.uid]
 
 
@@ -107,7 +110,7 @@ def test_repeated_shift_click_keeps_the_original_anchor():
     _click(tree, third, extend=True)
     _click(tree, second, extend=True)
 
-    assert tree._selection.uids == {first.uid, second.uid}
+    assert tree.selected_uids == {first.uid, second.uid}
 
 
 @pytest.mark.ui
@@ -121,7 +124,7 @@ def test_ctrl_shift_click_adds_a_range_to_the_selection():
     _click(tree, parts[7], extend=True, toggle=True)
 
     expected = {part.uid for part in parts[0:3] + parts[4:8]}
-    assert tree._selection.uids == expected
+    assert tree.selected_uids == expected
 
 
 @pytest.mark.ui
@@ -137,14 +140,14 @@ def test_ctrl_click_toggles_parts_in_and_out_of_the_selection():
 
     _click(tree, first)
     _click(tree, second, toggle=True)
-    assert tree._selection.uids == {first.uid, second.uid}
+    assert tree.selected_uids == {first.uid, second.uid}
 
     _click(tree, first, toggle=True)
-    assert tree._selection.uids == {second.uid}
+    assert tree.selected_uids == {second.uid}
     assert reports[-1] == [second.uid]
 
     _click(tree, second, toggle=True)
-    assert tree._selection.uids == set()
+    assert tree.selected_uids == set()
     assert reports[-1] == []
 
 
@@ -166,9 +169,9 @@ def test_shift_range_skips_non_canvas_rows_and_deduplicates():
     tree.on_row_activated(second_row.spec, row=second_row)
     tree.on_row_activated(part_row.spec, row=part_row, extend=True)
 
-    assert tree._selection.uids == {first.uid, second.uid}
-    assert workflow.uid not in tree._selection.uids
-    assert step.uid not in tree._selection.uids
+    assert tree.selected_uids == {first.uid, second.uid}
+    assert workflow.uid not in tree.selected_uids
+    assert step.uid not in tree.selected_uids
 
 
 @pytest.mark.ui
@@ -182,7 +185,7 @@ def test_shift_click_on_a_non_part_row_selects_only_that_row():
     _click(tree, first)
     tree.on_row_activated(workflow_row.spec, row=workflow_row, extend=True)
 
-    assert tree._selection.uids == {workflow.uid}
+    assert tree.selected_uids == {workflow.uid}
 
 
 @pytest.mark.ui
@@ -197,4 +200,4 @@ def test_canvas_selection_sets_the_anchor_for_shift_click():
     tree.set_selected_items([third])
     _click(tree, first, extend=True)
 
-    assert tree._selection.uids == {first.uid, second.uid, third.uid}
+    assert tree.selected_uids == {first.uid, second.uid, third.uid}

@@ -75,7 +75,7 @@ def test_a_new_row_is_inserted_in_order():
     added.setup_uid = doc.setups[0].uid
     doc.add_child(added)
 
-    uids = [row.spec.uid for row in tree._tree.rows()]
+    uids = [row.spec.uid for row in tree.rows()]
     assert uids.index(added.uid) > uids.index(doc.workflows[0].uid)
 
 
@@ -104,7 +104,7 @@ def test_shift_click_extent_survives_a_refresh():
     assert third_row is not None
     tree.on_row_activated(third_row.spec, row=third_row, extend=True)
 
-    assert tree._selection.uids == {part.uid for part in parts}
+    assert tree.selected_uids == {part.uid for part in parts}
 
 
 @pytest.mark.ui
@@ -129,7 +129,7 @@ def test_shift_click_extent_survives_an_edit_during_selection():
     assert third_row is not None
     tree.on_row_activated(third_row.spec, row=third_row, extend=True)
 
-    assert tree._selection.uids == {part.uid for part in parts}
+    assert tree.selected_uids == {part.uid for part in parts}
 
 
 @pytest.mark.ui
@@ -146,7 +146,7 @@ def test_refreshing_does_not_stack_drag_controllers():
 
     def counts():
         result = []
-        for row in tree._tree.rows():
+        for row in tree.rows():
             sources = sum(
                 1
                 for controller in row.observe_controllers()

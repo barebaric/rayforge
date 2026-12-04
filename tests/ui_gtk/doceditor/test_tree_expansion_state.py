@@ -19,7 +19,7 @@ from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
-from rayforge.doceditor.tree.expansion import ExpansionState
+from rayforge.doceditor.tree.specs import DEFAULT_EXPANDED
 
 
 @pytest.mark.ui
@@ -30,7 +30,7 @@ def test_sections_start_expanded_and_workflows_start_expanded():
 
     sections = {
         row.spec.section: row.spec.expanded
-        for row in tree._tree.rows()
+        for row in tree.rows()
         if row.spec.kind == "section"
     }
     assert sections == {
@@ -107,30 +107,22 @@ def test_expanding_a_collapsed_step_from_the_api():
 
 
 def test_expansion_defaults_differ_by_kind():
-    state = ExpansionState()
-
-    assert state.is_expanded("section", "stock") is True
-    assert state.is_expanded("workflow", "w") is True
-    assert state.is_expanded("step", "s") is True
-    assert state.is_expanded("group", "g") is True
-    assert state.is_expanded("workpiece", "p") is False
+    assert DEFAULT_EXPANDED["section"] is True
+    assert DEFAULT_EXPANDED["workflow"] is True
+    assert DEFAULT_EXPANDED["step"] is True
+    assert DEFAULT_EXPANDED["group"] is True
+    assert DEFAULT_EXPANDED["workpiece"] is False
 
 
-def test_expansion_toggle_records_an_override():
-    state = ExpansionState()
+def test_an_override_beats_the_kind_default():
+    doc = Doc()
+    tree = DocumentTree()
+    tree.set_doc(doc)
 
-    state.toggle("workflow", "w")
-    assert state.is_expanded("workflow", "w") is False
+    # Workflows start unfolded; an explicit collapse is remembered.
+    workflow = doc.workflows[0]
+    row = tree.find_row(workflow.uid)
+    assert row is not None and row.spec.expanded is True
+    tree.on_twisty_toggled(row.spec)
 
-    state.toggle("workflow", "w")
-    assert state.is_expanded("workflow", "w") is True
-
-
-def test_expanded_uids_respects_kind_defaults():
-    from rayforge.doceditor.tree.workflow_node import WorkflowNode
-    from rayforge.doceditor.tree.workpiece_node import WorkPieceNode
-
-    state = ExpansionState()
-
-    assert state.is_expanded(WorkflowNode, "w") is True
-    assert state.is_expanded(WorkPieceNode, "p") is False
+    assert tree._expanded[workflow.uid] is False

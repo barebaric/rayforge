@@ -75,7 +75,7 @@ def test_nested_groups_render_their_own_row():
     tree.expand(outer.uid)
     tree.expand(inner.uid)
 
-    rows = {row.spec.uid: row.spec for row in tree._tree.rows()}
+    rows = {row.spec.uid: row.spec for row in tree.rows()}
     assert inner.uid in rows, "nested group has no row"
     assert rows[inner.uid].kind == "group"
     assert part.uid in rows, "nested group's part has no row"

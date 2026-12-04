@@ -67,7 +67,7 @@ def test_refresh_keeps_scroll_when_a_workflow_is_toggled():
     try:
         process_events_for_duration(0.5)
 
-        adjustment = tree._tree.get_vadjustment()
+        adjustment = tree.tree_widget.get_vadjustment()
         assert adjustment.get_upper() > adjustment.get_page_size()
 
         target = workflows[20]

@@ -1,20 +1,14 @@
 """The document tree with setups, stock, parts, and operations.
 
-The tree is a thin coordinator over four collaborators:
+The model lives in :mod:`rayforge.doceditor.tree.specs`: one
+:class:`~rayforge.doceditor.tree.specs.NodeSpec` per visible row, built
+from the document without touching GTK. This widget renders that list
+and owns the view state the model does not decide: which rows the user
+folded, what is selected, and the anchor a Shift-click extends from.
 
-- :func:`~rayforge.doceditor.tree.sections.build_rows` walks the four
-  sections into a flat list of rows
-- :class:`~rayforge.doceditor.tree.expansion.ExpansionState` remembers
-  which rows are folded
-- :class:`~rayforge.doceditor.tree.selection.SelectionState` owns the
-  selection and the anchor a Shift-click extends from
-- :class:`~rayforge.doceditor.tree.drag_drop.DragController` wires drag
-  sources and drop targets
-
-It also translates row gestures into the request signals the
-:class:`~rayforge.doceditor.tree.sidebar.Sidebar` acts on. It never
-mutates the document itself: every gesture becomes a signal, and the
-sidebar turns that into an undoable command.
+Row gestures become request signals that
+:class:`~rayforge.doceditor.tree.sidebar.Sidebar` turns into undoable
+commands. The tree never mutates the document itself.
 """
 
 from __future__ import annotations
@@ -24,18 +18,23 @@ from gi.repository import Gio, Gtk
 
 from ...core.doc import Doc
 from ...core.item import DocItem, VisibleMixin
+from ...core.setup import Setup
 from ...core.step import Step
+from ...core.stock import StockItem
 from ...core.workflow import Workflow
 from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
-from .context import RowContext
 from .drag_drop import DragController
-from .expansion import ExpansionState
 from .node import NodeRow, show_row_menu
 from .part_node import PartNode
-from .sections import build_rows
-from .selection import SelectionState
-from .specs import NodeSpec
+from .specs import (
+    NodeSpec,
+    build_rows,
+    fold_key,
+)
+from .specs import (
+    is_expanded as spec_is_expanded,
+)
 from .tree import TreeWidget
 
 
@@ -75,8 +74,11 @@ class DocumentTree(Gtk.Box):
         self.setup_delete_requested = Signal()
 
         self._doc: Doc | None = None
-        self._expansion = ExpansionState()
-        self._selection = SelectionState()
+        #: The fold decisions the user made explicitly. A uid that is not
+        #: here follows DEFAULT_EXPANDED for its row kind.
+        self._expanded: dict[str, bool] = {}
+        self._selected: set[str] = set()
+        self._anchor: tuple[str, str, str | None] | None = None
         self._tree = TreeWidget()
         self._drag = DragController(self)
         self._bar = WorkflowBar()
@@ -93,6 +95,11 @@ class DocumentTree(Gtk.Box):
     @property
     def tree_widget(self) -> TreeWidget:
         return self._tree
+
+    @property
+    def drag(self) -> DragController:
+        """The drag-and-drop wiring, for tests and for row classes."""
+        return self._drag
 
     # ── Visibility shortcut ───────────────────────────────────────
 
@@ -140,7 +147,8 @@ class DocumentTree(Gtk.Box):
         self._doc = doc
         if doc is not None:
             self._connect(doc)
-        self._selection.clear()
+        self._selected.clear()
+        self._anchor = None
         self.refresh()
 
     def do_destroy(self):
@@ -169,39 +177,37 @@ class DocumentTree(Gtk.Box):
 
     def expand(self, uid: str):
         """Expands the row with the given uid and refreshes."""
-        if self._expansion.expand(uid):
-            self.refresh()
+        if self._expanded.get(uid) is True:
+            return
+        self._expanded[uid] = True
+        self.refresh()
 
     def expand_section(self, name: str):
         """Expands a top-level section and refreshes."""
-        if self._expansion.expand(name):
-            self.refresh()
+        self.expand(name)
 
     def on_twisty_toggled(self, spec: NodeSpec):
-        row = self._tree.find_row(spec.uid)
-        row_class = type(row) if row is not None else NodeRow
-        key = spec.section if spec.section is not None else spec.uid
-        self._expansion.toggle(row_class, key)
+        key = fold_key(spec)
+        self._expanded[key] = not spec_is_expanded(self._expanded, spec)
         self.refresh()
+
+    # ── Selection ─────────────────────────────────────────────────
+
+    @property
+    def selected_uids(self) -> set[str]:
+        """The uids of the selected rows."""
+        return set(self._selected)
 
     # ── Refresh ───────────────────────────────────────────────────
 
     def refresh(self):
         if self._doc is None:
-            self._tree.show([])
+            self._tree.clear()
             self._update_visibility_action()
             return
-        existing = {row.spec.key: row for row in self._tree.rows()}
-        context = RowContext.for_doc(
-            self._doc,
-            self._expansion,
-            sorted(self._selection.uids),
-            self,
-            reuse=existing.get,
-        )
-        rows = build_rows(self._doc, context)
-        created = self._tree.reconcile(rows, tail=self._bar)
-        self._drag.install(list(created))
+        specs = build_rows(self._doc, self._expanded, sorted(self._selected))
+        created = self._tree.reconcile(specs, self, tail=self._bar)
+        self._drag.install(created)
         self.refresh_quick_colors()
         self._update_visibility_action()
 
@@ -221,7 +227,7 @@ class DocumentTree(Gtk.Box):
 
     def on_setup_activated(self, spec: NodeSpec):
         """Reports a setup row's active checkbox."""
-        setup = self.setup_by_uid(spec.uid)
+        setup = self.find_setup(spec.uid)
         if setup is not None:
             self.active_setup_requested.send(self, setup=setup)
 
@@ -238,11 +244,11 @@ class DocumentTree(Gtk.Box):
 
     def set_selected_items(self, items: list[DocItem]):
         """Highlights the given model items, expanding their ancestors."""
-        self._selection.anchor = (
-            self._anchor_key(items[0].uid) if items else None
-        )
-        if not self._selection.set_uids(item.uid for item in items):
+        self._anchor = self._anchor_key(items[0].uid) if items else None
+        selected = {item.uid for item in items}
+        if selected == self._selected:
             return
+        self._selected = selected
         self._apply_selection()
 
     def _anchor_key(self, uid: str) -> tuple[str, str, str | None] | None:
@@ -259,7 +265,7 @@ class DocumentTree(Gtk.Box):
 
     def _apply_selection(self):
         for row in self._tree.rows():
-            row.set_selected(row.spec.uid in self._selection.uids)
+            row.set_selected(row.spec.uid in self._selected)
         self._update_visibility_action()
 
     def _selected_visibility_items(self) -> list[VisibleMixin]:
@@ -268,11 +274,9 @@ class DocumentTree(Gtk.Box):
             return []
         items: list[VisibleMixin] = []
         for row in self._tree.rows():
-            if row.spec.uid not in self._selection.uids:
+            if row.spec.uid not in self._selected or not row.has_eye:
                 continue
-            if not row.has_eye:
-                continue
-            item = row.visible_item
+            item = self.find_item(row.spec.uid)
             if isinstance(item, VisibleMixin):
                 items.append(item)
         return items
@@ -299,7 +303,7 @@ class DocumentTree(Gtk.Box):
         seen: set[str] = set()
         for row in self._tree.rows():
             uid = row.spec.uid
-            if uid not in self._selection.uids or uid in seen:
+            if uid not in self._selected or uid in seen:
                 continue
             seen.add(uid)
             if clicked is not None and clicked.uid == uid:
@@ -322,15 +326,48 @@ class DocumentTree(Gtk.Box):
         """
         if not spec.selectable:
             return
-        self._selection.select(
-            spec,
-            extend=extend,
-            toggle=toggle,
-            rows=[item.spec for item in self._tree.rows()],
-            multi_selectable=lambda candidate: candidate.multi_selectable,
-        )
+        self._select(spec, extend=extend, toggle=toggle)
         self._apply_selection()
         self.selection_changed.send(self, specs=self._selected_specs(spec))
+
+    def _select(self, spec: NodeSpec, *, extend: bool, toggle: bool) -> None:
+        """Applies a plain, Shift or Ctrl click on *spec*."""
+        if extend and spec.multi_selectable and self._anchor is not None:
+            range_uids = self._uids_in_range(spec)
+            if range_uids is not None:
+                if toggle:
+                    self._selected |= range_uids
+                else:
+                    self._selected = range_uids
+                return
+        if toggle and spec.multi_selectable:
+            if spec.uid in self._selected:
+                self._selected.discard(spec.uid)
+            else:
+                self._selected.add(spec.uid)
+        else:
+            self._selected = {spec.uid}
+        self._anchor = spec.key if spec.multi_selectable else None
+
+    def _uids_in_range(self, target: NodeSpec) -> set[str] | None:
+        """The selectable uids between the anchor and *target*."""
+        anchor = self._anchor
+        if anchor is None:
+            return None
+        specs = [row.spec for row in self._tree.rows()]
+        keys = [spec.key for spec in specs]
+        try:
+            start = keys.index(anchor)
+            end = keys.index(target.key)
+        except ValueError:
+            return None
+        if start > end:
+            start, end = end, start
+        return {
+            spec.uid
+            for spec in specs[start : end + 1]
+            if spec.multi_selectable
+        }
 
     def on_row_double_clicked(
         self,
@@ -367,23 +404,20 @@ class DocumentTree(Gtk.Box):
             return None
         return self._doc.find_descendant_by_uid(uid)
 
-    def setup_by_uid(self, uid: str):
+    def find_setup(self, uid: str) -> Setup | None:
+        """The setup with the given uid, if the tree is bound."""
         if self._doc is None:
             return None
-        for setup in self._doc.setups:
-            if setup.uid == uid:
-                return setup
-        return None
+        return next((s for s in self._doc.setups if s.uid == uid), None)
 
-    def workflow_by_uid(self, uid: str) -> Workflow | None:
+    def find_workflow(self, uid: str) -> Workflow | None:
+        """The workflow with the given uid, if the tree is bound."""
         if self._doc is None:
             return None
-        for workflow in self._doc.workflows:
-            if workflow.uid == uid:
-                return workflow
-        return None
+        return next((w for w in self._doc.workflows if w.uid == uid), None)
 
-    def step_by_uid(self, uid: str) -> Step | None:
+    def find_step(self, uid: str) -> Step | None:
+        """The step with the given uid, if the tree is bound."""
         if self._doc is None:
             return None
         for workflow in self._doc.workflows:
@@ -391,6 +425,16 @@ class DocumentTree(Gtk.Box):
                 if step.uid == uid:
                     return step
         return None
+
+    def find_workpiece(self, uid: str) -> WorkPiece | None:
+        """The workpiece with the given uid, if the tree is bound."""
+        item = self.find_item(uid)
+        return item if isinstance(item, WorkPiece) else None
+
+    def find_stock(self, uid: str) -> StockItem | None:
+        """The stock item with the given uid, if the tree is bound."""
+        item = self.find_item(uid)
+        return item if isinstance(item, StockItem) else None
 
     def find_part_row(self, uid: str) -> PartNode | None:
         """Returns the operation part row with the given uid, or None."""
@@ -410,25 +454,14 @@ class DocumentTree(Gtk.Box):
         """
         if self._doc is None:
             return None
-        row = next(
-            (
-                candidate
-                for candidate in self._tree.rows()
-                if isinstance(candidate, PartNode)
-                and candidate.spec.uid == spec.uid
-                and candidate.spec.parent_uid == spec.parent_uid
-            ),
-            None,
-        )
-        if row is None:
+        step = self.find_step(spec.parent_uid or "")
+        workpiece = self.find_workpiece(spec.uid)
+        if step is None or workpiece is None:
             return None
-        workpiece = self._doc.find_descendant_by_uid(spec.uid)
-        if not isinstance(workpiece, WorkPiece):
-            return None
-        workflow = row.workflow
+        workflow = step.workflow
         if workflow is None:
             return None
-        return workflow, row.step, workpiece
+        return workflow, step, workpiece
 
     # ── Public helpers ────────────────────────────────────────────
 

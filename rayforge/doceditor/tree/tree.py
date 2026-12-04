@@ -1,9 +1,42 @@
-"""The generic tree container used by the Parts and Operations tabs."""
+"""The scrolling container that turns row specs into row widgets.
+
+It owns no model and no application state: given a list of
+:class:`~rayforge.doceditor.tree.specs.NodeSpec` it keeps the rows whose
+identity survived, builds the ones that appeared, and drops the ones
+that are gone. That is what preserves focus and scroll position across a
+refresh without saving either by hand.
+"""
 
 from gi.repository import Gtk
 
 from ...ui_gtk.shared.gtk import apply_css
+from .feature_node import FeatureNode
+from .group_node import GroupNode
 from .node import NodeRow
+from .part_node import PartNode
+from .placeholder_node import PlaceholderNode
+from .section_node import SectionNode
+from .setup_node import SetupNode
+from .specs import NodeSpec
+from .step_node import StepNode
+from .stock_node import StockNode
+from .workflow_node import WorkflowNode
+from .workpiece_node import WorkPieceNode
+
+#: Which widget draws which row kind. A new kind is one entry here plus
+#: the class; nothing else in the view has to learn about it.
+ROW_CLASSES: dict[str, type[NodeRow]] = {
+    "section": SectionNode,
+    "placeholder": PlaceholderNode,
+    "feature": FeatureNode,
+    "stock": StockNode,
+    "group": GroupNode,
+    "workpiece": WorkPieceNode,
+    "setup": SetupNode,
+    "workflow": WorkflowNode,
+    "step": StepNode,
+    "part": PartNode,
+}
 
 _CSS = """
 .rf-tree-list {
@@ -59,18 +92,21 @@ class TreeWidget(Gtk.ScrolledWindow):
         self.set_child(outer)
 
     def reconcile(
-        self, rows: list[NodeRow], tail: Gtk.Widget | None = None
+        self,
+        specs: list[NodeSpec],
+        host,
+        tail: Gtk.Widget | None = None,
     ) -> list[NodeRow]:
-        """Makes the displayed rows match *rows*, reusing where possible.
+        """Makes the displayed rows match *specs*, reusing where possible.
 
-        A row whose :attr:`NodeSpec.key` is still present is kept and
-        refreshed with the new spec; only rows whose identity appeared
-        or disappeared are created or destroyed. Rows are then moved
-        into the given order.
+        A row whose ``spec.key`` is still present is kept and refreshed
+        with the new spec; only rows whose identity appeared or
+        disappeared are created or destroyed. Rows are then moved into
+        the given order.
 
         Unlike a full replacement this keeps the focused widget alive,
-        so GTK never has to guess where focus and scroll position
-        should go.
+        so GTK never has to guess where focus and scroll position should
+        go.
 
         Returns the rows that are newly displayed, which is the set a
         caller has to attach controllers to: a reused row already has
@@ -87,16 +123,16 @@ class TreeWidget(Gtk.ScrolledWindow):
             existing = {row.spec.key: row for row in self.rows()}
             wanted: dict[tuple[str, str, str | None], NodeRow] = {}
             ordered: list[NodeRow] = []
-            for row in rows:
-                key = row.spec.key
-                current = existing.get(key)
-                if current is None or type(current) is not type(row):
-                    ordered.append(row)
-                    wanted[key] = row
+            for spec in specs:
+                row_class = ROW_CLASSES[spec.kind]
+                current = existing.get(spec.key)
+                if current is None or type(current) is not row_class:
+                    row = row_class(spec, host)
                 else:
-                    current.apply_spec(row.spec)
-                    ordered.append(current)
-                    wanted[key] = current
+                    current.apply_spec(spec)
+                    row = current
+                ordered.append(row)
+                wanted[spec.key] = row
 
             created = [
                 row for row in ordered if row.get_parent() is not self._list
@@ -128,13 +164,10 @@ class TreeWidget(Gtk.ScrolledWindow):
         child = self.get_child()
         return child if isinstance(child, Gtk.Viewport) else None
 
-    def show(self, rows: list[NodeRow], tail: Gtk.Widget | None = None):
-        """Replaces every row and the trailing widget below them."""
+    def clear(self):
+        """Removes every row."""
         for row in list(self.rows()):
             self._list.remove(row)
-        for row in rows:
-            self._list.append(row)
-        self._replace_tail(tail)
 
     def _replace_tail(self, tail: Gtk.Widget | None) -> None:
         child = self._tail_box.get_first_child()

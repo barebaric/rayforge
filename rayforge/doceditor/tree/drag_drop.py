@@ -112,19 +112,6 @@ class DragController:
     def _on_drag_end(self, source, drag, delete_data):
         self.clear_markers()
 
-    def _on_leave(self, target, row):
-        self.clear_markers()
-
-    def _on_reorder_motion(self, target, x, y, row):
-        self._mark_edge(row, y)
-        self._autoscroll(row, y)
-        return Gdk.DragAction.MOVE
-
-    def _on_assign_motion(self, target, x, y, row):
-        self._mark(row, _DROP_INTO)
-        self._autoscroll(row, y)
-        return Gdk.DragAction.COPY
-
     def _autoscroll(self, row, y) -> None:
         """Scrolls the tree while a drag approaches its top or bottom."""
         tree = self._host.tree_widget
@@ -153,10 +140,6 @@ class DragController:
         height = row.get_height()
         return height > 0 and y >= height / 2
 
-    def host(self):
-        """The tree this controller serves, for row classes to ask."""
-        return self._host
-
     def notify(self, signal_name: str, **kwargs) -> None:
         """Sends one of the tree's request signals."""
         getattr(self._host, signal_name).send(self._host, **kwargs)
@@ -182,8 +165,8 @@ class DragController:
         doc = self._host.doc
         if doc is None:
             return False
-        source = value.drag_payload
-        destination = row.workflow
+        source = self._host.find_workflow(value.spec.uid)
+        destination = self._host.find_workflow(row.spec.uid)
         if source is None or destination is None:
             return False
         order = list(doc.workflows)
@@ -200,8 +183,8 @@ class DragController:
     def on_part_drop(self, target, value, x, y, row) -> bool:
         """Reorders a part within its step, or moves it between steps."""
         self.clear_markers()
-        source_step = value.step
-        target_step = row.step
+        source_step = self._host.find_step(value.spec.parent_uid or "")
+        target_step = self._host.find_step(row.spec.parent_uid or "")
         if source_step is None or target_step is None:
             return False
         if source_step is target_step:
@@ -211,8 +194,8 @@ class DragController:
     def on_part_step_drop(self, target, value, x, y, row) -> bool:
         """Moves a part onto a step row, appending it to that step."""
         self.clear_markers()
-        source_step = value.step
-        step = row.step
+        source_step = self._host.find_step(value.spec.parent_uid or "")
+        step = self._host.find_step(row.spec.uid)
         if source_step is None or step is None or source_step is step:
             return False
         if not step.needs_workpieces:
@@ -231,13 +214,15 @@ class DragController:
     def on_assignment_drop(self, target, value, x, y, row) -> bool:
         """Assigns a dragged workpiece to the workflow or step row."""
         self.clear_markers()
-        workpiece = value.drag_payload
+        workpiece = self._host.find_workpiece(value.spec.uid)
         if workpiece is None:
             return False
         return row.accept_workpiece(self, workpiece)
 
     def _reorder_within_step(self, row, value, y: float) -> bool:
-        step = row.step
+        step = self._host.find_step(row.spec.parent_uid or "")
+        if step is None:
+            return False
         uids = list(step.workpiece_uids)
         source_uid = value.spec.uid
         target_uid = row.spec.uid
@@ -263,7 +248,7 @@ class DragController:
             index += 1
         self.notify(
             "step_part_moved",
-            source_step=value.step,
+            source_step=self._host.find_step(value.spec.parent_uid or ""),
             target_step=destination,
             workpiece_uid=source_uid,
             target_index=index,

@@ -290,7 +290,7 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._drag.on_assignment_drop(
+    dropped = win.sidebar.tree.drag.on_assignment_drop(
         None, part_row, 0, 0, workflow_row
     )
 
@@ -316,7 +316,7 @@ def test_drop_part_on_empty_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._drag.on_assignment_drop(
+    dropped = win.sidebar.tree.drag.on_assignment_drop(
         None, part_row, 0, 0, step_row
     )
 
@@ -340,7 +340,7 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._drag.on_assignment_drop(
+    dropped = win.sidebar.tree.drag.on_assignment_drop(
         None, part_row, 0, 0, step_row
     )
 
@@ -363,7 +363,7 @@ def test_delete_on_operations_part_removes_step_assignment(app_and_window):
     process_events_for_duration(0.3)
 
     part_row = win.sidebar.tree.find_part_row(part.uid)
-    assert part_row is not None and part_row.step is step
+    assert part_row is not None and part_row.spec.parent_uid == step.uid
     win.sidebar.tree.on_row_activated(part_row.spec)
     win.on_menu_remove(None, None)
 
@@ -402,7 +402,7 @@ def test_delete_on_second_step_row_removes_that_assignment(app_and_window):
     second_row = next(
         row
         for row in tree.rows()
-        if isinstance(row, PartNode) and row.step is second
+        if isinstance(row, PartNode) and row.spec.parent_uid == second.uid
     )
     tree.on_row_activated(second_row.spec)
     win.on_menu_remove(None, None)
@@ -449,7 +449,7 @@ def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
     row = win.sidebar.tree.find_row(workflow.uid)
     assert row is not None
     try:
-        action = win.sidebar.tree._drag._on_assign_motion(None, 0, 1, row)
+        action = win.sidebar.tree.drag._on_assign_motion(None, 0, 1, row)
         assert action == Gdk.DragAction.COPY
         assert row.has_css_class("drop-into")
     finally:
@@ -474,7 +474,7 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._drag.on_assignment_drop(
+    dropped = win.sidebar.tree.drag.on_assignment_drop(
         None, part_row, 0, 0, step_row
     )
 
@@ -500,7 +500,7 @@ def test_drop_part_on_workflow_without_steps_is_rejected(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._drag.on_assignment_drop(
+    dropped = win.sidebar.tree.drag.on_assignment_drop(
         None, part_row, 0, 0, workflow_row
     )
 
@@ -835,7 +835,7 @@ def test_workflow_settings_delete_clears_the_selection(app_and_window):
     process_events_for_duration(0.2)
 
     assert workflow not in win.doc_editor.doc.workflows
-    assert win.sidebar.tree._selection.uids == set()
+    assert win.sidebar.tree.selected_uids == set()
 
 
 @pytest.mark.ui
@@ -1476,7 +1476,7 @@ def test_reordering_steps_keeps_the_workflow_selected(app_and_window):
 
     assert win._sidebar_item is workflow
     assert win.item_revealer.get_reveal_child()
-    assert win.sidebar.tree._selection.uids == {workflow.uid}
+    assert win.sidebar.tree.selected_uids == {workflow.uid}
 
 
 @pytest.mark.ui
@@ -1493,7 +1493,7 @@ def test_empty_canvas_selection_keeps_the_sidebar_workflow(app_and_window):
 
     assert win._sidebar_item is workflow
     assert win.item_revealer.get_reveal_child()
-    assert win.sidebar.tree._selection.uids == {workflow.uid}
+    assert win.sidebar.tree.selected_uids == {workflow.uid}
 
 
 @pytest.mark.ui

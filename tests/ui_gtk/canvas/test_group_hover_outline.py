@@ -8,7 +8,6 @@ from raygeo.geo import Matrix
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.doceditor.tree.document_tree import DocumentTree
-from rayforge.doceditor.tree.group_node import GroupNode
 from rayforge.ui_gtk.canvas.canvas import Canvas, SelectionMode
 from rayforge.ui_gtk.canvas.element import HoverSource
 from rayforge.ui_gtk.canvas.region import ElementRegion
@@ -129,11 +128,20 @@ class TestTreeGroupHover:
         assert events[-1] is None
 
     def test_group_row_motion_reports_hover_changes(self):
-        callbacks = MagicMock()
-        row = GroupNode(Group("Group"), callbacks)
+        doc = Doc()
+        group = Group("Group")
+        doc.add_child(group)
+        tree = DocumentTree()
+        tree.set_doc(doc)
+        events: list = []
+        tree.group_hovered.connect(
+            lambda sender, group: events.append(group), weak=False
+        )
+        row = tree.find_row(group.uid)
+        assert row is not None
 
         row._on_motion_enter(None, 0.0, 0.0)
-        callbacks.on_row_hover.assert_called_once_with(row.spec, True)
+        assert events[-1] is group
 
         row._on_motion_leave(None)
-        callbacks.on_row_hover.assert_called_with(row.spec, False)
+        assert events[-1] is None
