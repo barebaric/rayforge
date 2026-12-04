@@ -449,7 +449,7 @@ def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
     row = win.sidebar.tree.find_row(workflow.uid)
     assert row is not None
     try:
-        action = win.sidebar.tree.drag._on_assign_motion(None, 0, 1, row)
+        action = win.sidebar.tree.drag.on_assign_motion(None, 0, 1, row)
         assert action == Gdk.DragAction.COPY
         assert row.has_css_class("drop-into")
     finally:
