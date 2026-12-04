@@ -291,3 +291,89 @@ def test_the_workflow_marker_falls_after_its_steps():
         tree.clear_drop_markers()
     finally:
         window.destroy()
+
+
+def _three_part_tree():
+    """A step holding three parts, in order, plus a mapped window."""
+    doc = Doc()
+    parts = []
+    for name in ("P1", "P2", "P3"):
+        part = WorkPiece(name)
+        doc.add_child(part)
+        parts.append(part)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([part.uid for part in parts])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    return tree, doc, step, parts
+
+
+@pytest.mark.ui
+def test_dropping_a_part_above_the_first_one_moves_it_to_the_front():
+    """Dropping on the upper half of the first part inserts before it.
+
+    The edge marker only ever landed below the first part, so the first
+    position was unreachable.
+    """
+    tree, doc, _step, parts = _three_part_tree()
+    window = _mapped_tree(tree)
+    try:
+        orders: list[list[str]] = []
+        names = {part.uid: part.name for part in doc.all_workpieces}
+        tree.step_parts_changed.connect(
+            lambda sender, step, workpiece_uids: orders.append(
+                [names[uid] for uid in workpiece_uids]
+            ),
+            weak=False,
+        )
+        last = tree.find_part_row(parts[2].uid)
+        first = tree.find_part_row(parts[0].uid)
+        assert last is not None and first is not None
+
+        dropped = tree.drag.on_step_drop(None, last, 0, 1, first)
+
+        assert dropped is True
+        assert orders == [["P3", "P1", "P2"]]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_dragged_part_marks_the_edge_of_a_part_row():
+    """Over a part row the marker is an edge, not the whole step."""
+    tree, _doc, _step, parts = _three_part_tree()
+    window = _mapped_tree(tree)
+    try:
+        first = tree.find_part_row(parts[0].uid)
+        assert first is not None
+        height = first.get_height()
+        assert height > 0
+
+        tree.drag.on_step_motion(None, 0, 1, first)
+        assert first.has_css_class("drop-above")
+
+        tree.drag.on_step_motion(None, 0, height - 1, first)
+        assert first.has_css_class("drop-below")
+        assert not any(row.has_css_class("drop-into") for row in tree.rows())
+    finally:
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_leaving_a_target_clears_the_marker():
+    """GTK's leave signal passes only the target.
+
+    A handler that also expected the row raised, GTK swallowed it, and
+    the highlight stayed on screen for the rest of the session.
+    """
+    tree, _doc, step, _parts = _three_part_tree()
+    row = tree.find_row(step.uid)
+    assert row is not None
+    tree.drag._mark(row, "drop-into")
+    assert row.has_css_class("drop-into")
+
+    tree.drag.on_leave(None)
+
+    assert not row.has_css_class("drop-into")

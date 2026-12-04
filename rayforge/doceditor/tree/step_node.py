@@ -38,7 +38,7 @@ class StepNode(NodeRow):
 
     def install_drag(self, drag) -> None:
         drag.add_assignment_target(self)
-        drag.add_part_move_target(self)
+        drag.add_step_target(self)
 
     def accept_workpiece(self, drag, workpiece) -> bool:
         """Adds *workpiece* to this step, honouring the step's needs."""

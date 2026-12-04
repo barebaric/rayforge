@@ -53,7 +53,14 @@ class DragController:
         for row in rows:
             row.install_drag(self)
 
-    def add_source(self, row: Gtk.Widget, action: Gdk.DragAction) -> None:
+    def add_source(self, row: NodeRow, action: Gdk.DragAction) -> None:
+        """Makes *row* draggable, carrying the row itself as the value.
+
+        The provider advertises the row's own type and ``NodeRow``, so a
+        target can be keyed on either. Without the base type a target
+        could only match the exact class that happened to be dragged,
+        which is what made part and step drops unreachable.
+        """
         source = Gtk.DragSource(actions=action)
         source.connect("prepare", self._on_prepare, row)
         source.connect("drag-end", self._on_drag_end)
@@ -88,12 +95,20 @@ class DragController:
         target.connect("drop", self.on_part_drop, row)
         row.add_controller(target)
 
-    def add_part_move_target(self, row: Gtk.Widget) -> None:
-        """Accepts a dragged part row, to append it to this step."""
+    def add_step_target(self, row: Gtk.Widget) -> None:
+        """Accepts a dragged row on a step.
+
+        A step offers two different drops at different places: a part
+        dropped on the step's own header joins the step, while a part
+        dropped among the step's children is placed there. Two targets on
+        one widget cannot express that — GTK resolves the first that
+        matches and the second is unreachable — so one target decides
+        from the pointer's position.
+        """
         target = Gtk.DropTarget.new(PartNode, Gdk.DragAction.MOVE)
-        target.connect("motion", self.on_assign_motion, row)
+        target.connect("motion", self.on_step_motion, row)
         target.connect("leave", self.on_leave)
-        target.connect("drop", self.on_part_step_drop, row)
+        target.connect("drop", self.on_step_drop, row)
         row.add_controller(target)
 
     # ── Drop markers ──────────────────────────────────────────────
@@ -106,7 +121,13 @@ class DragController:
             self._marked = None
 
     def _mark(self, row: Gtk.Widget, css_class: str) -> None:
-        if self._marked is row:
+        """Marks *row* with *css_class*, replacing any other marker.
+
+        Moving within one row swaps the edge, so the class has to be
+        applied even when the row is already the marked one; only the
+        clearing of the other markers can be skipped.
+        """
+        if row.has_css_class(css_class):
             return
         self.clear_markers()
         row.add_css_class(css_class)
@@ -190,7 +211,32 @@ class DragController:
         self._autoscroll(row, y)
         return Gdk.DragAction.COPY
 
-    def on_leave(self, target, row):
+    def on_step_motion(self, target, x, y, row):
+        """Highlights where the dragged part would land in this step.
+
+        Dropping on the step's own header appends to its part list, so it
+        highlights the whole row. Dropping on one of its part rows places
+        the part at that row's edge, so the marker goes above or below.
+        """
+        if row.spec.kind == "step":
+            self._mark(row, _DROP_INTO)
+            return Gdk.DragAction.MOVE
+        self._mark_edge(row, y)
+        return Gdk.DragAction.MOVE
+
+    def on_step_drop(self, target, value, x, y, row) -> bool:
+        """Appends the part to the step, or places it at the row's edge."""
+        if row.spec.kind == "step":
+            return self.on_part_step_drop(target, value, x, y, row)
+        return self.on_part_drop(target, value, x, y, row)
+
+    def on_leave(self, target):
+        """Clears the marker when the pointer leaves a drop target.
+
+        ``GtkDropTarget``'s "leave" signal passes only the target, so this
+        handler must not expect the row; a bound extra argument made it
+        raise, which GTK swallows, leaving the marker stuck on screen.
+        """
         self.clear_markers()
 
     def on_workflow_drop(self, target, value, x, y, row) -> bool:
