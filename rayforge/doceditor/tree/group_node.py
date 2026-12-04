@@ -31,14 +31,15 @@ class GroupNode(NodeRow):
             return self._may_join(zone.tail, zone.parent)
         return self._may_join(zone.before, zone.parent)
 
-    def _may_join(self, row, parent) -> bool:
+    def _may_join(self, row: NodeRow, parent) -> bool:
         """Whether the list at *row*'s position can take this group.
 
         A position inside a group is a move into it, so that group has
         to accept the drop. The top level of the Parts section is the
         document's own list, which takes groups as well.
         """
-        if not row.holds_kind(self.movable):
+        kind = self.movable
+        if kind is None or not row.holds_kind(kind):
             return False
         owner = row.list_owner()
         if owner is None:
@@ -91,7 +92,7 @@ class GroupNode(NodeRow):
         host.content_reorder_requested.send(host, **payload)
         return True
 
-    def _parent_uid(self, target_parent) -> str | None:
+    def _parent_uid(self, target_parent: NodeRow | None) -> str | None:
         """The parent a request names, or None when it changes nothing.
 
         A move inside the group it already sits in is a plain reorder,
@@ -119,7 +120,7 @@ class GroupNode(NodeRow):
             return _owner_uid(self) is None
         return owner.spec.uid == _owner_uid(self)
 
-    def _target_parent(self, zone, before):
+    def _target_parent(self, zone, before) -> NodeRow | None:
         """The row whose list accepts this group, or None for the root.
 
         The zone's parent is the group the position belongs to, and it
@@ -137,7 +138,7 @@ class GroupNode(NodeRow):
             return None
         return resolved
 
-    def _is_own_subtree(self, row) -> bool:
+    def _is_own_subtree(self, row: NodeRow) -> bool:
         """Whether *row* is this group, or a group nested inside it."""
         group = self._host.find_item(self.spec.uid)
         target = self._host.find_item(row.spec.uid)

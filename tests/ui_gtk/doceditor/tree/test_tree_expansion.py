@@ -9,6 +9,7 @@ gi.require_version("Gdk", "4.0")
 import pytest
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
@@ -60,8 +61,6 @@ def test_nested_groups_render_their_own_row():
     Only the top level used to be walked, so a nested group could not
     be selected, renamed, hidden, or targeted at all.
     """
-    from rayforge.core.group import Group
-
     doc = Doc()
     outer = Group("Outer")
     inner = Group("Inner")

@@ -401,7 +401,7 @@ class NodeRow(Gtk.ListBoxRow):
                 return candidate
         return None
 
-    def list_owner(self):
+    def list_owner(self) -> "NodeRow | None":
         """The row that names the list this row's position belongs to.
 
         A row inside a container names that container. A row at the top
@@ -411,11 +411,6 @@ class NodeRow(Gtk.ListBoxRow):
         """
         owner = self.owner_row()
         return owner if owner is not None else self.section_row()
-
-    def list_key(self):
-        """The identity of the list this row's position belongs to."""
-        owner = self.list_owner()
-        return owner.spec.key if owner is not None else None
 
     def holds_kind(self, kind: str) -> bool:
         """Whether the list this row's position belongs to takes *kind*.
