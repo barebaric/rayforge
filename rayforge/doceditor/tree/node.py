@@ -609,7 +609,7 @@ class NodeRow(Gtk.ListBoxRow):
             self._detail_label.set_text(spec.detail)
             self._detail_label.set_visible(bool(spec.detail))
         self._update_lead(old, spec)
-        self._update_chevron(spec)
+        self._update_chevron(old, spec)
         self._update_twisty(spec)
         self._update_eye(spec)
         self._update_active(spec)
@@ -647,19 +647,25 @@ class NodeRow(Gtk.ListBoxRow):
             image.set_opacity(0.8)
             lead.append(image)
 
-    def _update_chevron(self, spec: NodeSpec) -> None:
-        """Redraws a section's chevron for its current fold state."""
-        old = self._chevron_image
-        if old is None:
+    def _update_chevron(self, old: NodeSpec, spec: NodeSpec) -> None:
+        """Keeps a section's chevron in step with its fold state.
+
+        A fold change swaps the icon, and the replacement is stored
+        before the old image is dropped: holding the previous one made
+        the next toggle paint a detached widget. A refresh that leaves
+        the fold state alone keeps the image it already has.
+        """
+        image = self._chevron_image
+        if image is None:
             return
-        parent = old.get_parent()
-        image = self._build_chevron_image(spec)
-        if isinstance(parent, Gtk.Button):
-            parent.set_child(image)
-            if spec.expanded:
-                self._apply_section_accent(self)
-        else:
-            self._chevron_image = old
+        if old.expanded != spec.expanded:
+            parent = image.get_parent()
+            if isinstance(parent, Gtk.Button):
+                image = self._build_chevron_image(spec)
+                self._chevron_image = image
+                parent.set_child(image)
+        if spec.expanded:
+            self._apply_section_accent(self)
 
     def _update_classes(self, spec: NodeSpec) -> None:
         self.set_selected(spec.selected)

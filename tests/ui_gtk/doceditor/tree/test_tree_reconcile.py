@@ -22,6 +22,7 @@ from rayforge.core.stock import StockItem
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
+from rayforge.ui_gtk.icons import get_icon
 
 
 class _FakeGesture:
@@ -323,3 +324,31 @@ def test_an_expanded_section_keeps_its_chevron_accent():
     assert any(
         name.startswith("rf-accent") for name in image.get_css_classes()
     ), "the chevron lost its accent"
+
+
+@pytest.mark.ui
+def test_the_chevron_follows_every_fold_toggle():
+    """Each refresh must repaint the image that is on screen.
+
+    The fold state is drawn by swapping the icon of the chevron, so the
+    row has to keep the image it just attached. Holding the previous
+    one left the next toggle painting a detached widget, and the arrow
+    kept pointing the old way after a fold and an unfold.
+    """
+    down = get_icon("go-down-symbolic").get_gicon()
+    right = get_icon("chevron-right-symbolic").get_gicon()
+    tree, _doc, _step, _part = _make_tree()
+    row = tree.find_row("section:parts")
+    assert row is not None
+    assert row.spec.expanded
+
+    for _ in range(3):
+        tree.on_twisty_toggled(row.spec)
+
+        row = tree.find_row("section:parts")
+        assert row is not None
+        image = row._chevron_image
+        assert image is not None
+        assert image.get_parent() is not None, "the chevron was detached"
+        drawn = down if row.spec.expanded else right
+        assert image.get_gicon() == drawn, "the chevron shows the old state"
