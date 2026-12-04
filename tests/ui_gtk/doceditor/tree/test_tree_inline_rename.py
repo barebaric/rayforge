@@ -150,3 +150,37 @@ def test_tabbing_out_commits_and_removes_the_entry():
     finally:
         window.destroy()
         app.quit()
+
+
+@pytest.mark.ui
+def test_a_refresh_does_not_show_the_label_and_the_entry_together():
+    """A model change during a rename must not un-hide the label.
+
+    The in-place refresh sets the label's text and makes it visible, so
+    without a guard the row shows the old name next to the open entry.
+    """
+    tree, row, _renames = _build_row()
+    entry = _start_rename(row)
+    label = row._name_label
+    assert label is not None and not label.get_visible()
+
+    tree.refresh()
+
+    assert tree.find_row(row.spec.uid) is row
+    assert _find_entry(row) is entry
+    assert not label.get_visible()
+
+    entry.emit("activate")
+    _pump()
+    assert label.get_visible()
+
+
+@pytest.mark.ui
+def test_a_second_rename_does_not_stack_a_second_entry():
+    tree, row, _renames = _build_row()
+    _start_rename(row)
+    row.start_rename()
+
+    entries = [w for w in _walk(row) if isinstance(w, Gtk.Entry)]
+    assert len(entries) == 1
+    tree.tree_widget.clear()

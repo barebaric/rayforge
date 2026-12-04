@@ -387,9 +387,11 @@ class DocumentTree(Gtk.Box):
         toggle: bool = False,
     ):
         self.on_row_activated(spec, row=row, extend=extend, toggle=toggle)
-        target = row if row is not None else self._tree.find_row(spec.uid)
+        target = (
+            row if row is not None else self._tree.find_row_by_key(spec.key)
+        )
         if target is not None:
-            target.on_activate(double=True)
+            target.on_activate()
 
     def on_row_renamed(self, spec: NodeSpec, name: str):
         self.rename_requested.send(self, uid=spec.uid, name=name)

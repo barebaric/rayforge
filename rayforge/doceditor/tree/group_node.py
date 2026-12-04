@@ -25,7 +25,7 @@ class GroupNode(NodeRow):
             return not self._is_own_subtree(parent)
         if zone.before is None:
             return False
-        return _owner_uid(zone.before) == _owner_uid(self)
+        return zone.before.list_key() == self.list_key()
 
     def on_dropped(self, drag, zone) -> bool:
         """Moves this group inside another group, or beside its siblings."""
@@ -46,7 +46,7 @@ class GroupNode(NodeRow):
         before = zone.before
         if before is None or before.spec.uid == self.spec.uid:
             return False
-        if _owner_uid(before) != _owner_uid(self):
+        if before.list_key() != self.list_key():
             return False
         host.content_reorder_requested.send(
             host,

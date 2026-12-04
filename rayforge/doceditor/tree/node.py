@@ -341,6 +341,15 @@ class NodeRow(Gtk.ListBoxRow):
         self._twisty: Gtk.Button | None = None
         self._lead: Gtk.Widget | None = None
         self._row_box: Gtk.Box | None = None
+        self._title_label: Gtk.Label | None = None
+        self._placeholder_label: Gtk.Label | None = None
+        self._chevron_image: Gtk.Image | None = None
+        self._renaming = False
+        # A section header colors its chevron once it is on screen. One
+        # handler for the row's whole life: connecting per build would
+        # stack a handler on every refresh and keep the discarded icon
+        # of each one alive.
+        self.connect("map", self._apply_section_accent)
         self._build(spec)
 
     # ── What a subclass answers ───────────────────────────────────
@@ -351,8 +360,8 @@ class NodeRow(Gtk.ListBoxRow):
         """Context-menu entries for this row, in display order."""
         return [(_("Rename"), self.start_rename)]
 
-    def on_activate(self, double: bool) -> None:
-        """Reports a double-click; selection is the host's business."""
+    def on_activate(self) -> None:
+        """Opens the row's own editor, if it has one."""
 
     def install_drag(self, drag: "DragController") -> None:
         """Adds the drag sources this row offers."""
@@ -385,6 +394,32 @@ class NodeRow(Gtk.ListBoxRow):
     def owner_row(self):
         """The row this one sits inside, if it also has one on screen."""
         return self._host.find_row(self.spec.parent_uid or "")
+
+    def section_row(self):
+        """The section header whose list this row's position belongs to."""
+        rows = list(self._host.rows())
+        try:
+            index = rows.index(self)
+        except ValueError:
+            return None
+        for candidate in reversed(rows[: index + 1]):
+            if candidate.spec.kind == "section":
+                return candidate
+        return None
+
+    def list_key(self):
+        """The identity of the list this row's position belongs to.
+
+        A row inside a container names that container. A row at the top
+        level of a section has no parent row, so the section names the
+        list: Parts and Operations are both top level, and without this
+        they would look like the same list.
+        """
+        owner = self.owner_row()
+        if owner is not None:
+            return owner.spec.key
+        section = self.section_row()
+        return section.spec.key if section is not None else None
 
     def last_row(self):
         """The last row belonging to this row's block, itself included."""
@@ -554,16 +589,24 @@ class NodeRow(Gtk.ListBoxRow):
             self._twisty = None
             self._lead = None
             self._row_box = None
+            self._title_label = None
+            self._placeholder_label = None
+            self._chevron_image = None
             self.spec = spec
             self._build(spec)
             return
 
+        old = self.spec
         self.spec = spec
         self._update_classes(spec)
         if self._row_box is not None:
             self._row_box.set_margin_start(self.row_indent(spec))
             self._row_box.set_margin_end(self.row_margin_end(spec))
-        if self._name_label is not None:
+        if self._title_label is not None:
+            self._title_label.set_text(spec.label)
+        if self._placeholder_label is not None:
+            self._placeholder_label.set_text(spec.label)
+        if self._name_label is not None and not self._renaming:
             self._name_label.set_text(spec.label)
             self._name_label.set_visible(True)
         if self._subtitle_label is not None:
@@ -571,6 +614,8 @@ class NodeRow(Gtk.ListBoxRow):
         if self._detail_label is not None:
             self._detail_label.set_text(spec.detail)
             self._detail_label.set_visible(bool(spec.detail))
+        self._update_lead(old, spec)
+        self._update_chevron(spec)
         self._update_twisty(spec)
         self._update_eye(spec)
         self._update_active(spec)
@@ -580,11 +625,47 @@ class NodeRow(Gtk.ListBoxRow):
         old = self.spec
         if old.kind != spec.kind:
             return True
-        if spec.kind in ("section", "placeholder"):
-            return True
         if bool(old.subtitle) != bool(spec.subtitle):
             return True
         return old.depth != spec.depth
+
+    def _update_lead(self, old: NodeSpec, spec: NodeSpec) -> None:
+        """Repaints the leading dot or icon when its color changed.
+
+        The lead widget is built once, so without this a workflow keeps
+        the color its row was first drawn with.
+        """
+        lead = self._lead
+        if not isinstance(lead, Gtk.Box):
+            return
+        if old.color == spec.color and old.icon == spec.icon:
+            return
+        child = lead.get_first_child()
+        if child is not None:
+            lead.remove(child)
+        if spec.color:
+            lead.append(color_widget(spec.color))
+        elif spec.icon:
+            image = get_icon(spec.icon)
+            image.set_pixel_size(14)
+            image.add_css_class("rf-icon")
+            image.set_valign(Gtk.Align.CENTER)
+            image.set_opacity(0.8)
+            lead.append(image)
+
+    def _update_chevron(self, spec: NodeSpec) -> None:
+        """Redraws a section's chevron for its current fold state."""
+        old = self._chevron_image
+        if old is None:
+            return
+        parent = old.get_parent()
+        image = self._build_chevron_image(spec)
+        if isinstance(parent, Gtk.Button):
+            parent.set_child(image)
+            if spec.expanded:
+                self._apply_section_accent(self)
+        else:
+            self._chevron_image = old
 
     def _update_classes(self, spec: NodeSpec) -> None:
         self.set_selected(spec.selected)
@@ -676,9 +757,13 @@ class NodeRow(Gtk.ListBoxRow):
         label.set_halign(Gtk.Align.CENTER)
         label.set_valign(Gtk.Align.CENTER)
         self.set_child(label)
+        self._placeholder_label = label
 
-    def _apply_section_accent(self, _row, image: Gtk.Image):
+    def _apply_section_accent(self, _row):
         """Colors an expanded section's chevron once it is themed."""
+        image = self._chevron_image
+        if image is None:
+            return
         accent_class = accent_color_class(self)
         if accent_class:
             image.add_css_class(accent_class)
@@ -701,6 +786,8 @@ class NodeRow(Gtk.ListBoxRow):
         text_box.append(title)
         text_box.append(subtitle)
         box.append(text_box)
+        self._title_label = title
+        self._subtitle_label = subtitle
 
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         actions.set_valign(Gtk.Align.CENTER)
@@ -717,14 +804,8 @@ class NodeRow(Gtk.ListBoxRow):
         chevron.add_css_class("flat")
         chevron.set_valign(Gtk.Align.CENTER)
         chevron.set_size_request(28, 28)
-        icon = (
-            "go-down-symbolic" if spec.expanded else "chevron-right-symbolic"
-        )
-        image = get_icon(icon)
-        image.set_pixel_size(24 if spec.expanded else 16)
-        image.add_css_class("rf-section-chevron")
-        if spec.expanded:
-            self.connect("map", self._apply_section_accent, image)
+        image = self._build_chevron_image(spec)
+        self._chevron_image = image
         chevron.set_child(image)
         chevron.connect(
             "clicked",
@@ -742,6 +823,16 @@ class NodeRow(Gtk.ListBoxRow):
         )
         text_box.add_controller(click)
 
+    def _build_chevron_image(self, spec: NodeSpec) -> Gtk.Image:
+        """Builds the section chevron that shows whether it is folded."""
+        icon = (
+            "go-down-symbolic" if spec.expanded else "chevron-right-symbolic"
+        )
+        image = get_icon(icon)
+        image.set_pixel_size(24 if spec.expanded else 16)
+        image.add_css_class("rf-section-chevron")
+        return image
+
     def set_selected(self, selected: bool):
         """Updates the selection highlight without rebuilding the row."""
         if selected:
@@ -756,8 +847,7 @@ class NodeRow(Gtk.ListBoxRow):
         state = gesture.get_current_event_state()
         extend = bool(state & Gdk.ModifierType.SHIFT_MASK)
         toggle = bool(state & Gdk.ModifierType.CONTROL_MASK)
-        double = n_press == 2
-        if double:
+        if n_press == 2:
             self._host.on_row_double_clicked(
                 self.spec, row=self, extend=extend, toggle=toggle
             )
@@ -765,8 +855,6 @@ class NodeRow(Gtk.ListBoxRow):
             self._host.on_row_activated(
                 self.spec, row=self, extend=extend, toggle=toggle
             )
-        if double:
-            self.on_activate(double=True)
 
     def _on_context_pressed(self, gesture, n_press, x, y):
         if not self.spec.selectable:
@@ -843,13 +931,16 @@ class NodeRow(Gtk.ListBoxRow):
         """
         if not self.spec.selectable or self._name_label is None:
             return
+        if self._renaming:
+            return
         name_label = self._name_label
         parent = name_label.get_parent()
         if not isinstance(parent, Gtk.Box):
             return
+        rename_label = self.spec.label
         entry = Gtk.Entry()
         entry.add_css_class("rf-rename")
-        entry.set_text(self.spec.label)
+        entry.set_text(rename_label)
         entry.set_hexpand(True)
         entry.set_valign(Gtk.Align.CENTER)
 
@@ -861,11 +952,12 @@ class NodeRow(Gtk.ListBoxRow):
 
         def finish(rename: bool) -> bool:
             name = entry.get_text().strip()
+            self._renaming = False
             entry.unparent()
             name_label.set_visible(True)
             if self._subtitle_label is not None:
                 self._subtitle_label.set_visible(True)
-            if rename and name and name != self.spec.label:
+            if rename and name and name != rename_label:
                 self._host.on_row_renamed(self.spec, name)
             return GLib.SOURCE_REMOVE
 
@@ -904,6 +996,7 @@ class NodeRow(Gtk.ListBoxRow):
         # Inserting into a mapped parent maps the entry right away, so
         # the handlers must be in place before that.
         entry.connect("map", focus_entry)
+        self._renaming = True
         parent.insert_child_after(entry, name_label)
         name_label.set_visible(False)
         if self._subtitle_label is not None:

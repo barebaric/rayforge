@@ -399,19 +399,7 @@ def _same_list(rows, above, parent, before) -> bool:
     """
     if parent is not None:
         return before.owner_row() is parent
-    return _section_of(rows, before) is _section_of(rows, above)
-
-
-def _section_of(rows, row):
-    """The section header whose list *row* belongs to."""
-    try:
-        index = rows.index(row)
-    except ValueError:
-        return None
-    for candidate in reversed(rows[: index + 1]):
-        if candidate.spec.kind == "section":
-            return candidate
-    return None
+    return before.list_key() == above.list_key()
 
 
 def _row_at_depth(above, below, depth: int):

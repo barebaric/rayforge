@@ -31,9 +31,7 @@ class WorkPieceNode(NodeRow):
             return _reparents(parent)
         if zone.before is None:
             return zone.parent is not None and _reparents(zone.parent)
-        return _list_owner(zone) in (None, _owner_of(self)) or _holds_parts(
-            zone
-        )
+        return _holds_parts(zone) or zone.before.list_key() == self.list_key()
 
     def on_dropped(self, drag, zone) -> bool:
         """Gives this part to a step, or moves it inside a group.
@@ -83,7 +81,7 @@ class WorkPieceNode(NodeRow):
         """Moves this part in front of *before*, if they share a list."""
         if before.spec.uid == self.spec.uid:
             return False
-        if _owner_of(self) != _owner_of(before):
+        if before.list_key() != self.list_key():
             return False
         host.content_reorder_requested.send(
             host,
@@ -109,11 +107,6 @@ def _owner_of(row):
     """The uid of the row whose list holds *row*, if any row does."""
     parent = row.owner_row()
     return parent.spec.uid if parent is not None else None
-
-
-def _list_owner(zone):
-    """The uid of the list a zone's position belongs to, if a row names it."""
-    return _owner_of(zone.before) if zone.before is not None else None
 
 
 def _reparents(row) -> bool:

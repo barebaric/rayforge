@@ -13,14 +13,22 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 
 import pytest
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
 from rayforge.core.doc import Doc
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
+from rayforge.core.stock import StockItem
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
+
+
+class _FakeGesture:
+    """The parts of a Gtk.GestureClick a click handler reads."""
+
+    def get_current_event_state(self):
+        return Gdk.ModifierType(0)
 
 
 def _make_tree() -> tuple[DocumentTree, Doc, Step, WorkPiece]:
@@ -205,3 +213,113 @@ def test_switching_the_active_setup_updates_both_rows():
     second_button = second_row._active_button
     assert first_button is not None and first_button.get_active() is False
     assert second_button is not None and second_button.get_active() is True
+
+
+@pytest.mark.ui
+def test_a_reused_section_row_keeps_one_map_handler():
+    """A section row is refreshed, not rebuilt.
+
+    Rebuilding it re-ran the builder that connects a handler to the
+    row's own "map" signal, so every refresh stacked another handler
+    and kept the discarded chevron image alive with it.
+    """
+    tree, _doc, _step, _part = _make_tree()
+    section_row = tree.find_row("section:parts")
+    assert section_row is not None
+    title = section_row._title_label
+    assert title is not None
+
+    for _ in range(3):
+        tree.refresh()
+
+    assert tree.find_row("section:parts") is section_row
+    assert section_row._title_label is title
+
+
+@pytest.mark.ui
+def test_a_reused_section_row_reports_new_counts():
+    """The header's subtitle follows the document, in place."""
+    tree, doc, _step, _part = _make_tree()
+    section_row = tree.find_row("section:parts")
+    assert section_row is not None
+    before = section_row.spec.subtitle
+
+    doc.add_child(WorkPiece("Another"))
+
+    assert tree.find_row("section:parts") is section_row
+    assert section_row.spec.subtitle != before
+
+
+@pytest.mark.ui
+def test_a_changed_workflow_color_reaches_a_reused_row():
+    """The lead dot is built once, so it has to be repainted.
+
+    Changing the color in the workflow settings dialog emits `updated`,
+    which refreshes the tree; the row survives that, and would keep the
+    color it was built with.
+    """
+    doc = Doc()
+    workflow = doc.workflows[0]
+    workflow.set_color("#ff0000")
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    row = tree.find_row(workflow.uid)
+    assert row is not None
+    lead = row._lead
+    assert isinstance(lead, Gtk.Box)
+    dot = lead.get_first_child()
+    assert isinstance(dot, Gtk.DrawingArea)
+
+    workflow.set_color("#00ff00")
+
+    assert tree.find_row(workflow.uid) is row
+    assert row.spec.color == "#00ff00"
+    assert lead.get_first_child() is not dot, "the dot was not repainted"
+    assert isinstance(lead.get_first_child(), Gtk.DrawingArea)
+
+
+@pytest.mark.ui
+def test_a_double_click_opens_the_settings_once():
+    """The gesture reports the second click once, not twice.
+
+    The row called the host's double-click handler and then its own
+    activate hook, and the host had already called that hook, so every
+    double-click asked for the settings dialog twice.
+    """
+    doc = Doc()
+    stock = StockItem("asset", "Stock")
+    doc.add_child(stock)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    requests: list[object] = []
+    tree.stock_settings_requested.connect(
+        lambda sender, stock: requests.append(stock), weak=False
+    )
+    row = tree.find_row(stock.uid)
+    assert row is not None
+
+    row._on_clicked(_FakeGesture(), 2, 0, 0)
+
+    assert len(requests) == 1
+
+
+@pytest.mark.ui
+def test_an_expanded_section_keeps_its_chevron_accent():
+    """The chevron is painted once it is on screen.
+
+    A refresh rebuilt the section row, and the fresh chevron's "map"
+    handler never fired because the row was already mapped, so the
+    accent color was lost after the first refresh.
+    """
+    tree, _doc, _step, _part = _make_tree()
+    section_row = tree.find_row("section:parts")
+    assert section_row is not None
+    image = section_row._chevron_image
+    assert image is not None
+
+    tree.refresh()
+
+    assert section_row._chevron_image is image
+    assert any(
+        name.startswith("rf-accent") for name in image.get_css_classes()
+    ), "the chevron lost its accent"

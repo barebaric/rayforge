@@ -35,7 +35,7 @@ class StepNode(NodeRow):
             ),
         ]
 
-    def on_activate(self, double: bool) -> None:
+    def on_activate(self) -> None:
         step = self._host.find_step(self.spec.uid)
         if step is not None:
             self._host.step_settings_requested.send(self._host, step=step)

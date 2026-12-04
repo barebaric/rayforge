@@ -16,6 +16,7 @@ gi.require_version("Gdk", "4.0")
 
 import pytest
 from gi.repository import GLib, Gtk
+from raygeo.geo import Geometry
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
@@ -1132,3 +1133,67 @@ def test_a_group_offers_no_target_inside_itself():
         tree.drag._dragged = None
         tree.clear_drop_markers()
         window.destroy()
+
+
+@pytest.mark.ui
+def test_a_part_does_not_reorder_across_sections():
+    """Parts and Operations are both top level, but not one list.
+
+    A row's owner row is None in both, so comparing owners alone made
+    the edge of a workflow row look like a gap in the Parts list.
+    """
+    doc = Doc()
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    doc.add_child(first)
+    doc.add_child(second)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([second.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.content_reorder_requested)
+        moved = tree.find_row(first.uid)
+        workflow = tree.find_row(doc.workflows[0].uid)
+        assert moved is not None and workflow is not None
+
+        assert _drop(tree, moved, workflow, "top") is False
+
+        assert events == []
+        assert doc.content_items == [first, second]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_feature_row_keeps_its_dimmed_style():
+    """Feature rows are drawn smaller and dimmer than their part.
+
+    The kind selected that styling, and the row classes took over from
+    the kind without a class to carry it, so the rows lost it.
+    """
+    doc = Doc()
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    geometry = Geometry()
+    geometry.move_to(0, 0)
+    geometry.line_to(10, 0)
+    geometry.line_to(10, 10)
+    geometry.line_to(0, 10)
+    geometry.close_path()
+    part._edited_boundaries = geometry
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    row = tree.find_row(part.uid)
+    assert row is not None
+    tree.expand(part.uid)
+
+    feature_rows = [
+        candidate
+        for candidate in tree.rows()
+        if candidate.spec.kind == "feature"
+    ]
+    assert feature_rows
+    assert all(row.has_css_class("rf-feature") for row in feature_rows)

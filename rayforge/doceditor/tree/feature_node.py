@@ -8,5 +8,6 @@ class FeatureNode(NodeRow):
 
     has_twisty = False
     has_eye = False
+    css_class = "rf-feature"
     lead_width = 60
     trail_width = 28

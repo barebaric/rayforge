@@ -42,7 +42,7 @@ class SetupNode(NodeRow):
             )
         return items
 
-    def on_activate(self, double: bool) -> None:
+    def on_activate(self) -> None:
         setup = self._host.find_setup(self.spec.uid)
         if setup is not None:
             self._host.setup_settings_requested.send(self._host, setup=setup)

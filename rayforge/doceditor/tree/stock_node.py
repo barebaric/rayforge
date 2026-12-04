@@ -29,7 +29,7 @@ class StockNode(NodeRow):
             (_("Rename"), self.start_rename),
         ]
 
-    def on_activate(self, double: bool) -> None:
+    def on_activate(self) -> None:
         stock = self._host.find_stock(self.spec.uid)
         if stock is not None:
             self._host.stock_settings_requested.send(self._host, stock=stock)

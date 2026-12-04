@@ -178,8 +178,14 @@ class TreeWidget(Gtk.ScrolledWindow):
         if tail is not None:
             self._tail_box.append(tail)
 
-    def _focus_context(self) -> tuple[str, tuple[int, ...]] | None:
-        """The focused row's uid and the child path to the focused widget.
+    def _focus_context(
+        self,
+    ) -> tuple[tuple[str, str, str | None], tuple[int, ...]] | None:
+        """The focused row's key and the child path to the focused widget.
+
+        The key, not the uid alone: one part is listed under Parts and
+        again under every step that targets it, so a uid names several
+        rows and restoring focus by it would pick whichever comes first.
 
         The path is empty when the row itself holds the focus. Returns
         None when the focus is outside the tree.
@@ -204,14 +210,17 @@ class TreeWidget(Gtk.ScrolledWindow):
             path.append(_child_index(widget))
             widget = parent
         path.reverse()
-        return row.spec.uid, tuple(path)
+        return row.spec.key, tuple(path)
 
-    def _restore_focus(self, context: tuple[str, tuple[int, ...]] | None):
+    def _restore_focus(
+        self,
+        context: tuple[tuple[str, str, str | None], tuple[int, ...]] | None,
+    ):
         """Focuses the matching widget of the rebuilt row."""
         if context is None:
             return
-        uid, path = context
-        row = self.find_row(uid)
+        key, path = context
+        row = self.find_row_by_key(key)
         if row is None:
             return
         target: Gtk.Widget = row
@@ -237,9 +246,20 @@ class TreeWidget(Gtk.ScrolledWindow):
             child = child.get_next_sibling()
 
     def find_row(self, uid: str):
-        """Returns the row with the given uid, or None."""
+        """Returns the first row with the given uid, or None."""
         for row in self.rows():
             if row.spec.uid == uid:
+                return row
+        return None
+
+    def find_row_by_key(self, key: tuple[str, str, str | None]):
+        """Returns the row with the given identity, or None.
+
+        Use this whenever a row is named across a refresh: a uid alone
+        can match several rows.
+        """
+        for row in self.rows():
+            if row.spec.key == key:
                 return row
         return None
 

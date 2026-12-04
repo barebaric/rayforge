@@ -39,7 +39,7 @@ class WorkflowNode(NodeRow):
             ),
         ]
 
-    def on_activate(self, double: bool) -> None:
+    def on_activate(self) -> None:
         workflow = self._host.find_workflow(self.spec.uid)
         if workflow is not None:
             self._host.workflow_settings_requested.send(
