@@ -13,9 +13,12 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 
 import pytest
+from gi.repository import Gtk
 
 from rayforge.core.doc import Doc
+from rayforge.core.setup import Setup
 from rayforge.core.step import Step
+from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
 
@@ -69,7 +72,6 @@ def test_only_the_removed_row_is_destroyed():
 def test_a_new_row_is_inserted_in_order():
     """A newly added workflow appears at the end, not at the top."""
     tree, doc, _step, _part = _make_tree()
-    from rayforge.core.workflow import Workflow
 
     added = Workflow("Added")
     added.setup_uid = doc.setups[0].uid
@@ -140,7 +142,6 @@ def test_refreshing_does_not_stack_drag_controllers():
     each time would add a second drag source and a second drop target
     to the same widget, and a drop would be handled twice.
     """
-    from gi.repository import Gtk
 
     tree, _doc, _step, _part = _make_tree()
 
@@ -184,7 +185,6 @@ def test_refreshing_does_not_stack_drag_controllers():
 @pytest.mark.ui
 def test_switching_the_active_setup_updates_both_rows():
     """The old row must lose its check and the new one gain it."""
-    from rayforge.core.setup import Setup
 
     doc = Doc()
     first = doc.setups[0]

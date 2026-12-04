@@ -29,6 +29,26 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _insert_index(owner, before) -> int | None:
+    """Where an item lands among *owner*'s children."""
+    if before is None:
+        return None
+    for index, child in enumerate(owner.children):
+        if child is before:
+            return index
+    return None
+
+
+def _child_index(parent, item) -> int | None:
+    """Where *item* sits among *parent*'s children, if it is there."""
+    if parent is None:
+        return None
+    for index, child in enumerate(parent.children):
+        if child is item:
+            return index
+    return None
+
+
 class EditCmd:
     """Handles clipboard, duplication, and removal of document items."""
 
@@ -544,23 +564,3 @@ class ReparentCommand(Command):
         if self.old_parent is None:
             return
         self.old_parent.add_child(self.item, self.old_index)
-
-
-def _insert_index(owner, before) -> int | None:
-    """Where an item lands among *owner*'s children."""
-    if before is None:
-        return None
-    for index, child in enumerate(owner.children):
-        if child is before:
-            return index
-    return None
-
-
-def _child_index(parent, item) -> int | None:
-    """Where *item* sits among *parent*'s children, if it is there."""
-    if parent is None:
-        return None
-    for index, child in enumerate(parent.children):
-        if child is item:
-            return index
-    return None
