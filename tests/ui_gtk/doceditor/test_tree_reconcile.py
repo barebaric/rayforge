@@ -176,3 +176,29 @@ def test_refreshing_does_not_stack_drag_controllers():
         )
         == 2
     ), "a step needs exactly its assignment and part-move targets"
+
+
+@pytest.mark.ui
+def test_switching_the_active_setup_updates_both_rows():
+    """The old row must lose its check and the new one gain it."""
+    from rayforge.core.setup import Setup
+
+    doc = Doc()
+    first = doc.setups[0]
+    second = Setup("Second")
+    doc.add_setup(second)
+
+    tree = DocumentTree()
+    tree.set_doc(doc)
+
+    doc.set_active_setup(second)
+
+    first_row = tree.find_row(first.uid)
+    second_row = tree.find_row(second.uid)
+    assert first_row is not None and second_row is not None
+    assert first_row.spec.active is False
+    assert second_row.spec.active is True
+    first_button = first_row._active_button
+    second_button = second_row._active_button
+    assert first_button is not None and first_button.get_active() is False
+    assert second_button is not None and second_button.get_active() is True

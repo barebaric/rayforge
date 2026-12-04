@@ -336,6 +336,7 @@ class NodeRow(Gtk.ListBoxRow):
         self._duration_label: Gtk.Label | None = None
         self._eye_button: Gtk.Button | None = None
         self._active_button: Gtk.ToggleButton | None = None
+        self._updating_active = False
         self._twisty: Gtk.Button | None = None
         self._lead: Gtk.Widget | None = None
         self._row_box: Gtk.Box | None = None
@@ -529,8 +530,19 @@ class NodeRow(Gtk.ListBoxRow):
 
     def _update_active(self, spec: NodeSpec) -> None:
         button = self._active_button
-        if isinstance(button, Gtk.ToggleButton):
+        if not isinstance(button, Gtk.ToggleButton):
+            return
+        if button.get_active() == spec.active:
+            return
+        # The user did not click; this is the model telling the row what
+        # it now is. Writing the button fires "toggled", which would ask
+        # the document to activate the setup the model just activated,
+        # and that request refreshes the tree from inside its own build.
+        self._updating_active = True
+        try:
             button.set_active(spec.active)
+        finally:
+            self._updating_active = False
 
     def _on_motion_enter(self, controller, x, y):
         self._callbacks.on_row_hover(self.spec, True)
@@ -826,10 +838,19 @@ class NodeRow(Gtk.ListBoxRow):
         return button
 
     def _on_active_toggled(self, button: Gtk.ToggleButton):
+        if self._updating_active:
+            return
         if button.get_active():
             self._callbacks.on_setup_activated(self.spec)
-        else:
+            return
+        # A setup cannot be deactivated directly: the document always
+        # has an active setup. Restoring the button fires "toggled"
+        # again, so suppress the handler for that write.
+        self._updating_active = True
+        try:
             button.set_active(True)
+        finally:
+            self._updating_active = False
 
     def _build_eye(self) -> Gtk.Button:
         button = Gtk.Button()
