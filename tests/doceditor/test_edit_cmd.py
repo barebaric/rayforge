@@ -2,6 +2,7 @@ import pytest
 
 from rayforge.core.group import Group
 from rayforge.core.item import DocItem
+from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.edit_cmd import EditCmd
 from rayforge.doceditor.editor import DocEditor
@@ -459,3 +460,38 @@ def test_reparenting_onto_its_own_group_is_refused(doc_editor):
 
     assert group.parent is doc
     assert inner in group.children
+
+
+def test_a_reorder_that_cannot_apply_reports_failure(doc_editor):
+    """A drop handler reports what it handled.
+
+    A step keeps an ordered uid list rather than children, so a part
+    dropped between two of its parts does not name a child parent. The
+    command has to say so instead of leaving the caller to believe the
+    move happened.
+    """
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    for part in (first, second):
+        doc.add_child(part)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([first.uid, second.uid])
+    doc.workflows[0].add_step(step)
+
+    applied = doc_editor.edit.reorder_content_items(second, first, step)
+
+    assert applied is False
+    assert step.workpiece_uids == [first.uid, second.uid]
+
+
+def test_an_applied_reorder_reports_success(doc_editor):
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    for part in (first, second):
+        doc.add_child(part)
+
+    assert doc_editor.edit.reorder_content_items(second, first) is True
+    assert doc.content_items == [second, first]

@@ -1197,3 +1197,73 @@ def test_a_feature_row_keeps_its_dimmed_style():
     ]
     assert feature_rows
     assert all(row.has_css_class("rf-feature") for row in feature_rows)
+
+
+@pytest.mark.ui
+def test_a_part_falls_between_two_parts_of_a_step_at_that_position():
+    """A positioned drop into a step changes the step's part list.
+
+    A step keeps an ordered list of uids, not children, so routing the
+    drop through the content-reorder command made it return early: the
+    marker drew, the drop reported success, and nothing changed.
+    """
+    doc = Doc()
+    first = WorkPiece("First")
+    third = WorkPiece("Third")
+    loose = WorkPiece("Loose")
+    for part in (first, third, loose):
+        doc.add_child(part)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([first.uid, third.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        content_events = _captured(tree.content_reorder_requested)
+        moved = tree.find_row(loose.uid)
+        anchor = tree.find_part_row(third.uid)
+        assert moved is not None and anchor is not None
+
+        assert _drop(tree, moved, anchor, "top") is True
+
+        assert content_events == []
+        assert events == [
+            {
+                "workpiece_uid": loose.uid,
+                "source_step_uid": None,
+                "target_step_uid": step.uid,
+                "before_workpiece_uid": third.uid,
+            }
+        ]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_part_dropped_below_a_steps_last_part_appends():
+    """The end of a step's list is a position, like any other."""
+    doc = Doc()
+    first = WorkPiece("First")
+    loose = WorkPiece("Loose")
+    for part in (first, loose):
+        doc.add_child(part)
+    step = Step(typelabel="Contour", name="S")
+    step.set_workpiece_uids([first.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.part_move_requested)
+        moved = tree.find_row(loose.uid)
+        last = tree.find_part_row(first.uid)
+        assert moved is not None and last is not None
+
+        assert _drop(tree, moved, last, "bottom") is True
+
+        assert events[0]["before_workpiece_uid"] is None
+        assert events[0]["target_step_uid"] == step.uid
+    finally:
+        window.destroy()

@@ -323,20 +323,23 @@ class EditCmd:
         source: DocItem,
         before: DocItem | None,
         parent: DocItem | None = None,
-    ) -> None:
+    ) -> bool:
         """Moves *source* in front of *before*, into *parent* if given.
 
         Within one parent this is a reorder. A different parent is a
         reparent, which is what dropping a part on a group means; both
         are one undoable step. ``before`` of ``None`` appends.
+
+        Returns whether the document changed. A caller that reports a
+        drop as handled has to know that it was not declined here.
         """
         owner = parent if parent is not None else source.parent
         if owner is None:
-            return
+            return False
         if before is not None and before.parent is not owner:
-            return
+            return False
         if source is owner or not owner.can_contain(source):
-            return
+            return False
         if source not in owner.children:
             index = _insert_index(owner, before)
             command = ReparentCommand(
@@ -346,14 +349,14 @@ class EditCmd:
                 name=_("Move part"),
             )
             self._editor.history_manager.execute(command)
-            return
+            return True
         order = [item for item in owner.children if item is not source]
         if before is None:
             order.append(source)
         else:
             order.insert(order.index(before), source)
         if order == list(owner.children):
-            return
+            return False
         command = ReorderListCommand(
             target_obj=owner,
             list_property_name="children",
@@ -362,6 +365,7 @@ class EditCmd:
             name=_("Reorder parts"),
         )
         self._editor.history_manager.execute(command)
+        return True
 
     def set_item_visibility(self, item: DocItem, visible: bool):
         """Sets an item's visibility with an undoable command."""

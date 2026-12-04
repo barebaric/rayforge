@@ -31,6 +31,27 @@ if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
 
 
+def uids_with_part_at(
+    uids: list[str],
+    workpiece_uid: str,
+    before_uid: str | None,
+) -> list[str]:
+    """*uids* with *workpiece_uid* placed in front of *before_uid*.
+
+    The part leaves its old position first, so moving a part forward
+    in the list lands where the user pointed rather than one short.
+    An anchor that is not in the list appends, which is what a drop
+    below the last part means.
+    """
+    rest = [uid for uid in uids if uid != workpiece_uid]
+    if before_uid is None:
+        rest.append(workpiece_uid)
+    else:
+        index = rest.index(before_uid) if before_uid in rest else len(rest)
+        rest.insert(index, workpiece_uid)
+    return rest
+
+
 class Sidebar(Gtk.Box):
     """The document tree with stock, parts, setups, and operations.
 
@@ -379,7 +400,7 @@ class Sidebar(Gtk.Box):
         self,
         sender,
         workpiece_uid: str,
-        source_step_uid: str,
+        source_step_uid: str | None,
         target_step_uid: str,
         before_workpiece_uid: str | None,
     ):
@@ -388,6 +409,8 @@ class Sidebar(Gtk.Box):
         Within one step this is a reorder. Across steps the part leaves
         the old list and joins the new one in one transaction, because
         dropping it is one gesture: either both happen or neither does.
+        A request without a source step places a part that ran in no
+        step into one, which only adds to the target list.
         """
         if self._doc is None:
             return
@@ -411,19 +434,15 @@ class Sidebar(Gtk.Box):
         )
         if target is None:
             return
-        uids = [uid for uid in target.workpiece_uids if uid != workpiece_uid]
-        if before_workpiece_uid is None:
-            uids.append(workpiece_uid)
-        else:
-            index = (
-                uids.index(before_workpiece_uid)
-                if before_workpiece_uid in uids
-                else len(uids)
-            )
-            uids.insert(index, workpiece_uid)
-        label = (
-            _("Move part to step") if source is not target else _("Move part")
+        uids = uids_with_part_at(
+            target.workpiece_uids, workpiece_uid, before_workpiece_uid
         )
+        if source is None or source is target:
+            label = _("Move part")
+        else:
+            label = _("Move part to step")
+        if uids == target.workpiece_uids:
+            return
         with self._doc.history_manager.transaction(label):
             if source is not None and source is not target:
                 self.editor.step.set_step_workpieces(

@@ -13,14 +13,14 @@ class WorkPieceNode(NodeRow):
     #: on another is a reorder, which the zone alone expresses.
 
     def can_land(self, zone) -> bool:
-        """Where a part can go: into a container, or among siblings.
+        """Where a part can go: into a step's list, or among siblings.
 
         A position inside a group's child list is a move into that
         group, so the group is what has to accept it, not the part's
         current owner.
         """
+        parent = zone.parent
         if zone.into:
-            parent = zone.parent
             if parent is None:
                 return False
             if parent.assignment_target() is not None:
@@ -30,31 +30,60 @@ class WorkPieceNode(NodeRow):
                 )
             return _reparents(parent)
         if zone.before is None:
-            return zone.parent is not None and _reparents(zone.parent)
-        return _holds_parts(zone) or zone.before.list_key() == self.list_key()
+            if _step_target(parent) is not None:
+                return True
+            return parent is not None and _reparents(parent)
+        if _holds_parts(zone):
+            return True
+        return zone.before.list_key() == self.list_key()
 
     def on_dropped(self, drag, zone) -> bool:
-        """Gives this part to a step, or moves it inside a group.
+        """Gives this part a position in a step, or moves it in a group.
 
-        A part is never reparented under anything but a group. A step
-        takes it by assignment, which edits the step's list, and a
-        workflow only through its steps.
+        A step keeps an ordered list of uids rather than children, so a
+        positioned drop into one is a change to that list, which is the
+        request a part row under a step sends too. A group owns its
+        children, so a drop into one is a reparent.
         """
         host = drag.host
         parent = zone.parent
+        before = zone.before
         if zone.into and parent is not None:
             if parent.assignment_target() is not None:
                 return self._assign(host, parent)
             if _reparents(parent):
                 return self._reparent(host, parent, None)
             return False
-        if zone.before is None:
+        if before is None:
+            step = _step_target(parent)
+            if step is not None:
+                return self._place_in_step(host, step, None)
             if parent is None or not _reparents(parent):
                 return False
             return self._reparent(host, parent, None)
         if _holds_parts(zone):
-            return self._reparent(host, zone.parent, zone.before)
-        return self._reorder(host, zone.before)
+            step = _step_target(before.owner_row())
+            if step is not None:
+                return self._place_in_step(host, step, before)
+            return self._reparent(host, parent, before)
+        return self._reorder(host, before)
+
+    def _place_in_step(self, host, step, before) -> bool:
+        """Puts this part at a position in *step*'s part list.
+
+        A part that already runs in the step is a reorder of the same
+        list, which the request expresses by naming the step as both
+        ends; a part from anywhere else joins the list at that index.
+        """
+        source_uid = step.uid if self.spec.uid in step.workpiece_uids else None
+        host.part_move_requested.send(
+            host,
+            workpiece_uid=self.spec.uid,
+            source_step_uid=source_uid,
+            target_step_uid=step.uid,
+            before_workpiece_uid=(None if before is None else before.spec.uid),
+        )
+        return True
 
     def _assign(self, host, row) -> bool:
         """Gives this part to *row*, if it takes parts.
@@ -123,3 +152,19 @@ def _holds_parts(zone) -> bool:
     """Whether the zone is a position inside a list that takes parts."""
     owner = zone.before.owner_row() if zone.before is not None else None
     return owner is not None and "part" in owner.holds
+
+
+def _step_target(row):
+    """The step a drop into *row* places a part in, if a step takes it.
+
+    A step and a workflow both name an assignment target, but only a
+    step keeps an ordered part list of its own. A workflow's target
+    stands for its steps, which a positioned drop cannot address.
+    """
+    if row is None:
+        return None
+    target = row.assignment_target()
+    if target is None:
+        return None
+    _workflow, step = target
+    return step

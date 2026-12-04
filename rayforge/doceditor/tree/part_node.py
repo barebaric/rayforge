@@ -68,10 +68,16 @@ class PartNode(NodeRow):
 
 
 def _is_no_move(step, workpiece_uid: str, before: str | None) -> bool:
-    """Whether moving *workpiece_uid* before *before* changes nothing."""
+    """Whether moving *workpiece_uid* before *before* changes nothing.
+
+    Landing in front of itself is the same position, and so is landing
+    at the end when the part is already last.
+    """
     order = list(step.workpiece_uids)
     if workpiece_uid not in order:
         return False
+    if before == workpiece_uid:
+        return True
     rest = [uid for uid in order if uid != workpiece_uid]
     if before is None:
         index = len(rest)
