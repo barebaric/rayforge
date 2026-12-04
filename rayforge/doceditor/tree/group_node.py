@@ -7,7 +7,7 @@ from gi.repository import Gtk
 
 from ...core.group import Group
 from ...core.workpiece import WorkPiece
-from .node import NodeRow
+from .node import NodeRow, reused_row
 from .specs import NodeSpec
 from .workpiece_node import WorkPieceNode
 
@@ -62,9 +62,16 @@ class GroupNode(NodeRow):
         expanded: AbstractSet[str],
         selected: AbstractSet[str],
         callbacks,
+        reuse=None,
     ) -> list[Gtk.Widget]:
+        spec = cls.build_spec(group, depth, expanded, selected)
         rows: list[Gtk.Widget] = [
-            cls(group, depth, expanded, selected, callbacks)
+            reused_row(
+                reuse,
+                spec,
+                cls,
+                lambda: cls(group, depth, expanded, selected, callbacks),
+            )
         ]
         if group.uid not in expanded:
             return rows
@@ -72,13 +79,23 @@ class GroupNode(NodeRow):
             if isinstance(member, Group):
                 rows.extend(
                     cls.build_rows(
-                        member, depth + 1, expanded, selected, callbacks
+                        member,
+                        depth + 1,
+                        expanded,
+                        selected,
+                        callbacks,
+                        reuse=reuse,
                     )
                 )
             elif isinstance(member, WorkPiece):
                 rows.extend(
                     WorkPieceNode.build_rows(
-                        member, depth + 1, expanded, selected, callbacks
+                        member,
+                        depth + 1,
+                        expanded,
+                        selected,
+                        callbacks,
+                        reuse=reuse,
                     )
                 )
         return rows

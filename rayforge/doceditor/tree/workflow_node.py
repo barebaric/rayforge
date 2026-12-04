@@ -7,7 +7,7 @@ from gi.repository import Gtk
 
 from ...core.step import Step
 from ...core.workflow import Workflow
-from .node import NodeRow
+from .node import NodeRow, reused_row
 from .specs import NodeSpec
 from .step_node import StepNode
 
@@ -83,10 +83,16 @@ class WorkflowNode(NodeRow):
         expanded: AbstractSet[str],
         selected: AbstractSet[str],
         callbacks,
+        reuse=None,
     ) -> list[Gtk.Widget]:
-        rows: list[Gtk.Widget] = [
-            cls(workflow, depth, expanded, selected, callbacks)
-        ]
+        spec = cls.build_spec(workflow, depth, expanded, selected)
+        row: Gtk.Widget = reused_row(
+            reuse,
+            spec,
+            cls,
+            lambda: cls(workflow, depth, expanded, selected, callbacks),
+        )
+        rows: list[Gtk.Widget] = [row]
         if workflow.uid not in expanded:
             return rows
         for step in workflow.steps:
@@ -97,6 +103,7 @@ class WorkflowNode(NodeRow):
                     expanded,
                     selected,
                     callbacks,
+                    reuse=reuse,
                 )
             )
         return rows

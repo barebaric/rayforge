@@ -1,12 +1,13 @@
 """The row for one step of a workflow, with the parts it operates on."""
 
 from collections.abc import Set as AbstractSet
+from functools import partial
 
 from gi.repository import Gtk
 
 from ...core.step import Step
 from ...core.workpiece import WorkPiece
-from .node import NodeRow
+from .node import NodeRow, reused_row
 from .part_node import PartNode
 from .specs import NodeSpec
 
@@ -69,22 +70,40 @@ class StepNode(NodeRow):
         expanded: AbstractSet[str],
         selected: AbstractSet[str],
         callbacks,
+        reuse=None,
     ) -> list[Gtk.Widget]:
-        rows: list[Gtk.Widget] = [cls(step, depth, expanded, callbacks)]
+        spec = cls.build_spec(step, depth, expanded)
+        rows: list[Gtk.Widget] = [
+            reused_row(
+                reuse,
+                spec,
+                cls,
+                lambda: cls(step, depth, expanded, callbacks),
+            )
+        ]
         if step.uid not in expanded or not step.needs_workpieces:
             return rows
         workflow = step.workflow
         if workflow is None:
             return rows
         for workpiece in step_parts(step):
+            part_spec = PartNode.build_spec(
+                workpiece, depth + 1, selected, step
+            )
             rows.append(
-                PartNode(
-                    workpiece,
-                    workflow,
-                    depth + 1,
-                    selected,
-                    callbacks,
-                    step=step,
+                reused_row(
+                    reuse,
+                    part_spec,
+                    PartNode,
+                    partial(
+                        PartNode,
+                        workpiece,
+                        workflow,
+                        depth + 1,
+                        selected,
+                        callbacks,
+                        step=step,
+                    ),
                 )
             )
         return rows

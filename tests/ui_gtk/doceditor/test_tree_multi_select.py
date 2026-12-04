@@ -90,7 +90,7 @@ def test_shift_click_selects_a_range_of_parts():
     _click(tree, first)
     _click(tree, third, extend=True)
 
-    assert tree._selected == {first.uid, second.uid, third.uid}
+    assert tree._selection.uids == {first.uid, second.uid, third.uid}
     assert reports[-1] == [first.uid, second.uid, third.uid]
 
 
@@ -107,7 +107,7 @@ def test_repeated_shift_click_keeps_the_original_anchor():
     _click(tree, third, extend=True)
     _click(tree, second, extend=True)
 
-    assert tree._selected == {first.uid, second.uid}
+    assert tree._selection.uids == {first.uid, second.uid}
 
 
 @pytest.mark.ui
@@ -121,7 +121,7 @@ def test_ctrl_shift_click_adds_a_range_to_the_selection():
     _click(tree, parts[7], extend=True, toggle=True)
 
     expected = {part.uid for part in parts[0:3] + parts[4:8]}
-    assert tree._selected == expected
+    assert tree._selection.uids == expected
 
 
 @pytest.mark.ui
@@ -137,14 +137,14 @@ def test_ctrl_click_toggles_parts_in_and_out_of_the_selection():
 
     _click(tree, first)
     _click(tree, second, toggle=True)
-    assert tree._selected == {first.uid, second.uid}
+    assert tree._selection.uids == {first.uid, second.uid}
 
     _click(tree, first, toggle=True)
-    assert tree._selected == {second.uid}
+    assert tree._selection.uids == {second.uid}
     assert reports[-1] == [second.uid]
 
     _click(tree, second, toggle=True)
-    assert tree._selected == set()
+    assert tree._selection.uids == set()
     assert reports[-1] == []
 
 
@@ -166,9 +166,9 @@ def test_shift_range_skips_non_canvas_rows_and_deduplicates():
     tree.on_row_activated(second_row.spec, row=second_row)
     tree.on_row_activated(part_row.spec, row=part_row, extend=True)
 
-    assert tree._selected == {first.uid, second.uid}
-    assert workflow.uid not in tree._selected
-    assert step.uid not in tree._selected
+    assert tree._selection.uids == {first.uid, second.uid}
+    assert workflow.uid not in tree._selection.uids
+    assert step.uid not in tree._selection.uids
 
 
 @pytest.mark.ui
@@ -182,7 +182,7 @@ def test_shift_click_on_a_non_part_row_selects_only_that_row():
     _click(tree, first)
     tree.on_row_activated(workflow_row.spec, row=workflow_row, extend=True)
 
-    assert tree._selected == {workflow.uid}
+    assert tree._selection.uids == {workflow.uid}
 
 
 @pytest.mark.ui
@@ -197,4 +197,4 @@ def test_canvas_selection_sets_the_anchor_for_shift_click():
     tree.set_selected_items([third])
     _click(tree, first, extend=True)
 
-    assert tree._selected == {first.uid, second.uid, third.uid}
+    assert tree._selection.uids == {first.uid, second.uid, third.uid}

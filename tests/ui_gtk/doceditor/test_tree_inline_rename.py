@@ -81,7 +81,7 @@ def test_enter_commits_and_removes_the_entry():
     _pump()
 
     assert _find_entry(row) is None
-    assert row._name_label.get_visible()
+    assert row._name_label is not None and row._name_label.get_visible()
     assert callbacks.renamed == ["Renamed"]
 
 
@@ -101,7 +101,7 @@ def test_escape_cancels_the_rename():
 
     assert handled
     assert _find_entry(row) is None
-    assert row._name_label.get_visible()
+    assert row._name_label is not None and row._name_label.get_visible()
     assert callbacks.renamed == []
 
 
@@ -147,7 +147,7 @@ def test_tabbing_out_commits_and_removes_the_entry():
         button.grab_focus()
         assert _wait_for(lambda: _find_entry(row) is None)
 
-        assert row._name_label.get_visible()
+        assert row._name_label is not None and row._name_label.get_visible()
         assert callbacks.renamed == ["Renamed"]
     finally:
         window.destroy()

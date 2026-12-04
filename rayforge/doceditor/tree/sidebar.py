@@ -82,6 +82,7 @@ class Sidebar(Gtk.Box):
         self.tree.step_enabled_toggled.connect(self._on_step_enabled_toggled)
         self.tree.step_delete_requested.connect(self._on_step_delete_requested)
         self.tree.step_parts_changed.connect(self._on_step_parts_changed)
+        self.tree.step_part_moved.connect(self._on_step_part_moved)
         self.tree.workflow_reorder_requested.connect(
             self._on_workflow_reorder_requested
         )
@@ -369,6 +370,40 @@ class Sidebar(Gtk.Box):
         self, sender, step: Step, workpiece_uids: list[str]
     ):
         self.editor.step.set_step_workpieces(step, workpiece_uids)
+
+    def _on_step_part_moved(
+        self,
+        sender,
+        source_step: Step | None,
+        target_step: Step,
+        workpiece_uid: str,
+        target_index: int,
+    ):
+        """Moves a part from one step's list into another's, undoably.
+
+        Dropping onto a different step is one user gesture, so it is one
+        transaction: either the part leaves the old step and joins the
+        new one, or neither happens.
+        """
+        if source_step is target_step:
+            return
+        if workpiece_uid in target_step.workpiece_uids:
+            return
+        target_uids = list(target_step.workpiece_uids)
+        target_uids.insert(min(target_index, len(target_uids)), workpiece_uid)
+        with self.editor.doc.history_manager.transaction(
+            _("Move part to step")
+        ):
+            if source_step is not None:
+                self.editor.step.set_step_workpieces(
+                    source_step,
+                    [
+                        uid
+                        for uid in source_step.workpiece_uids
+                        if uid != workpiece_uid
+                    ],
+                )
+            self.editor.step.set_step_workpieces(target_step, target_uids)
 
     def _on_part_delete_requested(self, sender, workpiece: WorkPiece):
         self._selected_ops_part = None

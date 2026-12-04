@@ -90,16 +90,19 @@ Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Wo
 Schritte sind standardmäßig ausgeklappt, sodass die Teile, auf denen jeder Schritt arbeitet, sofort
 sichtbar sind; klicke auf die Überschrift eines Workflows oder Schritts, um ihn ein- oder
 auszuklappen. Ziehe ein Teil auf einen Workflow, um es allen Schritten dieses Workflows
-hinzuzufügen, oder auf einen Schritt, um es nur dort hinzuzufügen. Klicke mit der rechten Maustaste
-auf ein Teil, um es aus seinem Schritt zu entfernen oder aus dem Dokument zu löschen. Klicke auf ein
-Teil, um es auszuwählen; mit <kbd>Umschalt</kbd>-Klick auf eine weitere Zeile erweiterst du die
-Auswahl auf die Zeilen dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du eine Zeile hinzu oder
-entfernst sie. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den Bereich zur aktuellen
-Auswahl hinzu. Die Auswahl wird auf der Canvas und im Eigenschaftenbereich gespiegelt, sodass
-mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden können. Drücke
-<kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, um die ausgewählten Elemente ein- oder
-auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft für
-keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
+hinzuzufügen, oder auf einen Schritt, um es nur dort hinzuzufügen. Ziehst du ein Teil, das bereits
+zu einem Schritt gehört, auf einen anderen Schritt, wird es dorthin verschoben: auf ein Teil dieses
+Schritts übernimmt es dessen Position, auf die Schrittüberschrift wird es am Ende angehängt. Auf ein
+anderes Teil im selben Schritt gezogen, ändert es dort die Reihenfolge. Klicke mit der rechten
+Maustaste auf ein Teil, um es aus seinem Schritt zu entfernen oder aus dem Dokument zu löschen.
+Klicke auf ein Teil, um es auszuwählen; mit <kbd>Umschalt</kbd>-Klick auf eine weitere Zeile
+erweiterst du die Auswahl auf die Zeilen dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du eine
+Zeile hinzu oder entfernst sie. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den Bereich
+zur aktuellen Auswahl hinzu. Die Auswahl wird auf der Canvas und im Eigenschaftenbereich gespiegelt,
+sodass mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden können.
+Drücke <kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, um die ausgewählten Elemente
+ein- oder auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile
+läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
 
 ### 5. Elementeigenschaften
 

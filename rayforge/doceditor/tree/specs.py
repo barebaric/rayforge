@@ -37,6 +37,7 @@ class NodeSpec:
     uid: str
     section: str | None = None
     parent_uid: str | None = None
+
     depth: int = 0
     label: str = ""
     icon: str | None = None
@@ -54,3 +55,14 @@ class NodeSpec:
     has_children: bool = False
     expanded: bool = False
     add_tooltip: str = ""
+
+    @property
+    def key(self) -> tuple[str, str, str | None]:
+        """The row's identity across rebuilds.
+
+        ``uid`` alone is not unique: a part appears under Parts and once
+        per step that targets it. Pairing it with the row kind and the
+        scope it hangs off gives every visible row a stable name that
+        survives the model edit that produced the new spec.
+        """
+        return (self.kind, self.uid, self.parent_uid)

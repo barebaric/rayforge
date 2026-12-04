@@ -8,7 +8,7 @@ from gi.repository import Gtk
 
 from ...core.workpiece import WorkPiece, WorkpieceFeatureKind
 from .feature_node import FeatureNode
-from .node import NodeRow
+from .node import NodeRow, reused_row
 from .specs import NodeSpec
 
 _WORKPIECE_ICON = "model-symbolic"
@@ -66,9 +66,16 @@ class WorkPieceNode(NodeRow):
         expanded: AbstractSet[str],
         selected: AbstractSet[str],
         callbacks,
+        reuse=None,
     ) -> list[Gtk.Widget]:
+        spec = cls.build_spec(workpiece, depth, expanded, selected)
         rows: list[Gtk.Widget] = [
-            cls(workpiece, depth, expanded, selected, callbacks)
+            reused_row(
+                reuse,
+                spec,
+                cls,
+                lambda: cls(workpiece, depth, expanded, selected, callbacks),
+            )
         ]
         if workpiece.uid not in expanded:
             return rows

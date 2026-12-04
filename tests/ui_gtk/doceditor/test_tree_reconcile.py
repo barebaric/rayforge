@@ -1,0 +1,178 @@
+# flake8: noqa: E402
+"""UI tests for reconciling the document tree in place.
+
+A model edit used to discard every row and build new ones. Focus and
+scroll position were restored by hand, but anything that held on to a
+row object — the shift-click anchor, an in-flight drag, a GTK controller
+— did not survive. These tests pin the row identity instead.
+"""
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+
+import pytest
+
+from rayforge.core.doc import Doc
+from rayforge.core.step import Step
+from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.tree.document_tree import DocumentTree
+
+
+def _make_tree() -> tuple[DocumentTree, Doc, Step, WorkPiece]:
+    doc = Doc()
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_workpiece_uids([part.uid])
+    doc.workflows[0].add_step(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    return tree, doc, step, part
+
+
+@pytest.mark.ui
+def test_rows_survive_an_unrelated_model_change():
+    """A rename must not replace the rows it did not touch.
+
+    Row objects carry the gesture controllers and the focus, so a
+    refresh that recreates them silently drops both.
+    """
+    tree, _doc, step, part = _make_tree()
+    part_row = tree.find_row(part.uid)
+    step_row = tree.find_row(step.uid)
+    assert part_row is not None and step_row is not None
+
+    step.set_name("Renamed")
+
+    assert tree.find_row(step.uid) is step_row
+    assert tree.find_row(part.uid) is part_row
+    assert step_row.spec.label == "Renamed"
+
+
+@pytest.mark.ui
+def test_only_the_removed_row_is_destroyed():
+    """Removing one part keeps every other row alive."""
+    tree, doc, _step, part = _make_tree()
+    part_row = tree.find_row(part.uid)
+    workflow_row = tree.find_row(doc.workflows[0].uid)
+    assert part_row is not None and workflow_row is not None
+
+    doc.remove_child(part)
+
+    assert tree.find_row(part.uid) is None
+    assert tree.find_row(doc.workflows[0].uid) is workflow_row
+
+
+@pytest.mark.ui
+def test_a_new_row_is_inserted_in_order():
+    """A newly added workflow appears at the end, not at the top."""
+    tree, doc, _step, _part = _make_tree()
+    from rayforge.core.workflow import Workflow
+
+    added = Workflow("Added")
+    added.setup_uid = doc.setups[0].uid
+    doc.add_child(added)
+
+    uids = [row.spec.uid for row in tree._tree.rows()]
+    assert uids.index(added.uid) > uids.index(doc.workflows[0].uid)
+
+
+@pytest.mark.ui
+def test_shift_click_extent_survives_a_refresh():
+    """The anchor is a row identity, so a rebuild cannot invalidate it.
+
+    The old anchor was a row object, so after any refresh it was no
+    longer in the row list and Shift-click silently collapsed to a
+    single selection.
+    """
+    doc = Doc()
+    parts = [WorkPiece(f"Part {index}") for index in range(3)]
+    for part in parts:
+        doc.add_child(part)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+
+    first_row = tree.find_row(parts[0].uid)
+    assert first_row is not None
+    tree.on_row_activated(first_row.spec, row=first_row)
+
+    tree.refresh()
+
+    third_row = tree.find_row(parts[2].uid)
+    assert third_row is not None
+    tree.on_row_activated(third_row.spec, row=third_row, extend=True)
+
+    assert tree._selection.uids == {part.uid for part in parts}
+
+
+@pytest.mark.ui
+def test_shift_click_extent_survives_an_edit_during_selection():
+    """A model change between the click and the Shift-click must not
+    break the range either."""
+    doc = Doc()
+    parts = [WorkPiece(f"Part {index}") for index in range(3)]
+    for part in parts:
+        doc.add_child(part)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+
+    first_row = tree.find_row(parts[0].uid)
+    assert first_row is not None
+    tree.on_row_activated(first_row.spec, row=first_row)
+
+    parts[1].name = "Renamed mid-selection"
+    parts[1].updated.send(parts[1])
+
+    third_row = tree.find_row(parts[2].uid)
+    assert third_row is not None
+    tree.on_row_activated(third_row.spec, row=third_row, extend=True)
+
+    assert tree._selection.uids == {part.uid for part in parts}
+
+
+@pytest.mark.ui
+def test_refreshing_does_not_stack_drag_controllers():
+    """A reused row must not collect a controller per refresh.
+
+    Rows now survive a refresh, so attaching controllers to every row
+    each time would add a second drag source and a second drop target
+    to the same widget, and a drop would be handled twice.
+    """
+    from gi.repository import Gtk
+
+    tree, _doc, step, _part = _make_tree()
+
+    def counts():
+        result = []
+        for row in tree._tree.rows():
+            sources = sum(
+                1
+                for controller in row.observe_controllers()
+                if isinstance(controller, Gtk.DragSource)
+            )
+            targets = sum(
+                1
+                for controller in row.observe_controllers()
+                if isinstance(controller, Gtk.DropTarget)
+            )
+            result.append((row.spec.key, sources, targets))
+        return result
+
+    before = counts()
+    tree.refresh()
+    tree.refresh()
+    tree.refresh()
+
+    assert counts() == before
+    step_row = tree.find_row(step.uid)
+    assert step_row is not None
+    assert (
+        sum(
+            1
+            for controller in step_row.observe_controllers()
+            if isinstance(controller, Gtk.DropTarget)
+        )
+        == 2
+    ), "a step needs exactly its assignment and part-move targets"
