@@ -73,6 +73,13 @@ class TransformerRegistry:
         """
         return self._transformers.get(name)
 
+    def all_classes(self) -> dict[str, type["OpsTransformer"]]:
+        """Every registered transformer class, keyed by name.
+
+        Returns a copy, so callers cannot mutate the registry.
+        """
+        return dict(self._transformers)
+
     def get_workflow_applicable(self) -> list[type["OpsTransformer"]]:
         """
         Return registered transformers usable as workflow post
