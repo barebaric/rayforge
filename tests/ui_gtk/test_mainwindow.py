@@ -1447,7 +1447,7 @@ def test_adding_a_step_updates_workflow_properties(app_and_window):
 def test_adding_a_workflow_refreshes_the_quick_colors(app_and_window):
     _app, win = app_and_window
     layer = win.doc_editor.doc.setups[0]
-    bar = win.sidebar.tree._bar
+    bar = win.sidebar.tree.workflow_bar
     before = set(bar.quick_colors)
     chosen = bar.quick_colors[0]
     count = len(layer.workflows)

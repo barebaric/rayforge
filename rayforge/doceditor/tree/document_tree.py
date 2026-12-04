@@ -101,6 +101,11 @@ class DocumentTree(Gtk.Box):
         """The drag-and-drop wiring, for tests and for row classes."""
         return self._drag
 
+    @property
+    def workflow_bar(self) -> WorkflowBar:
+        """The workflow quick-add bar below the tree."""
+        return self._bar
+
     # ── Visibility shortcut ───────────────────────────────────────
 
     def _install_visibility_shortcut(self):
