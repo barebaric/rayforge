@@ -77,6 +77,7 @@ class NormalizationEngine:
         group_id: str | None = None,
         group_name: str | None = None,
         geometry: Geometry | None = None,
+        parent_groups: list[tuple[str, str]] | None = None,
     ) -> LayoutItem:
         """
         Generates the transformation matrices for a specific bounding box.
@@ -92,8 +93,9 @@ class NormalizationEngine:
             layer_id: Optional layer identifier for this item.
             layer_name: Optional human-readable layer name.
             group_id: Optional identifier of the group this item joins.
-            group_name: Optional human-readable group name.
+            group_name: Optional group name.
             geometry: Optional explicit geometry for this item.
+            parent_groups: The groups that group sits in, outermost first.
 
         Returns:
             LayoutItem containing:
@@ -184,6 +186,7 @@ class NormalizationEngine:
             group_id=group_id,
             group_name=group_name,
             geometry=geometry,
+            parent_groups=parent_groups or [],
         )
 
     def calculate_layout(
@@ -353,13 +356,14 @@ class NormalizationEngine:
             layer.layer_id: layer.color for layer in result.layers
         }
         standalone = vec_result.standalone_by_layer or {}
+        chains = self._group_chains(vec_result.groups)
 
         def is_active(layer_id: str | None) -> bool:
             return active_layers is None or layer_id in active_layers
 
         if not split_layers:
             return self._flattened_group_layout(
-                vec_result, standalone, is_active
+                vec_result, standalone, is_active, chains
             )
 
         pieces_by_layer: dict[str | None, list[GroupGeometry]] = {}
@@ -382,6 +386,7 @@ class NormalizationEngine:
                     vec_result.layer_settings.get(layer_id),
                     standalone.get(layer_id),
                     pieces_by_layer.pop(layer_id, []),
+                    chains,
                 )
             )
         for layer_id, pieces in pieces_by_layer.items():
@@ -394,6 +399,7 @@ class NormalizationEngine:
                     vec_result.layer_settings.get(layer_id),
                     standalone.get(layer_id),
                     pieces,
+                    chains,
                 )
             )
         for layer_id, geometry in standalone.items():
@@ -408,9 +414,37 @@ class NormalizationEngine:
                     vec_result.layer_settings.get(layer_id),
                     geometry,
                     [],
+                    chains,
                 )
             )
         return plan
+
+    @staticmethod
+    def _group_chains(
+        groups: list[GroupGeometry],
+    ) -> dict[str, list[tuple[str, str]]]:
+        """The groups enclosing each group, outermost first.
+
+        Each ancestor is an (id, name) pair. A group that only holds
+        other groups gets no item of its own in a layout, so it reaches
+        the document only through the groups inside it; that is why
+        every ancestor is listed and not only the closest one.
+        """
+        parents = {piece.group_id: piece for piece in groups}
+        chains: dict[str, list[tuple[str, str]]] = {}
+        for group_id, piece in parents.items():
+            chain: list[tuple[str, str]] = []
+            seen = {group_id}
+            ancestor = piece.parent_id
+            while ancestor is not None and ancestor in parents:
+                if ancestor in seen:
+                    break
+                seen.add(ancestor)
+                chain.append((ancestor, parents[ancestor].name))
+                ancestor = parents[ancestor].parent_id
+            chain.reverse()
+            chains[group_id] = chain
+        return chains
 
     def _layer_structured_items(
         self,
@@ -421,6 +455,7 @@ class NormalizationEngine:
         settings: dict[str, Any] | None,
         loose: Geometry | None,
         pieces: list[GroupGeometry],
+        chains: dict[str, list[tuple[str, str]]],
     ) -> list[LayoutItem]:
         """One layer's standalone item followed by its group items."""
         items = []
@@ -446,6 +481,7 @@ class NormalizationEngine:
                     settings,
                     group_id=piece.group_id,
                     group_name=piece.name,
+                    parent_groups=chains.get(piece.group_id, []),
                 )
             )
         return items
@@ -455,8 +491,10 @@ class NormalizationEngine:
         vec_result: VectorizationResult,
         standalone: dict[str | None, Geometry],
         is_active: Callable[[str | None], bool],
+        chains: dict[str, list[tuple[str, str]]],
     ) -> list[LayoutItem]:
-        """Merges each group and the loose content into one item each."""
+        """Merges each top-level group with the groups inside it, and
+        the loose content, into one item each."""
         result = vec_result.source_parse_result
         merged: dict[str, Geometry] = {}
         order: list[str] = []
@@ -466,11 +504,15 @@ class NormalizationEngine:
                 continue
             if piece.geometry.is_empty():
                 continue
-            if piece.group_id not in merged:
-                merged[piece.group_id] = Geometry()
-                order.append(piece.group_id)
-                names[piece.group_id] = piece.name
-            merged[piece.group_id].extend(piece.geometry)
+            chain = chains.get(piece.group_id, [])
+            top_id, top_name = (
+                chain[0] if chain else (piece.group_id, piece.name)
+            )
+            if top_id not in merged:
+                merged[top_id] = Geometry()
+                order.append(top_id)
+                names[top_id] = top_name
+            merged[top_id].extend(piece.geometry)
 
         plan = []
         for group_id in order:
@@ -511,6 +553,7 @@ class NormalizationEngine:
         settings: dict[str, Any] | None,
         group_id: str | None = None,
         group_name: str | None = None,
+        parent_groups: list[tuple[str, str]] | None = None,
     ) -> LayoutItem:
         """A layout item sized to the bounds of one piece of geometry."""
         min_x, min_y, max_x, max_y = geometry.rect()
@@ -525,6 +568,7 @@ class NormalizationEngine:
             group_id=group_id,
             group_name=group_name,
             geometry=geometry,
+            parent_groups=parent_groups or [],
         )
 
     def _calculate_union_rect(self, rects: list[Rect]) -> Rect:

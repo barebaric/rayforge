@@ -515,9 +515,9 @@ lui-même reste un objet distinct, et chaque pièce référence le calque dont e
 pièce est affectée au workflow de son calque, si bien qu'un groupe réparti sur plusieurs calques
 découpe encore chaque calque avec ses propres réglages.
 
-Les groupes imbriqués dans d'autres groupes arrivent fusionnés dans le groupe extérieur, afin que le
-document ne conserve qu'un seul niveau. Le contenu en dehors de tout groupe reste une pièce de
-travail distincte.
+Les groupes imbriqués dans d'autres groupes arrivent eux aussi imbriqués, de sorte que la structure
+organisée dans LightBurn est celle que tu modifies dans Rayforge. Le contenu en dehors de tout
+groupe reste une pièce de travail distincte.
 
 ### Limitations
 

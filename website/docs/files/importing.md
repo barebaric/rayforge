@@ -489,8 +489,8 @@ each layer the group draws on; the layer itself stays a separate object, and eac
 the layer it came from. Each part is assigned to that layer's workflow, so a group spanning several
 layers still cuts each layer with its own settings.
 
-Groups nested inside other groups arrive merged into the outer group, so the document keeps one
-level. Shapes outside any group stay separate workpieces.
+Groups nested inside other groups arrive nested in the same way, so the structure you arranged in
+LightBurn is the structure you edit in Rayforge. Shapes outside any group stay separate workpieces.
 
 ### Limitations
 

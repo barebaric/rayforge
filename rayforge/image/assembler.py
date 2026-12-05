@@ -200,23 +200,29 @@ class ItemAssembler:
                     )
                 )
 
-            # 5. Attach the WorkPiece, grouping it when the importer asked
-            # for that. A block insertion stays one group even when its
-            # content comes from several source layers, because the
-            # caller assigns each part to a workflow on its own.
-            if item.group_id:
-                group = groups_by_key.get(item.group_id)
-                if group is None:
-                    group = Group(name=item.group_name or _("Group"))
-                    groups_by_key[item.group_id] = group
-                    items.append(group)
+            # 5. Attach the WorkPiece inside the groups it belongs to.
+            # The groups nest as they do in the file, and a group is
+            # created when its first part arrives; one that only holds
+            # other groups therefore exists in the document too. A block
+            # insertion stays one group even when its content comes from
+            # several source layers, because the caller assigns each
+            # part to a workflow on its own.
+            group = self._enclosing_group(item, groups_by_key, items)
+            if group is not None:
                 group.add_child(wp)
             else:
                 items.append(wp)
 
         # Groups are positioned on the document's unit square like every
         # other DocItem, so their children become relative to that square.
-        for group in groups_by_key.values():
+        # The innermost groups go first: fitting a group rebases its
+        # children onto it, so a nested group must already be fitted
+        # when its parent measures it.
+        for group in sorted(
+            groups_by_key.values(),
+            key=ItemAssembler._group_depth,
+            reverse=True,
+        ):
             self._fit_group_to_children(group)
 
         # 6. Wrap the imported content in one group when the spec asks
@@ -269,6 +275,47 @@ class ItemAssembler:
             assigned[layer_id] = color
             used.add(color)
         return assigned
+
+    @staticmethod
+    def _enclosing_group(
+        item: LayoutItem,
+        groups_by_key: dict[str, Group],
+        items: list[DocItem],
+    ) -> Group | None:
+        """The group an item's part belongs in, creating it if needed.
+
+        The item names its group and every group above it. A group is
+        created when its first part arrives, nested in the group above
+        it, and a top-level group joins the items. A group that only
+        holds other groups is therefore in the document too, although
+        no part is ever added to it directly.
+        """
+        chain = list(item.parent_groups)
+        if item.group_id:
+            chain.append((item.group_id, item.group_name or _("Group")))
+        parent: Group | None = None
+        for group_id, name in chain:
+            group = groups_by_key.get(group_id)
+            if group is None:
+                group = Group(name=name)
+                group.import_group_id = group_id
+                groups_by_key[group_id] = group
+                if parent is None:
+                    items.append(group)
+                else:
+                    parent.add_child(group)
+            parent = group
+        return parent
+
+    @staticmethod
+    def _group_depth(group: Group) -> int:
+        """How many groups the group sits in."""
+        depth = 0
+        parent = group.parent
+        while isinstance(parent, Group):
+            depth += 1
+            parent = parent.parent
+        return depth
 
     @staticmethod
     def apply_settings_to_workflow(

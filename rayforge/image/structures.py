@@ -198,24 +198,33 @@ class ParsingResult:
 class GroupGeometry:
     """
     Geometry that belongs to one logical group, such as a DXF block
-    insertion.
+    insertion or a LightBurn group.
 
     A group is assembled from all its pieces. When layers are kept
     separate, each piece becomes a WorkPiece on its own layer; otherwise
     the pieces are merged into a single WorkPiece.
 
+    Groups nest as they do in the file: a piece holds what its group
+    draws itself, and what the groups inside it draw is reported by
+    their own pieces. A group that only holds other groups is still
+    reported, with a piece of no layer and empty geometry, so that the
+    document keeps a group for it.
+
     Attributes:
         group_id: Identifier shared by all pieces of one group occurrence.
         name: Human-readable name for the resulting group.
         layer_id: Layer the piece belongs to, or None for flattened
-                  content.
+                  content and for a piece that only names the group.
         geometry: The piece's geometry in Native Coordinates.
+        parent_id: Identifier of the group this group sits in, or None
+                   for a group at the top level of the file.
     """
 
     group_id: str
     name: str
     layer_id: str | None
     geometry: Geometry
+    parent_id: str | None = None
 
 
 @dataclass
@@ -323,6 +332,10 @@ class LayoutItem:
         group_name: Human-readable name of that group.
         geometry: Explicit geometry for this item, or None to take the
                   geometry registered for ``layer_id``.
+        parent_groups: The groups the item's group sits in, outermost
+                       first, as (group_id, name) pairs. Empty for an
+                       item outside every group and for a top-level
+                       group.
     """
 
     layer_id: str | None
@@ -335,6 +348,12 @@ class LayoutItem:
     group_id: str | None = None
     group_name: str | None = None
     geometry: Geometry | None = None
+    parent_groups: list[tuple[str, str]] = field(default_factory=list)
+
+    @property
+    def parent_group_id(self) -> str | None:
+        """The group this item's group sits directly in, if any."""
+        return self.parent_groups[-1][0] if self.parent_groups else None
 
 
 @dataclass

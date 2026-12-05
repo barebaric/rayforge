@@ -1009,7 +1009,7 @@ class TestLightBurnGroups:
         assert len(loose) == 1
 
     def test_a_nested_group_stays_inside_its_parent(self):
-        """Nesting is flattened into the outer group, as DXF blocks are."""
+        """A group inside a group arrives nested, not flattened."""
         data = b"""<Project>
           <CutSetting><index Value="0"/><name Value="C"/></CutSetting>
           <Shape Type="Group" CutIndex="0">
@@ -1032,20 +1032,24 @@ class TestLightBurnGroups:
         result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
         assert result.payload is not None
 
-        groups = _groups_of(result.payload.items)
-        assert len(groups) == 1
-        parts = _parts_in(groups[0])
-        assert len(parts) == 1
-        # The outer rect spans -5..5 and the nested one sits at x=50, so
-        # the part's world bounds cover both: nesting was merged in, not
-        # dropped.
-        geometry = parts[0].boundaries
+        (outer,) = _groups_of(result.payload.items)
+        # The outer group holds its own part, and the nested group holds
+        # its own; the nested group sits inside the outer one.
+        assert len(_parts_in(outer)) == 2
+        nested = [
+            child for child in outer.children if isinstance(child, Group)
+        ]
+        assert len(nested) == 1
+        assert len(_parts_in(nested[0])) == 1
+
+        # The nested rect sits at x=50 in the outer group's space.
+        part = _parts_in(nested[0])[0]
+        geometry = part.boundaries
         assert geometry is not None
         world = geometry.copy()
-        world.transform(parts[0].get_world_transform())
-        min_x, _min_y, max_x, _max_y = world.rect()
-        assert min_x == pytest.approx(-5.0)
-        assert max_x == pytest.approx(52.0)
+        world.transform(part.get_world_transform())
+        min_x, _min_y, _max_x, _max_y = world.rect()
+        assert min_x == pytest.approx(48.0)
 
     def test_a_hidden_layer_drops_only_its_group_pieces(self):
         """A group keeps the layers the import left in."""

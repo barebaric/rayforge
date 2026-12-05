@@ -502,8 +502,9 @@ cada peça referencia a camada de onde veio. Cada peça é atribuída ao fluxo d
 camada, então um grupo distribuído por várias camadas ainda corta cada camada com as suas próprias
 configurações.
 
-Grupos aninhados dentro de outros grupos chegam mesclados no grupo externo, então o documento mantém
-apenas um nível. O conteúdo fora de qualquer grupo continua sendo uma peça de trabalho separada.
+Grupos aninhados dentro de outros grupos chegam igualmente aninhados, então a estrutura organizada
+no LightBurn é a estrutura que você edita no Rayforge. O conteúdo fora de qualquer grupo continua
+sendo uma peça de trabalho separada.
 
 ### Limitações
 

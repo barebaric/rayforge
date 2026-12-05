@@ -504,9 +504,9 @@ objeto aparte, y cada pieza hace referencia a la capa de la que procede. Cada pi
 flujo de trabajo de su capa, así que un grupo repartido entre varias capas sigue cortando cada capa
 con sus propios ajustes.
 
-Los grupos anidados dentro de otros grupos llegan fusionados con el grupo exterior, de modo que el
-documento mantiene un solo nivel. El contenido fuera de cualquier grupo sigue siendo una pieza de
-trabajo independiente.
+Los grupos anidados dentro de otros grupos llegan igualmente anidados, de modo que la estructura que
+organizaste en LightBurn es la estructura que editas en Rayforge. El contenido fuera de cualquier
+grupo sigue siendo una pieza de trabajo independiente.
 
 ### Limitaciones
 

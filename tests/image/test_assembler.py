@@ -386,3 +386,87 @@ def test_a_layer_without_a_listed_order_still_gets_a_color(assembler, source):
 
     assert set(colors) == {"A", "B"}
     assert colors["A"] != colors["B"]
+
+
+def _children_of_type(item, kind):
+    return [child for child in item.children if isinstance(child, kind)]
+
+
+def _item(
+    layer_id: str,
+    group_id: str | None = None,
+    group_name: str | None = None,
+    parent_groups: list[tuple[str, str]] | None = None,
+) -> LayoutItem:
+    return LayoutItem(
+        layer_id=layer_id,
+        layer_name=layer_id,
+        world_matrix=Matrix.identity(),
+        normalization_matrix=Matrix.identity(),
+        crop_window=(0, 0, 10, 10),
+        group_id=group_id,
+        group_name=group_name,
+        parent_groups=parent_groups or [],
+    )
+
+
+def _create(assembler, source, plan):
+    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+    geometries = {"A": MagicMock(spec=Geometry)}
+    return assembler.create_items(source, plan, spec, "TestFile", geometries)
+
+
+def test_a_group_sits_inside_the_groups_above_it(assembler, source):
+    """An item naming ancestors nests its group inside them."""
+    plan = [
+        _item("A", "outer", "Outer"),
+        _item("A", "inner", "Inner", parent_groups=[("outer", "Outer")]),
+    ]
+
+    items, _ = _create(assembler, source, plan)
+
+    (outer,) = items
+    assert isinstance(outer, Group)
+    assert outer.name == "Outer"
+    (inner,) = [c for c in outer.children if isinstance(c, Group)]
+    assert inner.name == "Inner"
+    assert len(_children_of_type(inner, WorkPiece)) == 1
+
+
+def test_a_group_the_item_does_not_name_is_created_for_its_parent(
+    assembler, source
+):
+    """A part names its ancestors, so a group-only parent still exists."""
+    plan = [
+        _item("A", "inner", "Inner", parent_groups=[("outer", "Outer")]),
+    ]
+
+    items, _ = _create(assembler, source, plan)
+
+    (outer,) = items
+    assert isinstance(outer, Group)
+    assert outer.name == "Outer"
+    (inner,) = _children_of_type(outer, Group)
+    assert inner.name == "Inner"
+
+
+def test_a_group_remembers_the_identifier_the_import_gave_it(
+    assembler, source
+):
+    """A reload finds the group again by the id it came in with."""
+    plan = [_item("A", "outer", "Outer")]
+
+    items, _ = _create(assembler, source, plan)
+
+    (outer,) = items
+    assert outer.import_group_id == "outer"
+
+
+def test_a_part_outside_every_group_stays_at_the_top(assembler, source):
+    plan = [_item("A"), _item("A", "outer", "Outer")]
+
+    items, _ = _create(assembler, source, plan)
+
+    assert len(items) == 2
+    assert isinstance(items[0], WorkPiece)
+    assert isinstance(items[1], Group)

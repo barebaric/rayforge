@@ -441,46 +441,49 @@ def _group_pieces(
     path: tuple[int, ...],
     xforms: list[Matrix],
 ) -> list[GroupGeometry]:
-    """Report one group as a single unit of the document.
+    """Report one group and every group inside it, one piece per cut
+    layer.
 
-    A group is what the user sees as one thing, so it becomes one group
-    in the document rather than being flattened into its layers. It is
-    reported as one piece per cut layer it draws on, so each piece keeps
-    the layer, and therefore the operation, its own shapes belong to.
+    A group is one unit of the document, but it is not a layer: the
+    shapes it draws itself become its parts, one per cut layer, and each
+    group inside it is reported as a unit of its own, in the group.
+    Nothing is reported twice. A group that only holds other groups
+    therefore has no parts; it is still reported, with a piece of no
+    layer, so that the document keeps a group for it.
 
-    Groups nested inside it contribute to this group rather than becoming
-    groups of their own: the document keeps one level, which is what the
-    DXF importer does with nested blocks.
-
-    ``path`` identifies the group by its position in the file.
-    ``xforms`` holds the transforms of the enclosing groups, outermost
-    first; they are applied innermost-first, on top of the transform the
-    shape itself carries, which is the order
-    ``_shape_to_layer_geometries`` uses.
+    ``path`` identifies the group by its position in the document, and
+    is extended for each group inside it. ``xforms`` holds the
+    transforms of the enclosing groups, outermost first; they are
+    applied innermost-first, on top of the transform the shape itself
+    carries, which is the order ``_shape_to_layer_geometries`` uses.
     """
     group_id = "lightburn-group-" + "-".join(str(part) for part in path)
+    parent_id = (
+        "lightburn-group-" + "-".join(str(part) for part in path[:-1])
+        if len(path) > 1
+        else None
+    )
     name = str(shape_elem.get("Name") or shape_elem.get("type") or _("Group"))
     xforms = xforms + [_shape_xform(shape_elem)]
 
     pieces_by_layer: dict[str, Geometry] = {}
+    pieces: list[GroupGeometry] = []
     children_elem = shape_elem.find("Children")
     if children_elem is not None:
         for index, child in enumerate(children_elem.findall("Shape")):
             if child.get("Type") == "Group":
-                for nested in _group_pieces(
-                    child,
-                    cut_settings,
-                    path_cache,
-                    path + (index,),
-                    xforms,
-                ):
-                    if nested.layer_id is None:
-                        continue
-                    merged = pieces_by_layer.setdefault(
-                        nested.layer_id, Geometry()
+                pieces.extend(
+                    _group_pieces(
+                        child,
+                        cut_settings,
+                        path_cache,
+                        path + (index,),
+                        xforms,
                     )
-                    merged.extend(nested.geometry)
+                )
                 continue
+            # The layer pass collects the bitmaps; this one only
+            # measures the group.
             result = _shape_to_geometry(child, cut_settings, None, path_cache)
             if result is None:
                 continue
@@ -488,10 +491,13 @@ def _group_pieces(
             merged = pieces_by_layer.setdefault(str(cut_index), Geometry())
             merged.extend(_apply_xforms_to_geo(geo, xforms))
 
-    return [
-        GroupGeometry(group_id, name, layer_id, geometry)
+    own = [
+        GroupGeometry(group_id, name, layer_id, geometry, parent_id)
         for layer_id, geometry in pieces_by_layer.items()
     ]
+    if not own:
+        own = [GroupGeometry(group_id, name, None, Geometry(), parent_id)]
+    return own + pieces
 
 
 #: LightBurn image modes (``ditherMode``) that map onto a dither
@@ -870,9 +876,12 @@ class LightBurnImporter(Importer):
         """The document's groups, limited to the layers the result holds.
 
         A group's pieces are per layer, so filtering the layers drops the
-        pieces of layers the import left out. Returns nothing when the
-        file has no groups, which is what makes assembly fall back to the
-        layer geometry.
+        pieces of layers the import left out. A piece with no layer
+        carries no geometry of its own; it exists so that a group holding
+        only other groups still reaches the document, and it is kept so
+        that the group it belongs to is not lost. Returns nothing when
+        the file has no groups, which is what makes assembly fall back to
+        the layer geometry.
         """
         if not self._group_pieces:
             return []
@@ -881,7 +890,7 @@ class LightBurnImporter(Importer):
         return [
             piece
             for piece in self._group_pieces
-            if piece.layer_id in final_geometries
+            if piece.layer_id is None or piece.layer_id in final_geometries
         ]
 
     def _structured_standalone(

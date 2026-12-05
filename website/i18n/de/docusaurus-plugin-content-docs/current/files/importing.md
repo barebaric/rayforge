@@ -508,8 +508,9 @@ bleibt ein eigenes Objekt, und jedes Teil verweist auf die Ebene, aus der es sta
 dem Workflow seiner Ebene zugeordnet, sodass eine Gruppe über mehrere Ebenen hinweg jede Ebene mit
 ihren eigenen Einstellungen schneidet.
 
-In andere Gruppen verschachtelte Gruppen kommen mit der äußeren Gruppe zusammengeführt an, sodass
-das Dokument eine Ebene behält. Inhalte außerhalb jeder Gruppe bleiben separate Werkstücke.
+In andere Gruppen verschachtelte Gruppen kommen ebenso verschachtelt an, sodass die Struktur, die du
+in LightBurn angeordnet hast, die Struktur ist, die du in Rayforge bearbeitest. Inhalte außerhalb
+jeder Gruppe bleiben separate Werkstücke.
 
 ### Einschränkungen
 
