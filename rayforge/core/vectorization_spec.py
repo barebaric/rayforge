@@ -37,6 +37,18 @@ class LayerSource(Enum):
     FLAT = "flat"
 
 
+class RunOrder(Enum):
+    """The order a derived workflow runs its work in.
+
+    AUTO lets the import decide: part by part when one group spans more
+    than one layer, otherwise layer by layer.
+    """
+
+    AUTO = "auto"
+    PART_BY_PART = "part_by_part"
+    LAYER_BY_LAYER = "layer_by_layer"
+
+
 @dataclass
 class VectorizationSpec(ABC):
     """Base class for defining how vectors are generated."""
@@ -110,6 +122,10 @@ class PassthroughSpec(VectorizationSpec):
     flatten_z: bool = True
     repair_outlines: bool = False
     repair_tolerance_mm: float | None = None
+    #: The order the import's workflow runs in, or None for an import
+    #: that builds one workflow per layer instead of a single one. The
+    #: default keeps every released build reading the spec as it does.
+    run_order: RunOrder | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -123,6 +139,9 @@ class PassthroughSpec(VectorizationSpec):
             "flatten_z": self.flatten_z,
             "repair_outlines": self.repair_outlines,
             "repair_tolerance_mm": self.repair_tolerance_mm,
+            "run_order": self.run_order.value
+            if self.run_order is not None
+            else None,
             "ppi": self.ppi,
         }
 
@@ -144,8 +163,22 @@ class PassthroughSpec(VectorizationSpec):
             flatten_z=data.get("flatten_z", True),
             repair_outlines=data.get("repair_outlines", False),
             repair_tolerance_mm=data.get("repair_tolerance_mm"),
+            run_order=run_order_from_value(data.get("run_order")),
             ppi=data.get("ppi", 96.0),
         )
+
+
+def run_order_from_value(value: Any) -> RunOrder | None:
+    """Maps a serialized run order back to a RunOrder.
+
+    A value this build does not know reads as None, which an import
+    handles as it did before run orders existed, rather than failing to
+    open the document.
+    """
+    try:
+        return RunOrder(value)
+    except (ValueError, TypeError):
+        return None
 
 
 def color_attr_from_value(value: Any) -> ColorAttr:

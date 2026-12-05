@@ -16,6 +16,7 @@ from rayforge.core.stock_asset import StockAsset
 from rayforge.core.vectorization_spec import (
     LayerImportMode,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
 )
 from rayforge.core.workpiece import WorkPiece
@@ -536,6 +537,79 @@ class TestCommitItemsToDocument:
         return wp, SourceLayerInfo(
             layer_id=layer_id, name=name, target_uids=[wp.uid]
         )
+
+    @staticmethod
+    def _layered_import(
+        file_cmd,
+        spec: PassthroughSpec,
+    ) -> tuple[list[WorkPiece], list[SourceLayerInfo], list]:
+        """Commits two layers of one file and returns what it built."""
+        cut, cut_info = TestCommitItemsToDocument._imported_workpiece(
+            "Cut", "cut"
+        )
+        engrave, engrave_info = TestCommitItemsToDocument._imported_workpiece(
+            "Engrave", "engrave"
+        )
+        cut_info.workpieces = [cut]
+        engrave_info.workpieces = [engrave]
+        source = SourceAsset(
+            source_file=Path("two-layers.svg"),
+            original_data=b"<svg></svg>",
+            renderer=SVG_RENDERER,
+        )
+        workflows = file_cmd._commit_items_to_document(
+            [cut, engrave],
+            source,
+            Path("two-layers.svg"),
+            vectorization_spec=spec,
+            source_layers=[cut_info, engrave_info],
+        )
+        return [cut, engrave], [cut_info, engrave_info], workflows
+
+    def test_a_run_order_builds_one_workflow(self, file_cmd):
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+            run_order=RunOrder.LAYER_BY_LAYER,
+        )
+
+        _, _, workflows = self._layered_import(file_cmd, spec)
+
+        doc = file_cmd._editor.doc
+        assert len(workflows) == 1
+        assert doc.workflows == workflows
+        names = [step.name for step in workflows[0].steps]
+        assert names == ["Cut", "Engrave"]
+
+    def test_a_run_order_limits_each_step_to_its_layer(self, file_cmd):
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+            run_order=RunOrder.LAYER_BY_LAYER,
+        )
+
+        (cut, engrave), _, (workflow,) = self._layered_import(file_cmd, spec)
+
+        targets = {step.name: step.target_uids for step in workflow.steps}
+        assert targets == {"Cut": [cut.uid], "Engrave": [engrave.uid]}
+
+    def test_no_run_order_still_builds_one_workflow_per_layer(self, file_cmd):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+
+        _, _, workflows = self._layered_import(file_cmd, spec)
+
+        assert len(workflows) == 2
+
+    def test_a_run_order_reuses_the_empty_workflow(self, file_cmd):
+        doc = file_cmd._editor.doc
+        existing = doc.workflows[0]
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+            run_order=RunOrder.LAYER_BY_LAYER,
+        )
+
+        _, _, (workflow,) = self._layered_import(file_cmd, spec)
+
+        assert workflow is existing
+        assert len(doc.workflows) == 1
 
     def test_commit_maps_to_existing(self, file_cmd):
         """Map to Existing assigns parts without renaming the workflow."""

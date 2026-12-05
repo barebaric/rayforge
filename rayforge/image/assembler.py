@@ -276,6 +276,7 @@ class ItemAssembler:
         does cover instead, so each layer's steps run its own parts and
         nothing else.
         """
+        parts_by_layer = _parts_by_layer(items, part_layers)
         infos: list[SourceLayerInfo] = []
         for layer_id in layer_order:
             info = SourceLayerInfo(
@@ -283,6 +284,7 @@ class ItemAssembler:
                 name=_layer_name(source_layers_by_id, layer_id),
                 color=colors.get(layer_id),
                 settings=_layer_settings(source_layers_by_id, layer_id),
+                workpieces=parts_by_layer.get(layer_id, []),
             )
             for item in items:
                 cls._add_targets(item, layer_id, part_layers, info)
@@ -582,3 +584,30 @@ def _layer_settings(
     """The settings the source file gives a layer."""
     layer = layers_by_id.get(layer_id)
     return layer.settings if layer is not None else None
+
+
+def _parts_by_layer(
+    items: list[DocItem],
+    part_layers: dict[str, list[str | None]],
+) -> dict[str | None, list[WorkPiece]]:
+    """The parts on each layer, in the order the document holds them.
+
+    A layer's targets name groups as well as parts, so the parts cannot
+    be read back from them. This walks the built items instead, which is
+    the only place the parts are all present.
+    """
+    found: dict[str | None, list[WorkPiece]] = {}
+    for item in _walk_items(items):
+        if not isinstance(item, WorkPiece):
+            continue
+        for layer_id in part_layers.get(item.uid, []):
+            found.setdefault(layer_id, []).append(item)
+    return found
+
+
+def _walk_items(items: list[DocItem]):
+    """Every item, groups included, depth first."""
+    for item in items:
+        yield item
+        if isinstance(item, Group):
+            yield from _walk_items(item.children)

@@ -337,7 +337,7 @@ class StepCmd:
             self.add_default_steps_for_workflow(workflow, workflow.workpieces)
 
     def add_default_steps_for_workflow(
-        self, workflow, targets: list[IContentItem]
+        self, workflow, targets: list[IContentItem], force: bool = False
     ):
         """
         Adds default steps to one workflow for the given targets.
@@ -351,11 +351,16 @@ class StepCmd:
           and logs a warning.
         - If the targets have fills: add Contour + Engrave steps
         - If the targets have only unfilled vectors: add Contour only
+
+        A workflow that already has steps keeps them and gains none:
+        adding default steps is for a workflow that has none. Pass
+        ``force`` when the steps belong to work of their own, as one
+        layer of a one-workflow import does.
         """
         contour_cls = step_registry.get("ContourStep")
         engrave_cls = step_registry.get("EngraveStep")
 
-        if workflow.has_steps():
+        if workflow.has_steps() and not force:
             return
 
         rule_cls = self._step_class_from_color_rule(workflow, targets)
