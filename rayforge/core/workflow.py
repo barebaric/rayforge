@@ -45,6 +45,11 @@ class Workflow(DocItem, VisibleMixin):
     """
 
     DEFAULT_COLOR = COLOR_PALETTE[0]
+    #: A short name for the structure, and a sentence saying how it runs
+    #: its work. A concrete structure fills these in; the base class has
+    #: no structure of its own to describe.
+    TYPELABEL = ""
+    DESCRIPTION = ""
 
     def __init__(self, name: str):
         """

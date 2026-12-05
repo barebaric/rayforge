@@ -7,6 +7,7 @@ from blinker import Signal
 from gi.repository import Adw, Gtk
 
 from ...core.workflow import Workflow
+from ...core.workflow_registry import workflow_registry
 from ..icons import get_icon
 from ..shared.color_row import ColorRow
 from ..shared.patched_dialog_window import PatchedDialogWindow
@@ -111,6 +112,30 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
                 )
         self.setup_row.connect("notify::selected", self._on_setup_changed)
         general_group.add(self.setup_row)
+
+        self._structure_model = Gtk.StringList()
+        self._structure_names: list[str] = []
+        for structure in workflow_registry.all():
+            label = structure.TYPELABEL or structure.__name__
+            description = structure.DESCRIPTION
+            text = f"{label} — {description}" if description else label
+            self._structure_model.append(text)
+            self._structure_names.append(structure.__name__)
+        self.structure_row = Adw.ComboRow(
+            title=_("Run order"),
+            subtitle=_("In what order this workflow runs its work"),
+            model=self._structure_model,
+        )
+        current_name = type(self.workflow).__name__
+        if current_name in self._structure_names:
+            self.structure_row.set_selected(
+                self._structure_names.index(current_name)
+            )
+        self.structure_row.set_sensitive(self.editor is not None)
+        self.structure_row.connect(
+            "notify::selected", self._on_structure_changed
+        )
+        general_group.add(self.structure_row)
 
         self.color_row = ColorRow(
             title=_("Workflow Color"),
@@ -279,3 +304,79 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             self.editor.workflow.set_workflow_enabled(self.workflow, enabled)
         else:
             self.workflow.set_enabled(enabled)
+
+    def _on_structure_changed(self, row: Adw.ComboRow, _param):
+        """Swaps the workflow for a converted one of another structure.
+
+        A conversion changes how the same work runs, so the warnings say
+        what changes before it happens. The dialog follows the new
+        workflow, because the old object is no longer in the document.
+        """
+        if self._is_initializing or self.editor is None:
+            return
+        index = row.get_selected()
+        if not 0 <= index < len(self._structure_names):
+            return
+        structure_name = self._structure_names[index]
+        if type(self.workflow).__name__ == structure_name:
+            return
+        structure = workflow_registry.get(structure_name)
+        warnings = structure.conversion_warnings() if structure else []
+        if not warnings:
+            self._apply_structure(structure_name)
+            return
+        self._confirm_conversion(structure_name, warnings)
+
+    def _apply_structure(self, structure_name: str):
+        """Converts the workflow and follows the object that replaces it."""
+        editor = self.editor
+        if editor is None:
+            return
+        editor.workflow.set_workflow_structure(self.workflow, structure_name)
+        parent = self.workflow.parent
+        if parent is None:
+            return
+        replacement = next(
+            (
+                child
+                for child in parent.children
+                if child.uid == self.workflow.uid
+                and child is not self.workflow
+            ),
+            None,
+        )
+        if isinstance(replacement, Workflow):
+            self.workflow = replacement
+
+    def _confirm_conversion(self, structure_name: str, warnings: list[str]):
+        """Asks before a conversion that changes what the steps run for."""
+        dialog = Adw.AlertDialog(
+            heading=_("Change the run order?"),
+            body="\n".join(f"• {warning}" for warning in warnings),
+        )
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("change", _("Change"))
+        dialog.set_response_appearance(
+            "change", Adw.ResponseAppearance.SUGGESTED
+        )
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+
+        def on_response(_dialog, response_id: str):
+            if response_id == "change":
+                self._apply_structure(structure_name)
+            else:
+                self._select_current_structure()
+
+        dialog.connect("response", on_response)
+        dialog.present(self)
+
+    def _select_current_structure(self):
+        """Puts the combo back on the workflow's actual structure."""
+        self._is_initializing = True
+        current_name = type(self.workflow).__name__
+        if current_name in self._structure_names:
+            self.structure_row.set_selected(
+                self._structure_names.index(current_name)
+            )
+        self._is_initializing = False
