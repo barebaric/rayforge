@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.color import pick_contrasting_color
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
@@ -415,3 +416,60 @@ def test_the_base_workflow_keeps_targets_on_its_steps():
     assert workflow.can_hold_targets() is False
     with pytest.raises(NotImplementedError):
         workflow.add_target("x")
+
+
+def test_loading_steps_in_bulk_colors_them_all_differently():
+    """The import and file-load path must color steps too.
+
+    Those paths replace the whole step list at once rather than calling
+    add_step, so coloring only in add_step left every step uncolored,
+    which showed up as identical toolpaths in a freshly opened file.
+    """
+    doc = Doc()
+    workflow = doc.workflows[0]
+    steps = [Step(typelabel="Contour", name=f"S{i}") for i in range(4)]
+
+    workflow.set_children(steps)
+
+    colors = [step.color for step in steps]
+    assert all(colors), "every step must get a color"
+    assert len(set(colors)) == len(colors), "they must all differ"
+
+
+def test_a_bulk_load_keeps_colors_the_file_already_had():
+    """A colored step was chosen, so a load must not recolor it."""
+    doc = Doc()
+    workflow = doc.workflows[0]
+    chosen = Step(typelabel="Contour", name="Chosen")
+    chosen.set_color("#123456")
+    fresh = Step(typelabel="Contour", name="Fresh")
+
+    workflow.set_children([chosen, fresh])
+
+    assert chosen.color == "#123456"
+    assert fresh.color and fresh.color != "#123456"
+
+
+def test_the_default_color_is_far_from_the_ones_in_use():
+    """Siblings are told apart by hue, not by palette order."""
+    used: set[str] = set()
+    for _ in range(4):
+        used.add(pick_contrasting_color(used))
+
+    assert len(used) == 4
+
+
+def test_a_detached_workflow_leaves_coloring_to_the_document():
+    """A workflow outside a document cannot see its siblings.
+
+    An import builds one workflow per source layer before any of them
+    join the document, so a workflow that colored its own step would
+    pick the same first color as every other layer. It defers instead,
+    and the document colors them all once they are attached.
+    """
+    workflow = Workflow("Detached")
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+
+    assert workflow.doc is None
+    assert step.color is None

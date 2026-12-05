@@ -985,3 +985,99 @@ def test_step_label_is_display_text_not_identity():
     assert type(restored) is Step
     assert restored.original_step_type == "SomeCustomStep"
     assert restored.typelabel == "Kontur"
+
+
+def test_coloring_spans_every_workflow_not_one():
+    """An import makes one workflow per source layer.
+
+    Each holds a single step, so coloring per workflow would give every
+    layer's step the same first color. Coloring on the document compares
+    them against each other instead.
+    """
+
+    doc = Doc()
+    workflows = []
+    for index in range(4):
+        workflow = Workflow(f"W{index}")
+        workflow.setup_uid = doc.setups[0].uid
+        workflows.append(workflow)
+
+    for index, workflow in enumerate(workflows):
+        doc.add_child(workflow)
+        doc.add_child(WorkPiece(f"P{index}"))
+        workflow.add_step(Step(typelabel="Contour", name=f"Cut {index}"))
+
+    doc.color_uncolored_steps()
+
+    colors = [w.steps[0].color for w in workflows]
+    assert all(colors)
+    assert len(set(colors)) == len(colors), f"colors repeat: {colors}"
+
+
+def test_coloring_leaves_a_step_the_user_colored_alone():
+    """A chosen color is not a default, so it must survive."""
+
+    doc = Doc()
+    workflow = doc.workflows[0]
+    doc.add_child(WorkPiece("P"))
+    chosen = Step(typelabel="Contour", name="Chosen")
+    chosen.set_color("#123456")
+    workflow.add_step(chosen)
+    fresh = Step(typelabel="Contour", name="Fresh")
+    workflow.set_children([chosen, fresh])
+
+    doc.color_uncolored_steps()
+
+    assert chosen.color == "#123456"
+    assert fresh.color and fresh.color != "#123456"
+
+
+def test_coloring_replaces_duplicate_colors_when_asked():
+    """An import resolves duplicates; a user's colors survive.
+
+    Two source layers may name the same color. The import asks for
+    duplicates to be replaced, because a layer's color describes its
+    operation rather than a choice the user made.
+    """
+
+    doc = Doc()
+    first = Step(typelabel="Contour", name="First")
+    first.set_color("#123456")
+    second = Step(typelabel="Contour", name="Second")
+    second.set_color("#123456")
+    doc.workflows[0].add_child(first)
+    doc.workflows[0].add_child(second)
+    doc.add_child(WorkPiece("P"))
+
+    doc.color_uncolored_steps(replace_duplicates=True)
+
+    assert first.color == "#123456"
+    assert second.color != "#123456"
+
+
+def test_coloring_reports_the_change_so_rows_repaint():
+    """A silent write leaves the tree showing the color from before.
+
+    The rows read this through signals, so a plain attribute write is
+    invisible to them; the setter is what makes the tree redraw.
+    """
+
+    doc = Doc()
+    doc.add_child(WorkPiece("P"))
+    step = Step(typelabel="Contour", name="S")
+    # Attached before the document sees it, so nothing colored it yet.
+    doc.workflows[0].add_child(step)
+    step.color = None
+
+    seen = []
+
+    def _record(sender, **kwargs):
+        seen.append(kwargs)
+
+    # weak=False: a lambda here is collected before the signal fires.
+    doc.descendant_updated.connect(_record, weak=False)
+
+    doc.color_uncolored_steps()
+
+    assert step.color
+    assert seen, "coloring must emit an update so the tree refreshes"

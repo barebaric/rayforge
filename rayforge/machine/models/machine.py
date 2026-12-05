@@ -330,6 +330,19 @@ class Machine:
         """Property to access the driver through the controller."""
         return self.controller.driver
 
+    @property
+    def toolpath_color(self) -> str | None:
+        """The color the machine draws an uncolored toolpath in.
+
+        The first head that names a color answers, because a toolpath
+        that no step or workflow has colored still has to be visible.
+        ``None`` means no head names one, and the caller decides.
+        """
+        for head in self.heads:
+            if head.color:
+                return head.color
+        return None
+
     def supports_pwm(self, head: Head | None = None) -> bool:
         """Whether the machine's driver supports PWM for the given head."""
         if head is None:

@@ -10,7 +10,11 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from blinker import Signal
 
-from .color import COLOR_PALETTE
+from .color import (
+    COLOR_PALETTE,
+    normalize_color,
+    pick_contrasting_color,
+)
 from .group import Group
 from .item import DocItem, VisibleMixin
 from .step import Step
@@ -49,7 +53,10 @@ class Workflow(DocItem, VisibleMixin):
         """
         super().__init__(name=name)
         self.per_step_transformer_changed = Signal()
-        self.color: str = self.DEFAULT_COLOR
+        #: The color of this workflow's toolpaths, or None when its steps
+        #: are colored instead. A new workflow starts uncolored so the
+        #: per-step colors are what a user sees first.
+        self.color: str | None = None
         # The setup whose machine configuration this workflow uses.
         self.setup_uid: str | None = None
         self.enabled: bool = True
@@ -98,7 +105,7 @@ class Workflow(DocItem, VisibleMixin):
 
         workflow = cls(name=data.get("name", "Workflow"))
         workflow.uid = data["uid"]
-        workflow.color = data.get("color", cls.DEFAULT_COLOR)
+        workflow.color = normalize_color(data.get("color"))
         workflow.setup_uid = data.get("setup_uid")
         workflow.visible = data.get("visible", True)
         workflow.enabled = data.get("enabled", True)
@@ -115,10 +122,12 @@ class Workflow(DocItem, VisibleMixin):
         workflow.set_children(steps)
         return workflow
 
-    def set_color(self, color: str):
-        if self.color == color:
+    def set_color(self, color: str | None):
+        """Sets this workflow's color, or None to use its steps' colors."""
+        normalized = normalize_color(color)
+        if self.color == normalized:
             return
-        self.color = color
+        self.color = normalized
         self.updated.send(self)
 
     def set_enabled(self, enabled: bool):
@@ -320,6 +329,34 @@ class Workflow(DocItem, VisibleMixin):
             )
 
         super().set_children(new_children)
+        self.color_uncolored_steps()
+
+    def color_uncolored_steps(self):
+        """Gives every step without a color one, all distinct.
+
+        Steps are added in bulk by import and by loading a document,
+        which does not go through :meth:`add_step`. Coloring here covers
+        that path, and doing it after the whole list lands means sibling
+        steps are compared against each other rather than against the
+        palette order alone.
+
+        A document that already colors its steps is left alone: a step
+        with a color was chosen, not defaulted.
+        """
+        uncolored = [
+            step
+            for step in self.steps
+            if step.needs_workpieces and not step.color
+        ]
+        if not uncolored:
+            return
+        doc = self.doc
+        used = (
+            {step.color for step in doc.steps if step.color} if doc else set()
+        )
+        for step in uncolored:
+            step.color = pick_contrasting_color(used)
+            used.add(step.color)
 
     def add_step(self, step: Step):
         """Adds a step to the end of the work plan.
@@ -335,7 +372,27 @@ class Workflow(DocItem, VisibleMixin):
             if not uids and self.doc is not None:
                 uids = [wp.uid for wp in self.doc.all_workpieces]
             step.set_target_uids(uids)
+        self._color_step(step)
         self.add_child(step)
+
+    def _color_step(self, step: Step):
+        """Gives a new step a color of its own, if it has none.
+
+        Steps are colored by default and workflows are not, so telling
+        two operations apart works without any setup.
+
+        A workflow that is not in a document yet leaves the step
+        uncolored: it cannot see the other workflows an import creates,
+        so anything it picked would collide with theirs. The document
+        colors those steps once they are all attached.
+        """
+        if step.color:
+            return
+        doc = self.doc
+        if doc is None:
+            return
+        used = {other.color for other in doc.steps if other.color}
+        step.set_color(pick_contrasting_color(used))
 
     def remove_step(self, step: Step):
         """Removes a step from the work plan."""

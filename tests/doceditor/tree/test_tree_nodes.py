@@ -13,6 +13,7 @@ from rayforge.doceditor.tree.nodes import build_rows, node_registry
 from rayforge.doceditor.tree.specs import (
     TreeState,
     group_spec,
+    step_spec,
     step_targets,
     stock_spec,
     target_spec,
@@ -469,3 +470,31 @@ def test_target_rows_follow_the_steps_own_order(doc):
     rows = step_rows(doc, step)
 
     assert [row.label for row in rows[1:]] == ["Fuselage", "Ribs"]
+
+
+def test_a_step_row_shows_only_the_steps_own_color(doc):
+    """A step row shows the step's color, never its workflow's.
+
+    The workflow's color appears on the workflow's own row; repeating it
+    on every child would say the step had chosen it. A step that has
+    cleared its color shows no bar, which is also what tells the two
+    apart at a glance.
+    """
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    step.set_color("#ff6600")
+
+    assert step_spec(step, 1, _state(doc)).color == "#ff6600"
+
+    step.set_color(None)
+    assert step_spec(step, 1, _state(doc)).color is None
+
+
+def test_a_step_color_falls_back_to_the_workflow():
+    """The effective color is the step's own, or the workflow's."""
+    step = Step(typelabel="Contour", name="Cut")
+
+    assert step.effective_color("#00ccff") == "#00ccff"
+
+    step.set_color("#ff6600")
+    assert step.effective_color("#00ccff") == "#ff6600"

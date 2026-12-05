@@ -246,7 +246,11 @@ class DocumentTree(Gtk.Box):
         """Excludes the document's workflow colors from the quick bar."""
         if self._doc is not None:
             self._bar.set_used_colors(
-                {workflow.color for workflow in self._doc.workflows}
+                {
+                    workflow.color
+                    for workflow in self._doc.workflows
+                    if workflow.color
+                }
             )
         else:
             self._bar.set_used_colors(set())

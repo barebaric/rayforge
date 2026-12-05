@@ -635,6 +635,7 @@ class ViewManager:
             context,
             laser_uid,
             workflow_uid,
+            step_uid,
             key=key,
             when_done=when_done_callback,
         )

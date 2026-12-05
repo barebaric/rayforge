@@ -115,7 +115,7 @@ class LaserHead(Head):
         self.frame_repeat_count = 20
         self.frame_corner_pause = 0  # seconds
         self.spot_size_mm = 0.1, 0.1  # millimeters
-        self.cut_color: str = DEFAULT_LASER_COLOR
+        self._cut_color: str = DEFAULT_LASER_COLOR
         self.focal_distance = 0.0
         self.laser_type = LaserType.DIODE
         self.wavelength_nm = 0.0  # 0 ⇒ LaserType.default_wavelength_nm
@@ -210,6 +210,20 @@ class LaserHead(Head):
     def set_spot_size(self, spot_size_x_mm, spot_size_y_mm):
         self.spot_size_mm = spot_size_x_mm, spot_size_y_mm
         self.changed.send(self)
+
+    @property
+    def cut_color(self) -> str:
+        """The color this head's toolpath is drawn in."""
+        return self._cut_color
+
+    @cut_color.setter
+    def cut_color(self, color: str | None):
+        self._cut_color = color or DEFAULT_LASER_COLOR
+
+    @property
+    def color(self) -> str:
+        """The head's color, which for a laser is its cut color."""
+        return self._cut_color
 
     def set_cut_color(self, color: str | None):
         self.cut_color = color or DEFAULT_LASER_COLOR

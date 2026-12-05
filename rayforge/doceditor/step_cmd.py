@@ -236,6 +236,21 @@ class StepCmd:
         )
         self._editor.history_manager.execute(cmd)
 
+    def set_step_color(self, step: Step, color: str | None):
+        """Sets this step's own operation color, or None to fall back to
+        the workflow's, undoably."""
+        if step.color == color:
+            return
+        cmd = ChangePropertyCommand(
+            target=step,
+            property_name="color",
+            new_value=color,
+            setter_method_name="set_color",
+            name=_("Change step color"),
+            coalesce=False,
+        )
+        self._editor.history_manager.execute(cmd)
+
     def set_step_targets(self, step: Step, target_uids: list[str]) -> None:
         """Sets the targets this step operates on, undoably.
 

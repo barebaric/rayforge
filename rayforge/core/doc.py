@@ -13,6 +13,7 @@ from raygeo.template import placeholder_names
 
 from ..core.undo import HistoryManager
 from .asset import IAsset, UnknownAsset
+from .color import pick_contrasting_color
 from .doc_schema import CURRENT_DOC_SCHEMA_VERSION, migrate
 from .group import Group
 from .image_edit import ImageEditStep, missing_image_edit_ops
@@ -484,6 +485,35 @@ class Doc(DocItem):
     def steps(self) -> list["Step"]:
         """All steps of all workflows, in run order."""
         return [step for workflow in self.workflows for step in workflow.steps]
+
+    def color_uncolored_steps(self, *, replace_duplicates: bool = False):
+        """Gives every step a color, telling the steps apart.
+
+        Coloring at the document rather than per workflow is what makes
+        distinctness possible: an import creates one workflow per source
+        layer, so each workflow on its own sees only its single step and
+        would pick the same first color.
+
+        An uncolored step gets one. ``replace_duplicates`` also
+        recolors a step whose color another step already uses, which is
+        what an import wants: the source layer's color describes the
+        operation, so two layers that name the same color are not a
+        choice worth preserving.
+        """
+        used: set[str] = set()
+        for step in self.steps:
+            if not step.needs_workpieces:
+                continue
+            keep = step.color and (
+                not replace_duplicates or step.color not in used
+            )
+            if not keep:
+                # The setter, not a plain assignment: the tree and the
+                # canvas read this through signals, so a silent write
+                # would leave the rows showing the old color.
+                step.set_color(pick_contrasting_color(used))
+            if step.color:
+                used.add(step.color)
 
     def workflows_in(
         self, setup_uids: Iterable[str] | None = None

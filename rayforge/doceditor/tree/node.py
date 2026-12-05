@@ -22,6 +22,12 @@ if TYPE_CHECKING:
 _DEPTH_INDENT = 16
 _ROW_MARGIN_START = 6
 _ROW_MARGIN_END = 6
+#: Width of the trailing border that carries a row's color.
+_COLOR_BORDER_WIDTH = 4
+
+#: CSS classes generated per color, keyed by the hex value. The palette
+#: is user data, so the colors cannot be enumerated in the static sheet.
+_COLOR_CLASSES: dict[str, str] = {}
 
 
 _CSS = """
@@ -47,6 +53,27 @@ _CSS = """
 }
 .rf-tree-list > row.rf-setup .rf-row {
     padding: 4px 4px;
+}
+.rf-tree-list > row.rf-colored {
+    margin-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.rf-tree-list > row.rf-colored:hover {
+    background-color: alpha(currentColor, 0.06);
+}
+.rf-tree-list > row.rf-colored:hover .rf-row {
+    background-color: transparent;
+}
+.rf-tree-list > row.rf-colored.selected-row {
+    background-color: alpha(@accent_bg_color, 0.25);
+}
+.rf-tree-list > row.rf-colored.selected-row .rf-row {
+    background-color: transparent;
+}
+.rf-tree-list > row.rf-colored .rf-row {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
 }
 .rf-tree-list > row.off .rf-name,
 .rf-tree-list > row.off .rf-detail,
@@ -188,12 +215,6 @@ def _hex_to_rgb(color: str) -> tuple[float, float, float]:
     )
 
 
-def _draw_circle(area, ctx, width, height, color: str):
-    ctx.set_source_rgb(*_hex_to_rgb(color))
-    ctx.arc(width / 2, height / 2, min(width, height) / 2, 0, 6.2832)
-    ctx.fill()
-
-
 def _draw_rect(area, ctx, width, height, color: str):
     radius = min(width, height) * 0.25
     ctx.set_source_rgb(*_hex_to_rgb(color))
@@ -212,13 +233,25 @@ def _draw_rect(area, ctx, width, height, color: str):
     ctx.fill()
 
 
-def color_widget(color: str) -> Gtk.Widget:
-    """Returns a small round dot filled with the hex color."""
-    area = Gtk.DrawingArea()
-    area.set_size_request(11, 11)
-    area.set_valign(Gtk.Align.CENTER)
-    area.set_draw_func(_draw_circle, color)
-    return area
+def color_border_class(color: str) -> str:
+    """A CSS class drawing a trailing border in the given hex color.
+
+    Classes are generated once per color because the palette is user
+    data rather than something the static stylesheet can enumerate. The
+    name derives from the hex value instead of :func:`hash`, which is
+    salted per process, so the same color keeps its class between runs.
+    """
+    cached = _COLOR_CLASSES.get(color)
+    if cached is not None:
+        return cached
+    suffix = color.lstrip("#").lower()
+    class_name = f"rf-color-{suffix}"
+    _COLOR_CLASSES[color] = class_name
+    apply_css(
+        f".rf-tree-list > row.{class_name} {{"
+        f" border-right: {_COLOR_BORDER_WIDTH}px solid {color}; }}"
+    )
+    return class_name
 
 
 def swatch_button(color: str, diameter: int = 22) -> Gtk.Button:
@@ -508,7 +541,13 @@ class NodeRow(Gtk.ListBoxRow):
         return None if position is None else position[0]
 
     def row_margin_end(self, spec: NodeSpec) -> int:
-        """The end margin, widened when the row skips a trailing column."""
+        """The end margin, widened when the row skips a trailing column.
+
+        A colored row keeps this margin even though its border sits on
+        the panel edge: the border is drawn outside the content box, so
+        dropping the margin here would shift this row's eye toggle away
+        from the ones on uncolored rows.
+        """
         return _ROW_MARGIN_END + self.trail_width
 
     def _build(self, spec: NodeSpec) -> None:
@@ -637,22 +676,20 @@ class NodeRow(Gtk.ListBoxRow):
         return old.depth != spec.depth
 
     def _update_lead(self, old: NodeSpec, spec: NodeSpec) -> None:
-        """Repaints the leading dot or icon when its color changed.
+        """Repaints the leading icon when the row's icon changed.
 
-        The lead widget is built once, so without this a workflow keeps
-        the color its row was first drawn with.
+        The lead widget is built once, so without this a row keeps the
+        icon it was first drawn with.
         """
         lead = self._lead
         if not isinstance(lead, Gtk.Box):
             return
-        if old.color == spec.color and old.icon == spec.icon:
+        if old.icon == spec.icon:
             return
         child = lead.get_first_child()
         if child is not None:
             lead.remove(child)
-        if spec.color:
-            lead.append(color_widget(spec.color))
-        elif spec.icon:
+        if spec.icon:
             image = get_icon(spec.icon)
             image.set_pixel_size(14)
             image.add_css_class("rf-icon")
@@ -684,6 +721,23 @@ class NodeRow(Gtk.ListBoxRow):
         self.set_selected(spec.selected)
         self._set_class("off", not spec.on)
         self._set_class("rf-workflow-disabled", spec.disabled)
+        self._update_color_class(spec)
+
+    def _update_color_class(self, spec: NodeSpec) -> None:
+        """Keeps the trailing color border in step with the spec.
+
+        A row can be recolored without being rebuilt, so the previous
+        color's class has to come off before the new one goes on. The
+        geometry class is separate because the border's width and the
+        row's margins change with it.
+        """
+        self._set_class("rf-colored", bool(spec.color))
+        wanted = color_border_class(spec.color) if spec.color else None
+        for class_name in self.get_css_classes():
+            if class_name.startswith("rf-color-") and class_name != wanted:
+                self.remove_css_class(class_name)
+        if wanted is not None:
+            self.add_css_class(wanted)
 
     def _set_class(self, name: str, enabled: bool) -> None:
         if enabled:
@@ -914,12 +968,16 @@ class NodeRow(Gtk.ListBoxRow):
         return button
 
     def _build_lead(self) -> Gtk.Widget:
+        """The slot before the name: the row's icon, if it has one.
+
+        Color is no longer shown here. It rides on the row's trailing
+        border, so a row can have both, which is what lets a workflow
+        keep its icon and still carry a color.
+        """
         lead = Gtk.Box()
         lead.set_size_request(16, 16)
         lead.set_valign(Gtk.Align.CENTER)
-        if self.spec.color:
-            lead.append(color_widget(self.spec.color))
-        elif self.spec.icon:
+        if self.spec.icon:
             image = get_icon(self.spec.icon)
             image.set_pixel_size(14)
             image.add_css_class("rf-icon")

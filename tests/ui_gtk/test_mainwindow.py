@@ -1017,7 +1017,7 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
 
     context = view_manager.current_view_context
     assert context is not None
-    color_set = ColorSet.from_dict(context.layer_color_sets[workflow.uid])
+    color_set = ColorSet.from_dict(context.workflow_color_sets[workflow.uid])
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (1.0, 0.0, 0.0)
     )
@@ -1029,8 +1029,8 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
 
     context = view_manager.current_view_context
     assert context is not None
-    assert added.uid in context.layer_color_sets
-    color_set = ColorSet.from_dict(context.layer_color_sets[added.uid])
+    assert added.uid in context.workflow_color_sets
+    color_set = ColorSet.from_dict(context.workflow_color_sets[added.uid])
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (0.0, 1.0, 0.0)
     )

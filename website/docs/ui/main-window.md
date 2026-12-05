@@ -107,6 +107,15 @@ group, and removing the row removes the whole group from that step. A part count
 is either named by a step or inside a group a step targets, which is what the canvas and the 3D
 preview use to decide which workflow colours a part.
 
+Workflows and steps are both coloured, and the colour is drawn as a bar along the row's right edge.
+New steps are coloured and new workflows are not: steps carry the colour, so two operations in one
+workflow can be told apart without any setup. A step's colour takes precedence for its toolpath;
+without one it uses its workflow's colour, and without either the active head's laser colour is
+used. Set or clear a colour with the swatch and its clear button in the settings dialog of either a
+step or a workflow. While nothing is set, the swatch shows the laser colour, which is what the
+toolpath will actually be drawn in. The **Operation Colors** preference decides where colours come
+from at all: with laser colours selected, step and workflow colours are both ignored.
+
 ### 5. Item Properties Panel
 
 The panel on the right side of the canvas shows the properties of the item selected in the sidebar.

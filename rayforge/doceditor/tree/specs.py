@@ -386,7 +386,12 @@ def _steps_subtitle(workflow: Workflow) -> str:
 
 
 def step_spec(step: Step, depth: int, state: TreeState) -> NodeSpec:
-    """The row for one step, with its operation mode icon."""
+    """The row for one step, with its color and operation mode icon.
+
+    Only a step's own color is shown. A step without one is drawn like
+    its workflow, which is where its toolpath color comes from too, so
+    the row does not repeat the workflow's color on every child.
+    """
     return NodeSpec(
         kind="step",
         uid=step.uid,
@@ -394,6 +399,7 @@ def step_spec(step: Step, depth: int, state: TreeState) -> NodeSpec:
         depth=depth,
         label=step.name,
         icon=step.ICON or _STEP_FALLBACK_ICON,
+        color=step.color,
         eye=True,
         on=step.visible,
         disabled=not step.enabled,

@@ -115,6 +115,16 @@ Zeile entfernt die ganze Gruppe aus diesem Schritt. Ein Teil gilt als abgedeckt,
 direkt nennt oder wenn es in einer Gruppe liegt, die ein Schritt als Ziel hat; daran entscheidet
 sich auf der Canvas und in der 3D-Vorschau, welcher Workflow ein Teil einfärbt.
 
+Workflows und Schritte sind beide eingefärbt, und die Farbe erscheint als Balken am rechten Rand der
+Zeile. Neue Schritte bekommen eine Farbe, neue Workflows nicht: die Schritte tragen die Farbe, damit
+sich zwei Operationen in einem Workflow ohne Einrichtung unterscheiden lassen. Die Farbe eines
+Schritts hat für seinen Werkzeugweg Vorrang; ohne eigene nimmt er die seines Workflows, und ohne
+beide gilt die Laserfarbe des aktiven Kopfs. Farbe setzen oder entfernen kannst du über das Farbfeld
+und den Löschknopf in den Einstellungen eines Schritts oder eines Workflows. Solange nichts gesetzt
+ist, zeigt das Farbfeld die Laserfarbe, in der der Werkzeugweg tatsächlich gezeichnet wird. Die
+Einstellung **Betriebsfarben** entscheidet grundsätzlich, woher die Farben kommen: bei Laserkolben
+werden Step- und Workflow-Farben ignoriert.
+
 ### 5. Elementeigenschaften
 
 Das Panel auf der rechten Seite der Canvas zeigt die Eigenschaften des in der Seitenleiste
