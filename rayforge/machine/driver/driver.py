@@ -15,11 +15,12 @@ from blinker import Signal
 from raygeo.driver.core.discovery.spec import DiscoverySpec
 from raygeo.ops import Ops
 from raygeo.ops.axis import Axis
+from raygeo.ops.convert import Encoder
 from raygeo.ops.state import PowerMode
 
 from ...context import RayforgeContext
 from ...core.varset import IntVar, VarSet
-from ...pipeline.encode_inputs import encode_gcode
+from ...pipeline.encode_inputs import build_gcode_spec, encode_ops
 from ...shared.units.system import UnitSystem
 
 if TYPE_CHECKING:
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from ..models.head import Head
     from ..models.laser import Laser
     from ..models.machine import Machine
+    from ..models.origin import Origin
 
 
 logger = logging.getLogger(__name__)
@@ -287,6 +289,11 @@ class Driver(ABC):
     # Drivers that send files via the network may not be able to
     # report granular progress updates during the execution of a job.
     reports_granular_progress: bool = False
+    # When True, a send only stages the job on the machine and leaves
+    # starting it to the operator at its own panel (e.g. a print
+    # queue). The UI then reports the upload as the job's result
+    # instead of implying the machine is now working.
+    requires_manual_start: bool = False
     uses_gcode: bool = True
     maturity: DriverMaturity = DriverMaturity.STABLE
     supports_probing: bool = False
@@ -310,6 +317,27 @@ class Driver(ABC):
     # The Z homing modes the driver can perform. The first entry is
     # the default for machines that have not chosen a mode.
     z_homing_modes: ClassVar[tuple[ZHomingMode, ...]] = (ZHomingMode.SWITCH,)
+    # The coordinate origins the controller can use, in preference
+    # order. The machine's origin is constrained to this set: drivers
+    # whose protocol fixes the layout (e.g. print-job devices that
+    # only address a top-left page) narrow it, and the setting then
+    # offers only those choices instead of letting the user pick a
+    # value that cannot be encoded.
+    supported_origins: ClassVar[tuple["Origin", ...] | None] = None
+
+    @classmethod
+    def resolve_origin(cls, origin: "Origin") -> "Origin":
+        """
+        Returns the origin to use for a requested one.
+
+        Keeps *origin* when the driver supports it, otherwise falls
+        back to the driver's first supported origin (or the requested
+        one when the driver does not constrain the layout).
+        """
+        supported = cls.supported_origins
+        if not supported or origin in supported:
+            return origin
+        return supported[0]
 
     @classmethod
     def supports_probing_for(cls, driver_args: dict[str, Any]) -> bool:
@@ -352,6 +380,23 @@ class Driver(ABC):
         if not cls.uses_gcode:
             return True
         return bool(dialect and dialect.can_g0_with_speed)
+
+    @classmethod
+    def create_native_encoder(
+        cls, machine: "Machine", doc: "Doc", ops: Ops
+    ) -> "Encoder | None":
+        """Return the native encoder for a job on *machine*.
+
+        The result is raygeo's generic :class:`Encoder` wrapper, so the
+        pipeline never learns which spec a driver encodes with. G-code
+        drivers wrap the native ``GcodeSpec`` for their dialect;
+        drivers with their own machine language override this and wrap
+        their own spec. ``None`` means the driver has no native encoder
+        and the pipeline falls back to :meth:`create_encoder`.
+        """
+        if not cls.uses_gcode:
+            return None
+        return Encoder(build_gcode_spec(machine, doc, ops))
 
     @property
     @abstractmethod
@@ -694,8 +739,8 @@ class Driver(ABC):
 
         The default implementation encodes a well-formed job opstream
         (job → layer → workpiece markers with the head state ops, then
-        the trace) and executes it like a minimal job, which is how
-        G-code controllers frame. Drivers whose controllers frame better
+        the trace) with the driver's native encoder spec and executes
+        it like a minimal job. Drivers whose controllers frame better
         with protocol-native commands override this; e.g. the Ruida
         driver frames with beam-off absolute moves.
 
@@ -725,7 +770,12 @@ class Driver(ABC):
             corner_pause_s=corner_pause_s,
             power_fraction=power_fraction,
         )
-        encoded = encode_gcode(ops, self._machine, doc)
+        spec = self.create_native_encoder(self._machine, doc, ops)
+        if spec is None:
+            raise NotImplementedError(
+                _("This driver cannot encode a frame outline.")
+            )
+        encoded = encode_ops(ops, spec)
         await self.run(encoded, doc, ops, on_command_done=on_command_done)
 
     @abstractmethod
@@ -756,6 +806,17 @@ class Driver(ABC):
         Returns:
             True if the device supports homing the specified axis/axes,
             False otherwise
+        """
+        return True
+
+    def can_frame(self) -> bool:
+        """
+        Whether the driver can trace the job outline (framing).
+
+        Defaults to True: most controllers frame either with a
+        dedicated move sequence or by running a beam-off job. Drivers
+        whose protocol cannot trace at all override this to False so
+        the Frame action is disabled instead of failing on click.
         """
         return True
 

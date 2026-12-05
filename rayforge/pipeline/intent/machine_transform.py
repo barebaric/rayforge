@@ -41,6 +41,9 @@ def machine_token_payload(machine: Machine | None, doc: Doc) -> Any:
         return None
     return {
         "driver_name": machine.driver_name,
+        # Encoder-specific setup (e.g. raster resolution) lives in the
+        # driver args, so a change there must invalidate the encode.
+        "driver_args": canonical(machine.driver_args),
         "active_wcs": machine.active_wcs,
         "gcode_precision": machine.gcode_precision,
         "supports_curves": machine.supports_curves,

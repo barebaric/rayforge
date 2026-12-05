@@ -11,12 +11,10 @@ from raygeo.ops import Ops
 from raygeo.ops.convert import (
     EncodeOutput,
     Encoder,
-    GcodeSpec,
     PythonEncoder,
 )
 
 from ..artifact.encoded import EncodedOutput
-from ..encode_inputs import build_gcode_spec
 from .context import BuildContextMixin, hash_int
 from .keys import job_encode_key, job_machinexform_key
 from .machine_transform import machine_token_payload
@@ -90,10 +88,10 @@ class EncodeStageMixin(BuildContextMixin):
         the machine code (G-code / vertex / texture).
 
         The encoder runs through raygeo's ``EncoderCompute`` stage.
-        G-code machines use the native Rust ``GcodeSpec`` for their
-        dialect; a driver that does not speak G-code has its own
-        encoder wrapped in a :class:`PythonEncoder` so it runs under
-        the GIL on a rayon worker thread — off the GTK main thread.
+        The driver supplies the native encoder spec; a driver that only
+        has a Python encoder is wrapped in a :class:`PythonEncoder` so
+        it runs under the GIL on a rayon worker thread — off the GTK
+        main thread.
         """
         if self._machine is None:
             return
@@ -112,62 +110,48 @@ class EncodeStageMixin(BuildContextMixin):
         node.
 
         The encoder receives machine-space ops from the upstream
-        ``job:machinexform`` node (the machine transform stage).
-        G-code machines use the native Rust ``GcodeSpec`` for their
-        dialect; a non-G-code driver keeps its own encoder, wrapped in
-        a :class:`PythonEncoder`.
+        ``job:machinexform`` node (the machine transform stage). The
+        driver supplies the encoder, so the pipeline never names a
+        specific one.
         """
-        encoder = self._build_encoder(doc)
         return EncodeSpec(
-            source_key=job_machinexform_key(), encoder=Encoder(encoder)
+            source_key=job_machinexform_key(),
+            encoder=self._build_encoder(doc),
         )
 
-    def _build_encoder(self, doc: Doc) -> Any:
+    def _build_encoder(self, doc: Doc) -> Encoder:
         """Resolve the encoder for the configured machine.
 
-        G-code drivers get the native ``GcodeSpec`` for their dialect,
-        which raygeo's pipeline runs on a rayon thread without crossing
-        the GIL. Drivers that do not speak G-code (e.g. Ruida) get a
-        :class:`PythonEncoder` wrapping their own encoder until they are
-        ported into raygeo.driver.
+        The driver class decides which encoder its protocol needs:
+        :meth:`Driver.create_native_encoder` returns raygeo's generic
+        ``Encoder`` wrapper for G-code and print-job drivers alike, so
+        the pipeline never names a specific encoder and native specs
+        run on a rayon thread without crossing the GIL.
 
-        The route is decided by the driver's G-code capability, never
-        by the dialect alone: a driver that does not speak G-code
-        (e.g. Ruida) must always use its own encoder, even when the
-        machine still carries a leftover Grbl dialect (issue #420).
-
-        A driver that is named in the machine configuration but not
-        installed fails here instead of silently encoding G-code with
-        the dummy driver.
+        Drivers that only provide a Python encoder (e.g. Ruida today)
+        fall back to a :class:`PythonEncoder` wrapping their own
+        encoder. A driver that is named in the machine configuration
+        but not installed fails here instead of silently encoding
+        G-code with the dummy driver.
         """
         machine = self._machine
         assert machine is not None
 
         driver_cls = resolve_driver_cls(machine)
-        if driver_cls.uses_gcode:
-            return self._gcode_encoder_spec(doc)
-
-        return PythonEncoder(
-            self._make_python_encoder_callable(machine, doc),
-            "driver.encode",
-        )
-
-    def _gcode_encoder_spec(self, doc: Doc) -> GcodeSpec:
-        """Build a native ``GcodeSpec`` for the machine's dialect.
-
-        Receives machine-space ops from the upstream
-        ``job:machinexform`` node and encodes them directly on a
-        rayon thread without crossing the GIL.
-        """
-        machine = self._machine
-        assert machine is not None
         # Build a minimal Ops with estimated extents so path variables
-        # like ``job.extents[0..3]`` used in dialect templates are
-        # populated with reasonable values.  The exact extents are
-        # computed later from the real ops at encode time (the
-        # machine-transform stage preserves bounding-box metadata).
+        # like ``job.extents[0..3]`` are populated before the real ops
+        # are available from the pipeline.
         approx_ops = approximate_job_ops(doc)
-        return build_gcode_spec(machine, doc, approx_ops)
+        encoder = driver_cls.create_native_encoder(machine, doc, approx_ops)
+        if encoder is not None:
+            return encoder
+
+        return Encoder(
+            PythonEncoder(
+                self._make_python_encoder_callable(machine, doc),
+                "driver.encode",
+            )
+        )
 
     def _make_python_encoder_callable(
         self, machine: Machine, doc: Doc

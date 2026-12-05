@@ -119,3 +119,47 @@ def test_bind_applies_current_eta(dropdown):
     dropdown._on_factory_bind(None, item)
 
     assert format_seconds(99.0) in label.get_text()
+
+
+@pytest.mark.ui
+def test_update_activity_replaces_the_status_text(dropdown):
+    """A transfer device reports no state, so the activity stands in."""
+    machine = dropdown.get_selected_item().machine
+    item, label = make_fake_list_item(machine)
+    dropdown._on_factory_setup(None, item)
+    dropdown._on_factory_bind(None, item)
+    idle_text = label.get_text()
+    assert idle_text
+
+    dropdown.update_activity("Transferring job…")
+    assert label.get_text() == "Transferring job…"
+
+    dropdown.update_activity(None)
+    assert label.get_text() == idle_text
+
+
+@pytest.mark.ui
+def test_bind_applies_current_activity(dropdown):
+    """A label bound while a transfer runs shows the activity at once."""
+    machine = dropdown.get_selected_item().machine
+    dropdown.update_activity("Transferring job…")
+
+    item, label = make_fake_list_item(machine)
+    dropdown._on_factory_setup(None, item)
+    dropdown._on_factory_bind(None, item)
+
+    assert label.get_text() == "Transferring job…"
+
+
+@pytest.mark.ui
+def test_activity_is_not_shown_for_another_machine(dropdown):
+    """The activity describes the active machine's job only."""
+    machine = dropdown.get_selected_item().machine
+    other = Machine(machine.context)
+    dropdown.update_activity("Transferring job…")
+
+    item, label = make_fake_list_item(other)
+    dropdown._on_factory_setup(None, item)
+    dropdown._on_factory_bind(None, item)
+
+    assert label.get_text() != "Transferring job…"

@@ -1924,6 +1924,24 @@ class TestMachine:
         assert machine.reports_granular_progress
 
     @pytest.mark.asyncio
+    async def test_requires_manual_start_defaults_to_false(
+        self, machine: Machine, task_mgr: TaskManager
+    ):
+        """Controllers that start the job themselves need no handover."""
+        await wait_for_tasks_to_finish(task_mgr)
+        assert not machine.requires_manual_start
+
+    @pytest.mark.asyncio
+    async def test_requires_manual_start_comes_from_the_driver(
+        self, machine: Machine, task_mgr: TaskManager, mocker
+    ):
+        """The property reports what the active driver does."""
+        await wait_for_tasks_to_finish(task_mgr)
+        mocker.patch.object(machine.driver, "requires_manual_start", True)
+
+        assert machine.requires_manual_start
+
+    @pytest.mark.asyncio
     async def test_hook_migration_full(
         self, lite_context, task_mgr: TaskManager
     ):

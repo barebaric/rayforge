@@ -333,18 +333,20 @@ def build_gcode_spec(machine: "Machine", doc: "Doc", ops: Ops) -> GcodeSpec:
     )
 
 
-def encode_ops(ops: Ops, spec: GcodeSpec) -> EncodedOutput:
-    """Run an encoder spec on *ops* and wrap the result."""
-    result = ops.encode(Encoder(spec))
+def encode_ops(ops: Ops, encoder: Encoder) -> EncodedOutput:
+    """Run *encoder* on *ops* and wrap the result."""
+    result = ops.encode(encoder)
+    payload = result.payload
     return EncodedOutput(
         text=result.text or "",
         op_map=MachineCodeOpMap(
             op_to_machine_code=result.op_to_machine_code,
             machine_code_to_op=result.machine_code_to_op,
         ),
+        driver_data={"payload": bytes(payload)} if payload else {},
     )
 
 
 def encode_gcode(ops: Ops, machine: "Machine", doc: "Doc") -> EncodedOutput:
     """Encode *ops* with the G-code dialect configured on *machine*."""
-    return encode_ops(ops, build_gcode_spec(machine, doc, ops))
+    return encode_ops(ops, Encoder(build_gcode_spec(machine, doc, ops)))

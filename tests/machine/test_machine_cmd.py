@@ -604,8 +604,8 @@ class TestMachineCmdPointerDryRun:
         assert invalidate_spy.call_count == 0
         assert actions == [job_artifact]
 
-        # The send path can arm a debounced rebuild. Settle the editor
-        # so the intent-rebuild task cannot outlive the test.
+        # _start_job can emit machine.changed and arm a debounced
+        # rebuild. Settle the editor so no task lingers into teardown.
         await doc_editor.wait_until_settled()
 
     @pytest.mark.asyncio

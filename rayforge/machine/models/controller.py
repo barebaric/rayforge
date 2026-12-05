@@ -711,6 +711,13 @@ class MachineController:
             return False
         return self.driver.reports_granular_progress
 
+    @property
+    def requires_manual_start(self) -> bool:
+        """Whether a send only stages the job on the machine."""
+        if self.driver is None:
+            return False
+        return self.driver.requires_manual_start
+
     def can_home(self, axis: Axis | None = None) -> bool:
         """Check if the machine's driver supports homing for the given axis."""
         if self.driver is None:
@@ -722,6 +729,12 @@ class MachineController:
         if self.driver is None:
             return False
         return self.driver.can_jog(axis)
+
+    def can_frame(self) -> bool:
+        """Check if the machine's driver can trace the job outline."""
+        if self.driver is None:
+            return False
+        return self.driver.can_frame()
 
     @property
     def machine_space_wcs(self) -> str:
