@@ -116,14 +116,14 @@ direkt nennt oder wenn es in einer Gruppe liegt, die ein Schritt als Ziel hat; d
 sich auf der Canvas und in der 3D-Vorschau, welcher Workflow ein Teil einfärbt.
 
 Workflows und Schritte sind beide eingefärbt, und die Farbe erscheint als Balken am rechten Rand der
-Zeile. Ein Schritt kann eine eigene Farbe haben, die für seinen Werkzeugweg Vorrang hat; ohne eigene
-Farbe übernimmt er die seines Workflows, und seine Zeile zeigt dann keinen Balken, damit ein
-Schritt, der einfach seinem Workflow folgt, nicht so aussieht, als hätte er die Farbe gewählt. Die
-Farbe eines Schritts legst du in seinem Einstellungsdialog fest und entfernst sie wieder über den
-Zurücksetzen-Knopf neben dem Farbfeld, der den Schritt auf die Farbe seines Workflows zurückführt.
-Die Einstellung **Betriebsfarben** entscheidet grundsätzlich, woher die Farben kommen: bei
-Laserkolben werden Step- und Workflow-Farben ignoriert und Werkzeugwege in der Farbe des aktiven
-Kopfs gezeichnet.
+Zeile. Neue Schritte bekommen eine Farbe, neue Workflows nicht: die Schritte tragen die Farbe, damit
+sich zwei Operationen in einem Workflow ohne Einrichtung unterscheiden lassen. Die Farbe eines
+Schritts hat für seinen Werkzeugweg Vorrang; ohne eigene nimmt er die seines Workflows, und ohne
+beide gilt die Laserfarbe des aktiven Kopfs. Farbe setzen oder entfernen kannst du über das Farbfeld
+und den Löschknopf in den Einstellungen eines Schritts oder eines Workflows. Solange nichts gesetzt
+ist, zeigt das Farbfeld die Laserfarbe, in der der Werkzeugweg tatsächlich gezeichnet wird. Die
+Einstellung **Betriebsfarben** entscheidet grundsätzlich, woher die Farben kommen: bei Laserkolben
+werden Step- und Workflow-Farben ignoriert.
 
 ### 5. Elementeigenschaften
 

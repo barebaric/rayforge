@@ -9,12 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Steps can be given a color of their own, which takes precedence over
-  their workflow's color for that step's toolpath. Without one a step
-  keeps its workflow's color and shows no bar of its own. Colors appear
-  as a bar along a row's right edge in the sidebar for workflows and
-  steps alike. The Operation Colors preference still decides the source:
-  laser colors ignore both step and workflow colors
+- Steps carry a color of their own and new steps get one, so two
+  operations in a workflow can be told apart without any setup. A step's
+  color takes precedence for its toolpath, then its workflow's, then the
+  active head's laser color. New workflows start uncolored. Colors appear
+  as a bar along a row's right edge in the sidebar, with a clear button
+  in the settings dialogs of both steps and workflows. The Operation
+  Colors preference still decides the source: laser colors ignore both
 
 - Sidebar: a group can be assigned to a step or a workflow as one
   target instead of only its individual parts. The group shows up under

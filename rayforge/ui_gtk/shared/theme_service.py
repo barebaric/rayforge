@@ -200,6 +200,11 @@ class ThemeColorService:
             return {}
         layer_color_sets: dict[str, ColorSet] = {}
         for workflow in self._doc.workflows:
+            if not workflow.color:
+                # An uncolored workflow has no set of its own; its steps
+                # carry the colors, and the renderer only reaches this
+                # fallback when a step has none either.
+                continue
             cut_rgba = hex_to_rgba(workflow.color)
             cut_lut = create_lut_from_color(cut_rgba)
             data = {

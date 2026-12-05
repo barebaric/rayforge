@@ -118,13 +118,14 @@ un grupo que un paso tiene como objetivo; eso decide en el lienzo y en la vista 
 de trabajo colorea una pieza.
 
 Los flujos de trabajo y los pasos se colorean, y el color se dibuja como una barra en el borde
-derecho de la fila. Un paso puede tener su propio color, que tiene prioridad para su trayectoria;
-sin uno usa el color de su flujo de trabajo, y su fila no muestra barra, para que un paso que
-simplemente sigue a su flujo de trabajo no parezca haber elegido el color. Define el color de un
-paso en su diálogo de ajustes y quítalo con el botón de restablecer junto a la muestra, que devuelve
-el paso al color de su flujo de trabajo. La preferencia **Colores de operación** decide de dónde
-vienen los colores: con los colores del láser seleccionados, se ignoran los colores de pasos y
-flujos de trabajo y las trayectorias se dibujan con el color del cabezal activo.
+derecho de la fila. Los pasos nuevos reciben un color y los flujos de trabajo nuevos no: los pasos
+llevan el color, para que dos operaciones de un mismo flujo se distingan sin configurar nada. El
+color de un paso tiene prioridad para su trayectoria; sin uno usa el de su flujo de trabajo, y sin
+ninguno de los dos se usa el color del láser del cabezal activo. Define o quita un color con la
+muestra y su botón de borrar en los ajustes de un paso o de un flujo de trabajo. Mientras no haya
+nada definido, la muestra enseña el color del láser, que es con el que se dibujará la trayectoria.
+La preferencia **Colores de operación** decide de dónde vienen los colores: con los colores del
+láser seleccionados, se ignoran tanto los del paso como los del flujo de trabajo.
 
 ### 5. Propiedades del elemento
 

@@ -393,8 +393,13 @@ COLOR_PALETTE = [
 
 
 def pick_unused_color(used_colors: set) -> str:
-    """Return the first color from COLOR_PALETTE not in used_colors."""
-    normalized = {c.upper() for c in used_colors}
+    """Return the first color from COLOR_PALETTE not in used_colors.
+
+    An uncolored item contributes nothing: it is not using a color, so
+    it must not reserve one. That matters because a workflow may have no
+    color while its steps do.
+    """
+    normalized = {c.upper() for c in used_colors if c}
     for color in COLOR_PALETTE:
         if color.upper() not in normalized:
             return color

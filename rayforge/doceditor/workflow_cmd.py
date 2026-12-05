@@ -127,8 +127,8 @@ class WorkflowCmd:
         )
         self._editor.history_manager.execute(cmd)
 
-    def set_workflow_color(self, workflow: Workflow, color: str):
-        """Sets a workflow's color with an undoable command."""
+    def set_workflow_color(self, workflow: Workflow, color: str | None):
+        """Sets a workflow's color, or None to let its steps decide."""
         if color == workflow.color:
             return
         cmd = ChangePropertyCommand(

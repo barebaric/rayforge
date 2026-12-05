@@ -25,7 +25,7 @@ def test_shows_workflow_name_color_and_enabled(ui_context_initializer):
 
     assert dialog.name_row.get_text() == workflow.name
     assert dialog.setup_row.get_selected() == 0
-    rgba = dialog.color_button.get_rgba()
+    rgba = dialog.color_row._button.get_rgba()
     assert (
         round(rgba.red * 255),
         round(rgba.green * 255),
@@ -53,7 +53,7 @@ def test_edits_name_color_and_enabled(ui_context_initializer):
 
     rgba = Gdk.RGBA()
     rgba.parse("#abcdef")
-    dialog.color_button.set_rgba(rgba)
+    dialog.color_row._button.set_rgba(rgba)
     assert workflow.color == "#abcdef"
 
     dialog.enabled_row.set_active(False)

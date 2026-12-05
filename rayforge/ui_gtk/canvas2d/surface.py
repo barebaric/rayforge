@@ -89,7 +89,7 @@ class WorkSurface(WorldSurface):
         self.right_click_context: dict | None = None
         # The colors the pipeline view context was built for. A change
         # re-renders the ops in the new colors.
-        self._workflow_color_signature: tuple[tuple[str, str], ...] = ()
+        self._workflow_color_signature: tuple[tuple[str, str | None], ...] = ()
         self._active_setup_uid: str | None = None
         self._workflow_color_refresh_id: int | None = None
 
@@ -547,7 +547,9 @@ class WorkSurface(WorldSurface):
         self.queue_draw()
         return GLib.SOURCE_REMOVE
 
-    def _current_workflow_colors(self) -> tuple[tuple[str, str], ...]:
+    def _current_workflow_colors(
+        self,
+    ) -> tuple[tuple[str, str | None], ...]:
         """The (uid, color) pairs that decide the ops colors.
 
         A step's own color outranks its workflow's, so a step color is
@@ -1090,9 +1092,23 @@ class WorkSurface(WorldSurface):
             )
         }
         for workflow in doc.workflows:
-            if any(workflow.covers_workpiece(uid) for uid in uids):
-                return hex_to_rgba(workflow.color)
+            if not any(workflow.covers_workpiece(uid) for uid in uids):
+                continue
+            color = self._color_of(workflow)
+            if color is not None:
+                return hex_to_rgba(color)
         return None
+
+    @staticmethod
+    def _color_of(workflow) -> str | None:
+        """The color that stands for *workflow*, steps included.
+
+        The workflow's own color wins, then the first colored step's, so
+        handles match the toolpaths a user sees.
+        """
+        if workflow.color:
+            return workflow.color
+        return next((s.color for s in workflow.steps if s.color), None)
 
     def _create_and_add_document_element(self, doc):
         """Creates a new DocumentElement and adds it to the canvas root."""

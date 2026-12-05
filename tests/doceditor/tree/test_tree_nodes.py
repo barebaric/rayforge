@@ -472,19 +472,22 @@ def test_target_rows_follow_the_steps_own_order(doc):
     assert [row.label for row in rows[1:]] == ["Fuselage", "Ribs"]
 
 
-def test_a_step_shows_only_its_own_color(doc):
-    """A step without a color is drawn like its workflow.
+def test_a_step_row_shows_only_the_steps_own_color(doc):
+    """A step row shows the step's color, never its workflow's.
 
-    Repeating the workflow's color on every child row would say the
-    step had chosen it, so the row leaves it unset.
+    The workflow's color appears on the workflow's own row; repeating it
+    on every child would say the step had chosen it. A step that has
+    cleared its color shows no bar, which is also what tells the two
+    apart at a glance.
     """
     workflow = doc.workflows[0]
     step = workflow.steps[0]
-
-    assert step_spec(step, 1, _state(doc)).color is None
-
     step.set_color("#ff6600")
+
     assert step_spec(step, 1, _state(doc)).color == "#ff6600"
+
+    step.set_color(None)
+    assert step_spec(step, 1, _state(doc)).color is None
 
 
 def test_a_step_color_falls_back_to_the_workflow():

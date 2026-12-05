@@ -114,13 +114,14 @@ tem como alvo; é isso que decide na tela e na pré-visualização 3D qual fluxo
 peça.
 
 Fluxos de trabalho e etapas são ambos coloridos, e a cor aparece como uma barra na borda direita da
-linha. Uma etapa pode ter cor própria, que tem precedência para a sua trajetória; sem uma, usa a cor
-do seu fluxo de trabalho, e sua linha não mostra barra, para que uma etapa que apenas segue seu
-fluxo de trabalho não pareça ter escolhido a cor. Defina a cor de uma etapa no diálogo de
-configurações dela e remova-a com o botão de redefinir ao lado da amostra, que devolve a etapa à cor
-do seu fluxo de trabalho. A preferência **Cores de operação** decide de onde as cores vêm: com as
-cores do laser selecionadas, as cores de etapas e fluxos de trabalho são ignoradas e as trajetórias
-são desenhadas na cor do cabeçote ativo.
+linha. Etapas novas recebem uma cor e fluxos de trabalho novos não: as etapas carregam a cor, para
+que duas operações de um mesmo fluxo se distingam sem nenhuma configuração. A cor de uma etapa tem
+precedência para a sua trajetória; sem uma, usa a do seu fluxo de trabalho, e sem nenhuma das duas
+vale a cor do laser do cabeçote ativo. Defina ou remova uma cor com a amostra e seu botão de limpar
+nas configurações de uma etapa ou de um fluxo de trabalho. Enquanto nada estiver definido, a amostra
+mostra a cor do laser, que é com a qual a trajetória será realmente desenhada. A preferência **Cores
+de operação** decide de onde as cores vêm: com as cores do laser selecionadas, as cores de etapas e
+fluxos de trabalho são ignoradas.
 
 ### 5. Propriedades do Item
 

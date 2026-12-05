@@ -22,6 +22,8 @@ from raygeo.ops.state import AirAssistMode, CoolantMode, PowerMode
 from raygeo.ops.types import CommandType, RasterMode, SectionType
 from ruida_pa.ruidadriver.rd_gluescript import GlueScript
 
+from rayforge.core.color import COLOR_PALETTE
+from rayforge.core.workflow import Workflow
 from rayforge.pipeline.artifact.encoded import (
     EncodedOutput,
     MachineCodeOpMap,
@@ -29,7 +31,6 @@ from rayforge.pipeline.artifact.encoded import (
 
 if TYPE_CHECKING:
     from rayforge.core.doc import Doc
-    from rayforge.core.workflow import Workflow
     from rayforge.machine.models.machine import Machine
 
 logger = logging.getLogger(__name__)
@@ -893,7 +894,9 @@ class RuidaRPAEncoder:
                 "workpiece"
             )
         label = workflow.name
-        color = workflow.color
+        # A Ruida layer needs a color; an uncolored workflow still
+        # produces one, so the palette's first entry stands in.
+        color = workflow.color or COLOR_PALETTE[0]
         speed_mms, frequency_khz, power_pct = self._workflow_settings(workflow)
         layer_mode = self._compute_layer_mode(ops, idx)
         self._layer_mode = layer_mode
