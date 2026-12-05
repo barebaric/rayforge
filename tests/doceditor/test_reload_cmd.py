@@ -8,6 +8,7 @@ from raygeo.formats.dxf.writer import write
 from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.tab import Tab
 from rayforge.core.vectorization_spec import (
@@ -538,6 +539,178 @@ def _write_dxf(path: Path, extra_circle: bool) -> Path:
     return path
 
 
+GROUPED_DXF = """  0
+SECTION
+  2
+HEADER
+  9
+$ACADVER
+  1
+AC1015
+  9
+$INSUNITS
+ 70
+4
+  0
+ENDSEC
+  0
+SECTION
+  2
+BLOCKS
+  0
+BLOCK
+  8
+0
+  2
+INNER
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  0
+LWPOLYLINE
+  8
+0
+ 90
+4
+ 70
+1
+ 10
+0.0
+ 20
+0.0
+ 10
+10.0
+ 20
+0.0
+ 10
+10.0
+ 20
+10.0
+ 10
+0.0
+ 20
+10.0
+{circle}  0
+ENDBLK
+  0
+BLOCK
+  8
+0
+  2
+OUTER
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  0
+LINE
+  8
+0
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 11
+40.0
+ 21
+0.0
+ 31
+0.0
+  0
+INSERT
+  8
+0
+  2
+INNER
+ 10
+{ox}.0
+ 20
+20.0
+ 30
+0.0
+  0
+ENDBLK
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+INSERT
+  8
+LAYER_A
+  2
+OUTER
+ 10
+50.0
+ 20
+0.0
+ 30
+0.0
+  0
+ENDSEC
+  0
+EOF
+"""
+
+GROUPED_CIRCLE = """  0
+CIRCLE
+  8
+0
+ 10
+5.0
+ 20
+30.0
+ 30
+0.0
+ 40
+3.0
+"""
+
+
+def _write_grouped_dxf(
+    path: Path,
+    inner_circle: bool,
+    offset: float = 0.0,
+) -> Path:
+    """A DXF whose block OUTER places the block INNER."""
+    text = GROUPED_DXF.format(
+        circle=GROUPED_CIRCLE if inner_circle else "",
+        ox=f"{offset:.1f}",
+    )
+    path.write_text(text)
+    return path
+
+
+def _new_workflows_spec() -> PassthroughSpec:
+    return PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+
+
+def _inner_piece(doc: Doc, asset: SourceAsset) -> WorkPiece:
+    """The part the nested block INNER draws."""
+    (outer,) = [
+        item
+        for item in doc.children
+        if isinstance(item, Group) and item.import_group_id == "dxf-insert-0"
+    ]
+    (inner,) = [
+        child
+        for child in outer.children
+        if isinstance(child, Group)
+        and child.import_group_id == "dxf-insert-0-0"
+    ]
+    (piece,) = [c for c in inner.children if isinstance(c, WorkPiece)]
+    return piece
+
+
 class TestReloadDxf:
     def test_unchanged_content_stays_put(self, editor, tmp_path):
         path = _write_dxf(tmp_path / "a.dxf", extra_circle=False)
@@ -554,6 +727,69 @@ class TestReloadDxf:
         new_world = wp.get_world_geometry()
         assert new_world is not None
         _assert_contained(old_world, new_world)
+
+
+class TestReloadGroups:
+    """Reloading keeps a part's identity inside the groups it sits in."""
+
+    def test_a_part_in_a_group_is_matched_by_its_group(self, editor, tmp_path):
+        path = _write_dxf(tmp_path / "a.dxf", extra_circle=False)
+        _write_grouped_dxf(path, inner_circle=False)
+        asset = _import(editor, path, _new_workflows_spec())
+        inner = _inner_piece(editor.doc, asset)
+        assert isinstance(inner.parent, Group)
+        outer_uid = inner.parent.uid
+
+        _write_grouped_dxf(path, inner_circle=True)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        assert report.updated == 2
+        assert isinstance(inner.parent, Group)
+        assert inner.parent.uid == outer_uid
+        assert inner.source_segment is not None
+
+    def test_a_part_does_not_change_identity_when_its_group_moves(
+        self, editor, tmp_path
+    ):
+        path = tmp_path / "a.dxf"
+        _write_grouped_dxf(path, inner_circle=False, offset=0.0)
+        asset = _import(editor, path, _new_workflows_spec())
+        inner = _inner_piece(editor.doc, asset)
+        assert isinstance(inner.parent, Group)
+        inner.parent.matrix = Matrix.translation(3, 4) @ inner.parent.matrix
+
+        _write_grouped_dxf(path, inner_circle=True, offset=20.0)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        assert report.updated == 2
+
+    def test_a_group_the_document_lacks_takes_the_part_in(
+        self, editor, tmp_path
+    ):
+        path = tmp_path / "a.dxf"
+        _write_grouped_dxf(path, inner_circle=False)
+        asset = _import(editor, path, _new_workflows_spec())
+        inner = _inner_piece(editor.doc, asset)
+        outer = inner.parent
+        assert isinstance(outer, Group)
+        outer.remove_child(inner)
+
+        _write_grouped_dxf(path, inner_circle=True)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        assert report.updated == 1
+
+    def test_the_group_id_survives_a_save(self):
+        import_group = Group(name="Plate")
+        import_group.import_group_id = "dxf-insert-0"
+        restored = Group.from_dict(import_group.to_dict())
+        assert restored.import_group_id == "dxf-insert-0"
+
+    def test_a_user_group_has_no_import_id(self):
+        assert Group(name="Mine").to_dict().get("import_group_id") is None
 
 
 class TestRelink:
