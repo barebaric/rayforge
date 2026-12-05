@@ -65,6 +65,28 @@ class WorkflowCmd:
                 step.set_color(source_layer.color)
         return workflow
 
+    def set_workflow_targets(self, workflow: Workflow, uids: list[str]):
+        """Replaces a workflow's shared target list, undoably.
+
+        Only a structure that owns a target list has one to set; the
+        command refuses otherwise rather than writing somewhere nothing
+        reads.
+        """
+        if not workflow.can_hold_targets():
+            return
+        normalized = list(dict.fromkeys(uids))
+        if workflow.target_uids == normalized:
+            return
+        cmd = ChangePropertyCommand(
+            target=workflow,
+            property_name="target_uids",
+            new_value=normalized,
+            setter_method_name="set_target_uids",
+            name=_("Change workflow targets"),
+            coalesce=False,
+        )
+        self._editor.history_manager.execute(cmd)
+
     def add_workflow(self, setup: Setup, workflow: Workflow):
         """Adds a workflow using *setup* with an undoable command."""
         if workflow.setup_uid is None:
