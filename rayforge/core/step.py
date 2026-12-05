@@ -1,4 +1,5 @@
 import logging
+import uuid
 from collections.abc import Sequence
 from gettext import gettext as _
 from typing import (
@@ -912,6 +913,21 @@ class Step(DocItem, VisibleMixin):
             elif isinstance(item, WorkPiece):
                 workpieces.append(item)
         return list(dict.fromkeys(workpieces))
+
+    def clone(self, uid: str | None = None) -> "Step":
+        """An unparented copy of this step, its configuration included.
+
+        Used by a structure conversion that lays one step out per target,
+        so the copy must be independent while keeping its identity where
+        the caller wants it. Children are duplicated through the same
+        round trip so a subclass that serializes extra state is covered.
+        """
+        clone = type(self).from_dict(self.to_dict())
+        clone.uid = uid or str(uuid.uuid4())
+        clone.children = [child.duplicate() for child in self.children]
+        for child in clone.children:
+            child.parent = clone
+        return clone
 
     def effective_color(self, fallback: str) -> str:
         """This step's own color, or *fallback* when it has none.

@@ -8,6 +8,10 @@ from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workflow import Workflow
+from rayforge.core.workflow_types import (
+    WorkflowByStep,
+    WorkflowByStepAdvanced,
+)
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.nodes import build_rows, node_registry
 from rayforge.doceditor.tree.specs import (
@@ -87,7 +91,12 @@ def find_step_row(doc, step):
 def doc() -> Doc:
     doc = Doc()
 
-    parts_workflow = doc.workflows[0]
+    # The per-step structure, because these tests scope steps to
+    # different targets; a simple structure shares one target list.
+    parts_workflow = WorkflowByStepAdvanced("Parts")
+    parts_workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(parts_workflow)
+    doc.remove_child(doc.workflows[0])
     ribs = Group("Ribs")
     doc.add_child(ribs)
     rib_left = WorkPiece("Rib L")
@@ -181,11 +190,19 @@ def test_workpiece_spec(doc):
 
 
 def test_step_targets_respects_step_scoping(doc):
+    """A step that names its own targets runs for only those.
+
+    Scoping a step to a subset is what the per-step structure is for; a
+    simple structure shares one list, which the next test covers.
+    """
     workflow = doc.workflows[0]
     assert workflow is not None
     outer, inner = workflow.steps
+    outer.set_target_uids(
+        [wp.uid for wp in doc.all_workpieces if wp.name != "Fuselage name"]
+    )
+    inner.set_target_uids([wp.uid for wp in doc.all_workpieces[:2]])
 
-    # A step without a filter applies to all of the workflow's parts.
     assert [item.name for item in step_targets(outer, doc)] == [
         "Rib L",
         "Rib R",
@@ -195,6 +212,29 @@ def test_step_targets_respects_step_scoping(doc):
         "Rib L",
         "Rib R",
     ]
+
+
+def test_a_simple_workflow_runs_every_step_for_its_shared_targets():
+    """Sharing one target list is what makes a structure simple."""
+    doc = Doc()
+    doc.remove_child(doc.workflows[0])
+    workflow = WorkflowByStep("Simple")
+    workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow)
+    part = WorkPiece("P")
+    doc.add_child(part)
+    first = CutStep(name="First")
+    second = CutStep(name="Second")
+    workflow.add_step(first)
+    workflow.add_step(second)
+
+    # The shared list is the workflow's; a step's own list is empty.
+    assert first.target_uids == []
+    assert second.target_uids == []
+    assert workflow.target_uids == [part.uid]
+
+    assert [item.name for item in step_targets(first, doc)] == ["P"]
+    assert [item.name for item in step_targets(second, doc)] == ["P"]
 
 
 def test_step_targets_is_empty_for_geometry_less_steps(doc):
@@ -247,7 +287,7 @@ def test_workflow_spec(doc):
     workflow = parts.workflows[0]
     spec = workflow_spec(workflow, 1, _state(doc))
     assert spec.kind == "workflow"
-    assert spec.label == "Workflow 1"
+    assert spec.label == "Parts"
     assert spec.color == workflow.color
     assert spec.detail == ""
     assert spec.subtitle == "Contour outer, Contour inner"

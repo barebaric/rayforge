@@ -3,7 +3,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 from raygeo.geo import Matrix
 
-from rayforge.core.color import pick_contrasting_color
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
@@ -410,12 +409,19 @@ def test_a_new_step_inherits_the_groups_not_their_parts():
     assert second.target_uids == [group.uid]
 
 
-def test_the_base_workflow_keeps_targets_on_its_steps():
-    _doc, workflow, _group, _left = _doc_with_group()
+def test_a_stepwise_workflow_keeps_targets_on_its_steps():
+    """A structure without its own list writes targets to every step."""
+    _doc, workflow, group, _left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_child(step)
 
     assert workflow.can_hold_targets() is False
-    with pytest.raises(NotImplementedError):
-        workflow.add_target("x")
+
+    workflow.add_target(group.uid)
+    assert group.uid in step.target_uids
+
+    workflow.remove_target(group.uid)
+    assert group.uid not in step.target_uids
 
 
 def test_loading_steps_in_bulk_colors_them_all_differently():

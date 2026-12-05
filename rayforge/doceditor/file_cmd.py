@@ -39,6 +39,7 @@ from ..core.vectorization_spec import (
     VectorizationSpec,
 )
 from ..core.workflow import Workflow
+from ..core.workflow_types import default_workflow
 from ..core.workpiece import WorkPiece
 from ..image import (
     Importer,
@@ -637,7 +638,9 @@ class FileCmd:
             )
             if workflow is not None:
                 return workflow
-        workflow = Workflow(_("Workflow {number}").format(number=index + 1))
+        workflow = default_workflow(
+            _("Workflow {number}").format(number=index + 1)
+        )
         workflow.setup_uid = target_setup.uid
         self._ensure_step(workflow, None, workpieces)
         self._assign(workflow, workpieces)
@@ -694,7 +697,7 @@ class FileCmd:
         doc = self._editor.doc
         pairs: list[tuple[DocItem, DocItem]] = []
         dest_workflows: list[Workflow] = []
-        reusable, default_workflow = self._scope_existing_workflows(doc)
+        reusable, fallback_workflow = self._scope_existing_workflows(doc)
         for layer_id, workpieces in grouped.items():
             info = layers_by_id.get(layer_id)
             workflow = self._take_reusable_workflow(reusable, info, workpieces)
@@ -704,8 +707,8 @@ class FileCmd:
                 )
                 if workflow is not None:
                     pairs.append((doc, workflow))
-            if workflow is None and default_workflow is not None:
-                workflow = default_workflow
+            if workflow is None and fallback_workflow is not None:
+                workflow = fallback_workflow
                 self._ensure_step(workflow, info, workpieces)
                 self._assign(workflow, workpieces)
             if workflow is not None and workflow not in dest_workflows:
@@ -724,7 +727,7 @@ class FileCmd:
         workflow = doc.workflows[0] if doc.workflows else None
         imported_parts = self._iter_workpieces(items)
         if workflow is None:
-            workflow = Workflow(_("Workflow 1"))
+            workflow = default_workflow(_("Workflow 1"))
             workflow.setup_uid = target_setup.uid
             self._ensure_step(workflow, None, imported_parts)
             pairs.append((doc, workflow))
