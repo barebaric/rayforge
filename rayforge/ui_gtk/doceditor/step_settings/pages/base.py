@@ -9,6 +9,7 @@ from .....core.undo.property_cmd import ChangePropertyCommand
 from .....core.varset import VarSet
 from .....shared.util.glib import DebounceMixin
 from ....icons import get_icon
+from ....shared.color_row import ColorRow
 from ....shared.pref_rows import SpeedSpinRow
 from ....shared.preferences_page import TrackedPreferencesPage
 from ....varset.adapter import escape_title
@@ -66,14 +67,33 @@ class StepSettingsPage(DebounceMixin, TrackedPreferencesPage):
         name_row = Adw.EntryRow(title=_("Name"))
         name_row.set_text(self.step.name)
         name_row.connect("changed", self._on_name_changed)
+        self.color_row = self._build_color_row()
         self.recipe_control = RecipeControlWidget(self.editor, self.step)
         self.recipe_control.recipe_applied.connect(self._on_recipe_applied)
         self.add_section(
             _("General"),
             name_row,
+            self.color_row,
             self.recipe_control,
-            description=_("Step name and recipe settings."),
+            description=_("Step name, color and recipe settings."),
         )
+
+    def _build_color_row(self) -> ColorRow:
+        """The row that sets this step's own color.
+
+        A step color outranks its workflow's, so clearing it falls back
+        to the workflow and then to the laser, which the swatch shows
+        while nothing is set.
+        """
+        return ColorRow(
+            title=_("Step Color"),
+            subtitle=_("Overrides the workflow color for this step"),
+            current=self.step.color,
+            on_changed=self._on_color_changed,
+        )
+
+    def _on_color_changed(self, color):
+        self.editor.step.set_step_color(self.step, color)
 
     def _on_name_changed(self, row):
         new_name = row.get_text().strip()

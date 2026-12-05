@@ -190,9 +190,10 @@ class SketchModeCmd:
             if sketch_studio:
                 center_x = sketch_studio.width_mm / 2
                 center_y = sketch_studio.height_mm / 2
-                self._editor.edit.add_geometry_provider_instance(
+                workpiece = self._editor.edit.add_geometry_provider_instance(
                     sketch.uid, (center_x, center_y)
                 )
+                self._editor.step.assign_workpiece_to_first_step(workpiece)
 
         self.exit_sketch_mode()
 

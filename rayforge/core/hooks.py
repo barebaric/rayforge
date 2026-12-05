@@ -20,7 +20,7 @@ children of the ``Doc`` itself. Query them with ``Doc.all_workpieces``,
 ``Doc.content_items``, ``Doc.workflows``, ``Doc.enabled_workflows``,
 ``Doc.steps``, ``Doc.setups``, and ``Doc.stock_items``, and add items
 with ``Doc.add_child``. ``WorkPiece.layer`` is gone: a step renders
-the parts listed in its ``Step.workpiece_uids``. Workflow-level
+the parts listed in its ``Step.target_uids``. Workflow-level
 settings (color, visibility, post-processors) stay on the
 ``Workflow``; WCS and rotary settings moved to the new
 ``rayforge.core.setup.Setup``. In the canvas, ``LayerElement`` was

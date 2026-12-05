@@ -11,12 +11,11 @@ import pytest
 
 from rayforge.core.doc import Doc
 from rayforge.core.workflow import Workflow
-from rayforge.pipeline.intent_builder import (
-    IntentBuilder,
-    _canonical,
-    _hash_int,
-    _merge_post_processor_dicts,
+from rayforge.pipeline.intent.context import canonical, hash_int
+from rayforge.pipeline.intent.machine_transform import (
+    merge_post_processor_dicts,
 )
+from rayforge.pipeline.intent_builder import IntentBuilder
 
 MESH_DICT = {"name": "MeshCorrectionTransformer", "enabled": True}
 OTHER_DICT = {"name": "SomeOtherTransformer", "enabled": True}
@@ -71,34 +70,34 @@ def _make_bed_mesh():
 
 
 # ----------------------------------------------------------------------
-# _merge_post_processor_dicts
+# merge_post_processor_dicts
 # ----------------------------------------------------------------------
 
 
 def test_merge_empty_both():
-    assert _merge_post_processor_dicts([], []) == []
+    assert merge_post_processor_dicts([], []) == []
 
 
 def test_merge_defaults_pass_through():
-    assert _merge_post_processor_dicts([MESH_DICT], []) == [MESH_DICT]
+    assert merge_post_processor_dicts([MESH_DICT], []) == [MESH_DICT]
 
 
 def test_merge_override_replaces_default():
     override = {"name": "MeshCorrectionTransformer", "enabled": False}
-    merged = _merge_post_processor_dicts([MESH_DICT, OTHER_DICT], [override])
+    merged = merge_post_processor_dicts([MESH_DICT, OTHER_DICT], [override])
     assert merged == [override, OTHER_DICT]
 
 
 def test_merge_override_adds_new_transformer():
     extra = {"name": "ExtraTransformer", "enabled": True}
-    assert _merge_post_processor_dicts([], [extra]) == [extra]
+    assert merge_post_processor_dicts([], [extra]) == [extra]
 
 
 def test_merge_preserves_default_order():
     a = {"name": "A", "enabled": True}
     b = {"name": "B", "enabled": True}
     override_b = {"name": "B", "z_offset": 2.0}
-    assert _merge_post_processor_dicts([a, b], [override_b]) == [
+    assert merge_post_processor_dicts([a, b], [override_b]) == [
         a,
         override_b,
     ]
@@ -215,12 +214,12 @@ def test_machine_transform_token_changes_with_layer_override(isolated_machine):
 
 
 def test_canonical_stable_for_dicts():
-    assert _canonical([MESH_DICT]) == _canonical(
+    assert canonical([MESH_DICT]) == canonical(
         [{"enabled": True, "name": "MeshCorrectionTransformer"}]
     )
-    assert _hash_int({"a": _canonical([MESH_DICT])}) == _hash_int(
+    assert hash_int({"a": canonical([MESH_DICT])}) == hash_int(
         {
-            "a": _canonical(
+            "a": canonical(
                 [{"name": "MeshCorrectionTransformer", "enabled": True}]
             )
         }

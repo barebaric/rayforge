@@ -50,9 +50,10 @@ Symbolleiste oben.
 Die Symbolleiste bündelt die Sitzungs-Werkzeuge — Rückgängig und Wiederholen, Umschalter für die
 Sichtbarkeit von Einschränkungen und Konstruktionsgeometrie, Füll- und Linienfarben, Spiegeln —
 sowie die Schaltflächen **Fertigstellen** und **Abbrechen**. **Fertigstellen** speichert die Skizze
-zurück in das Dokument; **Abbrechen** verwirft die in dieser Sitzung gemachten Änderungen. Um eine
-bestehende Skizze später erneut zu bearbeiten, doppelklicke sie im Hauptarbeitsbereich, oder wähle
-sie aus und wähle **Skizze bearbeiten** aus dem Kontextmenü.
+zurück in das Dokument und ordnet sie dem ersten Schritt des ersten Workflows zu, damit ein
+vorhandener Workflow sie ohne weitere Einrichtung verarbeitet; **Abbrechen** verwirft die in dieser
+Sitzung gemachten Änderungen. Um eine bestehende Skizze später erneut zu bearbeiten, doppelklicke
+sie im Hauptarbeitsbereich, oder wähle sie aus und wähle **Skizze bearbeiten** aus dem Kontextmenü.
 
 Der Editor ist tastaturorientiert. Die Statusleiste unten listet immer die Kurzbefehle auf, die für
 das aktuelle Werkzeug und die aktuelle Auswahl gelten, sodass die relevanten Tasten genau dann auf

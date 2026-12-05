@@ -176,6 +176,32 @@ def test_machine_menu_management_entries():
 
 
 @pytest.mark.ui
+def test_machine_menu_lists_all_frame_variants():
+    menu = MainMenu()
+    machine_menu = _find_submenu(menu, "_Machine")
+    assert machine_menu is not None
+
+    popover = Gtk.PopoverMenu.new_from_model(machine_menu)
+    window = Gtk.Window()
+    window.set_child(popover)
+    window.present()
+    _pump_events()
+
+    try:
+        labels = _rendered_labels(popover)
+    finally:
+        window.close()
+
+    for label in (
+        "Frame",
+        "Frame with Overscan",
+        "Frame Outline",
+        "Frame Outline with Overscan",
+    ):
+        assert label in labels
+
+
+@pytest.mark.ui
 def test_machine_menu_empty_state_is_disabled():
     menu = MainMenu()
     menu.update_machines_menu([])

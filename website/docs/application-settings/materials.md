@@ -43,6 +43,8 @@ Your new library will be created in the user data directory and will be availabl
    - **Appearance**: Visual properties (see below)
 4. Click **Save** to add the material to the library
 
+![Add New Material Dialog](/screenshots/app-settings-materials-add.webp)
+
 ### Material Properties Explained
 
 #### Name

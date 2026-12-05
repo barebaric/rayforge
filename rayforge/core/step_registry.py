@@ -109,22 +109,19 @@ class StepRegistry:
                 return step_class.TYPELABEL
         return None
 
-    def get_by_typelabel(self, typelabel: str) -> type["Step"] | None:
+    def get_by_label(self, label: str | None) -> type["Step"] | None:
+        """Look up a step class by its declared ``TYPELABEL``.
+
+        Only for files written before ``step_type`` existed, where the
+        label was the only identity stored. The comparison is against
+        the class attribute, which is untranslated source text; an
+        instance's ``typelabel`` is translated and must never be used as
+        a lookup key.
         """
-        Look up a step class by its TYPELABEL attribute.
-
-        This is useful for backward compatibility with older project files
-        that only stored typelabel but not step_type.
-
-        Args:
-            typelabel: The TYPELABEL of the step.
-
-        Returns:
-            The step class, or None if not found.
-        """
+        if not label:
+            return None
         for step_class in self._steps.values():
-            class_typelabel = getattr(step_class, "TYPELABEL", None)
-            if class_typelabel == typelabel:
+            if step_class.TYPELABEL == label:
                 return step_class
         return None
 

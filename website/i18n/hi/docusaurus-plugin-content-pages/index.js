@@ -64,8 +64,9 @@ function HeroSection() {
             <span className={styles.heroTitleLine2}>वास्तविक परियोजनाओं तक</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Rayforge आपके लेज़र कटर के लिए क्रिएटिव सूट है. डिज़ाइन करें,
-            तैयार करें और बनाएँ — सब एक ही मुफ़्त, ओपन सोर्स ऐप में.
+            Rayforge आपके लेज़र कटर, CNC राउटर और नाइफ कटर के लिए क्रिएटिव
+            सूट है. डिज़ाइन करें, तैयार करें और बनाएँ — सब एक ही मुफ़्त, ओपन
+            सोर्स ऐप में.
           </p>
           <div className={styles.heroCtaButtons}>
             <Link to={downloadTo} className={styles.buttonDark}>
@@ -107,7 +108,7 @@ const capabilities = [
   },
   {
     icon: mdiLayersOutline,
-    label: 'बहु-लेयर जॉब',
+    label: 'वर्कफ़्लो और सेटअप',
     to: '/docs/features/multi-layer',
   },
   {
@@ -192,7 +193,7 @@ function FeatureCardsSection() {
     {
       title: 'निर्माण',
       subtitle:
-        'लेज़र और CNC जॉब पूर्ण विश्वास से चलाएँ. तेज़. सटीक. विश्वसनीय.',
+        'लेज़र, CNC और नाइफ जॉब पूर्ण विश्वास से चलाएँ. तेज़. सटीक. विश्वसनीय.',
       image: '/screenshots/main-3d-bee.webp',
     },
   ];
@@ -349,8 +350,8 @@ function ReferencesSection() {
 export default function Home() {
   return (
     <Layout
-      title="Free Open Source Laser Cutter Software"
-      description="Rayforge is free open-source laser cutter and engraving software for GRBL-based machines. Design with AI, simulate in 3D, and control your laser — the LightBurn alternative."
+      title="मुफ़्त ओपन सोर्स लेज़र कटर सॉफ़्टवेयर"
+      description="Rayforge लेज़र कटर, CNC राउटर और नाइफ कटर के लिए मुफ़्त, ओपन सोर्स सॉफ़्टवेयर है, जो GRBL, Marlin, Ruida, Smoothieware और xTool मशीनों का समर्थन करता है. AI से डिज़ाइन करें, 3D में सिमुलेट करें और अपनी मशीन नियंत्रित करें — LightBurn का विकल्प."
     >
       <main className={styles.pageWrapper}>
 

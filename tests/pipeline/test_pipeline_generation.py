@@ -95,7 +95,8 @@ class TestPipelineGeneration:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -127,7 +128,8 @@ class TestPipelineGeneration:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
         gen1 = pipeline.data_generation_id
@@ -136,7 +138,8 @@ class TestPipelineGeneration:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -169,7 +172,8 @@ class TestPipelineGeneration:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
         gen1 = pipeline.data_generation_id
@@ -178,7 +182,8 @@ class TestPipelineGeneration:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -270,7 +275,7 @@ class TestPipelineGeneration:
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
         step = contour_step_class.create(context_initializer)
         layer.workflows[0].add_step(step)
-        step.workpiece_uids = ["00000000-0000-0000-0000-000000000000"]
+        step.target_uids = ["00000000-0000-0000-0000-000000000000"]
 
         pipeline = Pipeline(
             doc,
@@ -460,11 +465,12 @@ class TestPipelineGeneration:
         # Wait for everything to settle
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
-        assert pipeline.is_busy is False
+        assert pipeline.is_idle
 
         await asyncio.to_thread(task_mgr.wait_until_settled, 5000)
 

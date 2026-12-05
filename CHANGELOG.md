@@ -9,12 +9,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Steps carry a color of their own and new steps get one, so two
+  operations in a workflow can be told apart without any setup. A step's
+  color takes precedence for its toolpath, then its workflow's, then the
+  active head's laser color. New workflows start uncolored. Colors appear
+  as a bar along a row's right edge in the sidebar, with a clear button
+  in the settings dialogs of both steps and workflows. The Operation
+  Colors preference still decides the source: laser colors ignore both
+
+- Sidebar: a group can be assigned to a step or a workflow as one
+  target instead of only its individual parts. The group shows up under
+  the step as a single row with the number of parts it covers, and the
+  group is not exploded, so reorganizing it later keeps the assignment.
+  Parts inside a targeted group count as covered by that workflow on the
+  canvas, the 3D preview, and the step settings
+
+- Framing: the Frame split button offers the bounding rectangle or the
+  convex outline of the design, each with or without the raster
+  overscan margin, for round or irregular material (#560)
+
 - Sidebar: Shift-click extends the selection over the rows between the
   previous row and the clicked row, Ctrl-click adds or removes a single
   row, and Ctrl+Shift-click adds the range to the current selection. The
   selected parts are mirrored on the canvas and in the item properties
   panel, so several parts can be moved, scaled, aligned, distributed, or
   grouped together without selecting them on the canvas
+
+- Debug log: the Save Debug Log dialog states that the report only
+  contains the current session's log and links to the session log folder,
+  so the logs of earlier sessions can be opened in the file browser
+  without leaving the app
+
+- About: the About dialog links to the session log folder, where the log
+  files of earlier sessions live
+
+### Changed
+
+- Layout: the document sidebar spans the full window height, so the
+  bottom panel now only occupies the area next to it instead of the
+  entire window width
 
 ## 1.15.0-beta4
 

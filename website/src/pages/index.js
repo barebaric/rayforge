@@ -66,8 +66,9 @@ function HeroSection() {
             <span className={styles.heroTitleLine2}>to real projects</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Rayforge is the creative suite for your laser cutter. Design,
-            prepare and make — all in one free, open-source app.
+            Rayforge is the creative suite for your laser cutter, CNC router,
+            and knife cutter. Design, prepare and make — all in one free,
+            open-source app.
           </p>
           <div className={styles.heroCtaButtons}>
             <Link to={downloadTo} className={styles.buttonDark}>
@@ -109,7 +110,7 @@ const capabilities = [
   },
   {
     icon: mdiLayersOutline,
-    label: 'Multi-Layer Jobs',
+    label: 'Workflows & Setups',
     to: '/docs/features/multi-layer',
   },
   {
@@ -192,7 +193,8 @@ function FeatureCardsSection() {
     },
     {
       title: 'Create',
-      subtitle: 'Run laser and CNC jobs with confidence. Fast. Precise. Reliable.',
+      subtitle:
+        'Run laser, CNC, and knife jobs with confidence. Fast. Precise. Reliable.',
       image: '/screenshots/main-3d-bee.webp',
     },
   ];
@@ -351,7 +353,7 @@ export default function Home() {
   return (
     <Layout
       title="Free Open Source Laser Cutter Software"
-      description="Rayforge is free open-source laser cutter and engraving software for GRBL-based machines. Design with AI, simulate in 3D, and control your laser — the LightBurn alternative."
+      description="Rayforge is free open-source software for laser cutters, CNC routers, and knife cutters, supporting GRBL, Marlin, Ruida, Smoothieware, and xTool machines. Design with AI, simulate in 3D, and control your machine — the LightBurn alternative."
     >
       <main className={styles.pageWrapper}>
 

@@ -225,42 +225,31 @@ def _convert_buffer_to_svg_with_vtracer(
         f"Entering _convert_buffer_to_svg_with_vtracer ({colormode.value})"
     )
 
-    # Arguments for vtracer. We use POSITIONAL arguments here to bypass
-    # a crash in the PyO3 keyword argument parser (extract_arguments_fastcall)
-    # occurring on Windows with Python 3.14 + vtracer 0.6.11 (old PyO3).
-    # Signature:
-    # convert_raw_image_to_svg(bytes, fmt, colormode, hierarchical, mode,
-    #                          speckle, color_prec, layer_diff, corner,
-    #                          length, max_iter, splice, path_prec)
     if colormode == ColorMode.COLOR:
-        args = (
-            img_bytes,
-            img_format,
-            "color",
-            "stacked",
-            "polygon",
-            2,
-            8,
-            8,
-            90,
-            4.0,
+        config = vtracer.Config(
+            clustering="color-cluster",
+            hierarchical="stacked",
+            mode="polygon",
+            filter_speckle=2,
+            color_precision=8,
+            layer_difference=8,
+            corner_threshold=90,
+            length_threshold=4.0,
         )
     else:
-        args = (
-            img_bytes,
-            img_format,
-            "binary",
-            "stacked",
-            "polygon",
-            0,
-            6,
-            16,
-            60,
-            3.5,
+        config = vtracer.Config(
+            clustering="bw",
+            hierarchical="stacked",
+            mode="polygon",
+            filter_speckle=0,
+            color_precision=6,
+            layer_difference=16,
+            corner_threshold=60,
+            length_threshold=3.5,
         )
 
     def _call_native():
-        return vtracer.convert_raw_image_to_svg(*args)
+        return vtracer.convert_bytes(img_bytes, config, img_format)
 
     with _vtracer_lock:
         if sys.platform == "win32":

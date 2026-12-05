@@ -139,12 +139,16 @@ El mapa `_key_to_item` del controlador (reconstruido en cada llamada exitosa a
 salidas al `WorkPiece` o `Step` original sin volver a recorrer el Doc. Las claves de nodo se
 despachan por forma:
 
-| Clave de nodo                   | Reasignado a               | Señal emitida              |
-| ------------------------------- | -------------------------- | -------------------------- |
-| `workpiece:{wp_uid}:{step_uid}` | El `WorkPiece` propietario | `workpiece_artifact_ready` |
-| `step:{step_uid}`               | El `Step` propietario      | `step_artifact_ready`      |
-| `job`                           | El `Doc`                   | `job_aggregate_ready`      |
-| `job:encode`                    | El `Doc`                   | `job_generation_finished`  |
+| Clave de nodo           | Reasignado a               | Señal emitida              |
+| ----------------------- | -------------------------- | -------------------------- |
+| Clave workpiece — 2 ids | El `WorkPiece` propietario | `workpiece_artifact_ready` |
+| `step` + 1 id           | El `Step` propietario      | `job_aggregate_ready`      |
+| `job`                   | El `Doc`                   | `job_aggregate_ready`      |
+| `job:encode`            | El `Doc`                   | `job_generation_finished`  |
+
+Los ids se unen con `SEP` de `rayforge.pipeline.intent.keys` — un byte NUL en lugar de dos puntos,
+porque los uids son cadenas opacas y uno con el separador daría una clave imposible de analizar.
+Crea y lee claves mediante `intent/keys.py`.
 
 ## IntentBuilder
 
@@ -155,9 +159,9 @@ estado: cada llamada a `build` produce una lista fresca y autocontenida adecuada
 
 ### Claves Estables
 
-- `workpiece:{wp_uid}:{step_uid}` — un nodo de cómputo por par workpiece/step.
-- `step:{step_uid}` — un nodo agregado por step que concatena las salidas de cómputo de los
-  workpieces y aplica transformers por step.
+- una clave workpiece — un nodo de cómputo por par workpiece/step.
+- una clave step — un nodo agregado por step que concatena las salidas de cómputo de los workpieces
+  y aplica transformers por step.
 - `job` — un nodo agregado final que vincula todas las salidas de los steps con marcadores a nivel
   de job y parámetros de máquina.
 - `job:machinexform` — nodo de cómputo de transformación de máquina que consume las ops en espacio

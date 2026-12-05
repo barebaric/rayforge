@@ -47,8 +47,10 @@ name and its parameters on the left, and a toolbar on top.
 The toolbar collects the session-level tools — undo and redo, toggles for constraint and
 construction-geometry visibility, fill and line colors, mirroring — and the **Finish** and
 **Cancel** buttons. **Finish** saves the sketch back into the document; **Cancel** discards the
-changes made in this session. To re-edit an existing sketch later, double-click it in the main
-workspace, or select it and choose **Edit Sketch** from the context menu.
+changes made in this session. A new sketch is also assigned to the first step of the first workflow,
+so an existing workflow processes it without extra setup. To re-edit an existing sketch later,
+double-click it in the main workspace, or select it and choose **Edit Sketch** from the context
+menu.
 
 The editor is keyboard-first. The status bar at the bottom always lists the shortcuts that apply to
 the current tool and selection, so the relevant keys are on screen exactly when you need them. Full

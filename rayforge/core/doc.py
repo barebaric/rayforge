@@ -3,16 +3,17 @@ from collections.abc import Iterable, Sequence
 from gettext import gettext as _
 from typing import (
     TYPE_CHECKING,
+    Any,
     TypeVar,
     cast,
 )
 
 from blinker import Signal
-from raygeo.geo import Geometry
 from raygeo.template import placeholder_names
 
 from ..core.undo import HistoryManager
 from .asset import IAsset, UnknownAsset
+from .color import pick_contrasting_color
 from .doc_schema import CURRENT_DOC_SCHEMA_VERSION, migrate
 from .group import Group
 from .image_edit import ImageEditStep, missing_image_edit_ops
@@ -34,6 +35,20 @@ logger = logging.getLogger(__name__)
 # For generic type hinting in add_child
 T = TypeVar("T", bound="DocItem")
 
+# Top-level keys ``Doc`` handles itself. Anything else in a loaded file
+# is kept in ``Doc.extra`` so a save round-trips it.
+_DOC_KEYS = frozenset(
+    {
+        "uid",
+        "type",
+        "schema_version",
+        "active_setup_uid",
+        "children",
+        "assets",
+        "job_counter",
+    }
+)
+
 
 class Doc(DocItem):
     """
@@ -46,6 +61,18 @@ class Doc(DocItem):
         self.history_manager = HistoryManager()
         self.job_assembly_invalidated = Signal()
 
+        # Monotonic counter bumped on every mutation signal the document
+        # bubbles. The intent build reads the document from a worker
+        # thread while the main thread may still be editing it; a build
+        # captures this value before it starts and compares afterwards.
+        # A mismatch means the result was derived from a torn read.
+        self._mutation_revision: int = 0
+        self.descendant_added.connect(self._bump_mutation_revision)
+        self.descendant_removed.connect(self._bump_mutation_revision)
+        self.descendant_updated.connect(self._bump_mutation_revision)
+        self.descendant_transform_changed.connect(self._bump_mutation_revision)
+        self.job_assembly_invalidated.connect(self._bump_mutation_revision)
+
         # Asset Management
         self.assets: dict[str, IAsset] = {}
         self.asset_order: list[str] = []
@@ -54,6 +81,11 @@ class Doc(DocItem):
         # Set when the loaded file uses a newer schema than this app
         # supports; the loader warns the user in that case.
         self.newer_schema_version: int | None = None
+
+        # Forward compatibility: keys a newer build wrote that this one
+        # does not understand. Preserved so saving does not drop them,
+        # matching how child items keep their ``extra`` dict.
+        self.extra: dict[str, Any] = {}
 
         # The job counter, passed to text templates as {counter}
         self._job_counter = JobCounter()
@@ -73,10 +105,7 @@ class Doc(DocItem):
     @classmethod
     def from_dict(cls, data: dict) -> "Doc":
         """Deserializes the document from a dictionary."""
-        from raygeo.geo import Matrix
-
         from .asset_registry import asset_type_registry
-        from .stock_asset import StockAsset
 
         # --- Polymorphic Deserialization Factories ---
         item_class_map = {
@@ -120,6 +149,9 @@ class Doc(DocItem):
         doc._loading = True
         doc.uid = data.get("uid", doc.uid)
         doc.job_counter = JobCounter.from_dict(data.get("job_counter"))
+        doc.extra = {
+            key: value for key, value in data.items() if key not in _DOC_KEYS
+        }
 
         # Clear the default setup and workflow created by __init__
         doc.set_children([])
@@ -128,50 +160,11 @@ class Doc(DocItem):
         for asset_data in data.get("assets", []):
             doc.add_asset(_deserialize_asset(asset_data))
 
-        # Legacy Asset Loading (from separate dictionaries)
-        stock_assets_data = data.get("stock_assets", {})
-        for sa_data in stock_assets_data.values():
-            doc.add_asset(StockAsset.from_dict(sa_data))
-        sketches_data = data.get("sketches", {})
-        for s_data in sketches_data.values():
-            sketch_cls = asset_type_registry.get("sketch")
-            if sketch_cls:
-                doc.add_asset(sketch_cls.from_dict(s_data))
-        source_assets_data = data.get("source_assets", {})
-        for src_data in source_assets_data.values():
-            doc.add_asset(SourceAsset.from_dict(src_data))
-
         # Load the flat document children.
         children = []
         children_data = data.get("children", [])
         for d in children_data:
             children.append(_deserialize_item(d))
-
-        # Legacy stock item loading (from separate list)
-        stock_items_data = data.get("stock_items", [])
-        for d in stock_items_data:
-            if "geometry" in d and "stock_asset_uid" not in d:
-                # Legacy format: create a StockAsset from item data
-                asset = StockAsset(name=d.get("name", "Stock"))
-                asset.geometry = (
-                    Geometry.from_dict(d["geometry"])
-                    if d.get("geometry")
-                    else Geometry()
-                )
-                asset.thickness = d.get("thickness")
-                asset.material_uid = d.get("material_uid")
-                doc.add_asset(asset)
-
-                # Create a StockItem instance linked to the new asset
-                item = StockItem(
-                    stock_asset_uid=asset.uid, name=d.get("name", "Stock")
-                )
-                item.uid = d["uid"]
-                item.matrix = Matrix.from_list(d["matrix"])
-                item.visible = d.get("visible", True)
-                children.append(item)
-            else:
-                children.append(StockItem.from_dict(d))
 
         doc.set_children(children)
         doc._ensure_default_setup()
@@ -247,7 +240,7 @@ class Doc(DocItem):
 
     def to_dict(self) -> dict:
         """Serializes the document and its children to a dictionary."""
-        return {
+        result = {
             "uid": self.uid,
             "type": "doc",
             "schema_version": CURRENT_DOC_SCHEMA_VERSION,
@@ -256,6 +249,10 @@ class Doc(DocItem):
             "assets": [asset.to_dict() for asset in self.get_all_assets()],
             "job_counter": self._job_counter.to_dict(),
         }
+        # Re-emit keys written by newer app versions so a save never
+        # drops fields this version does not understand.
+        result.update(self.extra)
+        return result
 
     @property
     def job_counter(self) -> JobCounter:
@@ -464,6 +461,21 @@ class Doc(DocItem):
             child for child in self.children if isinstance(child, Workflow)
         ]
 
+    def _bump_mutation_revision(self, *_args: object, **_kwargs: object):
+        """Advance the mutation counter (connected to bubbling signals)."""
+        self._mutation_revision += 1
+
+    @property
+    def mutation_revision(self) -> int:
+        """Monotonic counter of document mutations.
+
+        Incremented by every mutation the document bubbles. A consumer
+        that reads the document from another thread captures this value
+        first and compares it afterwards; an unchanged value means no
+        edit landed during the read.
+        """
+        return self._mutation_revision
+
     @property
     def enabled_workflows(self) -> list[Workflow]:
         """All enabled workflows in run order."""
@@ -473,6 +485,35 @@ class Doc(DocItem):
     def steps(self) -> list["Step"]:
         """All steps of all workflows, in run order."""
         return [step for workflow in self.workflows for step in workflow.steps]
+
+    def color_uncolored_steps(self, *, replace_duplicates: bool = False):
+        """Gives every step a color, telling the steps apart.
+
+        Coloring at the document rather than per workflow is what makes
+        distinctness possible: an import creates one workflow per source
+        layer, so each workflow on its own sees only its single step and
+        would pick the same first color.
+
+        An uncolored step gets one. ``replace_duplicates`` also
+        recolors a step whose color another step already uses, which is
+        what an import wants: the source layer's color describes the
+        operation, so two layers that name the same color are not a
+        choice worth preserving.
+        """
+        used: set[str] = set()
+        for step in self.steps:
+            if not step.needs_workpieces:
+                continue
+            keep = step.color and (
+                not replace_duplicates or step.color not in used
+            )
+            if not keep:
+                # The setter, not a plain assignment: the tree and the
+                # canvas read this through signals, so a silent write
+                # would leave the rows showing the old color.
+                step.set_color(pick_contrasting_color(used))
+            if step.color:
+                used.add(step.color)
 
     def workflows_in(
         self, setup_uids: Iterable[str] | None = None
@@ -694,13 +735,17 @@ class Doc(DocItem):
     def has_workpiece(self):
         return bool(self.all_workpieces)
 
-    def has_result(self):
-        # A result is possible if there's a workpiece and at least one
-        # workflow has at least one visible step.
-        return self.has_workpiece() and any(
-            step.visible
-            for workflow in self.workflows
-            for step in workflow.steps
+    def has_result(self) -> bool:
+        """Whether any workflow could produce a job.
+
+        This is the document-level answer to the same question the
+        pipeline asks before running, and it delegates so the two can
+        never disagree: enabled workflow, enabled step, and either a
+        geometry-less step or one whose targets resolve.
+        """
+        return any(
+            workflow.has_runnable_steps()
+            for workflow in self.enabled_workflows
         )
 
     def get_laser_uid_for_step(self, step_uid: str) -> str | None:
@@ -758,7 +803,13 @@ class Doc(DocItem):
 
     @property
     def missing_step_types(self) -> set[str]:
-        """Step type names referenced but not registered in step_registry."""
+        """Step type names referenced but not registered in step_registry.
+
+        Reports the stored type name, not the display label: the label
+        is translated, so it would name a different string in every
+        language and could not be matched against what a user is asked
+        to install.
+        """
         from .step_registry import step_registry
 
         missing: set[str] = set()
@@ -766,7 +817,7 @@ class Doc(DocItem):
             for step in workflow.steps:
                 name = type(step).__name__
                 if step_registry.get(name) is None:
-                    missing.add(step.original_step_type or step.typelabel)
+                    missing.add(step.original_step_type or name)
         return missing
 
 

@@ -134,7 +134,7 @@ def _make_layer(name: str, workflow_count: int = 1) -> Setup:
         workflows.append(workflow)
     for workflow in workflows:
         step = Step("Do it")
-        step.set_workpiece_uids([part.uid])
+        step.set_target_uids([part.uid])
         workflow.add_step(step)
     return layer
 
@@ -199,7 +199,7 @@ def test_macro_table_skips_workflows_without_runnable_steps():
     wf1, wf2, wf3 = _workflows(layer)
     wf1.set_children([])
     wf3.enabled = False
-    wf2.steps[0].workpiece_uids = ["missing"]
+    wf2.steps[0].target_uids = ["missing"]
     doc = _make_doc(layer)
 
     table = _macro_table(machine, doc)

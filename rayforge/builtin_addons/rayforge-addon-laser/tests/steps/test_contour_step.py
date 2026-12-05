@@ -155,7 +155,7 @@ class TestContourStep:
         assert tab_transformer["custom_setting"] == 42
         assert tab_transformer["enabled"] is True
 
-    def test_from_dict_uses_typelabel_fallback_when_no_step_type(self):
+    def test_from_dict_uses_label_fallback_when_no_step_type(self):
         step_registry.register(ContourStep)
         old_project_data = {
             "uid": "old-step-789",
@@ -173,6 +173,8 @@ class TestContourStep:
         restored = Step.from_dict(old_project_data)
 
         assert isinstance(restored, ContourStep)
+        # The label is the only stored identity in such a file, so it
+        # is resolved against the class's declared TYPELABEL.
         wp_names = [
             t["name"] for t in restored.per_workpiece_transformers_dicts
         ]

@@ -63,9 +63,9 @@ function HeroSection() {
             <span className={styles.heroTitleLine2}>a projetos reais</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            O Rayforge é o pacote criativo para a sua máquina de corte a laser.
-            Projete, prepare e crie — tudo em um aplicativo gratuito e de
-            código aberto.
+            O Rayforge é o pacote criativo para a sua máquina de corte a laser,
+            fresadora CNC e cortadora de lâmina. Projete, prepare e crie — tudo
+            em um aplicativo gratuito e de código aberto.
           </p>
           <div className={styles.heroCtaButtons}>
             <Link to={downloadTo} className={styles.buttonDark}>
@@ -107,7 +107,7 @@ const capabilities = [
   },
   {
     icon: mdiLayersOutline,
-    label: 'Trabalhos multicamadas',
+    label: 'Fluxos de trabalho e configurações',
     to: '/docs/features/multi-layer',
   },
   {
@@ -192,7 +192,7 @@ function FeatureCardsSection() {
     {
       title: 'Criar',
       subtitle:
-        'Execute trabalhos a laser e CNC com confiança. Rápido. Preciso. Confiável.',
+        'Execute trabalhos a laser, CNC e de corte com confiança. Rápido. Preciso. Confiável.',
       image: '/screenshots/main-3d-bee.webp',
     },
   ];
@@ -316,7 +316,7 @@ export default function Home() {
   return (
     <Layout
       title="Software livre e gratuito para corte a laser"
-      description="Rayforge é um software gratuito e de código aberto de corte e gravação a laser para máquinas baseadas em GRBL. Projete com IA, simule em 3D e controle seu laser — a alternativa ao LightBurn."
+      description="Rayforge é um software gratuito e de código aberto para corte a laser, fresamento CNC e corte com lâmina. Compatível com máquinas GRBL, Marlin, Ruida, Smoothieware e xTool. Projete com IA, simule em 3D e controle sua máquina — a alternativa ao LightBurn."
     >
       <main className={styles.pageWrapper}>
 

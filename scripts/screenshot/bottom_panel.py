@@ -118,14 +118,19 @@ def main():
     time.sleep(0.5)
 
     window_height = run_on_main_thread(lambda: win.get_height())
+    panel_x = run_on_main_thread(
+        lambda: win.bottom_panel.translate_coordinates(win, 0, 0)[0]
+    )
     crop_from_top = window_height - panel_height - MARGIN - STATUS_BAR_HEIGHT
 
     logger.info(
         f"Taking cropped screenshot of '{tab_name}' tab "
-        f"(window height={window_height}, crop_top={crop_from_top})"
+        f"(window height={window_height}, crop_top={crop_from_top}, "
+        f"panel_x={panel_x})"
     )
     take_cropped_screenshot(
         from_top=crop_from_top,
+        from_left=panel_x,
     )
 
     restore_panel_states(win, saved_states)

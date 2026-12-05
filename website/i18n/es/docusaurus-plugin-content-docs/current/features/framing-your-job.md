@@ -28,11 +28,23 @@ Trazar el límite del trabajo sin encender el láser:
 4. **Observe la cabeza láser** trazar el rectángulo delimitador
 5. **Verifique la posición** y ajuste el material si es necesario
 
-El botón Enmarcar abre un pequeño menú emergente con el interruptor **Incluir el margen de
-overscan**. La trayectoria completa de la máquina incluye el margen de overscan del ráster —los
-movimientos de entrada y salida a potencia cero que dan espacio a la cabeza para acelerar—, por lo
-que el contorno trazado puede extenderse más allá de su diseño, principalmente en X. Desactive el
-interruptor para trazar solo la envolvente que el láser realmente quema.
+El botón Enmarcar es un botón dividido: la parte principal repite la última variante de enmarcado
+que eligió, y la flecha abre un menú con las cuatro variantes. **Enmarcar** traza el rectángulo
+delimitador alrededor del área quemada. **Enmarcar con overscan** traza la trayectoria completa de
+la máquina, incluidos los márgenes de overscan del ráster a potencia cero que dan espacio a la
+cabeza para acelerar. Las cuatro variantes también están disponibles en el menú **Máquina**.
+
+### Enmarcar el contorno
+
+**Enmarcar contorno** sigue el contorno convexo del diseño en lugar de su rectángulo delimitador: la
+forma que tomaría una banda elástica alrededor de todo lo que se corta. Úselo en posavasos redondos,
+rodajas de tronco y recortes, donde las esquinas del rectángulo sobresalen del material mucho antes
+que el propio diseño. **Enmarcar contorno con overscan** aplica el mismo contorno a la trayectoria
+completa de la máquina.
+
+El contorno sigue solo los cortes, no los movimientos de desplazamiento. Las partes curvas se trazan
+como tramos rectos cortos que quedan justo fuera del diseño, de modo que todo el diseño siempre
+queda dentro del marco. La configuración de enmarcado de abajo se aplica a las cuatro variantes.
 
 ### Método 2: Vista previa con baja potencia
 
@@ -58,12 +70,18 @@ Configure el comportamiento del enmarcado en los ajustes de la cabeza láser de 
   configura por cabeza láser, por lo que si su máquina tiene múltiples láseres puede usar diferentes
   velocidades para cada uno.
 - **Potencia de enmarcado**: Potencia del láser durante el enmarcado (0 para apagado, % bajo para
-  trazo visible)
+  trazo visible). Las máquinas que enmarcan con movimientos sin haz, como Ruida, ignoran esta
+  configuración.
 - **Tiempo de pausa en esquinas**: Una breve pausa en cada esquina del contorno. Esto le da un
   momento para ver exactamente dónde cae cada esquina — especialmente útil a velocidades de
   enmarcado más altas.
 - **Cantidad de repeticiones**: Número de veces que se traza el contorno. Establecer un valor mayor
   a uno puede hacer que la ruta sea más fácil de seguir a simple vista.
+
+No todos los controladores pueden enmarcar. Los controladores G-code trazan el contorno con la
+velocidad y la potencia configuradas. Los controladores que enmarcan con movimientos sin haz, como
+Ruida, trazan el mismo polígono sin encender el láser. Los controladores sin soporte de enmarcado
+informan de un error.
 
 <!-- prettier-ignore-start -->
 :::note[Enmarcado controlado por la máquina]

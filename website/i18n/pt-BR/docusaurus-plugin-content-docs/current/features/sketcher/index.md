@@ -46,10 +46,11 @@ nome do esboço e seus parâmetros à esquerda, e uma barra de ferramentas no to
 
 A barra de ferramentas reúne as ferramentas de sessão — desfazer e refazer, alternadores de
 visibilidade de restrições e geometria de construção, cores de preenchimento e linha, espelhamento —
-e os botões **Finalizar** e **Cancelar**. **Finalizar** salva o esboço de volta no documento;
-**Cancelar** descarta as alterações feitas nesta sessão. Para editar novamente um esboço existente
-mais tarde, dê um duplo clique nele no espaço de trabalho principal, ou selecione-o e escolha
-**Editar esboço** no menu de contexto.
+e os botões **Finalizar** e **Cancelar**. **Finalizar** salva o esboço de volta no documento e o
+atribui à primeira etapa do primeiro fluxo de trabalho, para que um fluxo de trabalho existente o
+processe sem configuração adicional; **Cancelar** descarta as alterações feitas nesta sessão. Para
+editar novamente um esboço existente mais tarde, dê um duplo clique nele no espaço de trabalho
+principal, ou selecione-o e escolha **Editar esboço** no menu de contexto.
 
 O editor é orientado ao teclado. A barra de status na parte inferior sempre lista os atalhos
 aplicáveis à ferramenta e à seleção atuais, de modo que as teclas relevantes estejam na tela

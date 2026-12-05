@@ -16,6 +16,9 @@ from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.tree.node import CheckMenuItem
+from rayforge.doceditor.tree.target_node import TargetNode
+from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.machine import Machine
 from rayforge.ui_gtk.canvas2d.ops_cache_registry import registry
 
@@ -269,6 +272,21 @@ def test_sidebar_sections_fold(app_and_window):
     assert win.sidebar.tree.find_row(part.uid) is not None
 
 
+def _drop_row(tree, source, target):
+    """Drops the row *source* onto *target*, as a drag would.
+
+    The point is the middle of the row at its own indent, which is the
+    zone that means "into this row".
+    """
+    from rayforge.doceditor.tree.drag_drop import drag_payload
+
+    start = target.translate_coordinates(tree.tree_widget, 0, 0)
+    assert start is not None
+    x = target.row_indent(target.spec) + 20
+    y = start[1] + target.get_height() / 2
+    return tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+
 @pytest.mark.ui
 def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     _app, win = app_and_window
@@ -279,7 +297,7 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     part_b = WorkPiece("Part B")
     doc.add_child(part_a)
     doc.add_child(part_b)
-    step.set_workpiece_uids([part_a.uid])
+    step.set_target_uids([part_a.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
@@ -287,15 +305,13 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_workflow_drop(
-        None, part_row, 0, 0, workflow_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, workflow_row)
 
     assert dropped is True
-    assert step.workpiece_uids == [part_a.uid, part_b.uid]
+    assert step.target_uids == [part_a.uid, part_b.uid]
 
     win.doc_editor.history_manager.undo()
-    assert step.workpiece_uids == [part_a.uid]
+    assert step.target_uids == [part_a.uid]
 
 
 @pytest.mark.ui
@@ -313,12 +329,10 @@ def test_drop_part_on_empty_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_step_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
-    assert step.workpiece_uids == [part.uid]
+    assert step.target_uids == [part.uid]
 
 
 @pytest.mark.ui
@@ -329,7 +343,7 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
@@ -337,12 +351,10 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_step_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is False
-    assert step.workpiece_uids == [part.uid]
+    assert step.target_uids == [part.uid]
 
 
 @pytest.mark.ui
@@ -353,22 +365,59 @@ def test_delete_on_operations_part_removes_step_assignment(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     win.sidebar.tree.expand(workflow.uid)
     win.sidebar.tree.expand(step.uid)
     process_events_for_duration(0.3)
 
-    part_row = win.sidebar.tree.find_part_row(part.uid)
-    assert part_row is not None and part_row.step is step
+    part_row = win.sidebar.tree.find_target_row(part.uid)
+    assert part_row is not None and part_row.spec.parent_uid == step.uid
     win.sidebar.tree.on_row_activated(part_row.spec)
     win.on_menu_remove(None, None)
 
     assert part in doc.content_items
-    assert step.workpiece_uids == []
+    assert step.target_uids == []
 
     win.doc_editor.history_manager.undo()
-    assert step.workpiece_uids == [part.uid]
+    assert step.target_uids == [part.uid]
+
+
+@pytest.mark.ui
+def test_delete_on_second_step_row_removes_that_assignment(app_and_window):
+    """Removing a part acts on the step whose row was clicked.
+
+    The same workpiece is listed under every step that targets it, and
+    those rows share its uid. Before the row identity included its
+    parent step, the removal resolved by uid and hit whichever row came
+    first in the tree.
+    """
+    _app, win = app_and_window
+    doc = win.doc_editor.doc
+    workflow = doc.workflows[0]
+    part = WorkPiece("Part")
+    doc.add_child(part)
+    first = Step(typelabel="Contour", name="First")
+    second = Step(typelabel="Contour", name="Second")
+    for step in (first, second):
+        step.set_target_uids([part.uid])
+        workflow.add_step(step)
+    tree = win.sidebar.tree
+    tree.expand(workflow.uid)
+    tree.expand(first.uid)
+    tree.expand(second.uid)
+    process_events_for_duration(0.3)
+
+    second_row = next(
+        row
+        for row in tree.rows()
+        if isinstance(row, TargetNode) and row.spec.parent_uid == second.uid
+    )
+    tree.on_row_activated(second_row.spec)
+    win.on_menu_remove(None, None)
+
+    assert first.target_uids == [part.uid]
+    assert second.target_uids == []
 
 
 @pytest.mark.ui
@@ -379,12 +428,12 @@ def test_part_delete_request_removes_the_part(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
-    win.sidebar.tree.part_delete_requested.send(
-        win.sidebar.tree, workpiece=part
+    win.sidebar.tree.target_delete_requested.send(
+        win.sidebar.tree, target=part
     )
     process_events_for_duration(0.2)
 
@@ -402,16 +451,23 @@ def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
     row = win.sidebar.tree.find_row(workflow.uid)
     assert row is not None
+    start = row.translate_coordinates(win.sidebar.tree.tree_widget, 0, 0)
+    assert start is not None
     try:
-        action = win.sidebar.tree._on_workpiece_motion(None, 0, 1, row)
-        assert action == Gdk.DragAction.COPY
-        assert row.has_css_class("drop-into")
+        action = win.sidebar.tree.drag.on_motion(None, 0, start[1] + 1)
+        assert action == Gdk.DragAction.MOVE
+        marked = [
+            candidate
+            for candidate in win.sidebar.tree.rows()
+            if candidate.has_css_class("drop-above")
+        ]
+        assert len(marked) == 1
     finally:
         win.sidebar.tree.clear_drop_markers()
 
@@ -426,7 +482,7 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     part_b = WorkPiece("Part B")
     doc.add_child(part_a)
     doc.add_child(part_b)
-    step.set_workpiece_uids([part_a.uid])
+    step.set_target_uids([part_a.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
@@ -434,15 +490,13 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     step_row = win.sidebar.tree.find_row(step.uid)
     assert part_row is not None and step_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_step_drop(
-        None, part_row, 0, 0, step_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
-    assert step.workpiece_uids == [part_a.uid, part_b.uid]
+    assert step.target_uids == [part_a.uid, part_b.uid]
 
     win.doc_editor.history_manager.undo()
-    assert step.workpiece_uids == [part_a.uid]
+    assert step.target_uids == [part_a.uid]
 
 
 @pytest.mark.ui
@@ -460,9 +514,7 @@ def test_drop_part_on_workflow_without_steps_is_rejected(app_and_window):
     workflow_row = win.sidebar.tree.find_row(workflow.uid)
     assert part_row is not None and workflow_row is not None
 
-    dropped = win.sidebar.tree._on_workpiece_workflow_drop(
-        None, part_row, 0, 0, workflow_row
-    )
+    dropped = _drop_row(win.sidebar.tree, part_row, workflow_row)
 
     assert dropped is False
     assert workflow.workpieces == []
@@ -534,6 +586,15 @@ def test_toggle_sidebar_action_hides_and_restores_it(app_and_window):
     assert win.sidebar.get_visible()
     assert config.sidebar_visible is True
 
+    win.main_stack.add_named(Gtk.Box(), "test-modal")
+    win.open_modal_page("test-modal")
+    process_events_for_duration(0.2)
+    assert not win.sidebar.get_visible()
+
+    win.close_modal_page()
+    process_events_for_duration(0.2)
+    assert win.sidebar.get_visible()
+
 
 @pytest.mark.ui
 def test_part_visibility_hides_the_canvas_element(app_and_window):
@@ -554,6 +615,33 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
 
     assert wp.visible is False
     assert element.visible is False
+
+
+@pytest.mark.ui
+def test_space_toggles_visibility_of_selected_parts(app_and_window):
+    """Space hides and shows the parts selected in the tree."""
+    _app, win = app_and_window
+    wp = WorkPiece("Space part")
+    win.doc_editor.doc.add_child(wp)
+    process_events_for_duration(0.2)
+    tree = win.sidebar.tree
+    row = tree.find_row(wp.uid)
+    assert row is not None
+    tree.on_row_activated(row.spec, row=row)
+    row.grab_focus()
+    process_events_for_duration(0.1)
+
+    assert tree.activate_action("tree.toggle-visibility", None)
+    process_events_for_duration(0.3)
+
+    assert wp.visible is False
+    focused = win.get_focus()
+    assert focused is not None and focused.spec.uid == wp.uid
+
+    assert tree.activate_action("tree.toggle-visibility", None)
+    process_events_for_duration(0.3)
+
+    assert wp.visible is True
 
 
 @pytest.mark.ui
@@ -759,7 +847,7 @@ def test_workflow_settings_delete_clears_the_selection(app_and_window):
     process_events_for_duration(0.2)
 
     assert workflow not in win.doc_editor.doc.workflows
-    assert win.sidebar.tree._selected == set()
+    assert win.sidebar.tree.selected_uids == set()
 
 
 @pytest.mark.ui
@@ -929,7 +1017,7 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
 
     context = view_manager.current_view_context
     assert context is not None
-    color_set = ColorSet.from_dict(context.layer_color_sets[workflow.uid])
+    color_set = ColorSet.from_dict(context.workflow_color_sets[workflow.uid])
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (1.0, 0.0, 0.0)
     )
@@ -941,8 +1029,8 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
 
     context = view_manager.current_view_context
     assert context is not None
-    assert added.uid in context.layer_color_sets
-    color_set = ColorSet.from_dict(context.layer_color_sets[added.uid])
+    assert added.uid in context.workflow_color_sets
+    color_set = ColorSet.from_dict(context.workflow_color_sets[added.uid])
     assert tuple(color_set.get_lut("cut")[-1][:3]) == pytest.approx(
         (0.0, 1.0, 0.0)
     )
@@ -1243,6 +1331,35 @@ def test_machine_with_unavailable_driver_shows_warning_banner(app_and_window):
 
 
 @pytest.mark.ui
+def test_frame_actions_follow_pipeline_job_capability(app_and_window, mocker):
+    """Frame actions stay disabled when no job can be assembled.
+
+    The UI gates on the pipeline's own predicate rather than on a
+    document-level approximation, so a click can never reach a job
+    assembly that raises.
+    """
+    _app, win = app_and_window
+    context = get_context()
+    machine = _add_machine(context.machine_mgr, context, "Frame machine")
+    machine.add_head(LaserHead())
+    context.config.set_machine(machine)
+    mocker.patch.object(
+        win.doc_editor.pipeline, "can_generate_job", return_value=False
+    )
+
+    win._update_actions_and_ui()
+
+    for action_name in (
+        "machine-frame",
+        "machine-frame-overscan",
+        "machine-frame-outline",
+        "machine-frame-outline-overscan",
+    ):
+        action = win.action_manager.get_action(action_name)
+        assert not action.get_enabled()
+
+
+@pytest.mark.ui
 def test_machine_manage_action_opens_machines_page(app_and_window, mocker):
     """The Manage Machines entry opens Settings on the Machines page."""
     _app, win = app_and_window
@@ -1294,9 +1411,12 @@ def test_workflow_context_menu_enables_the_workflow(app_and_window):
     process_events_for_duration(0.3)
     assert not workflow.enabled
 
-    items = tree._workflow_menu_items(workflow)
-    assert items[1][0] == "Enable Workflow"
-    items[1][1]()
+    items = tree.find_row(workflow.uid).menu_items()
+    entry = items[1]
+    assert not isinstance(entry, CheckMenuItem)
+    label, activate = entry
+    assert label == "Enable Workflow"
+    activate()
     process_events_for_duration(0.3)
 
     assert workflow.enabled is True
@@ -1339,7 +1459,7 @@ def test_adding_a_step_updates_workflow_properties(app_and_window):
 def test_adding_a_workflow_refreshes_the_quick_colors(app_and_window):
     _app, win = app_and_window
     layer = win.doc_editor.doc.setups[0]
-    bar = win.sidebar.tree._bar
+    bar = win.sidebar.tree.workflow_bar
     before = set(bar.quick_colors)
     chosen = bar.quick_colors[0]
     count = len(layer.workflows)
@@ -1368,7 +1488,7 @@ def test_reordering_steps_keeps_the_workflow_selected(app_and_window):
 
     assert win._sidebar_item is workflow
     assert win.item_revealer.get_reveal_child()
-    assert win.sidebar.tree._selected == {workflow.uid}
+    assert win.sidebar.tree.selected_uids == {workflow.uid}
 
 
 @pytest.mark.ui
@@ -1385,7 +1505,7 @@ def test_empty_canvas_selection_keeps_the_sidebar_workflow(app_and_window):
 
     assert win._sidebar_item is workflow
     assert win.item_revealer.get_reveal_child()
-    assert win.sidebar.tree._selected == {workflow.uid}
+    assert win.sidebar.tree.selected_uids == {workflow.uid}
 
 
 @pytest.mark.ui

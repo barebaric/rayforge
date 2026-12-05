@@ -133,7 +133,7 @@ def test_split_reassigns_workflow_and_step_part_filters(
     layer.add_child(other_wp)
     workflow = layer.workflows[0]
     step = Step(typelabel="Contour")
-    step.set_workpiece_uids([other_wp.uid, original_wp.uid])
+    step.set_target_uids([other_wp.uid, original_wp.uid])
     workflow.add_step(step)
 
     new_items = split_cmd.split_items(
@@ -142,7 +142,7 @@ def test_split_reassigns_workflow_and_step_part_filters(
     new_uids = [item.uid for item in new_items]
 
     assert len(new_uids) == 2
-    assert step.workpiece_uids == [other_wp.uid, *new_uids]
+    assert step.target_uids == [other_wp.uid, *new_uids]
     assert [wp.uid for wp in workflow.workpieces] == [
         other_wp.uid,
         *new_uids,
@@ -150,7 +150,7 @@ def test_split_reassigns_workflow_and_step_part_filters(
 
     doc_editor.history_manager.undo()
 
-    assert step.workpiece_uids == [other_wp.uid, original_wp.uid]
+    assert step.target_uids == [other_wp.uid, original_wp.uid]
 
 
 def test_split_ignores_non_workpiece(split_cmd, doc_editor):

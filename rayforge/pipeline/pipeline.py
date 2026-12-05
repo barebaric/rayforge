@@ -26,7 +26,7 @@ from .artifact import (
 )
 from .artifact.encoded import EncodedOutput, MachineCodeOpMap
 from .artifact.store import ArtifactStore
-from .intent_builder import (
+from .intent.validation import (
     PipelineConfigurationError,
     validate_machine_configuration,
 )
@@ -53,10 +53,11 @@ class Pipeline:
 
     Consumers (:class:`~rayforge.doceditor.editor.DocEditor`,
     :class:`ViewManager`, UI widgets, test code) should depend on this
-    class only.  :class:`IntentController` and
+    class only: it is the whole public surface of the pipeline package.
+    :class:`IntentController` and
     :class:`~rayforge.pipeline.intent_builder.IntentBuilder` are
-    implementation details of the facade and may change without
-    notice.
+    package-internal collaborators of this facade. The facade talks to
+    the controller through its public methods only.
     """
 
     def __init__(
@@ -79,19 +80,14 @@ class Pipeline:
 
         self._wp_handles: dict[tuple[str, str], BaseArtifactHandle] = {}
         self._material_state_handles: dict[str, BaseArtifactHandle] = {}
-        self._last_aggregate_output: Any = None
         self._last_job_handle: BaseArtifactHandle | None = None
         self._encode_failure: tuple[int, str] | None = None
 
         self.processing_state_changed = Signal()
-        self.workpiece_starting = Signal()
         self.workpiece_artifact_ready = Signal()
-        self.workpiece_artifact_adopted = Signal()
-        self.step_assembly_starting = Signal()
         self.job_generation_finished = Signal()
         self.job_time_updated = Signal()
         self.material_state_ready = Signal()
-        self.visual_chunk_available = Signal()
         self.data_stale = Signal()
         self.pipeline_error = Signal()
         self.assembly_warnings = Signal()
@@ -109,48 +105,34 @@ class Pipeline:
         if doc:
             self._intent_ctl.connect()
             if self._doc and self._has_workflow_content():
-                self._intent_ctl._schedule_rebuild()
+                self._intent_ctl.request_rebuild()
 
     def _has_workflow_content(self) -> bool:
+        """Whether the document has any workflow worth a first build.
+
+        Only consulted when the facade is constructed, to avoid an
+        initial rebuild for an empty document. Subsequent rebuilds are
+        driven by document signals and always run, so deleting every
+        step still clears a stale job.
+        """
         if not self._doc:
             return False
-        for workflow in self._doc.enabled_workflows:
-            if not workflow.steps:
-                continue
-            if workflow.workpieces:
-                return True
-            # Geometry-less steps (e.g. the Command step) run without
-            # any workpiece in the layer.
-            if any(
-                step.visible and not step.needs_workpieces
-                for step in workflow.steps
-            ):
-                return True
-        return False
+        return any(workflow.steps for workflow in self._doc.enabled_workflows)
 
     def _can_generate_job(self) -> bool:
         """True when the current doc can produce a job aggregate.
 
-        Mirrors the intent builder's criteria: a visible geometry-less
-        step, or a visible step whose workpiece selection matches at
-        least one workpiece of its layer.  Without these the builder
-        emits no job node, so any rebuild would be a no-op and asking
-        for a job artifact would spin forever.
+        Delegates to the workflow so the pipeline, the UI and the intent
+        builder cannot drift apart on what "runnable" means. A document
+        without a runnable step produces no job node, so asking for a
+        job artifact would spin forever.
         """
         if not self._doc:
             return False
-        for workflow in self._doc.enabled_workflows:
-            if not workflow.steps:
-                continue
-            workpieces = workflow.workpieces
-            for step in workflow.steps:
-                if not step.visible:
-                    continue
-                if not step.needs_workpieces:
-                    return True
-                if step.selected_workpieces(workpieces):
-                    return True
-        return False
+        return any(
+            workflow.has_runnable_steps()
+            for workflow in self._doc.enabled_workflows
+        )
 
     def _connect_ctl_signals(self) -> None:
         ctl = self._intent_ctl
@@ -178,11 +160,29 @@ class Pipeline:
         if self._doc is new_doc:
             return
         self._doc = new_doc
-        self._wp_handles.clear()
-        self._material_state_handles.clear()
-        self._last_job_handle = None
-        self._last_aggregate_output = None
+        self._release_artifacts()
         self._intent_ctl.set_doc(new_doc)
+
+    def _release_artifacts(self) -> None:
+        """Release every artifact handle the facade currently owns.
+
+        The store deletes an artifact when its refcount reaches zero, so
+        dropping the references without releasing them would keep the
+        whole previous set alive for the lifetime of the process. That
+        happens on every document swap and on shutdown, which is why
+        this lives in one place.
+        """
+        for handle in self._wp_handles.values():
+            self._store.release(handle)
+        self._wp_handles.clear()
+
+        for handle in self._material_state_handles.values():
+            self._store.release(handle)
+        self._material_state_handles.clear()
+
+        if self._last_job_handle is not None:
+            self._store.release(self._last_job_handle)
+            self._last_job_handle = None
 
     @property
     def machine(self) -> Machine | None:
@@ -222,10 +222,26 @@ class Pipeline:
 
     @property
     def is_busy(self) -> bool:
-        return (
-            self._intent_ctl.is_rebuild_pending
-            or self._task_manager.has_tasks()
-        )
+        """Whether the pipeline itself has work pending or in flight.
+
+        This reports pipeline work only: a queued rebuild, a running
+        rebuild, or nodes still executing. It deliberately does not
+        consult the task manager, whose queue also carries unrelated
+        work (view rendering, grouping calculations, driver I/O). Use
+        :meth:`is_idle` when the question is "may I start a new
+        operation", and :attr:`is_busy` when it is "is the document's
+        machine output up to date".
+        """
+        return self._intent_ctl.is_rebuild_pending
+
+    @property
+    def is_idle(self) -> bool:
+        """Whether the pipeline and the task manager are both idle.
+
+        "Idle" is the precondition for starting mutually exclusive work
+        such as export, sending, or an automated test run.
+        """
+        return not self.is_busy and not self._task_manager.has_tasks()
 
     def flush_pending_rebuild(self) -> None:
         """Runs a pending debounced rebuild immediately.
@@ -281,7 +297,14 @@ class Pipeline:
     # ------------------------------------------------------------------
 
     def recalculate(self, force: bool = False) -> None:
-        self._intent_ctl.force_rebuild()
+        """Rebuild the machine output now, bypassing the debounce.
+
+        With *force*, the raygeo cache is dropped first so every node
+        is computed again. That is the manual escape hatch for a stale
+        toolpath the version tokens failed to invalidate, so the user
+        gets a clean run rather than the same cached result.
+        """
+        self._intent_ctl.force_rebuild(clear_cache=force)
 
     def set_cache_budget_bytes(self, budget: int) -> None:
         """Update the pipeline cache byte budget dynamically."""
@@ -296,9 +319,7 @@ class Pipeline:
         if self._machine is not None:
             self._machine.changed.disconnect(self._on_machine_changed)
         self._intent_ctl.shutdown()
-        self._wp_handles.clear()
-        self._last_job_handle = None
-        self._last_aggregate_output = None
+        self._release_artifacts()
 
     # ------------------------------------------------------------------
     # IntentController signal handlers
@@ -307,7 +328,7 @@ class Pipeline:
     def _on_machine_changed(self, sender, **kwargs) -> None:
         """Trigger a rebuild when the machine config changes (e.g.
         rotary mode, supports_curves, axis settings)."""
-        self._intent_ctl._schedule_rebuild()
+        self._intent_ctl.request_rebuild()
 
     def _on_rebuild_started(self, sender) -> None:
         self._set_busy(True)
@@ -352,7 +373,6 @@ class Pipeline:
         if self._last_job_handle is not None:
             self._store.release(self._last_job_handle)
             self._last_job_handle = None
-        self._last_aggregate_output = None
         self._encode_failure = None
 
     def _on_pipeline_warnings(self, sender, *, warnings) -> None:
@@ -434,11 +454,10 @@ class Pipeline:
             generation_id=generation_id,
         )
 
-    def _on_job_aggregate(self, sender, *, output, generation_id) -> None:
+    def _on_job_aggregate(self, sender, *, output, generation_id: int) -> None:
         if self._is_shutting_down:
             return
         if output is not None:
-            self._last_aggregate_output = output
             time_est = output.time_estimate
             self.job_time_updated.send(self, total_seconds=time_est)
 
@@ -462,7 +481,14 @@ class Pipeline:
         return reason
 
     def _on_job_encoded(
-        self, sender, *, handle, task_status, message=None
+        self,
+        sender,
+        *,
+        handle,
+        task_status,
+        message=None,
+        aggregate_output=None,
+        generation_id: int | None = None,
     ) -> None:
         if self._is_shutting_down:
             return
@@ -476,11 +502,18 @@ class Pipeline:
                 message=message,
             )
             return
-        agg = self._last_aggregate_output
+        agg = aggregate_output
         if agg is None:
-            logger.warning("Encode finished but no aggregate output cached")
+            # The encode stage ran for a generation whose aggregate never
+            # reached this process. Encoding without it would emit a job
+            # whose distance and preview data are missing, so fail rather
+            # than settle with a partial artifact.
+            logger.warning(
+                "Encode result for generation %s has no aggregate output",
+                generation_id,
+            )
             self.job_generation_finished.send(
-                self, handle=None, task_status=task_status
+                self, handle=None, task_status="failed"
             )
             return
 

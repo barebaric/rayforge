@@ -29,8 +29,6 @@ def mock_pipeline():
     pipeline.task_manager.run_thread = MagicMock()
     pipeline.workpiece_artifact_ready = MagicMock()
     pipeline.workpiece_artifact_ready.connect = MagicMock()
-    pipeline.workpiece_starting = MagicMock()
-    pipeline.workpiece_starting.connect = MagicMock()
     return pipeline
 
 
@@ -173,95 +171,6 @@ def test_adoption_failure_does_not_crash(
 
     # Should not crash even with a failed task result
     when_done_cb(mock_task)
-
-
-def test_multiple_view_artifact_updated_events(
-    view_manager,
-    mock_store,
-    source_handle,
-    context,
-):
-    step_uid = str(uuid.uuid4())
-    wp_uid = str(uuid.uuid4())
-    setup_view_manager_with_source(
-        view_manager, wp_uid, source_handle, context, step_uid
-    )
-
-    updated_handler = MagicMock()
-    view_manager.view_artifact_updated.connect(updated_handler)
-
-    view_manager.view_artifact_updated.send(
-        view_manager, step_uid=step_uid, workpiece_uid=wp_uid
-    )
-    view_manager.view_artifact_updated.send(
-        view_manager, step_uid=step_uid, workpiece_uid=wp_uid
-    )
-    view_manager.view_artifact_updated.send(
-        view_manager, step_uid=step_uid, workpiece_uid=wp_uid
-    )
-
-    assert updated_handler.call_count == 3
-    for call in updated_handler.call_args_list:
-        assert call.kwargs["step_uid"] == step_uid
-        assert call.kwargs["workpiece_uid"] == wp_uid
-
-
-def test_progressive_rendering_sends_multiple_updates(
-    view_manager,
-    mock_store,
-    source_handle,
-    context,
-):
-    step_uid = str(uuid.uuid4())
-    wp_uid = str(uuid.uuid4())
-
-    created_handler = MagicMock()
-    updated_handler = MagicMock()
-    view_manager.view_artifact_created.connect(created_handler)
-    view_manager.view_artifact_updated.connect(updated_handler)
-
-    view_handle = WorkPieceViewArtifactHandle(
-        key="test_progressive",
-        bbox_mm=(0, 0, 1, 1),
-        workpiece_size_mm=(1.0, 1.0),
-        handle_class_name="WorkPieceViewArtifactHandle",
-        artifact_type_name="WorkPieceViewArtifact",
-        generation_id=0,
-    )
-
-    view_manager.view_artifact_created.send(
-        view_manager,
-        handle=view_handle,
-        step_uid=step_uid,
-        workpiece_uid=wp_uid,
-    )
-
-    created_handler.assert_called_once()
-
-    view_manager.view_artifact_updated.send(
-        view_manager,
-        step_uid=step_uid,
-        workpiece_uid=wp_uid,
-        handle=view_handle,
-    )
-    view_manager.view_artifact_updated.send(
-        view_manager,
-        step_uid=step_uid,
-        workpiece_uid=wp_uid,
-        handle=view_handle,
-    )
-    view_manager.view_artifact_updated.send(
-        view_manager,
-        step_uid=step_uid,
-        workpiece_uid=wp_uid,
-        handle=view_handle,
-    )
-
-    assert updated_handler.call_count == 3
-    for call in updated_handler.call_args_list:
-        assert call.kwargs["step_uid"] == step_uid
-        assert call.kwargs["workpiece_uid"] == wp_uid
-        assert call.kwargs["handle"] is not None
 
 
 def test_live_render_context_established_on_view_creation(
@@ -965,8 +874,6 @@ def test_alternating_artifact_ready_signals(
 
     signal_handler = MagicMock()
     view_manager.source_artifact_ready.connect(signal_handler)
-    view_render_handler = MagicMock()
-    view_manager.view_artifact_updated.connect(view_render_handler)
 
     view_manager._task_manager.run_thread = MagicMock()
 

@@ -63,9 +63,9 @@ function HeroSection() {
             <span className={styles.heroTitleLine2}>zum echten Projekt</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Rayforge ist die kreative Suite für deinen Lasercutter. Entwerfen,
-            vorbereiten und erstellen – alles in einer kostenlosen
-            Open-Source-App.
+            Rayforge ist die kreative Suite für deinen Lasercutter, CNC-Fräser
+            und Messerschneider. Entwerfen, vorbereiten und erstellen – alles
+            in einer kostenlosen Open-Source-App.
           </p>
           <div className={styles.heroCtaButtons}>
             <Link to={downloadTo} className={styles.buttonDark}>
@@ -107,7 +107,7 @@ const capabilities = [
   },
   {
     icon: mdiLayersOutline,
-    label: 'Mehrschicht-Aufträge',
+    label: 'Workflows & Setups',
     to: '/docs/features/multi-layer',
   },
   {
@@ -192,7 +192,7 @@ function FeatureCardsSection() {
     {
       title: 'Erstellen',
       subtitle:
-        'Führe Laser- und CNC-Aufträge souverän aus. Schnell. Präzise. Zuverlässig.',
+        'Führe Laser-, CNC- und Schneidaufträge souverän aus. Schnell. Präzise. Zuverlässig.',
       image: '/screenshots/main-3d-bee.webp',
     },
   ];
@@ -315,7 +315,7 @@ export default function Home() {
   return (
     <Layout
       title="Kostenlose Open-Source-Lasercutter-Software"
-      description="Rayforge ist eine kostenlose Open-Source-Software für Laserschneiden und -gravur für GRBL-basierte Maschinen. Entwirf mit KI, simuliere in 3D und steuere deinen Laser – die LightBurn-Alternative."
+      description="Rayforge ist eine kostenlose Open-Source-Software für Laserschneiden, CNC-Fräsen und Messerschneiden. Unterstützt GRBL-, Marlin-, Ruida-, Smoothieware- und xTool-Maschinen. Entwirf mit KI, simuliere in 3D und steuere deine Maschine – die LightBurn-Alternative."
     >
       <main className={styles.pageWrapper}>
 

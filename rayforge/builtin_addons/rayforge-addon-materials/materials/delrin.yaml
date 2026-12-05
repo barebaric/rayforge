@@ -1,0 +1,33 @@
+uid: delrin
+name:
+  default: Delrin (POM)
+  de: Delrin (POM)
+  es: Delrin (POM)
+  fr: Delrin (POM)
+  pt: Delrin (POM)
+  uk: Делрін (POM)
+  zh_CN: 聚甲醛 (POM)
+description:
+  default: White acetal homopolymer with low friction and good machinability
+  de: Weißes Acetal-Homopolymer mit geringer Reibung und guter Bearbeitbarkeit
+  es: Homopolímero de acetal blanco con baja fricción y buena mecanizabilidad
+  fr: Homopolymère d'acétal blanc à faible frottement et bonne usinabilité
+  pt: Homopolímero de acetal branco com baixo atrito e boa usinabilidade
+  uk: Білий ацеталевий гомополімер з низьким тертям і хорошою оброблюваністю
+  zh_CN: 白色聚甲醛，摩擦系数低，易于加工
+category:
+  default: Plastic
+  de: Kunststoff
+  es: Plástico
+  fr: Plastique
+  pt: Plástico
+  uk: Пластик
+  zh_CN: 塑料
+appearance:
+  absorption:
+    blue: 0.3
+    ir: 0.2
+    co2: 0.85
+  pattern: solid
+  texture: delrin.webp
+  texture_size_mm: 300

@@ -16,6 +16,8 @@ from ..core.vectorization_spec import LayerSource, PassthroughSpec
 if TYPE_CHECKING:
     from ..core.recipe import Recipe
     from ..core.step import Step
+    from ..core.workflow import Workflow
+    from ..core.workpiece import WorkPiece
     from .editor import DocEditor
 
 
@@ -173,25 +175,117 @@ class StepCmd:
         )
         self._editor.history_manager.execute(cmd)
 
-    def set_step_workpieces(
-        self, step: Step, workpiece_uids: list[str]
+    def move_step(
+        self, step: Step, target: Workflow, before: Step | None
     ) -> None:
-        """Sets the parts this step operates on, undoably.
+        """Moves *step* into *target*, placing it before *before*.
 
-        An empty list means the step operates on no parts.
+        The step leaves its current workflow and joins the target as one
+        undoable action, so a dragged step cannot end up in both lists.
+        ``before`` of ``None`` appends. Moving within one workflow is a
+        reorder.
         """
-        uids = list(dict.fromkeys(workpiece_uids))
-        if step.workpiece_uids == uids:
+        source = step.workflow
+        if source is None:
+            return
+        if source is target and before is step:
+            return
+        with self._editor.doc.history_manager.transaction(_("Move step")):
+            if source is not target:
+                self._editor.history_manager.execute(
+                    ReorderListCommand(
+                        target_obj=source,
+                        list_property_name="steps",
+                        new_list=[
+                            item for item in source.steps if item is not step
+                        ],
+                        setter_method_name="set_steps",
+                        name=_("Remove step from workflow"),
+                    )
+                )
+            order = [item for item in target.steps if item is not step]
+            if before is None:
+                order.append(step)
+            else:
+                order.insert(order.index(before), step)
+            self._editor.history_manager.execute(
+                ReorderListCommand(
+                    target_obj=target,
+                    list_property_name="steps",
+                    new_list=order,
+                    setter_method_name="set_steps",
+                    name=_("Move step"),
+                )
+            )
+
+    def set_step_enabled(self, step: Step, enabled: bool):
+        """Includes or excludes a step's work from the generated job.
+
+        This is separate from visibility: a hidden step still runs, it
+        is only drawn differently. Only disabling removes its work.
+        """
+        if enabled == step.enabled:
             return
         cmd = ChangePropertyCommand(
             target=step,
-            property_name="workpiece_uids",
-            new_value=uids,
-            setter_method_name="set_workpiece_uids",
-            name=_("Change step parts"),
+            property_name="enabled",
+            new_value=enabled,
+            setter_method_name="set_enabled",
+            on_change_callback=self._editor.pipeline.invalidate_job_output,
+            name=_("Toggle step"),
+        )
+        self._editor.history_manager.execute(cmd)
+
+    def set_step_color(self, step: Step, color: str | None):
+        """Sets this step's own operation color, or None to fall back to
+        the workflow's, undoably."""
+        if step.color == color:
+            return
+        cmd = ChangePropertyCommand(
+            target=step,
+            property_name="color",
+            new_value=color,
+            setter_method_name="set_color",
+            name=_("Change step color"),
             coalesce=False,
         )
         self._editor.history_manager.execute(cmd)
+
+    def set_step_targets(self, step: Step, target_uids: list[str]) -> None:
+        """Sets the targets this step operates on, undoably.
+
+        A target is a part or a group of parts. An empty list means the
+        step operates on no targets.
+        """
+        uids = list(dict.fromkeys(target_uids))
+        if step.target_uids == uids:
+            return
+        cmd = ChangePropertyCommand(
+            target=step,
+            property_name="target_uids",
+            new_value=uids,
+            setter_method_name="set_target_uids",
+            name=_("Change step targets"),
+            coalesce=False,
+        )
+        self._editor.history_manager.execute(cmd)
+
+    def assign_workpiece_to_first_step(self, workpiece: WorkPiece) -> None:
+        """Adds a part to the first step of the first workflow, if any.
+
+        Newly created parts (e.g. a freshly drawn sketch) join the first
+        step so the document's existing workflow processes them without
+        manual assignment. Does nothing when the document has no step
+        yet.
+        """
+        workflows = self._editor.doc.workflows
+        if not workflows:
+            return
+        steps = workflows[0].steps
+        if not steps:
+            return
+        step = steps[0]
+        self.set_step_targets(step, [*step.target_uids, workpiece.uid])
 
     def initialize_default_steps(self):
         """

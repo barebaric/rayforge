@@ -3,7 +3,7 @@ from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
-from raygeo.geo import Matrix
+from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.doc import Doc
 from rayforge.core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
@@ -14,6 +14,7 @@ from rayforge.core.step_registry import step_registry
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workflow import Workflow
+from rayforge.core.workpiece import WorkPiece
 from rayforge.image.registry import renderer_registry
 from rayforge.image.svg.renderer import SvgRenderer
 
@@ -262,14 +263,17 @@ def test_missing_step_types_reports_original_type(doc):
     assert doc.missing_step_types == {"NonExistentStepClass"}
 
 
-def test_missing_step_types_falls_back_to_typelabel(doc):
-    """
-    Old documents without a step_type field fall back to the stored
-    typelabel instead of the generic base Step name.
+def test_missing_step_types_ignores_the_label(doc):
+    """A missing step is reported by its stored type name, not its label.
+
+    The label is display text and is translated, so reporting it would
+    name a different string in every language and could not be matched
+    against the addon a user is asked to install.
     """
     step_dict = {
         "uid": "legacy-uid",
         "type": "step",
+        "step_type": "SomeCustomStep",
         "name": "Old Step",
         "matrix": Matrix.identity().to_list(),
         "typelabel": "SomeCustomStep",
@@ -654,44 +658,45 @@ def test_doc_from_dict_without_active_layer_index():
 
 
 def test_has_result_logic(doc):
+    """``has_result`` asks whether any workflow can produce a job.
+
+    It delegates to the workflows, so an enabled step with a resolvable
+    target is what counts; hiding a step does not affect it.
     """
-    Tests the logic of the `has_result` method based on workpieces and
-    the visibility of steps.
-    """
-    # 1. A new doc has no workpieces, so no result.
+    # 1. A new doc has no steps, so no result.
     assert not doc.has_result()
 
-    # To test the step logic, we'll assume a workpiece exists.
-    with patch.object(doc, "has_workpiece", return_value=True):
-        # 2. With a workpiece but no steps, there's no result.
-        assert not doc.has_result()
+    workflow = doc.workflows[0]
 
-        # 3. Add an invisible step. Still no result.
-        workflow = doc.workflows[0]
-        step = Step(typelabel="test")
-        step.visible = False
-        workflow.add_step(step)
-        assert not doc.has_result()
+    # 2. An enabled step that needs workpieces has no target yet.
+    step = Step(typelabel="test")
+    workflow.add_step(step)
+    assert not doc.has_result()
 
-        # 4. Make the step visible. Now there is a result.
-        step.visible = True
-        assert doc.has_result()
+    # 3. A step whose target resolves produces a result.
+    wp = WorkPiece(name="wp")
+    doc.setups[0].add_child(wp)
+    step.target_uids = [wp.uid]
+    assert doc.has_result()
 
-        # 5. Add a second, invisible step. Still has a result because one is
-        # visible.
-        step2 = Step(typelabel="test2")
-        step2.visible = False
-        workflow.add_step(step2)
-        assert doc.has_result()
+    # 4. Hiding the step does not remove its work from the job.
+    step.set_visible(False)
+    assert doc.has_result()
+    step.set_visible(True)
 
-        # 6. Make the first step invisible. No result, as the only other step
-        # is also invisible.
-        step.visible = False
-        assert not doc.has_result()
+    # 5. Disabling it does.
+    step.set_enabled(False)
+    assert not doc.has_result()
 
-        # 7. Make the second step visible again. Result is back.
-        step2.visible = True
-        assert doc.has_result()
+    # 6. A second, enabled step restores the result.
+    step2 = Step(typelabel="test2")
+    step2.target_uids = [wp.uid]
+    workflow.add_step(step2)
+    assert doc.has_result()
+
+    # 7. Disabling the workflow as a whole removes it too.
+    workflow.set_enabled(False)
+    assert not doc.has_result()
 
 
 def test_from_dict_clears_default_layer():
@@ -879,3 +884,200 @@ def test_get_workflow_uid_for_step_distinguishes_workflows(doc):
 
     assert doc.get_workflow_uid_for_step(step1.uid) == workflow1.uid
     assert doc.get_workflow_uid_for_step(step2.uid) == workflow2.uid
+
+
+def test_unknown_top_level_keys_roundtrip():
+    """A field written by a newer build survives an older build's save.
+
+    Child items keep unknown keys in ``extra``; the document does the
+    same at its own level, so forward compatibility is symmetric.
+    """
+    data = Doc().to_dict()
+    data["some_future_field"] = {"nested": [1, 2, 3]}
+
+    restored = Doc.from_dict(data)
+
+    assert restored.extra["some_future_field"] == {"nested": [1, 2, 3]}
+    assert restored.to_dict()["some_future_field"] == {"nested": [1, 2, 3]}
+
+
+def test_legacy_asset_dicts_are_migrated():
+    """The v1->v2 migration folds the separate asset dicts into one list.
+
+    Loading must use the unified ``assets`` list only; the old
+    dictionaries are handled once, in the migration layer.
+    """
+    data = Doc().to_dict()
+    data["schema_version"] = 1
+    data["stock_assets"] = {
+        "stock-1": {
+            "uid": "stock-1",
+            "type": "stock",
+            "name": "Legacy Stock",
+            "geometry": Geometry().to_dict(),
+            "thickness": 3.0,
+            "material_uid": None,
+        }
+    }
+    data["source_assets"] = {}
+    data["sketches"] = {}
+    data["assets"] = []
+
+    restored = Doc.from_dict(data)
+
+    assert "stock-1" in restored.stock_assets
+    assert "stock_assets" not in restored.to_dict()
+    assert "source_assets" not in restored.to_dict()
+
+
+def test_step_enabled_survives_roundtrip():
+    step = Step(typelabel="test")
+    step.set_enabled(False)
+
+    restored = Step.from_dict(step.to_dict())
+
+    assert restored.enabled is False
+    assert restored.visible is True
+
+
+def test_legacy_hidden_step_loads_as_disabled():
+    """Files written before the split conflated the two flags.
+
+    A step stored as hidden produced no output then, so it must load as
+    disabled now; otherwise opening an old project would add work.
+    """
+    step = Step(typelabel="test")
+    data = step.to_dict()
+    del data["enabled"]
+    data["visible"] = False
+
+    restored = Step.from_dict(data)
+
+    assert restored.visible is False
+    assert restored.enabled is False
+
+
+def test_step_label_is_display_text_not_identity():
+    """A translated label must not affect which class a file loads as.
+
+    ``TYPELABEL`` is wrapped in ``_()``, so the label a step carries is
+    language-dependent. A file written by a German build stored
+    ``"Kontur"`` where an English build stores ``"Contour"``; loading
+    must not depend on that string when ``step_type`` is present.
+    """
+    step_dict = {
+        "uid": "x",
+        "type": "step",
+        "step_type": "SomeCustomStep",
+        "name": "s",
+        "matrix": Matrix.identity().to_list(),
+        "typelabel": "Kontur",
+        "visible": True,
+        "per_workpiece_transformers_dicts": [],
+        "per_step_transformers_dicts": [],
+        "children": [],
+    }
+
+    restored = Step.from_dict(step_dict)
+
+    # Unknown type: kept as the base class and reported by its stored
+    # type name, never by the label.
+    assert type(restored) is Step
+    assert restored.original_step_type == "SomeCustomStep"
+    assert restored.typelabel == "Kontur"
+
+
+def test_coloring_spans_every_workflow_not_one():
+    """An import makes one workflow per source layer.
+
+    Each holds a single step, so coloring per workflow would give every
+    layer's step the same first color. Coloring on the document compares
+    them against each other instead.
+    """
+
+    doc = Doc()
+    workflows = []
+    for index in range(4):
+        workflow = Workflow(f"W{index}")
+        workflow.setup_uid = doc.setups[0].uid
+        workflows.append(workflow)
+
+    for index, workflow in enumerate(workflows):
+        doc.add_child(workflow)
+        doc.add_child(WorkPiece(f"P{index}"))
+        workflow.add_step(Step(typelabel="Contour", name=f"Cut {index}"))
+
+    doc.color_uncolored_steps()
+
+    colors = [w.steps[0].color for w in workflows]
+    assert all(colors)
+    assert len(set(colors)) == len(colors), f"colors repeat: {colors}"
+
+
+def test_coloring_leaves_a_step_the_user_colored_alone():
+    """A chosen color is not a default, so it must survive."""
+
+    doc = Doc()
+    workflow = doc.workflows[0]
+    doc.add_child(WorkPiece("P"))
+    chosen = Step(typelabel="Contour", name="Chosen")
+    chosen.set_color("#123456")
+    workflow.add_step(chosen)
+    fresh = Step(typelabel="Contour", name="Fresh")
+    workflow.set_children([chosen, fresh])
+
+    doc.color_uncolored_steps()
+
+    assert chosen.color == "#123456"
+    assert fresh.color and fresh.color != "#123456"
+
+
+def test_coloring_replaces_duplicate_colors_when_asked():
+    """An import resolves duplicates; a user's colors survive.
+
+    Two source layers may name the same color. The import asks for
+    duplicates to be replaced, because a layer's color describes its
+    operation rather than a choice the user made.
+    """
+
+    doc = Doc()
+    first = Step(typelabel="Contour", name="First")
+    first.set_color("#123456")
+    second = Step(typelabel="Contour", name="Second")
+    second.set_color("#123456")
+    doc.workflows[0].add_child(first)
+    doc.workflows[0].add_child(second)
+    doc.add_child(WorkPiece("P"))
+
+    doc.color_uncolored_steps(replace_duplicates=True)
+
+    assert first.color == "#123456"
+    assert second.color != "#123456"
+
+
+def test_coloring_reports_the_change_so_rows_repaint():
+    """A silent write leaves the tree showing the color from before.
+
+    The rows read this through signals, so a plain attribute write is
+    invisible to them; the setter is what makes the tree redraw.
+    """
+
+    doc = Doc()
+    doc.add_child(WorkPiece("P"))
+    step = Step(typelabel="Contour", name="S")
+    # Attached before the document sees it, so nothing colored it yet.
+    doc.workflows[0].add_child(step)
+    step.color = None
+
+    seen = []
+
+    def _record(sender, **kwargs):
+        seen.append(kwargs)
+
+    # weak=False: a lambda here is collected before the signal fires.
+    doc.descendant_updated.connect(_record, weak=False)
+
+    doc.color_uncolored_steps()
+
+    assert step.color
+    assert seen, "coloring must emit an update so the tree refreshes"

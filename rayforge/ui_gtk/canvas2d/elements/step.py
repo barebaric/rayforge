@@ -51,6 +51,7 @@ class StepElement(CanvasElement):
 
         # Connect to the model signals that drive its behavior
         step.visibility_changed.connect(self._on_visibility_changed)
+        step.updated.connect(self._on_step_updated)
         workflow = step.workflow
         if workflow is not None:
             workflow.visibility_changed.connect(
@@ -62,6 +63,7 @@ class StepElement(CanvasElement):
         """Disconnects signals before removing the element."""
         step = cast(Step, self.data)
         step.visibility_changed.disconnect(self._on_visibility_changed)
+        step.updated.disconnect(self._on_step_updated)
         workflow = step.workflow
         if workflow is not None:
             workflow.visibility_changed.disconnect(
@@ -72,11 +74,24 @@ class StepElement(CanvasElement):
 
     @staticmethod
     def _effective_visible(step: Step) -> bool:
-        """A step is drawn only when it and its workflow produce output."""
+        """A step's toolpath is drawn when it is visible and produced.
+
+        Two independent things remove it, for different reasons. The
+        eye (``visible``) hides it by request: the toolpath still exists
+        and still appears in the G-code viewer. Being disabled removes
+        it from production entirely, so there is no toolpath left to
+        draw — the overlay empties because the work is gone, not
+        because anything was hidden.
+        """
         workflow = step.workflow
         if workflow is None:
-            return step.visible
-        return step.visible and workflow.visible and workflow.enabled
+            return step.visible and step.enabled
+        return (
+            step.visible
+            and step.enabled
+            and workflow.visible
+            and workflow.enabled
+        )
 
     def _on_visibility_changed(self, step: Step):
         """
@@ -85,12 +100,20 @@ class StepElement(CanvasElement):
         """
         self._sync_visibility()
 
+    def _on_step_updated(self, step: Step):
+        """Re-evaluates visibility after any step change.
+
+        Enabling or disabling a step also adds or removes its toolpath,
+        which is an ``updated`` emission rather than a visibility one.
+        """
+        self._sync_visibility()
+
     def _on_workflow_visibility_changed(self, workflow):
         """Re-evaluates visibility when the workflow is hidden or shown."""
         self._sync_visibility()
 
     def _on_workflow_updated(self, workflow):
-        """Re-evaluates visibility when the workflow is enabled/disabled."""
+        """Re-evaluates visibility after a workflow-level change."""
         self._sync_visibility()
 
     def _sync_visibility(self):

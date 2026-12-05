@@ -214,6 +214,14 @@ class MainMenu(Gio.Menu):
         jog_group = Gio.Menu()
         jog_group.append(_("Home"), "win.machine-home")
         jog_group.append(_("Frame"), "win.machine-frame")
+        jog_group.append(
+            _("Frame with Overscan"), "win.machine-frame-overscan"
+        )
+        jog_group.append(_("Frame Outline"), "win.machine-frame-outline")
+        jog_group.append(
+            _("Frame Outline with Overscan"),
+            "win.machine-frame-outline-overscan",
+        )
         machine_menu.append_section(None, jog_group)
 
         # Macros submenu under jog controls

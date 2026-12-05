@@ -5,7 +5,6 @@ from .material_state import (
     MaterialStateArtifact,
     MaterialStateArtifactHandle,
 )
-from .step_ops import StepOpsArtifact
 from .store import ArtifactStore
 from .workpiece import WorkPieceArtifact, WorkPieceArtifactHandle
 from .workpiece_view import (
@@ -22,7 +21,6 @@ __all__ = [
     "MaterialStateArtifact",
     "MaterialStateArtifactHandle",
     "RenderContext",
-    "StepOpsArtifact",
     "WorkPieceArtifact",
     "WorkPieceArtifactHandle",
     "WorkPieceViewArtifact",

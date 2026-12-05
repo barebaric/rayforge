@@ -51,7 +51,6 @@ from .canvas2d.surface import WorkSurface
 from .debug_log_dialog import DebugLogDialog
 from .doceditor import file_dialogs
 from .doceditor.bottom_panel import BottomPanel
-from .doceditor.frame_popover import FramePopover
 from .doceditor.import_handler import start_interactive_import
 from .doceditor.item_properties import DocItemPropertiesWidget
 from .doceditor.missing_features_dialog import MissingFeaturesDialog
@@ -161,6 +160,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._eta_timeout_id: int | None = None
         self._last_bottom_panel_height = 200
         self._saved_bottom_panel_visible = False
+        self._saved_sidebar_visible = False
         self._old_doc = None  # Track previous document for signal reconnection
         self._sidebar_item: DocItem | None = None
         self._sidebar_selecting_canvas = False
@@ -265,15 +265,24 @@ class MainWindow(Adw.ApplicationWindow):
         self.machine_selector = MachineDropdown()
         self.header_bar.pack_end(self.machine_selector)
 
-        # Create a vertical paned for main content and bottom control panel
-        self.vertical_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
-        self.vertical_paned.set_resize_start_child(True)
-        self.vertical_paned.set_resize_end_child(False)
-        self.vertical_paned.set_shrink_start_child(False)
-        self.vertical_paned.set_shrink_end_child(False)
+        # A horizontal paned holds the document sidebar and the main area.
+        # The sidebar spans the full height of the window, so the bottom
+        # panel only occupies the area next to it.
+        self.content_paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        self.content_paned.set_resize_start_child(False)
+        self.content_paned.set_resize_end_child(True)
+        self.content_paned.set_shrink_start_child(False)
+        self.content_paned.set_shrink_end_child(False)
+        self.sidebar = Sidebar(self.doc_editor)
+        self.content_paned.set_start_child(self.sidebar)
+        self._sidebar_width_timeout_id: int | None = None
+        self.content_paned.connect(
+            "notify::position", self._on_sidebar_position_changed
+        )
+        self.connect("unmap", self._on_sidebar_unmapped)
 
         self._status_overlay = Gtk.Overlay()
-        self._status_overlay.set_child(self.vertical_paned)
+        self._status_overlay.set_child(self.content_paned)
 
         self._status_message_label = Gtk.Label(
             halign=Gtk.Align.END,
@@ -286,6 +295,15 @@ class MainWindow(Adw.ApplicationWindow):
         self._status_overlay.add_overlay(self._status_message_label)
 
         vbox.append(self._status_overlay)
+
+        # Create a vertical paned for the main content and the bottom
+        # control panel. It is the end child of the horizontal paned.
+        self.vertical_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
+        self.vertical_paned.set_resize_start_child(True)
+        self.vertical_paned.set_resize_end_child(False)
+        self.vertical_paned.set_shrink_start_child(False)
+        self.vertical_paned.set_shrink_end_child(False)
+        self.content_paned.set_end_child(self.vertical_paned)
 
         # Create a stack for switching between main view and addon pages
         self.main_stack = Gtk.Stack()
@@ -304,25 +322,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._connect_toolbar_signals()
         main_ui_box.append(self.toolbar)
 
-        # A horizontal paned holds the document sidebar and the canvas.
-        self.content_paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
-        self.content_paned.set_resize_start_child(False)
-        self.content_paned.set_resize_end_child(True)
-        self.content_paned.set_shrink_start_child(False)
-        self.content_paned.set_shrink_end_child(False)
-        self.sidebar = Sidebar(self.doc_editor)
-        self.content_paned.set_start_child(self.sidebar)
-        self._sidebar_width_timeout_id: int | None = None
-        self.content_paned.connect(
-            "notify::position", self._on_sidebar_position_changed
-        )
-        self.connect("unmap", self._on_sidebar_unmapped)
-        main_ui_box.append(self.content_paned)
-
         # Create an overlay so the right panel can float above the canvas.
         self._canvas_overlay = Gtk.Overlay()
         self._canvas_overlay.set_vexpand(True)
-        self.content_paned.set_end_child(self._canvas_overlay)
+        main_ui_box.append(self._canvas_overlay)
 
         # Apply styles
         apply_css(css)
@@ -483,6 +486,7 @@ class MainWindow(Adw.ApplicationWindow):
         right_pane_box.append(self.item_revealer)
 
         self.sidebar.item_selected.connect(self._on_sidebar_item_selected)
+        self.sidebar.group_hovered.connect(self._on_sidebar_group_hovered)
         self.sidebar.import_requested.connect(self.on_menu_import)
         self.sidebar.set_doc(self.doc_editor.doc)
         self.sidebar.set_visible(get_context().config.sidebar_visible)
@@ -613,12 +617,7 @@ class MainWindow(Adw.ApplicationWindow):
             config.has_consented_tracking or config.has_declined_tracking
         )
         if config.has_consented_tracking:
-            get_usage_tracker().set_enabled(True)
-            get_usage_tracker().track_app()
-            get_usage_tracker().track_page_view("/view/2d", "2D View")
-            get_usage_tracker().track_machines(
-                get_context().machine_mgr.get_machines()
-            )
+            self._start_usage_tracking()
         elif config.has_declined_tracking:
             pass  # Explicitly do nothing, respecting the user's choice
         else:
@@ -645,7 +644,18 @@ class MainWindow(Adw.ApplicationWindow):
             return
         GLib.idle_add(self._maybe_present_first_run_wizard)
 
+    def _start_usage_tracking(self):
+        """Starts reporting the current session and configured machines.
+        Called both on startup with saved consent and immediately after
+        the user accepts the consent dialog."""
+        tracker = get_usage_tracker()
+        tracker.set_enabled(True)
+        tracker.track_page_view("/view/2d", "2D View")
+        tracker.track_machines(get_context().machine_mgr.get_machines())
+
     def _on_consent_responded(self, dialog, response_id):
+        if response_id == "accept":
+            self._start_usage_tracking()
         GLib.idle_add(self._maybe_present_first_run_wizard)
 
     def _maybe_present_first_run_wizard(self) -> bool:
@@ -930,6 +940,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._saved_bottom_panel_visible = self.bottom_panel.get_visible()
         if self._saved_bottom_panel_visible:
             self.bottom_panel.set_visible(False)
+        self._saved_sidebar_visible = self.sidebar.get_visible()
+        if self._saved_sidebar_visible:
+            self.sidebar.set_visible(False)
         self.main_stack.set_visible_child_name(name)
 
     def close_modal_page(self):
@@ -939,6 +952,9 @@ class MainWindow(Adw.ApplicationWindow):
         """
         if self._saved_bottom_panel_visible:
             self.bottom_panel.set_visible(True)
+        if self._saved_sidebar_visible:
+            self.sidebar.set_visible(True)
+            GLib.idle_add(self._restore_sidebar_width)
         self.main_stack.set_visible_child_name("main")
 
     def on_add_child(self, sender):
@@ -1879,6 +1895,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._apply_right_panel_visibility()
         self._update_actions_and_ui()
 
+    def _on_sidebar_group_hovered(self, sender, group: Group | None):
+        """Outlines a group on the canvas while its tree row is hovered."""
+        self.surface.set_hovered_group(group)
+
     def _action_items(self) -> list[DocItem]:
         """Items targeted by rename/remove: canvas, else sidebar."""
         items = list(self.surface.get_selected_items())
@@ -2070,6 +2090,9 @@ class MainWindow(Adw.ApplicationWindow):
             am.get_action("machine-settings").set_enabled(False)
             am.get_action("machine-home").set_enabled(False)
             am.get_action("machine-frame").set_enabled(False)
+            am.get_action("machine-frame-overscan").set_enabled(False)
+            am.get_action("machine-frame-outline").set_enabled(False)
+            am.get_action("machine-frame-outline-overscan").set_enabled(False)
             am.get_action("machine-send").set_enabled(False)
             am.get_action("machine-hold").set_enabled(False)
             am.get_action("machine-cancel").set_enabled(False)
@@ -2091,7 +2114,7 @@ class MainWindow(Adw.ApplicationWindow):
             is_dummy = isinstance(active_driver, NoDeviceDriver)
 
             can_export = (
-                doc.has_result()
+                self.doc_editor.pipeline.can_generate_job()
                 and not task_mgr.has_tasks()
                 and not self.doc_editor.pipeline.is_data_stale
             )
@@ -2108,7 +2131,7 @@ class MainWindow(Adw.ApplicationWindow):
                 )
             elif not doc.has_workpiece():
                 export_tooltip = _("Add a workpiece to enable export")
-            elif not doc.has_result():
+            elif not self.doc_editor.pipeline.can_generate_job():
                 export_tooltip = _(
                     "Add or enable a processing step to enable export"
                 )
@@ -2161,24 +2184,29 @@ class MainWindow(Adw.ApplicationWindow):
 
             can_frame = (
                 active_machine.can_frame()
-                and doc.has_result()
+                and self.doc_editor.pipeline.can_generate_job()
                 and not is_job_or_task_active
             )
             am.get_action("machine-frame").set_enabled(can_frame)
+            am.get_action("machine-frame-overscan").set_enabled(can_frame)
+            am.get_action("machine-frame-outline").set_enabled(can_frame)
+            am.get_action("machine-frame-outline-overscan").set_enabled(
+                can_frame
+            )
             if not active_machine.can_frame():
-                self.toolbar.frame_button.set_tooltip_text(
+                self.toolbar.frame_menu_button.main_button.set_tooltip_text(
                     _("Add a laser head to enable")
                 )
             else:
-                self.toolbar.frame_button.set_tooltip_text(
-                    _("Cycle laser head around the occupied area")
+                self.toolbar.frame_menu_button.main_button.set_tooltip_text(
+                    _("Cycle laser head around the job")
                 )
 
             send_sensitive = (
                 not isinstance(active_driver, NoDeviceDriver)
                 and (active_driver and not active_driver.state.error)
                 and conn_status == TransportStatus.CONNECTED
-                and doc.has_result()
+                and self.doc_editor.pipeline.can_generate_job()
                 and not is_job_or_task_active
                 and not self.doc_editor.pipeline.is_data_stale
             )
@@ -2619,17 +2647,18 @@ class MainWindow(Adw.ApplicationWindow):
         fut.add_done_callback(self._on_job_future_done)
 
     def on_frame_clicked(self, action, param):
-        config = get_context().config
-        if not config.machine:
-            return
+        self._start_frame_job(include_overscan=False, outline=False)
 
-        # Let the user choose the frame extent before the job starts.
-        popover = FramePopover(on_frame=self._start_frame_job)
-        popover.connect("closed", lambda p: p.unparent())
-        popover.set_parent(self.toolbar.frame_button)
-        popover.popup()
+    def on_frame_overscan_clicked(self, action, param):
+        self._start_frame_job(include_overscan=True, outline=False)
 
-    def _start_frame_job(self, include_overscan: bool):
+    def on_frame_outline_clicked(self, action, param):
+        self._start_frame_job(include_overscan=False, outline=True)
+
+    def on_frame_outline_overscan_clicked(self, action, param):
+        self._start_frame_job(include_overscan=True, outline=True)
+
+    def _start_frame_job(self, include_overscan: bool, outline: bool):
         config = get_context().config
         machine = config.machine
         if not machine:
@@ -2646,6 +2675,7 @@ class MainWindow(Adw.ApplicationWindow):
             machine,
             on_progress=self._on_job_progress_updated,
             include_overscan=include_overscan,
+            outline=outline,
         )
         # Run the job using the helper
         self._run_machine_job(job_coro)
@@ -2747,7 +2777,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def on_elements_deleted(self, sender, elements: list[CanvasElement]):
         """Handles the deletion signal from the WorkSurface."""
-        if self.sidebar.remove_selected_part_assignment():
+        if self.sidebar.remove_selected_target_assignment():
             return
         items_to_delete = [
             elem.data for elem in elements if isinstance(elem.data, DocItem)
@@ -2828,7 +2858,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.item_props_widget.begin_rename()
 
     def on_menu_remove(self, action, param):
-        if self.sidebar.remove_selected_part_assignment():
+        if self.sidebar.remove_selected_target_assignment():
             return
         items = self._action_items()
         if len(items) == 1 and isinstance(items[0], Setup):

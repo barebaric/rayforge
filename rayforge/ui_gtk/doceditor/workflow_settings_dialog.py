@@ -4,10 +4,11 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Optional
 
 from blinker import Signal
-from gi.repository import Adw, Gdk, Gtk
+from gi.repository import Adw, Gtk
 
 from ...core.workflow import Workflow
 from ..icons import get_icon
+from ..shared.color_row import ColorRow
 from ..shared.patched_dialog_window import PatchedDialogWindow
 from ..shared.tab_switcher import DialogTabSwitcher
 from .workflow_post_processors import WorkflowPostProcessorGroup
@@ -111,22 +112,15 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         self.setup_row.connect("notify::selected", self._on_setup_changed)
         general_group.add(self.setup_row)
 
-        color_dialog = Gtk.ColorDialog()
-        color_dialog.set_with_alpha(False)
-        self.color_button = Gtk.ColorDialogButton(dialog=color_dialog)
-        self.color_button.set_size_request(45, 45)
-        self.color_button.set_valign(Gtk.Align.CENTER)
-        rgba = Gdk.RGBA()
-        rgba.parse(self.workflow.color)
-        self.color_button.set_rgba(rgba)
-        self.color_button.connect("notify::rgba", self._on_color_changed)
-
-        color_row = Adw.ActionRow(
+        self.color_row = ColorRow(
             title=_("Workflow Color"),
-            subtitle=_("Color used for this workflow's operations"),
+            subtitle=_(
+                "Color used for this workflow's operations; steps override it"
+            ),
+            current=self.workflow.color,
+            on_changed=self._on_color_changed,
         )
-        color_row.add_suffix(self.color_button)
-        general_group.add(color_row)
+        general_group.add(self.color_row)
 
         self.enabled_row = Adw.SwitchRow(
             title=_("Enabled"),
@@ -265,20 +259,15 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             if setup is not None:
                 self.editor.workflow.set_workflow_setup(self.workflow, setup)
 
-    def _on_color_changed(self, button: Gtk.ColorDialogButton, _param):
+    def _on_color_changed(self, color: str | None):
         if self._is_initializing:
             return
-        rgba = button.get_rgba()
-        r = round(rgba.red * 255)
-        g = round(rgba.green * 255)
-        b = round(rgba.blue * 255)
-        hex_color = f"#{r:02x}{g:02x}{b:02x}"
-        if hex_color == self.workflow.color:
+        if color == self.workflow.color:
             return
         if self.editor is not None:
-            self.editor.workflow.set_workflow_color(self.workflow, hex_color)
+            self.editor.workflow.set_workflow_color(self.workflow, color)
         else:
-            self.workflow.set_color(hex_color)
+            self.workflow.set_color(color)
 
     def _on_enabled_changed(self, row: Adw.SwitchRow, _param):
         if self._is_initializing:

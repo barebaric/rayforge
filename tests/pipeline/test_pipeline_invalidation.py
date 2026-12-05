@@ -75,7 +75,8 @@ class TestPipelineInvalidation:
     async def _wait_settled(self, pipeline, timeout=10.0):
         deadline = asyncio.get_running_loop().time() + timeout
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -319,13 +320,13 @@ class TestPipelineInvalidation:
             context_initializer.machine,
         )
         await self._wait_settled(pipeline)
-        assert pipeline.is_busy is False, "initial rebuild did not settle"
+        assert pipeline.is_idle, "initial rebuild did not settle"
 
         for i in range(5):
             step.set_power(0.1 * (i + 1))
             real_workpiece.set_size(50 + i * 10, 30 + i * 10)
 
         await self._wait_settled(pipeline, timeout=30.0)
-        assert pipeline.is_busy is False
+        assert pipeline.is_idle
 
         await asyncio.to_thread(task_mgr.wait_until_settled, 5000)

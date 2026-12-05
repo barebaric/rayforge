@@ -18,6 +18,12 @@ Acesse todas as funções do Rayforge através de menus organizados:
 - **Máquina**: Selecionar e gerenciar máquinas; conectar, jog, origem, iniciar/parar trabalhos
 - **Ajuda**: Sobre, Doar, Salvar Log de Debug
 
+**Ajuda → Sobre** (também <kbd>F1</kbd>) mostra a versão do app, a licença e links para o projeto. A
+linha **Pasta de logs de sessão** abre no gerenciador de arquivos a pasta que contém os logs de
+sessões anteriores, o que é útil quando um mantenedor pede o log de uma execução anterior.
+
+![Diálogo Sobre](/screenshots/about-dialog.webp)
+
 ### 2. Barra de Ferramentas
 
 Acesso rápido a controles frequentemente usados:
@@ -80,25 +86,73 @@ Clique duas vezes em um item de material para editar suas propriedades; adiciona
 abre sua janela de ajustes, e adicionar um fluxo de trabalho também abre a dele. Uma configuração
 usada por um fluxo de trabalho não pode ser excluída; exclua primeiro esse fluxo de trabalho. Seções
 vazias mostram uma breve indicação em vez de linhas filhas. Clique no cabeçalho de uma seção para
-recolhê-la ou expandi-la. Arraste uma peça para um fluxo de trabalho para adicioná-la a todas as
-etapas desse fluxo, ou para uma etapa para adicioná-la apenas ali. Clique com o botão direito em uma
+recolhê-la ou expandi-la. Os fluxos de trabalho e suas etapas começam expandidos, de modo que as
+peças sobre as quais cada etapa opera fiquem visíveis imediatamente; clique no cabeçalho de um fluxo
+de trabalho ou de uma etapa para recolhê-lo ou expandi-lo. Arraste uma peça para um fluxo de
+trabalho para adicioná-la a todas as etapas desse fluxo, ou para uma etapa para adicioná-la apenas
+ali. Arrastar uma peça que já pertence a uma etapa para outra etapa a move: sobre uma peça dessa
+etapa ela assume essa posição, e sobre o cabeçalho da etapa ela é adicionada ao fim. Solte-a sobre
+outra peça da mesma lista para reordenar as duas, ou sobre um grupo para movê-la para dentro dele.
+Uma linha marca onde a peça vai cair, e o seu recuo mostra a qual lista ela se junta. Grupos e
+fluxos de trabalho também podem ser arrastados para reordená-los. Clique com o botão direito em uma
 peça para removê-la da etapa ou excluí-la do documento. Clique em uma peça para selecioná-la, clique
 com <kbd>shift</kbd> em outra linha para estender a seleção até as linhas intermediárias e clique
 com <kbd>ctrl</kbd> em uma linha para adicioná-la ou removê-la. Um clique com
 <kbd>ctrl</kbd>+<kbd>shift</kbd> adiciona o intervalo à seleção atual. A seleção é refletida na tela
 e no painel de propriedades, então várias peças podem ser movidas, alinhadas, distribuídas ou
-agrupadas juntas. Cada etapa armazena sua própria lista de peças; uma etapa sem peças não é
-executada para nenhuma peça. A tela mostra todas as peças e materiais do documento.
+agrupadas juntas. Pressione <kbd>espaço</kbd> enquanto a barra lateral estiver em foco para ocultar
+ou mostrar os itens selecionados. Cada etapa armazena sua própria lista de peças; uma etapa sem
+peças não é executada para nenhuma peça. A tela mostra todas as peças e materiais do documento.
+
+O alvo de uma etapa também pode ser um grupo em vez de uma peça isolada. Ao arrastar um grupo sobre
+uma etapa ou um fluxo de trabalho, o grupo é atribuído como um único alvo em vez de ser dividido em
+suas peças, então reorganizá-lo depois mantém a atribuição. O grupo aparece sob a etapa como uma
+única linha com o número de peças que abrange; suas peças não são listadas ali separadamente, porque
+a atribuição é o grupo, e remover a linha remove o grupo inteiro daquela etapa. Uma peça conta como
+coberta quando uma etapa a nomeia diretamente ou quando ela está dentro de um grupo que uma etapa
+tem como alvo; é isso que decide na tela e na pré-visualização 3D qual fluxo de trabalho colore uma
+peça.
+
+Fluxos de trabalho e etapas são ambos coloridos, e a cor aparece como uma barra na borda direita da
+linha. Etapas novas recebem uma cor e fluxos de trabalho novos não: as etapas carregam a cor, para
+que duas operações de um mesmo fluxo se distingam sem nenhuma configuração. A cor de uma etapa tem
+precedência para a sua trajetória; sem uma, usa a do seu fluxo de trabalho, e sem nenhuma das duas
+vale a cor do laser do cabeçote ativo. Defina ou remova uma cor com a amostra e seu botão de limpar
+nas configurações de uma etapa ou de um fluxo de trabalho. Enquanto nada estiver definido, a amostra
+mostra a cor do laser, que é com a qual a trajetória será realmente desenhada. A preferência **Cores
+de operação** decide de onde as cores vêm: com as cores do laser selecionadas, as cores de etapas e
+fluxos de trabalho são ignoradas.
 
 ### 5. Propriedades do Item
 
 O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você
 seleciona um fluxo de trabalho na seção **Operações**, o painel lista suas etapas. Cada etapa exibe
-seu nome, um resumo (ex: potência e velocidade), e botões para visibilidade, configurações e
-exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas podem ser
-reordenadas arrastando e soltando e são executadas de cima para baixo. O botão de configurações do
-fluxo de trabalho abre um diálogo com abas para nome, cor, configuração, estado de ativação, etapas
-e pós-processamento do fluxo.
+seu nome, um resumo (ex: potência e velocidade), e um interruptor **Ativada**, além de botões para
+configurações e exclusão. Use o botão **+** no título do painel para adicionar uma etapa. As etapas
+podem ser reordenadas arrastando e soltando e são executadas de cima para baixo. O botão de
+configurações do fluxo de trabalho abre um diálogo com abas para nome, cor, configuração, estado de
+ativação, etapas e pós-processamento do fluxo.
+
+#### Ocultar versus desativar
+
+O botão de olho e o interruptor de ativação respondem a perguntas diferentes:
+
+- **Botão de olho (visibilidade)** oculta um item da tela e da pré-visualização 3D. Um fluxo de
+  trabalho, peça ou etapa oculto continua sendo processado, e sua trajetória continua aparecendo no
+  visualizador de G-code. Use-o para inspecionar uma operação de cada vez sem alterar o que a
+  máquina fará.
+- **Interruptor de ativação** decide se um item produz saída. Uma etapa desativada é tratada como se
+  não existisse: sua trajetória sai do trabalho e do G-code, e ela deixa de ser desenhada porque não
+  há mais nada a desenhar. Um fluxo de trabalho desativado é ignorado por completo. Clique com o
+  botão direito em uma etapa para o mesmo controle como **Desativar etapa**.
+
+Uma etapa oculta continua sendo executada; uma desativada não. Ambos removem a trajetória da tela,
+então a barra lateral esmaece o nome de uma etapa desativada.
+
+O stock segue a mesma regra. Clique com o botão direito em um stock e escolha **Desativar stock**:
+um stock oculto continua modelado no trabalho e continua delimitando a área em que uma etapa de
+recorte recorta, enquanto um desativado fica fora de ambos. Ocultar é a forma de olhar as peças sem
+o retângulo de stock atrapalhando.
 
 ![Configurações do fluxo de trabalho](/screenshots/workflow-settings.webp)
 

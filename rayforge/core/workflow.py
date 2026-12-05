@@ -9,9 +9,13 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from blinker import Signal
-from raygeo.geo import Matrix
 
-from .color import COLOR_PALETTE
+from .color import (
+    COLOR_PALETTE,
+    normalize_color,
+    pick_contrasting_color,
+)
+from .group import Group
 from .item import DocItem, VisibleMixin
 from .step import Step
 from .workpiece import WorkPiece
@@ -49,7 +53,10 @@ class Workflow(DocItem, VisibleMixin):
         """
         super().__init__(name=name)
         self.per_step_transformer_changed = Signal()
-        self.color: str = self.DEFAULT_COLOR
+        #: The color of this workflow's toolpaths, or None when its steps
+        #: are colored instead. A new workflow starts uncolored so the
+        #: per-step colors are what a user sees first.
+        self.color: str | None = None
         # The setup whose machine configuration this workflow uses.
         self.setup_uid: str | None = None
         self.enabled: bool = True
@@ -69,7 +76,6 @@ class Workflow(DocItem, VisibleMixin):
             "uid": self.uid,
             "type": "workflow",
             "name": self.name,
-            "matrix": self.matrix.to_list(),
             "color": self.color,
             "setup_uid": self.setup_uid,
             "visible": self.visible,
@@ -99,8 +105,7 @@ class Workflow(DocItem, VisibleMixin):
 
         workflow = cls(name=data.get("name", "Workflow"))
         workflow.uid = data["uid"]
-        workflow.matrix = Matrix.from_list(data["matrix"])
-        workflow.color = data.get("color", cls.DEFAULT_COLOR)
+        workflow.color = normalize_color(data.get("color"))
         workflow.setup_uid = data.get("setup_uid")
         workflow.visible = data.get("visible", True)
         workflow.enabled = data.get("enabled", True)
@@ -117,10 +122,12 @@ class Workflow(DocItem, VisibleMixin):
         workflow.set_children(steps)
         return workflow
 
-    def set_color(self, color: str):
-        if self.color == color:
+    def set_color(self, color: str | None):
+        """Sets this workflow's color, or None to use its steps' colors."""
+        normalized = normalize_color(color)
+        if self.color == normalized:
             return
-        self.color = color
+        self.color = normalized
         self.updated.send(self)
 
     def set_enabled(self, enabled: bool):
@@ -163,25 +170,102 @@ class Workflow(DocItem, VisibleMixin):
 
     @property
     def workpieces(self) -> list[WorkPiece]:
-        """The parts used by this workflow's steps, in step order."""
+        """The parts this workflow's steps cover, in step order.
+
+        A group target contributes every part inside it, so the list is
+        the same whether the user assigned the group or its parts.
+        """
+        uids = dict.fromkeys(
+            uid for step in self.steps for uid in step.target_uids
+        )
+        return self.expand_targets(uids)
+
+    def expand_targets(self, uids: Iterable[str]) -> list[WorkPiece]:
+        """The parts the given target uids cover, in uid order.
+
+        A uid that names nothing is skipped, which is what a target
+        that a delete left behind looks like. A group standing for the
+        same parts as an individual uid yields each part once.
+        """
         doc = self.doc
         if doc is None:
             return []
-        by_uid = {wp.uid: wp for wp in doc.all_workpieces}
-        uids = dict.fromkeys(
-            uid for step in self.steps for uid in step.workpiece_uids
+        workpieces: list[WorkPiece] = []
+        for uid in uids:
+            item = doc.find_descendant_by_uid(uid)
+            if isinstance(item, Group):
+                workpieces.extend(item.all_workpieces)
+            elif isinstance(item, WorkPiece):
+                workpieces.append(item)
+        return list(dict.fromkeys(workpieces))
+
+    @property
+    def target_uids(self) -> list[str]:
+        """Every target the workflow's steps name, in step order."""
+        return list(
+            dict.fromkeys(
+                uid for step in self.steps for uid in step.target_uids
+            )
         )
-        return [by_uid[uid] for uid in uids if uid in by_uid]
+
+    def can_hold_targets(self) -> bool:
+        """Whether this structure stores its targets on the workflow.
+
+        A plain workflow keeps targets on its steps, so assigning one
+        here would put it where nothing reads it.
+        """
+        return False
+
+    def set_target_uids(self, uids: list[str]):
+        """The workflow's own target list, when it has one."""
+        raise NotImplementedError(
+            f"{type(self).__name__} keeps targets on its steps"
+        )
+
+    def add_target(self, uid: str):
+        """Appends a target to the workflow's own list."""
+        raise NotImplementedError(
+            f"{type(self).__name__} keeps targets on its steps"
+        )
+
+    def remove_target(self, uid: str):
+        """Removes a target from the workflow's own list."""
+        raise NotImplementedError(
+            f"{type(self).__name__} keeps targets on its steps"
+        )
+
+    def resolve_target(self, uid: str) -> DocItem | None:
+        """The document item a target uid names, if it still exists."""
+        doc = self.doc
+        if doc is None:
+            return None
+        return doc.find_descendant_by_uid(uid)
+
+    def target_workpieces(self, uid: str) -> list[WorkPiece]:
+        """The parts one target covers, a group included."""
+        return self.expand_targets([uid])
+
+    def step_workpieces(self, step: Step) -> list[WorkPiece]:
+        """The parts *step* covers, its group targets expanded."""
+        return self.expand_targets(step.target_uids)
+
+    def covers_workpiece(self, uid: str) -> bool:
+        """Whether any step of this workflow runs the given part.
+
+        A part named individually and a part inside a targeted group
+        are both covered, which a raw ``target_uids`` check would
+        miss for the group case.
+        """
+        return any(
+            uid in {wp.uid for wp in self.step_workpieces(step)}
+            for step in self.steps
+        )
 
     def has_runnable_steps(self) -> bool:
-        """Whether a visible step targets at least one of its parts."""
-        workpieces = self.workpieces
+        """Whether an enabled step targets at least one part."""
         return any(
-            step.visible
-            and (
-                not step.needs_workpieces
-                or step.selected_workpieces(workpieces)
-            )
+            step.enabled
+            and (not step.needs_workpieces or self.step_workpieces(step))
             for step in self.steps
         )
 
@@ -245,20 +329,70 @@ class Workflow(DocItem, VisibleMixin):
             )
 
         super().set_children(new_children)
+        self.color_uncolored_steps()
+
+    def color_uncolored_steps(self):
+        """Gives every step without a color one, all distinct.
+
+        Steps are added in bulk by import and by loading a document,
+        which does not go through :meth:`add_step`. Coloring here covers
+        that path, and doing it after the whole list lands means sibling
+        steps are compared against each other rather than against the
+        palette order alone.
+
+        A document that already colors its steps is left alone: a step
+        with a color was chosen, not defaulted.
+        """
+        uncolored = [
+            step
+            for step in self.steps
+            if step.needs_workpieces and not step.color
+        ]
+        if not uncolored:
+            return
+        doc = self.doc
+        used = (
+            {step.color for step in doc.steps if step.color} if doc else set()
+        )
+        for step in uncolored:
+            step.color = pick_contrasting_color(used)
+            used.add(step.color)
 
     def add_step(self, step: Step):
         """Adds a step to the end of the work plan.
 
-        A new step defaults to every part the workflow already runs
-        for. A workflow without steps yet defaults to every part in the
+        A new step defaults to every target the workflow already runs
+        for, groups included: inheriting the parts a group covers would
+        turn one group assignment into a list of individual targets. A
+        workflow without steps yet defaults to every part in the
         document.
         """
-        if step.needs_workpieces and not step.workpiece_uids:
-            workpieces = self.workpieces
-            if not workpieces and self.doc is not None:
-                workpieces = self.doc.all_workpieces
-            step.set_workpiece_uids([wp.uid for wp in workpieces])
+        if step.needs_workpieces and not step.target_uids:
+            uids = self.target_uids
+            if not uids and self.doc is not None:
+                uids = [wp.uid for wp in self.doc.all_workpieces]
+            step.set_target_uids(uids)
+        self._color_step(step)
         self.add_child(step)
+
+    def _color_step(self, step: Step):
+        """Gives a new step a color of its own, if it has none.
+
+        Steps are colored by default and workflows are not, so telling
+        two operations apart works without any setup.
+
+        A workflow that is not in a document yet leaves the step
+        uncolored: it cannot see the other workflows an import creates,
+        so anything it picked would collide with theirs. The document
+        colors those steps once they are all attached.
+        """
+        if step.color:
+            return
+        doc = self.doc
+        if doc is None:
+            return
+        used = {other.color for other in doc.steps if other.color}
+        step.set_color(pick_contrasting_color(used))
 
     def remove_step(self, step: Step):
         """Removes a step from the work plan."""

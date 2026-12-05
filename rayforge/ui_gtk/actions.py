@@ -482,6 +482,16 @@ class ActionManager:
         # Machine Control Actions
         self._add_action("machine-home", self.win.on_home_clicked)
         self._add_action("machine-frame", self.win.on_frame_clicked)
+        self._add_action(
+            "machine-frame-overscan", self.win.on_frame_overscan_clicked
+        )
+        self._add_action(
+            "machine-frame-outline", self.win.on_frame_outline_clicked
+        )
+        self._add_action(
+            "machine-frame-outline-overscan",
+            self.win.on_frame_outline_overscan_clicked,
+        )
         self._add_action("machine-send", self.win.on_send_clicked)
         self._add_action("machine-cancel", self.win.on_cancel_clicked)
         self._add_action(
@@ -1081,9 +1091,11 @@ class ActionManager:
 
 
 def _has_assigned_step(doc, workpiece: WorkPiece) -> bool:
-    """Whether any step in the document operates on *workpiece*."""
-    for workflow in doc.workflows:
-        for step in workflow.steps:
-            if workpiece.uid in step.workpiece_uids:
-                return True
-    return False
+    """Whether any step in the document operates on *workpiece*.
+
+    A part inside a targeted group counts, so a group assignment is
+    not mistaken for an unassigned part.
+    """
+    return any(
+        workflow.covers_workpiece(workpiece.uid) for workflow in doc.workflows
+    )

@@ -35,7 +35,7 @@ def test_step_initialization(step):
     assert step.name == "Test Step"
     assert step.visible is True
     assert step.selected_head_uid is None
-    assert step.workpiece_uids == []
+    assert step.target_uids == []
     assert step.applied_recipe_uid is None
     assert step.per_workpiece_transformers_dicts == []
     assert step.per_step_transformers_dicts == []
@@ -163,10 +163,9 @@ def test_serialization_to_dict_all_properties(step):
     non-default values.
     """
     step.name = "My Engrave Step"
-    step.matrix = Matrix.translation(1, 2)
     step.visible = False
     step.selected_head_uid = "laser-abc"
-    step.workpiece_uids = ["wp-xyz"]
+    step.target_uids = ["wp-xyz"]
     step.applied_recipe_uid = "recipe-123"
     step.per_step_transformers_dicts = [{"type": "CoolingPause"}]
     step.pixels_per_mm = (100, 100)
@@ -178,11 +177,11 @@ def test_serialization_to_dict_all_properties(step):
     assert data["uid"] == step.uid
     assert data["type"] == "step"
     assert data["name"] == "My Engrave Step"
-    assert data["matrix"] == Matrix.translation(1, 2).to_list()
+    assert "matrix" not in data
     assert data["typelabel"] == "TestType"
     assert data["visible"] is False
     assert data["selected_head_uid"] == "laser-abc"
-    assert data["workpiece_uids"] == ["wp-xyz"]
+    assert data["target_uids"] == ["wp-xyz"]
     assert data["applied_recipe_uid"] == "recipe-123"
     assert data["per_step_transformers_dicts"] == [{"type": "CoolingPause"}]
     assert data["pixels_per_mm"] == (100, 100)
@@ -200,7 +199,7 @@ def test_deserialization_from_dict(step):
         "typelabel": "RestoredType",
         "visible": False,
         "selected_head_uid": "laser-def",
-        "workpiece_uids": ["wp-123"],
+        "target_uids": ["wp-123"],
         "applied_recipe_uid": "recipe-456",
         "per_workpiece_transformers_dicts": [],
         "per_step_transformers_dicts": [],
@@ -216,11 +215,11 @@ def test_deserialization_from_dict(step):
 
     assert restored.uid == "step-123"
     assert restored.name == "Restored Step"
-    assert restored.matrix == Matrix.rotation(45)
+    assert restored.matrix == Matrix.identity()
     assert restored.typelabel == "RestoredType"
     assert restored.visible is False
     assert restored.selected_head_uid == "laser-def"
-    assert restored.workpiece_uids == ["wp-123"]
+    assert restored.target_uids == ["wp-123"]
     assert restored.applied_recipe_uid == "recipe-456"
     assert restored.pixels_per_mm == (20, 20)
     assert restored.cut_speed == 2500
@@ -263,7 +262,6 @@ def test_step_roundtrip_serialization():
     original.set_cut_speed(3000)
     original.selected_head_uid = "the-best-laser"
     original.applied_recipe_uid = "recipe-abc"
-    original.matrix = Matrix.translation(50, 50)
 
     # 2. Serialize
     data = original.to_dict()
@@ -279,7 +277,6 @@ def test_step_roundtrip_serialization():
     assert restored.cut_speed == original.cut_speed
     assert restored.selected_head_uid == original.selected_head_uid
     assert restored.applied_recipe_uid == original.applied_recipe_uid
-    assert restored.matrix == original.matrix
 
 
 def test_step_forward_compatibility_with_extra_fields():
@@ -295,7 +292,7 @@ def test_step_forward_compatibility_with_extra_fields():
         "typelabel": "FutureType",
         "visible": True,
         "selected_head_uid": None,
-        "workpiece_uids": [],
+        "target_uids": [],
         "applied_recipe_uid": None,
         "per_workpiece_transformers_dicts": [],
         "per_step_transformers_dicts": [],
@@ -342,7 +339,7 @@ def test_step_backward_compatibility_with_missing_optional_fields():
     step = Step.from_dict(minimal_dict)
 
     assert step.selected_head_uid is None
-    assert step.workpiece_uids == []
+    assert step.target_uids == []
     assert step.applied_recipe_uid is None
     assert step.pixels_per_mm == (100, 100)
     assert step.cut_speed == 500
@@ -377,50 +374,27 @@ def test_legacy_selected_laser_uid_key_migrates():
     assert "selected_laser_uid" not in data
 
 
-def test_legacy_generated_workpiece_uid_key_migrates():
-    """
-    Old project files keyed the workpiece filter as a single
-    "generated_workpiece_uid". It must load into workpiece_uids and not
-    pollute extra.
+def test_from_dict_reads_only_the_current_target_key():
+    """Legacy key handling is the migration's job, not the model's.
+
+    A step dict that reached the model has already been migrated, so
+    the model reads the current key and nothing else.
     """
     step_dict = {
-        "uid": "step-legacy-wp",
+        "uid": "step-current",
         "type": "step",
-        "typelabel": "LegacyType",
+        "typelabel": "SomeType",
         "visible": True,
-        "matrix": Matrix.identity().to_list(),
         "per_workpiece_transformers_dicts": [],
         "per_step_transformers_dicts": [],
-        "generated_workpiece_uid": "old-wp-uid",
+        "target_uids": ["wp-a", "wp-b"],
     }
 
     step = Step.from_dict(step_dict)
 
-    assert step.workpiece_uids == ["old-wp-uid"]
-    assert "generated_workpiece_uid" not in step.extra
-
+    assert step.target_uids == ["wp-a", "wp-b"]
     data = step.to_dict()
-    assert data["workpiece_uids"] == ["old-wp-uid"]
-    assert data["generated_workpiece_uid"] == "old-wp-uid"
-
-
-def test_workpiece_uids_key_wins_over_legacy_key():
-    """A present-day workpiece_uids key beats a stale legacy key."""
-    step_dict = {
-        "uid": "step-both-wp",
-        "type": "step",
-        "typelabel": "BothType",
-        "visible": True,
-        "matrix": Matrix.identity().to_list(),
-        "per_workpiece_transformers_dicts": [],
-        "per_step_transformers_dicts": [],
-        "workpiece_uids": ["new-wp-uid"],
-        "generated_workpiece_uid": "old-wp-uid",
-    }
-
-    step = Step.from_dict(step_dict)
-
-    assert step.workpiece_uids == ["new-wp-uid"]
+    assert data["target_uids"] == ["wp-a", "wp-b"]
 
 
 def test_selected_workpieces_empty_filter_matches_none():
@@ -441,22 +415,22 @@ def test_selected_workpieces_filter_matches_listed_uids():
     wp_a.uid = "wp-a"
     wp_b.uid = "wp-b"
     wp_c.uid = "wp-c"
-    step.workpiece_uids = ["wp-c", "wp-a"]
+    step.target_uids = ["wp-c", "wp-a"]
 
     assert step.selected_workpieces([wp_a, wp_b, wp_c]) == [wp_a, wp_c]
 
 
-def test_set_workpiece_uids_normalizes_and_signals(step):
-    """set_workpiece_uids dedupes and fires updated only on change."""
+def test_set_target_uids_normalizes_and_signals(step):
+    """set_target_uids dedupes and fires updated only on change."""
     handler = MagicMock()
     step.updated.connect(handler)
 
-    step.set_workpiece_uids(["wp-a", "wp-b", "wp-a"])
-    assert step.workpiece_uids == ["wp-a", "wp-b"]
+    step.set_target_uids(["wp-a", "wp-b", "wp-a"])
+    assert step.target_uids == ["wp-a", "wp-b"]
     handler.assert_called_once_with(step)
     handler.reset_mock()
 
-    step.set_workpiece_uids(["wp-a", "wp-b"])
+    step.set_target_uids(["wp-a", "wp-b"])
     handler.assert_not_called()
 
 

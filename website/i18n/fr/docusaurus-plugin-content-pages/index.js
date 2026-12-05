@@ -63,9 +63,9 @@ function HeroSection() {
             <span className={styles.heroTitleLine2}>à de vrais projets</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Rayforge est la suite créative pour votre découpeuse laser.
-            Concevez, préparez et créez — le tout dans une application libre
-            et gratuite.
+            Rayforge est la suite créative pour votre découpeuse laser, votre
+            fraiseuse CNC et votre découpeuse à lame. Concevez, préparez et
+            créez — le tout dans une application libre et gratuite.
           </p>
           <div className={styles.heroCtaButtons}>
             <Link to={downloadTo} className={styles.buttonDark}>
@@ -107,7 +107,7 @@ const capabilities = [
   },
   {
     icon: mdiLayersOutline,
-    label: 'Jobs multi-couches',
+    label: 'Workflows et configurations',
     to: '/docs/features/multi-layer',
   },
   {
@@ -192,7 +192,7 @@ function FeatureCardsSection() {
     {
       title: 'Créer',
       subtitle:
-        "Exécutez vos travaux laser et CNC en toute confiance. Rapide. Précis. Fiable.",
+        "Exécutez vos travaux laser, CNC et de découpe en toute confiance. Rapide. Précis. Fiable.",
       image: '/screenshots/main-3d-bee.webp',
     },
   ];
@@ -317,7 +317,7 @@ export default function Home() {
   return (
     <Layout
       title="Logiciel libre et gratuit de découpe laser"
-      description="Rayforge est un logiciel libre et gratuit de découpe et de gravure laser pour les machines à base de GRBL. Concevez avec l'IA, simulez en 3D et contrôlez votre laser — l'alternative à LightBurn."
+      description="Rayforge est un logiciel libre et gratuit de découpe laser, de fraisage CNC et de découpe à lame. Compatible avec les machines GRBL, Marlin, Ruida, Smoothieware et xTool. Concevez avec l'IA, simulez en 3D et contrôlez votre machine — l'alternative à LightBurn."
     >
       <main className={styles.pageWrapper}>
 

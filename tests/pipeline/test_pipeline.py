@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import threading
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -14,10 +15,11 @@ from rayforge.core.workpiece import WorkPiece
 from rayforge.image import SVG_RENDERER
 from rayforge.machine.models.machine_panel import PanelOrientation
 from rayforge.pipeline.artifact import WorkPieceArtifactHandle
-from rayforge.pipeline.intent_builder import (
+from rayforge.pipeline.intent.validation import (
     UnavailableDriverError,
     UnsupportedRotaryPanelOrientationError,
 )
+from rayforge.pipeline.intent_builder import IntentBuilder
 from rayforge.pipeline.pipeline import Pipeline
 
 logger = logging.getLogger(__name__)
@@ -72,6 +74,17 @@ class TestPipeline:
         workpiece.pos = 10, 20
         doc.add_workpiece(workpiece)
         return doc.setups[0]
+
+    async def _settle(self, pipeline, task_mgr):
+        """Waits for the pipeline to go quiet after a rebuild."""
+        deadline = asyncio.get_running_loop().time() + 10.0
+        while (
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
+        ):
+            await asyncio.sleep(0.05)
+        await pipeline.wait_until_idle()
+        await asyncio.to_thread(task_mgr.wait_until_settled, 5000)
 
     def test_generate_job_fire_and_forget(
         self,
@@ -131,14 +144,12 @@ class TestPipeline:
         stale_handle = MagicMock()
         pipeline._store = MagicMock()
         pipeline._last_job_handle = stale_handle
-        pipeline._last_aggregate_output = object()
         pipeline.pipeline_error = MagicMock()
 
         pipeline._on_pipeline_error(None, message="invalid configuration")
 
         pipeline._store.release.assert_called_once_with(stale_handle)
         assert pipeline._last_job_handle is None
-        assert pipeline._last_aggregate_output is None
         pipeline.pipeline_error.send.assert_called_once_with(
             pipeline, message="invalid configuration"
         )
@@ -263,15 +274,13 @@ class TestPipeline:
         stale.key = "stale-job"
         stale.refcount = 1
         pipeline._last_job_handle = stale
-        pipeline._last_aggregate_output = object()
 
         pipeline.generate_job_artifact(when_done=MagicMock())
 
         assert pipeline._last_job_handle is None
-        assert pipeline._last_aggregate_output is None
 
     @pytest.mark.asyncio
-    async def test_generate_job_artifact_hidden_steps_fails_fast(
+    async def test_generate_job_artifact_disabled_steps_fails_fast(
         self,
         doc,
         real_workpiece,
@@ -279,11 +288,14 @@ class TestPipeline:
         context_initializer,
         contour_step_class,
     ):
-        """A workflow whose steps are all hidden cannot produce a job
-        aggregate, so generation fails fast instead of rebuilding."""
+        """A workflow whose steps are all disabled cannot produce a job
+        aggregate, so generation fails fast instead of rebuilding.
+
+        Hiding a step is not enough: it stays in the job.
+        """
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
         step = contour_step_class.create(context_initializer)
-        step.visible = False
+        step.enabled = False
         layer.workflows[0].add_step(step)
 
         pipeline = Pipeline(
@@ -337,7 +349,7 @@ class TestPipeline:
             mock_processing_state_handler
         )
 
-        assert pipeline.is_busy is False
+        assert pipeline.is_idle
 
         # Act 2: Set the doc property. This triggers a rebuild.
         pipeline.doc = doc
@@ -370,11 +382,11 @@ class TestPipeline:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy or not _last_signal_is_idle()
+            not pipeline.is_idle or not _last_signal_is_idle()
         ) and asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(0.05)
 
-        assert pipeline.is_busy is False, (
+        assert pipeline.is_idle, (
             "Pipeline should be idle after all tasks complete"
         )
 
@@ -424,7 +436,8 @@ class TestPipeline:
         # Let the initial rebuild complete
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -438,7 +451,8 @@ class TestPipeline:
 
         deadline = asyncio.get_running_loop().time() + 10.0
         while (
-            pipeline.is_busy and asyncio.get_running_loop().time() < deadline
+            not pipeline.is_idle
+            and asyncio.get_running_loop().time() < deadline
         ):
             await asyncio.sleep(0.05)
 
@@ -499,3 +513,144 @@ class TestPipeline:
 
         # Assert
         assert result is None
+
+    @pytest.mark.asyncio
+    async def test_recalculate_without_force_reuses_the_cache(
+        self,
+        doc,
+        real_workpiece,
+        task_mgr,
+        context_initializer,
+        contour_step_class,
+    ):
+        """A plain recalculation must not throw the cache away.
+
+        The toolbar's Recalculate button is the manual trigger used
+        when auto-updating is off. Rebuilding the intent is enough: the
+        version tokens are unchanged, so every node is reused.
+        """
+        layer = self._setup_doc_with_workpiece(doc, real_workpiece)
+        step = contour_step_class.create(context_initializer)
+        layer.workflows[0].add_step(step)
+        pipeline = Pipeline(
+            doc,
+            task_mgr,
+            context_initializer.artifact_store,
+            context_initializer.machine,
+        )
+        await self._settle(pipeline, task_mgr)
+        cached = pipeline._raygeo_pipeline.cache_used_bytes
+        assert cached > 0, "a run must leave something in the cache"
+
+        pipeline.recalculate()
+        await self._settle(pipeline, task_mgr)
+
+        assert pipeline._raygeo_pipeline.cache_used_bytes == cached
+
+    @pytest.mark.asyncio
+    async def test_recalculate_with_force_clears_the_cache(
+        self,
+        doc,
+        real_workpiece,
+        task_mgr,
+        context_initializer,
+        contour_step_class,
+        monkeypatch,
+    ):
+        """Shift-clicking Recalculate must recompute every node.
+
+        Force is the escape hatch for a stale toolpath the version
+        tokens failed to invalidate. If it only rebuilds the intent,
+        ``Intent.update`` finds every token unchanged and returns the
+        same cached output the user is trying to get rid of.
+        """
+        layer = self._setup_doc_with_workpiece(doc, real_workpiece)
+        step = contour_step_class.create(context_initializer)
+        layer.workflows[0].add_step(step)
+        pipeline = Pipeline(
+            doc,
+            task_mgr,
+            context_initializer.artifact_store,
+            context_initializer.machine,
+        )
+        await self._settle(pipeline, task_mgr)
+
+        calls = []
+        real_clear_cache = type(pipeline._raygeo_pipeline).clear_cache
+
+        def _spy(raygeo_pipeline):
+            calls.append(raygeo_pipeline)
+            return real_clear_cache(raygeo_pipeline)
+
+        monkeypatch.setattr(
+            type(pipeline._raygeo_pipeline), "clear_cache", _spy
+        )
+
+        pipeline.recalculate(force=True)
+        await self._settle(pipeline, task_mgr)
+
+        assert calls == [pipeline._raygeo_pipeline]
+        assert pipeline._raygeo_pipeline.cache_used_bytes > 0
+
+    @pytest.mark.asyncio
+    async def test_force_recalculate_while_building_still_cold_starts(
+        self,
+        doc,
+        real_workpiece,
+        task_mgr,
+        context_initializer,
+        contour_step_class,
+        monkeypatch,
+    ):
+        """Clearing the cache must survive an already-running rebuild.
+
+        A run that is executing when force is requested refills the
+        cache when it finishes. Dropping the cache on the main thread
+        would let that run put back every entry, and the rebuild that
+        follows would then find its tokens unchanged and return the
+        cached result the user asked to discard.
+        """
+        layer = self._setup_doc_with_workpiece(doc, real_workpiece)
+        step = contour_step_class.create(context_initializer)
+        layer.workflows[0].add_step(step)
+        pipeline = Pipeline(
+            doc,
+            task_mgr,
+            context_initializer.artifact_store,
+            context_initializer.machine,
+        )
+        await self._settle(pipeline, task_mgr)
+
+        calls = []
+        real_clear_cache = type(pipeline._raygeo_pipeline).clear_cache
+
+        def _spy(raygeo_pipeline):
+            calls.append(raygeo_pipeline)
+            return real_clear_cache(raygeo_pipeline)
+
+        monkeypatch.setattr(
+            type(pipeline._raygeo_pipeline), "clear_cache", _spy
+        )
+
+        gate = threading.Event()
+        built = threading.Event()
+
+        class _GatedBuilder(IntentBuilder):
+            def build(self, doc_arg, setup_uids=None):
+                built.set()
+                gate.wait(timeout=10)
+                return super().build(doc_arg)
+
+        monkeypatch.setattr(
+            "rayforge.pipeline.intent_controller.IntentBuilder",
+            _GatedBuilder,
+        )
+        pipeline.recalculate()
+        assert await asyncio.to_thread(built.wait, 10)
+
+        pipeline.recalculate(force=True)
+        assert calls == [], "an in-flight run must not be raced"
+        gate.set()
+
+        await self._settle(pipeline, task_mgr)
+        assert calls == [pipeline._raygeo_pipeline]

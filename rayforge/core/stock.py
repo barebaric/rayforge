@@ -37,6 +37,12 @@ class StockItem(DocItem, VisibleMixin):
         super().__init__(name=name)
         self.stock_asset_uid: str = stock_asset_uid
         self.color: str | None = self.COLOR_INHERIT
+        # Whether this stock takes part in the generated job. Hiding it
+        # (``visible``) only removes it from the canvas and the 3D
+        # preview; disabling it removes it from the material fold and
+        # from the boundary steps crop to. The two are separate so a
+        # user can inspect the document without changing its output.
+        self.enabled: bool = True
         self.extra: dict[str, Any] = {}
 
     def depends_on_asset(self, asset: IAsset) -> bool:
@@ -82,6 +88,7 @@ class StockItem(DocItem, VisibleMixin):
             "matrix": self.matrix.to_list(),
             "stock_asset_uid": self.stock_asset_uid,
             "visible": self.visible,
+            "enabled": self.enabled,
         }
         # Only persist a non-inheriting color override.
         if self.color is not None:
@@ -103,6 +110,7 @@ class StockItem(DocItem, VisibleMixin):
             "matrix",
             "stock_asset_uid",
             "visible",
+            "enabled",
             "color",
         }
         extra = {k: v for k, v in data.items() if k not in known_keys}
@@ -114,6 +122,7 @@ class StockItem(DocItem, VisibleMixin):
         new_item.uid = data["uid"]
         new_item.matrix = Matrix.from_list(data["matrix"])
         new_item.visible = data.get("visible", True)
+        new_item.enabled = data.get("enabled", True)
         new_item.color = data.get("color", cls.COLOR_INHERIT)
         new_item.extra = extra
 
@@ -156,6 +165,18 @@ class StockItem(DocItem, VisibleMixin):
         content change, so ``updated`` stays untouched.
         """
         self.name = name
+
+    def set_enabled(self, enabled: bool):
+        """Include or exclude this stock from the generated job.
+
+        Disabling drops it from the material fold and from the boundary
+        that cropping steps clip to. Hiding it (``set_visible``) only
+        affects the canvas and the preview.
+        """
+        if self.enabled == enabled:
+            return
+        self.enabled = enabled
+        self.updated.send(self)
 
     # --- Delegated Properties for backward compatibility and convenience ---
 

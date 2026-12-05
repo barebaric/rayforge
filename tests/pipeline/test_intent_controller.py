@@ -20,14 +20,15 @@ from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine import Machine
 from rayforge.machine.models.machine_panel import PanelOrientation
 from rayforge.machine.models.rotary_module import RotaryModule
-from rayforge.pipeline.intent_builder import (
-    IntentBuilder,
+from rayforge.pipeline import intent_controller as intent_controller_module
+from rayforge.pipeline.intent.keys import (
     job_encode_key,
     job_key,
     step_key,
     stock_key,
     workpiece_key,
 )
+from rayforge.pipeline.intent_builder import IntentBuilder
 from rayforge.pipeline.intent_controller import (
     REBUILD_DEBOUNCE_MS,
     IntentController,
@@ -467,7 +468,7 @@ def test_on_completed_superseded_generation_discarded(
     ctrl._on_completed(current)
     assert len(idle_calls) == 1
     _fn, args = idle_calls[0]
-    assert isinstance(args, tuple) and len(args) == 3
+    assert isinstance(args, tuple) and len(args) == 4
     ctrl.shutdown()
 
 
@@ -509,10 +510,11 @@ def test_on_completed_reaches_correct_doc_item(monkeypatch, isolated_machine):
     ctrl._on_completed(node)
     assert len(idle_calls) == 1
     _fn, args = idle_calls[0]
-    key, item, output = args
+    key, item, output, gen = args
     assert key == wpk
     assert item is wp
     assert output == "ok"
+    assert gen == node.generation_id
     ctrl.shutdown()
 
 
@@ -547,33 +549,6 @@ def test_reattach_workpiece_emits_signal(monkeypatch, isolated_machine):
     assert payload["step"] is step
     assert payload["workpiece"] is wp
     assert payload["output"] == "ops"
-    ctrl.shutdown()
-
-
-def test_reattach_step_emits_signal(monkeypatch, isolated_machine):
-    idle_calls: list = []
-    ctrl, _wp, step = _make_controller_for_completed_test(
-        monkeypatch,
-        idle_calls=idle_calls,
-        machine=isolated_machine,
-    )
-    sk = step_key(step.uid)
-
-    received = []
-
-    def _on_step(sender, **kw):
-        received.append(kw)
-
-    ctrl.step_artifact_ready.connect(_on_step)
-
-    node = _StubNode(key=sk, generation_id=ctrl.generation_id, output="agg")
-    ctrl._on_completed(node)
-    assert len(idle_calls) == 1
-    fn, args = idle_calls[0]
-    fn(*args)
-    assert len(received) == 1
-    assert received[0]["step"] is step
-    assert received[0]["output"] == "agg"
     ctrl.shutdown()
 
 
@@ -645,6 +620,112 @@ def test_reattach_job_encode_emits_finished(monkeypatch, isolated_machine):
     assert len(received) == 1
     assert received[0]["handle"] == "encoded"
     assert received[0]["task_status"] == "completed"
+    # The generation must travel with the signal so the consumer can
+    # tell which build the encode result belongs to.
+    assert received[0]["generation_id"] == node.generation_id
+    ctrl.shutdown()
+
+
+def test_reattach_job_encode_delivers_its_own_aggregate(
+    monkeypatch, isolated_machine
+):
+    """The encode completion carries the aggregate from its own run.
+
+    The facade must not have to look up a "last aggregate" that a newer
+    generation may already have replaced.
+    """
+    idle_calls: list = []
+    ctrl, _wp, _step = _make_controller_for_completed_test(
+        monkeypatch,
+        idle_calls=idle_calls,
+        machine=isolated_machine,
+    )
+    assert ctrl._doc is not None
+    ctrl._key_to_item[job_key()] = ctrl._doc
+    ctrl._key_to_item[job_encode_key()] = ctrl._doc
+
+    class _AggOutput:
+        time_estimate = 1.0
+
+    gen = ctrl.generation_id
+    ctrl._on_completed(
+        _StubNode(key=job_key(), generation_id=gen, output=_AggOutput())
+    )
+
+    received = []
+
+    def _on_finished(sender, **kw):
+        received.append(kw)
+
+    ctrl.job_generation_finished.connect(_on_finished)
+    ctrl._on_completed(
+        _StubNode(key=job_encode_key(), generation_id=gen, output="encoded")
+    )
+    for fn, args in idle_calls:
+        fn(*args)
+
+    assert len(received) == 1
+    assert isinstance(received[0]["aggregate_output"], _AggOutput)
+    # Popped on delivery, so a later generation cannot reuse it.
+    assert gen not in ctrl._job_aggregates
+    ctrl.shutdown()
+
+
+def test_rebuild_discards_intent_built_from_mutating_document(
+    monkeypatch, isolated_machine
+):
+    """A build that overlaps an edit must not be installed.
+
+    The builder walks the live document on a worker thread. If the
+    document changes while it runs, the resulting intent describes a
+    torn read, so it is discarded and another rebuild is armed.
+    """
+    doc = Doc()
+    step = _TestStep(name="s1")
+    doc.setups[0].workflows[0].add_step(step)
+    ctrl = IntentController(
+        doc=doc,
+        task_manager=FakeTaskManager(),
+        machine=isolated_machine,
+    )
+    ctrl.auto_rebuild = False
+
+    installed: list = []
+    real_create = intent_controller_module.create_intent_from_nodes
+
+    def _capture(nodes):
+        installed.append(nodes)
+        return real_create(nodes)
+
+    monkeypatch.setattr(
+        "rayforge.pipeline.intent_controller.create_intent_from_nodes",
+        _capture,
+    )
+
+    mutated = []
+
+    class _MutatingBuilder(IntentBuilder):
+        def build(self, doc_arg, setup_uids=None):
+            nodes = super().build(doc_arg)
+            if not mutated:
+                mutated.append(True)
+                # Simulate an edit landing while the build was reading
+                # the document.
+                doc_arg._bump_mutation_revision()
+            return nodes
+
+    monkeypatch.setattr(
+        "rayforge.pipeline.intent_controller.IntentBuilder",
+        _MutatingBuilder,
+    )
+
+    ctrl.force_rebuild()
+
+    assert mutated == [True]
+    # FakeTaskManager runs the worker synchronously, so the re-armed
+    # rebuild also ran: the torn build was dropped and a coherent one
+    # was installed afterwards.
+    assert len(installed) == 1
     ctrl.shutdown()
 
 

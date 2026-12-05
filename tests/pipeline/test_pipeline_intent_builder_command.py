@@ -13,13 +13,15 @@ from raygeo.pipeline.execute import execute_stages
 from rayforge.core.doc import Doc
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
-from rayforge.pipeline.intent_builder import (
-    IntentBuilder,
+from rayforge.pipeline.intent.keys import (
     command_key,
+    job_encode_key,
     job_key,
     job_machinexform_key,
+    key_kind,
     step_key,
 )
+from rayforge.pipeline.intent_builder import IntentBuilder
 
 
 class _GeometryStep(Step):
@@ -89,8 +91,8 @@ def test_command_step_without_workpieces_emits_job(isolated_machine):
     assert job_key() in keys
     assert job_machinexform_key() in keys
     # No workpieces: exactly one compute node for the command step.
-    assert len([k for k in keys if k.startswith("command:")]) == 1
-    assert not any(k.startswith("workpiece:") for k in keys)
+    assert len([k for k in keys if key_kind(k) == "command"]) == 1
+    assert not any(key_kind(k) == "workpiece" for k in keys)
 
 
 def test_command_step_with_workpieces_runs_once(isolated_machine):
@@ -100,7 +102,7 @@ def test_command_step_with_workpieces_runs_once(isolated_machine):
     nodes = IntentBuilder(machine=isolated_machine).build(doc)
     keys = [n.key for n in nodes]
     # One command compute node regardless of workpiece count.
-    assert len([k for k in keys if k.startswith("command:")]) == 1
+    assert len([k for k in keys if key_kind(k) == "command"]) == 1
 
 
 def test_doc_with_only_workpiece_steps_and_no_workpieces_is_empty(
@@ -171,7 +173,6 @@ def test_command_text_change_invalidates_compute_token(isolated_machine):
 def test_command_lines_reach_gcode_output(isolated_machine):
     """End to end: the custom lines survive the full pipeline and
     appear in the encoded G-code text."""
-    from rayforge.pipeline.intent_builder import job_encode_key
 
     step = _CommandLikeStep(lines=["M101", "; {machine.name}"])
     doc = _make_doc(step)

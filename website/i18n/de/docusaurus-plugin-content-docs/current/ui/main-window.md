@@ -19,6 +19,13 @@ Zugriff auf alle Rayforge-Funktionen durch organisierte Menüs:
   starten/stoppen
 - **Hilfe**: Über, Spenden, Debug-Protokoll speichern
 
+**Hilfe → Über** (auch <kbd>F1</kbd>) zeigt die App-Version, die Lizenz und Links zum Projekt. Die
+Zeile **Sitzungsprotokoll-Ordner** öffnet den Ordner mit den Protokolldateien früherer Sitzungen in
+deinem Dateibrowser. Das ist praktisch, wenn dich ein Maintainer nach dem Protokoll eines früheren
+Laufs fragt.
+
+![Über-Dialog](/screenshots/about-dialog.webp)
+
 ### 2. Symbolleiste
 
 Schneller Zugriff auf häufig verwendete Steuerungen:
@@ -79,28 +86,78 @@ Workflow. Doppelklicke auf ein Materialstück, um seine Eigenschaften zu bearbei
 eines Setups öffnet dessen Einstellungsdialog, und das Hinzufügen eines Workflows öffnet ebenfalls
 dessen Einstellungsdialog. Ein Setup, das von einem Workflow verwendet wird, kann nicht gelöscht
 werden; lösche zuerst den Workflow. Leere Bereiche zeigen statt untergeordneter Zeilen einen kurzen
-Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Ziehe ein Teil auf
-einen Workflow, um es allen Schritten dieses Workflows hinzuzufügen, oder auf einen Schritt, um es
-nur dort hinzuzufügen. Klicke mit der rechten Maustaste auf ein Teil, um es aus seinem Schritt zu
-entfernen oder aus dem Dokument zu löschen. Klicke auf ein Teil, um es auszuwählen; mit
-<kbd>Umschalt</kbd>-Klick auf eine weitere Zeile erweiterst du die Auswahl auf die Zeilen
-dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du eine Zeile hinzu oder entfernst sie. Mit
-<kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den Bereich zur aktuellen Auswahl hinzu. Die
-Auswahl wird auf der Canvas und im Eigenschaftenbereich gespiegelt, sodass mehrere Teile gemeinsam
-verschoben, ausgerichtet, verteilt oder gruppiert werden können. Jeder Schritt speichert seine
-eigene Teileliste; ein Schritt ohne Teile läuft für keine Teile. Die Canvas zeigt alle Teile und
-Materialstücke des Dokuments.
+Hinweis. Klicke auf eine Bereichsüberschrift, um sie ein- oder auszuklappen. Workflows und ihre
+Schritte sind standardmäßig ausgeklappt, sodass die Teile, auf denen jeder Schritt arbeitet, sofort
+sichtbar sind; klicke auf die Überschrift eines Workflows oder Schritts, um ihn ein- oder
+auszuklappen. Ziehe ein Teil auf einen Workflow, um es allen Schritten dieses Workflows
+hinzuzufügen, oder auf einen Schritt, um es nur dort hinzuzufügen. Ziehst du ein Teil, das bereits
+zu einem Schritt gehört, auf einen anderen Schritt, wird es dorthin verschoben: auf ein Teil dieses
+Schritts übernimmt es dessen Position, auf die Schrittüberschrift wird es am Ende angehängt. Ziehe
+es auf ein anderes Teil derselben Liste, um die beiden umzusortieren, oder auf eine Gruppe, um es in
+diese Gruppe zu legen. Eine Linie zeigt an, wo das Teil landet; ihre Einrückung verrät, in welche
+Liste es kommt. Gruppen und Workflows lassen sich genauso ziehen, um sie umzusortieren. Klicke mit
+der rechten Maustaste auf ein Teil, um es aus seinem Schritt zu entfernen oder aus dem Dokument zu
+löschen. Klicke auf ein Teil, um es auszuwählen; mit <kbd>Umschalt</kbd>-Klick auf eine weitere
+Zeile erweiterst du die Auswahl auf die Zeilen dazwischen, und mit <kbd>Strg</kbd>-Klick fügst du
+eine Zeile hinzu oder entfernst sie. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Klick fügst du den
+Bereich zur aktuellen Auswahl hinzu. Die Auswahl wird auf der Canvas und im Eigenschaftenbereich
+gespiegelt, sodass mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden
+können. Drücke <kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, um die ausgewählten
+Elemente ein- oder auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne
+Teile läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
+
+Ein Ziel eines Schritts kann auch eine Gruppe statt eines einzelnen Teils sein. Ziehst du eine
+Gruppe auf einen Schritt oder einen Workflow, wird die Gruppe als ein Ziel zugewiesen und nicht in
+ihre Teile zerlegt; eine spätere Umsortierung der Gruppe lässt die Zuweisung also bestehen. Die
+Gruppe erscheint unter dem Schritt als eine Zeile mit der Anzahl der Teile, die sie umfasst; ihre
+Teile werden dort nicht einzeln aufgeführt, denn die Zuweisung ist die Gruppe, und das Entfernen der
+Zeile entfernt die ganze Gruppe aus diesem Schritt. Ein Teil gilt als abgedeckt, wenn ein Schritt es
+direkt nennt oder wenn es in einer Gruppe liegt, die ein Schritt als Ziel hat; daran entscheidet
+sich auf der Canvas und in der 3D-Vorschau, welcher Workflow ein Teil einfärbt.
+
+Workflows und Schritte sind beide eingefärbt, und die Farbe erscheint als Balken am rechten Rand der
+Zeile. Neue Schritte bekommen eine Farbe, neue Workflows nicht: die Schritte tragen die Farbe, damit
+sich zwei Operationen in einem Workflow ohne Einrichtung unterscheiden lassen. Die Farbe eines
+Schritts hat für seinen Werkzeugweg Vorrang; ohne eigene nimmt er die seines Workflows, und ohne
+beide gilt die Laserfarbe des aktiven Kopfs. Farbe setzen oder entfernen kannst du über das Farbfeld
+und den Löschknopf in den Einstellungen eines Schritts oder eines Workflows. Solange nichts gesetzt
+ist, zeigt das Farbfeld die Laserfarbe, in der der Werkzeugweg tatsächlich gezeichnet wird. Die
+Einstellung **Betriebsfarben** entscheidet grundsätzlich, woher die Farben kommen: bei Laserkolben
+werden Step- und Workflow-Farben ignoriert.
 
 ### 5. Elementeigenschaften
 
 Das Panel auf der rechten Seite der Canvas zeigt die Eigenschaften des in der Seitenleiste
 ausgewählten Elements. Wenn du im Bereich **Operationen** einen Workflow auswählst, listet das Panel
 dessen Schritte auf. Jeder Schritt zeigt seinen Namen, eine Zusammenfassung (z.B. Leistung und
-Geschwindigkeit) und Schaltflächen für Sichtbarkeit, Einstellungen und Löschung. Verwende die
-**+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt hinzuzufügen. Schritte können per
-Drag-and-Drop neu angeordnet werden und werden von oben nach unten ausgeführt. Die
-Workflow-Einstellungen-Schaltfläche öffnet einen Dialog mit Tabs für Name, Farbe, Setup,
-Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
+Geschwindigkeit) und einen **Aktiviert**-Schalter sowie Schaltflächen für Einstellungen und
+Löschung. Verwende die **+**-Schaltfläche in der Titelzeile des Panels, um einen Schritt
+hinzuzufügen. Schritte können per Drag-and-Drop neu angeordnet werden und werden von oben nach unten
+ausgeführt. Die Workflow-Einstellungen-Schaltfläche öffnet einen Dialog mit Tabs für Name, Farbe,
+Setup, Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
+
+#### Ausblenden und Deaktivieren
+
+Die Augenschaltfläche und der Aktiviert-Schalter beantworten unterschiedliche Fragen:
+
+- **Augenschaltfläche (Sichtbarkeit)** blendet ein Element aus der Canvas und der 3D-Vorschau aus.
+  Ein ausgeblendeter Workflow, Teil oder Schritt wird weiterhin verarbeitet, und seine Werkzeugbahn
+  erscheint weiterhin im G-Code-Viewer. Damit lässt sich eine Operation nach der anderen prüfen,
+  ohne zu ändern, was die Maschine tut.
+- **Aktiviert-Schalter** entscheidet, ob ein Element überhaupt Ausgabe erzeugt. Ein deaktivierter
+  Schritt wird behandelt, als wäre er nicht vorhanden: seine Werkzeugbahn verschwindet aus dem Job
+  und dem G-Code, und er wird nicht mehr gezeichnet, weil nichts mehr zu zeichnen ist. Ein
+  deaktivierter Workflow wird vollständig übersprungen. Klicke mit der rechten Maustaste auf einen
+  Schritt, um dieselbe Einstellung als **Schritt deaktivieren** zu erreichen.
+
+Ein ausgeblendeter Schritt läuft weiter, ein deaktivierter nicht. Beides entfernt die Werkzeugbahn
+aus der Canvas, daher wird der Name eines deaktivierten Schritts in der Seitenleiste gedimmt
+dargestellt.
+
+Für Stock gilt dieselbe Regel. Klicke mit der rechten Maustaste auf einen Stock, um **Stock
+deaktivieren** zu wählen: ein ausgeblendeter Stock bleibt im Job modelliert und begrenzt weiterhin
+den Bereich, auf den ein Zuschneide-Schritt zuschneidet, während ein deaktivierter in beidem fehlt.
+Ausblenden ist der Weg, die Teile ohne das Stock-Rechteck im Weg zu betrachten.
 
 ![Workflow-Einstellungen](/screenshots/workflow-settings.webp)
 

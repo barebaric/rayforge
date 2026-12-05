@@ -170,10 +170,12 @@ class TestPipelineBusyState:
         pipeline._intent_ctl._rebuild_timer = None
         assert not pipeline.is_busy
 
-    def test_is_busy_true_when_task_manager_has_tasks(
-        self, doc, mock_task_mgr
-    ):
-        """Test that is_busy is True when the task manager has tasks."""
+    def test_is_busy_ignores_task_manager_work(self, doc, mock_task_mgr):
+        """Pipeline-busy reports pipeline work only.
+
+        Unrelated tasks (view rendering, grouping, driver I/O) share the
+        task manager, so they must not make the pipeline look busy.
+        """
         pipeline = Pipeline(
             doc=doc,
             task_manager=mock_task_mgr,
@@ -182,7 +184,8 @@ class TestPipelineBusyState:
         )
 
         mock_task_mgr.created_tasks.append(object())
-        assert pipeline.is_busy
+        assert not pipeline.is_busy
+        assert not pipeline.is_idle
 
         mock_task_mgr.created_tasks.clear()
-        assert not pipeline.is_busy
+        assert pipeline.is_idle

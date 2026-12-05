@@ -23,6 +23,12 @@ Access all Rayforge functions through organized menus:
 - **Machine**: Select and manage machines; connect, jog, home, start/stop jobs
 - **Help**: About, Donate, Save Debug Log
 
+**Help → About** (also <kbd>F1</kbd>) shows the app version, the license, and links to the project.
+Its **Session Log Folder** row opens the folder that holds the log files of earlier sessions in your
+file browser, which is handy when a maintainer asks for a log from a previous run.
+
+![About dialog](/screenshots/about-dialog.webp)
+
 ### 2. Toolbar
 
 Quick access to frequently used controls:
@@ -78,22 +84,66 @@ item directly: stock, imported parts, a setup, or a workflow. Double-click a sto
 properties, adding a setup opens its settings dialog, and adding a workflow opens its settings
 dialog as well. A setup that is used by a workflow cannot be deleted; delete that workflow first.
 Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
-Drag a part onto a workflow to add it to every step in that workflow, or onto a step to add it only
-there. Right-click a part to remove it from its step or delete it from the document. Click a part to
-select it, <kbd>shift</kbd>-click another row to extend the selection over the rows in between, and
+Workflows and their steps start unfolded, so the targets each step operates on are visible right
+away; click a workflow or step header to fold or unfold it. Drag a part onto a workflow to add it to
+every step in that workflow, or onto a step to add it only there. Dragging a part that already
+belongs to a step moves it: dropped on a part of another step it takes that part's position, and
+dropped on the step header it is appended. Drop a part on another part in the same list to reorder
+the two, or on a group to move it into that group. A line marks where the drop lands, and its indent
+shows which list it joins. Groups and workflows can be dragged to reorder them. Right-click a part
+to remove it from its step or delete it from the document. Click a part to select it,
+<kbd>shift</kbd>-click another row to extend the selection over the rows in between, and
 <kbd>ctrl</kbd>-click a row to add or remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the
 range to the current selection. The selection is mirrored on the canvas and in the properties panel,
-so several parts can be moved, aligned, distributed, or grouped together. Each step stores its own
-part list, so a step with no parts runs for no parts. The canvas shows all document parts and stock.
+so several parts can be moved, aligned, distributed, or grouped together. Press <kbd>space</kbd>
+while the sidebar has focus to hide or show the selected items. Each step stores its own target
+list, so a step with no targets runs for no parts. The canvas shows all document parts and stock.
+
+A step's target may be a group instead of a single part. Dropping a group on a step or a workflow
+assigns the group as one target rather than flattening it into its parts, so reorganizing the group
+later keeps the assignment intact. The group is listed under the step as a single row with the
+number of parts it covers; its parts are not listed there separately, because the assignment is the
+group, and removing the row removes the whole group from that step. A part counts as covered when it
+is either named by a step or inside a group a step targets, which is what the canvas and the 3D
+preview use to decide which workflow colours a part.
+
+Workflows and steps are both coloured, and the colour is drawn as a bar along the row's right edge.
+New steps are coloured and new workflows are not: steps carry the colour, so two operations in one
+workflow can be told apart without any setup. A step's colour takes precedence for its toolpath;
+without one it uses its workflow's colour, and without either the active head's laser colour is
+used. Set or clear a colour with the swatch and its clear button in the settings dialog of either a
+step or a workflow. While nothing is set, the swatch shows the laser colour, which is what the
+toolpath will actually be drawn in. The **Operation Colors** preference decides where colours come
+from at all: with laser colours selected, step and workflow colours are both ignored.
 
 ### 5. Item Properties Panel
 
 The panel on the right side of the canvas shows the properties of the item selected in the sidebar.
 When you select a workflow in the **Operations** section, the panel lists the workflow's steps. Each
-step displays its name, a summary (e.g. power and speed), and buttons for visibility, settings, and
-deletion. Use the **+** button in the panel title to add a step. Steps can be reordered by
-drag-and-drop and run from top to bottom. The workflow settings button opens a tabbed dialog for the
-workflow's name, color, setup, enabled state, steps, and workflow post-processing.
+step displays its name, a summary (e.g. power and speed), and an **enabled** switch, plus buttons
+for settings and deletion. Use the **+** button in the panel title to add a step. Steps can be
+reordered by drag-and-drop and run from top to bottom. The workflow settings button opens a tabbed
+dialog for the workflow's name, color, setup, enabled state, steps, and workflow post-processing.
+
+#### Hiding versus disabling
+
+The eye button and the enabled switch answer different questions:
+
+- **Eye button (visibility)** hides an item from the canvas and the 3D preview. A hidden workflow,
+  part, step, or stock item is still processed, and its toolpath still appears in the G-code viewer.
+  Use it to inspect one operation at a time without changing what the machine will do.
+- **Enabled switch** decides whether an item produces output at all. A disabled step is treated as
+  if it were not there: its toolpath leaves the job and the G-code, and it stops being drawn because
+  there is nothing left to draw. A disabled workflow is skipped entirely. Right-click a step for the
+  same control as **Disable Step**.
+
+A hidden step keeps running; a disabled step does not. Both remove the toolpath from the canvas, so
+the sidebar dims a disabled step's name to keep the two states distinguishable.
+
+Stock follows the same rule. Right-click a stock item for **Disable Stock**: a hidden stock item is
+still modelled in the job and still bounds the area a cropping step clips to, while a disabled one
+is left out of both. Hiding stock is the way to look at the parts without the stock rectangle in the
+way.
 
 ![Workflow Settings](/screenshots/workflow-settings.webp)
 

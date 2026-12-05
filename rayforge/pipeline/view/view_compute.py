@@ -21,31 +21,39 @@ CAIRO_MAX_DIMENSION = 8192
 MAX_TOTAL_PIXELS = CAIRO_MAX_DIMENSION * CAIRO_MAX_DIMENSION
 
 
-def _resolve_color_set(
+def resolve_color_set(
     render_context: RenderContext,
     laser_uid: str | None = None,
     workflow_uid: str | None = None,
+    step_uid: str | None = None,
 ) -> ColorSet:
     """
     Resolve the appropriate ColorSet based on the ops color mode.
 
-    When ops_color_mode is OpsColorMode.WORKFLOW, uses layer_color_sets
-    keyed by workflow_uid.  Otherwise falls back to laser-specific or
-    default colors.
+    When ops_color_mode is OpsColorMode.WORKFLOW, a step that names a
+    color of its own wins, then its workflow's color. Otherwise falls
+    back to laser-specific or default colors: the laser mode is the
+    user's explicit preference and outranks both.
     """
-    if render_context.ops_color_mode == OpsColorMode.WORKFLOW and workflow_uid:
-        if workflow_uid in render_context.layer_color_sets:
+    if render_context.ops_color_mode == OpsColorMode.WORKFLOW:
+        if step_uid and step_uid in render_context.step_color_sets:
             logger.debug(
-                f"_resolve_color_set: using workflow color for "
+                f"resolve_color_set: using step color for step_uid={step_uid}"
+            )
+            return ColorSet.from_dict(render_context.step_color_sets[step_uid])
+        if workflow_uid and workflow_uid in render_context.workflow_color_sets:
+            logger.debug(
+                f"resolve_color_set: using workflow color for "
                 f"workflow_uid={workflow_uid}"
             )
             return ColorSet.from_dict(
-                render_context.layer_color_sets[workflow_uid]
+                render_context.workflow_color_sets[workflow_uid]
             )
-        logger.warning(
-            f"_resolve_color_set: workflow_uid={workflow_uid} "
-            f"not in layer_color_sets, falling back"
-        )
+        if workflow_uid:
+            logger.warning(
+                f"resolve_color_set: workflow_uid={workflow_uid} "
+                f"not in workflow_color_sets, falling back"
+            )
     if laser_uid and laser_uid in render_context.laser_color_sets:
         return ColorSet.from_dict(render_context.laser_color_sets[laser_uid])
     return ColorSet.from_dict(render_context.color_set_dict)
@@ -173,6 +181,7 @@ def render_workpiece_view_in_process(
     render_context: RenderContext,
     laser_uid: str | None = None,
     workflow_uid: str | None = None,
+    step_uid: str | None = None,
 ) -> tuple[np.ndarray, Rect, tuple[float, float]] | None:
     """
     Render a WorkPieceArtifact into a view bitmap in-process.
@@ -186,6 +195,8 @@ def render_workpiece_view_in_process(
         render_context: The RenderContext containing rendering parameters.
         laser_uid: Optional laser UID for color lookup.
         workflow_uid: Optional workflow UID for color lookup.
+        step_uid: Optional step UID, whose own color outranks the
+            workflow's when it has one.
 
     Returns:
         ``(bitmap, bbox_mm, workpiece_size_mm)`` or ``None`` when
@@ -195,7 +206,9 @@ def render_workpiece_view_in_process(
     if not bbox or bbox[2] <= 1e-9 or bbox[3] <= 1e-9:
         return None
 
-    color_set = _resolve_color_set(render_context, laser_uid, workflow_uid)
+    color_set = resolve_color_set(
+        render_context, laser_uid, workflow_uid, step_uid
+    )
 
     # Expand the content bbox by margin_px on each side so strokes
     # at the edge are not clipped.  The expanded bbox is what raygeo

@@ -33,6 +33,8 @@ Rayforge 中的材料库允许您组织和管理激光切割和雕刻项目的�
    - **外观**：视觉属性（见下文）
 4. 点击 **保存** 将材料添加到库
 
+![Add New Material Dialog](/screenshots/app-settings-materials-add.webp)
+
 ### 材料属性说明
 
 #### 名称

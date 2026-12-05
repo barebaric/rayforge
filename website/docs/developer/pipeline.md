@@ -35,7 +35,6 @@ graph TD
     subgraph Artifacts["4. Artifact Store (in-process)"]
         Store["ArtifactStore<br/>(refcounted handles)"]
         WP["WorkPieceArtifact<br/>(per workpiece-step)"]
-        SO["StepOpsArtifact<br/>(per step)"]
         JA["JobArtifact<br/>(ops, code, time)"]
     end
 
@@ -109,7 +108,6 @@ Key signals relayed by the facade:
 | `job_generation_finished`  | A `JobArtifact` handle (G-code + ops + estimates) ready |
 | `job_time_updated`         | Aggregate time estimate changed during a rebuild        |
 | `data_stale`               | Rebuild requested but currently paused or manual mode   |
-| `visual_chunk_available`   | Progressive raster chunk for incremental UI updates     |
 
 ## IntentController
 
@@ -136,12 +134,16 @@ The
 controller`s `\_key_to_item`map (rebuilt on every successful`IntentBuilder.build`call) lets the`on_completed`epoch-filtered callback reattach outputs onto the originating`WorkPiece`or`Step`
 without re-walking the Doc. Node keys are dispatched by shape:
 
-| Node key                        | Reattached to          | Signal emitted             |
-| ------------------------------- | ---------------------- | -------------------------- |
-| `workpiece:{wp_uid}:{step_uid}` | The owning `WorkPiece` | `workpiece_artifact_ready` |
-| `step:{step_uid}`               | The owning `Step`      | `step_artifact_ready`      |
-| `job`                           | The `Doc`              | `job_aggregate_ready`      |
-| `job:encode`                    | The `Doc`              | `job_generation_finished`  |
+| Node key shape      | Reattached to          | Signal emitted             |
+| ------------------- | ---------------------- | -------------------------- |
+| `workpiece` + 2 ids | The owning `WorkPiece` | `workpiece_artifact_ready` |
+| `step` + 1 id       | The owning `Step`      | `job_aggregate_ready`      |
+| `job`               | The `Doc`              | `job_aggregate_ready`      |
+| `job:encode`        | The `Doc`              | `job_generation_finished`  |
+
+The ids are joined by `rayforge.pipeline.intent.keys.SEP`, a NUL byte rather than a colon: uids are
+opaque strings and one containing the separator would produce a key that fails to parse. Build and
+parse keys through `intent/keys.py` rather than formatting them inline.
 
 ## IntentBuilder
 
@@ -151,9 +153,9 @@ call to `build` produces a fresh, self-contained list suitable for wrapping in a
 
 ### Stable Keys
 
-- `workpiece:{wp_uid}:{step_uid}` — one compute node per workpiece/step pair.
-- `step:{step_uid}` — one aggregate node per step that concatenates the workpiece compute outputs
-  and applies per-step transformers.
+- a workpiece key — one compute node per workpiece/step pair.
+- a step key — one aggregate node per step that concatenates the workpiece compute outputs and
+  applies per-step transformers.
 - `job` — one final aggregate node linking all step outputs with job-level markers and machine
   parameters.
 - `job:machinexform` — machine-transform compute node that consumes the job aggregate's world-space
@@ -204,7 +206,7 @@ The builder produces:
   aggregate stage applies them after concatenation. `MachineParams` is populated from the resolved
   machine so the aggregate's time estimate is correct.
 - `StageSpec.Aggregate` for the `job` node: one `AggregateGroup` per layer wrapped by `LayerStart` /
-  `LayerEnd` markers, each containing one `AggregateInput` per visible step; the whole aggregate is
+  `LayerEnd` markers, each containing one `AggregateInput` per enabled step; the whole aggregate is
   wrapped by `JobStart` / `JobEnd`.
 - `MachineTransformSpec` for `job:machinexform`: the world&rarr;machine 4&times;4 matrix, default
   and per-layer WCS offsets, per-layer `RotaryMappingSpec` entries, curve-linearization flag, and
@@ -239,11 +241,10 @@ needs. Lifecycle is managed through reference counting via `ArtifactStore.retain
 
 The `Pipeline` facade translates raygeo outputs into artifact handles on the main thread:
 
-| Output (raygeo)         | Artifact            | Stored under tag |
-| ----------------------- | ------------------- | ---------------- |
-| Per workpiece-step ops  | `WorkPieceArtifact` | `wp`             |
-| Per step aggregated ops | `StepOpsArtifact`   | `step`           |
-| Job aggregate + encode  | `JobArtifact`       | `job`            |
+| Output (raygeo)        | Artifact            | Stored under tag |
+| ---------------------- | ------------------- | ---------------- |
+| Per workpiece-step ops | `WorkPieceArtifact` | `wp`             |
+| Job aggregate + encode | `JobArtifact`       | `job`            |
 
 `JobArtifact` carries the world-space `Ops`, total distance, time estimate, the `EncodedOutput`
 (text plus op&rarr;machine-code map), and — when rotary modules are configured —
@@ -339,16 +340,6 @@ Generated for each `(WorkPiece, Step)` combination. Contains:
 - Toolpaths (`Ops`) in the workpiece's local coordinate system
 - Scalability flag and source dimensions for resolution-independent ops
 - Generation ID
-
-Large raster workpieces are processed incrementally in chunks (relayed through
-`visual_chunk_available`), enabling progressive visual feedback during generation.
-
-### StepOpsArtifacts
-
-Generated for each Step, consuming all related WorkPieceArtifacts:
-
-- Combined `Ops` for all workpieces in world-space coordinates
-- Per-step transformers applied (`Optimize`, `MultiPass`, ...)
 
 ### JobArtifact
 

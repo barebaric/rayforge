@@ -3,7 +3,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.color import pick_contrasting_color
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
@@ -38,13 +40,13 @@ def test_add_step_inherits_workflow_parts(workflow):
     doc.add_child(wp_a)
     doc.add_child(wp_b)
     first = Step("First Step")
-    first.set_workpiece_uids(["wp-a", "wp-b"])
+    first.set_target_uids(["wp-a", "wp-b"])
     workflow.add_step(first)
     step = Step("Test Step")
 
     workflow.add_step(step)
 
-    assert step.workpiece_uids == ["wp-a", "wp-b"]
+    assert step.target_uids == ["wp-a", "wp-b"]
 
 
 def test_empty_workpiece_list_selects_no_parts(workflow):
@@ -102,7 +104,6 @@ def test_step_change_fires_workflow_descendant_updated_signal(workflow):
 def test_workflow_to_dict_serialization():
     """Tests serializing a Workflow to a dictionary."""
     workflow = Workflow("Test Workflow")
-    workflow.matrix = Matrix.translation(5, 10) @ Matrix.rotation(45)
 
     step1 = Step("Step 1")
     step2 = Step("Step 2")
@@ -111,14 +112,29 @@ def test_workflow_to_dict_serialization():
 
     data = workflow.to_dict()
 
-    expected_matrix = Matrix.translation(5, 10) @ Matrix.rotation(45)
-
     assert data["type"] == "workflow"
     assert data["name"] == "Test Workflow"
-    assert data["matrix"] == expected_matrix.to_list()
+    assert "matrix" not in data
     assert data["visible"] is True
     assert "children" in data
     assert len(data["children"]) == 2
+
+
+def test_workflow_ignores_a_saved_matrix():
+    """A file carrying a workflow matrix still loads, matrix discarded.
+
+    The field is neither written nor read any more. It stays a known key
+    so a legacy value is dropped rather than preserved in ``extra`` and
+    written back on the next save.
+    """
+    data = Workflow("W").to_dict()
+    data["matrix"] = Matrix.translation(5, 10).to_list()
+
+    restored = Workflow.from_dict(data)
+
+    assert restored.name == "W"
+    assert restored.matrix == Matrix.identity()
+    assert "matrix" not in restored.extra
 
 
 def test_workflow_visibility_roundtrip():
@@ -148,7 +164,7 @@ def test_workflow_from_dict_deserialization():
     assert isinstance(workflow, Workflow)
     assert workflow.uid == "test-workflow-uid"
     assert workflow.name == "Deserialized Workflow"
-    assert workflow.matrix == Matrix.translation(10, 20)
+    assert workflow.matrix == Matrix.identity()
 
 
 def test_workflow_from_dict_with_no_children():
@@ -212,7 +228,6 @@ def test_workflow_roundtrip_serialization():
     """
     # Create a workflow with steps
     original = Workflow("Roundtrip Workflow")
-    original.matrix = Matrix.translation(5, 10) @ Matrix.rotation(30)
 
     step1 = Step("Step 1")
     step1.set_cut_speed(2000)
@@ -229,7 +244,6 @@ def test_workflow_roundtrip_serialization():
     # Check that the restored object has the same properties
     assert restored.uid == original.uid
     assert restored.name == original.name
-    assert restored.matrix == original.matrix
     assert len(restored.steps) == len(original.steps)
 
     # Check that child step properties were restored
@@ -319,3 +333,143 @@ def test_bulk_removed_steps_stop_bubbling(workflow):
 
     assert workflow.steps == []
     handler.assert_not_called()
+
+
+def _doc_with_group() -> tuple[Doc, Workflow, Group, WorkPiece]:
+    """A document whose only workflow targets a group."""
+    doc = Doc()
+    workflow = doc.workflows[0]
+    group = Group("Ribs")
+    doc.add_child(group)
+    left = WorkPiece("Rib L")
+    right = WorkPiece("Rib R")
+    group.add_child(left)
+    group.add_child(right)
+    return doc, workflow, group, left
+
+
+def test_a_group_target_expands_to_its_members():
+
+    _doc, workflow, group, left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids([group.uid])
+    workflow.add_child(step)
+
+    assert isinstance(group, Group)
+    assert [wp.name for wp in workflow.step_workpieces(step)] == [
+        "Rib L",
+        "Rib R",
+    ]
+    assert left in workflow.step_workpieces(step)
+
+
+def test_a_group_target_makes_the_workflow_cover_its_members():
+    _doc, workflow, group, _left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids([group.uid])
+    workflow.add_child(step)
+
+    assert workflow.covers_workpiece(workflow.step_workpieces(step)[0].uid)
+    assert workflow.has_runnable_steps() is True
+
+
+def test_the_group_and_its_parts_yield_each_part_once():
+    _doc, workflow, group, left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids([group.uid, left.uid])
+    workflow.add_child(step)
+
+    assert [wp.name for wp in workflow.step_workpieces(step)] == [
+        "Rib L",
+        "Rib R",
+    ]
+
+
+def test_a_deleted_target_uid_resolves_to_nothing():
+    _doc, workflow, group, _left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids(["gone", group.uid])
+    workflow.add_child(step)
+
+    assert [wp.name for wp in workflow.step_workpieces(step)] == [
+        "Rib L",
+        "Rib R",
+    ]
+
+
+def test_a_new_step_inherits_the_groups_not_their_parts():
+    """Assigning a group must not decay into a list of individual parts."""
+    _doc, workflow, group, _left = _doc_with_group()
+    first = Step(typelabel="Contour", name="First")
+    first.set_target_uids([group.uid])
+    workflow.add_child(first)
+
+    second = Step(typelabel="Contour", name="Second")
+    workflow.add_step(second)
+
+    assert second.target_uids == [group.uid]
+
+
+def test_the_base_workflow_keeps_targets_on_its_steps():
+    _doc, workflow, _group, _left = _doc_with_group()
+
+    assert workflow.can_hold_targets() is False
+    with pytest.raises(NotImplementedError):
+        workflow.add_target("x")
+
+
+def test_loading_steps_in_bulk_colors_them_all_differently():
+    """The import and file-load path must color steps too.
+
+    Those paths replace the whole step list at once rather than calling
+    add_step, so coloring only in add_step left every step uncolored,
+    which showed up as identical toolpaths in a freshly opened file.
+    """
+    doc = Doc()
+    workflow = doc.workflows[0]
+    steps = [Step(typelabel="Contour", name=f"S{i}") for i in range(4)]
+
+    workflow.set_children(steps)
+
+    colors = [step.color for step in steps]
+    assert all(colors), "every step must get a color"
+    assert len(set(colors)) == len(colors), "they must all differ"
+
+
+def test_a_bulk_load_keeps_colors_the_file_already_had():
+    """A colored step was chosen, so a load must not recolor it."""
+    doc = Doc()
+    workflow = doc.workflows[0]
+    chosen = Step(typelabel="Contour", name="Chosen")
+    chosen.set_color("#123456")
+    fresh = Step(typelabel="Contour", name="Fresh")
+
+    workflow.set_children([chosen, fresh])
+
+    assert chosen.color == "#123456"
+    assert fresh.color and fresh.color != "#123456"
+
+
+def test_the_default_color_is_far_from_the_ones_in_use():
+    """Siblings are told apart by hue, not by palette order."""
+    used: set[str] = set()
+    for _ in range(4):
+        used.add(pick_contrasting_color(used))
+
+    assert len(used) == 4
+
+
+def test_a_detached_workflow_leaves_coloring_to_the_document():
+    """A workflow outside a document cannot see its siblings.
+
+    An import builds one workflow per source layer before any of them
+    join the document, so a workflow that colored its own step would
+    pick the same first color as every other layer. It defers instead,
+    and the document colors them all once they are attached.
+    """
+    workflow = Workflow("Detached")
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+
+    assert workflow.doc is None
+    assert step.color is None

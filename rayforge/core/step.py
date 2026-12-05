@@ -10,8 +10,7 @@ from typing import (
 )
 
 from blinker import Signal
-from raygeo.cnc.execution.specs import ComputePayload
-from raygeo.geo import Matrix
+from raygeo.cnc.execution.specs import ComputePayload, LinkMode
 from raygeo.ops import Ops
 from raygeo.ops.assembly import Assembler
 from raygeo.ops.assembly.contour import ContourSpec
@@ -24,17 +23,19 @@ from ..machine.models.spindle import SpindleHead
 from ..pipeline.transformer.registry import transformer_registry
 from ..shared.units.formatter import format_value
 from .capability import MachineCapability
+from .color import normalize_color
+from .group import Group
 from .image_edit import ImageEditStep
 from .item import DocItem, VisibleMixin
 from .step_registry import step_registry
 from .varset import SpeedVar, VarSet
+from .workpiece import WorkPiece
 
 if TYPE_CHECKING:
     from ..context import RayforgeContext
     from ..machine.models.machine import Machine
     from .setup import Setup
     from .workflow import Workflow
-    from .workpiece import WorkPiece
 
 
 logger = logging.getLogger(__name__)
@@ -93,7 +94,12 @@ class Step(DocItem, VisibleMixin):
         super().__init__(name=name or typelabel)
         self.typelabel = typelabel
         self.selected_head_uid: str | None = None
-        self.workpiece_uids: list[str] = []
+        #: The color of this step's toolpath, or None to use the
+        #: workflow's. A step-level color exists so one operation can be
+        #: told apart from its siblings in the same workflow.
+        self.color: str | None = None
+        #: The targets this step operates on, in its own order.
+        self.target_uids: list[str] = []
         self.applied_recipe_uid: str | None = None
 
         per_wp_defaults, per_sp_defaults = (
@@ -107,6 +113,13 @@ class Step(DocItem, VisibleMixin):
         )
 
         self.pixels_per_mm = 50, 50
+
+        # Whether this step contributes to the generated job. Hiding a
+        # step (``visible``) only removes it from the canvas and the 3D
+        # preview; disabling it is what removes its work from the
+        # G-code. The two are deliberately separate so a user can
+        # inspect a toolpath without emitting it.
+        self.enabled: bool = True
 
         # Signals for notifying of model changes. visibility_changed
         # is provided by the @visible decorator.
@@ -523,6 +536,42 @@ class Step(DocItem, VisibleMixin):
             "pixels_per_mm": list(self.pixels_per_mm),
         }
 
+    def transformer_settings(self) -> dict[str, Any]:
+        """Values this step offers to the transformers that run for it.
+
+        The intent builder forwards the result to every transformer's
+        ``to_spec`` as its ``settings`` argument. Transformers that need
+        nothing step-specific ignore it.
+
+        This hook exists so the pipeline does not have to know which
+        attributes a step or a transformer keeps. A step type that owns
+        values a transformer consumes adds them here; a transformer that
+        reads a key it needs declares a sensible default so it still
+        works against a step type that does not provide it. The base
+        returns only the motion value every step has, because the base
+        step deliberately has no process attributes of its own.
+
+        Machine values are not included: transformers receive the
+        machine directly and read what they need from it.
+        """
+        return {"cut_speed": self.cut_speed}
+
+    def aggregate_link_mode(self) -> LinkMode:
+        """How the step aggregate joins this step's workpiece inputs.
+
+        The aggregate runs each workpiece's ops in sequence within one
+        group.  Steps that machine material must not join them with a
+        plain travel: the tool stays down, so it would drag through
+        the stock.  Such a step returns ``LinkMode.sequential`` with
+        the clearance height it retracts to between workpieces.
+
+        The base returns ``LinkMode.none()``, which concatenates the
+        paths directly — what a laser wants, whose beam is off while
+        travelling.  The aggregate suppresses sequential linking on a
+        machine without a Z axis, where a retract cannot be expressed.
+        """
+        return LinkMode.none()
+
     def create_initial_ops(self) -> "Ops":
         """Build the initial Ops object with step-wide machine settings.
 
@@ -567,16 +616,12 @@ class Step(DocItem, VisibleMixin):
             "type": "step",
             "step_type": step_type,
             "name": self.name,
-            "matrix": self.matrix.to_list(),
             "typelabel": self.typelabel,
             "visible": self.visible,
+            "enabled": self.enabled,
             "selected_head_uid": self.selected_head_uid,
-            "workpiece_uids": self.workpiece_uids,
-            "generated_workpiece_uid": (
-                self.workpiece_uids[0]
-                if len(self.workpiece_uids) == 1
-                else None
-            ),
+            "color": self.color,
+            "target_uids": self.target_uids,
             "applied_recipe_uid": self.applied_recipe_uid,
             "per_workpiece_transformers_dicts": (
                 self.per_workpiece_transformers_dicts
@@ -611,10 +656,11 @@ class Step(DocItem, VisibleMixin):
                 "matrix",
                 "typelabel",
                 "visible",
+                "enabled",
                 "selected_laser_uid",
                 "selected_head_uid",
-                "workpiece_uids",
-                "generated_workpiece_uid",
+                "color",
+                "target_uids",
                 "applied_recipe_uid",
                 "modifiers_dicts",
                 "per_workpiece_transformers_dicts",
@@ -649,15 +695,16 @@ class Step(DocItem, VisibleMixin):
         }
 
         step_type_name = data.get("step_type")
-        if step_type_name:
-            step_class = step_registry.get(step_type_name)
-        else:
-            step_class = None
+        step_class = (
+            step_registry.get(step_type_name) if step_type_name else None
+        )
 
         if step_class is None:
-            typelabel = data.get("typelabel")
-            if typelabel:
-                step_class = step_registry.get_by_typelabel(typelabel)
+            # Files written before ``step_type`` stored only the label,
+            # so the label is the only identity available for them. Match
+            # it against the classes' declared ``TYPELABEL``, never
+            # against an instance's, because that one is translated.
+            step_class = step_registry.get_by_label(data.get("typelabel"))
 
         if step_class is not None and step_class is not cls:
             return step_class.from_dict(data)
@@ -671,20 +718,25 @@ class Step(DocItem, VisibleMixin):
         else:
             original_step_type = None
 
-        step = step_class(typelabel=data["typelabel"], name=data.get("name"))
+        # The label is display text, and display text is translated. It
+        # is read back from the saved file so a step keeps the label it
+        # was saved under, but it never identifies the class: a file
+        # written in one language has to load in another.
+        typelabel = data.get("typelabel") or step_class.TYPELABEL
+        step = step_class(typelabel=typelabel, name=data.get("name"))
         if original_step_type:
             step._original_step_type = original_step_type
         step.uid = data["uid"]
-        step.matrix = Matrix.from_list(data["matrix"])
         step.visible = data["visible"]
+        # Files written before the split conflated the two flags: a
+        # hidden step produced no output. Preserve that reading so an
+        # old project keeps its job identical.
+        step.enabled = data.get("enabled", data["visible"])
         step.selected_head_uid = data.get(
             "selected_head_uid", data.get("selected_laser_uid")
         )
-        step.workpiece_uids = list(data.get("workpiece_uids") or [])
-        if not step.workpiece_uids:
-            legacy = data.get("generated_workpiece_uid")
-            if legacy:
-                step.workpiece_uids = [legacy]
+        step.color = data.get("color")
+        step.target_uids = list(data.get("target_uids") or [])
         step.applied_recipe_uid = data.get("applied_recipe_uid")
 
         default_per_wp, default_per_step = (
@@ -818,22 +870,80 @@ class Step(DocItem, VisibleMixin):
         """
         The given workpieces this step applies to, in input order.
 
-        The explicit ``workpiece_uids`` list selects the workpieces and
-        silently skips uids that are not present. An empty list means
-        the step applies to no workpieces.
+        A target is a part or a group, so a group contributes every
+        workpiece inside it: filtering by the raw uid list would miss
+        the parts a group stands for. A uid that names nothing is
+        skipped. An empty target list means the step applies to no
+        workpieces.
         """
-        uids = set(self.workpiece_uids)
-        return [wp for wp in workpieces if wp.uid in uids]
+        covered = {wp.uid for wp in self.target_workpieces()}
+        if not covered:
+            # A detached step has no document to resolve a group in,
+            # so only the uids it names directly can match.
+            covered = set(self.target_uids)
+        return [wp for wp in workpieces if wp.uid in covered]
 
-    def set_workpiece_uids(self, uids: list[str]):
+    def selected_targets(
+        self, targets: Sequence["DocItem"]
+    ) -> list["DocItem"]:
+        """The given targets this step applies to, in input order.
+
+        A target is a part or a group; both are returned as they are
+        given, because the assignment is the entry in this list rather
+        than the parts it happens to cover.
         """
-        Sets the workpieces this step applies to (empty means none) and
+        uids = set(self.target_uids)
+        return [item for item in targets if item.uid in uids]
+
+    def target_workpieces(self) -> list["WorkPiece"]:
+        """Every workpiece this step's targets cover, in target order.
+
+        A group contributes the parts inside it, so a group target and
+        the same parts listed individually run identical work.
+        """
+        doc = self.doc
+        if doc is None:
+            return []
+        workpieces: list[WorkPiece] = []
+        for uid in self.target_uids:
+            item = doc.find_descendant_by_uid(uid)
+            if isinstance(item, Group):
+                workpieces.extend(item.all_workpieces)
+            elif isinstance(item, WorkPiece):
+                workpieces.append(item)
+        return list(dict.fromkeys(workpieces))
+
+    def effective_color(self, fallback: str) -> str:
+        """This step's own color, or *fallback* when it has none.
+
+        A step may be colored to stand out from its siblings; without
+        one it uses the workflow's color, which is what the caller
+        passes in.
+        """
+        return self.color or fallback
+
+    def set_color(self, color: str | None):
+        """Sets this step's own color, or None to use the workflow's.
+
+        The value is normalized like every other stored color, so a
+        name or a short form cannot reach the renderer's hex parser and
+        fail there.
+        """
+        normalized = normalize_color(color)
+        if self.color == normalized:
+            return
+        self.color = normalized
+        self.updated.send(self)
+
+    def set_target_uids(self, uids: list[str]):
+        """
+        Sets the targets this step applies to (empty means none) and
         notifies listeners of the change.
         """
         normalized = list(dict.fromkeys(uids))
-        if self.workpiece_uids == normalized:
+        if self.target_uids == normalized:
             return
-        self.workpiece_uids = normalized
+        self.target_uids = normalized
         self.updated.send(self)
 
     def set_name(self, name: str):
@@ -848,6 +958,18 @@ class Step(DocItem, VisibleMixin):
         if self.cut_speed != speed:
             self.cut_speed = int(speed)
             self.updated.send(self)
+
+    def set_enabled(self, enabled: bool):
+        """Include or exclude this step's work in the generated job.
+
+        Disabling a step is the model-level "do not produce": the
+        pipelines treat it as absent. Hiding it (``set_visible``) only
+        affects the canvas and the preview.
+        """
+        if self.enabled == enabled:
+            return
+        self.enabled = enabled
+        self.updated.send(self)
 
     def set_travel_speed(self, speed: int):
         if self.travel_speed != speed:

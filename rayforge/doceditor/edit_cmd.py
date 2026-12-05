@@ -8,12 +8,14 @@ from typing import (
     cast,
 )
 
-from raygeo.geo import Geometry, Move
+from raygeo.geo import Geometry, Matrix, Move
 
 from ..core.item import DocItem, VisibleMixin
 from ..core.undo import (
     ChangePropertyCommand,
+    Command,
     ListItemCommand,
+    ReorderListCommand,
 )
 from ..core.workpiece import WorkPiece
 from .boundaries import edited_boundaries_command
@@ -25,6 +27,26 @@ if TYPE_CHECKING:
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
+
+
+def _insert_index(owner, before) -> int | None:
+    """Where an item lands among *owner*'s children."""
+    if before is None:
+        return None
+    for index, child in enumerate(owner.children):
+        if child is before:
+            return index
+    return None
+
+
+def _child_index(parent, item) -> int | None:
+    """Where *item* sits among *parent*'s children, if it is there."""
+    if parent is None:
+        return None
+    for index, child in enumerate(parent.children):
+        if child is item:
+            return index
+    return None
 
 
 class EditCmd:
@@ -236,6 +258,17 @@ class EditCmd:
         history = self._editor.history_manager
         top_level_items = self._get_top_level_items(items)
 
+        # Every item about to disappear, including those inside a
+        # removed group. Steps reference targets by uid, so a stale
+        # reference would otherwise outlive the item in the saved file.
+        # A group is itself a target once it is assigned to a step, so
+        # its own uid counts as well as the uids of its parts.
+        removed_target_uids = {
+            descendant.uid
+            for item in top_level_items
+            for descendant in (item, *item.get_descendants())
+        }
+
         with history.transaction(_(transaction_name)) as t:
             for item in top_level_items:
                 if not item.parent:
@@ -254,6 +287,22 @@ class EditCmd:
                 )
                 t.execute(command)
 
+            if removed_target_uids:
+                self._drop_step_references(removed_target_uids)
+
+    def _drop_step_references(self, removed_uids: set[str]) -> None:
+        """Removes deleted items from every step's target list.
+
+        Runs inside the removal transaction so undo restores the step
+        assignments together with the parts.
+        """
+        for step in self._editor.doc.steps:
+            remaining = [
+                uid for uid in step.target_uids if uid not in removed_uids
+            ]
+            if remaining != step.target_uids:
+                step.set_target_uids(remaining)
+
     def rename_item(self, item: DocItem, new_name: str):
         """Renames a document item with an undoable command."""
         new_name = new_name.strip()
@@ -264,6 +313,99 @@ class EditCmd:
             property_name="name",
             new_value=new_name,
             name=_("Rename item"),
+        )
+        self._editor.history_manager.execute(command)
+
+    def reorder_content_items(
+        self,
+        source: DocItem,
+        before: DocItem | None,
+        parent: DocItem | None = None,
+        *,
+        to_root: bool = False,
+    ) -> bool:
+        """Moves *source* in front of *before*, into *parent* if given.
+
+        Within one parent this is a reorder. A different parent is a
+        reparent, which is what dropping a part on a group means; both
+        are one undoable step. ``before`` of ``None`` appends.
+        ``to_root`` moves the item to the document's own list, which is
+        how a part leaves the group it is in; without it a ``parent``
+        of None means "wherever the item already lives".
+
+        Returns whether the document changed. A caller that reports a
+        drop as handled has to know that it was not declined here.
+        """
+        owner = parent if parent is not None else source.parent
+        if to_root:
+            owner = self._editor.doc
+        if owner is None:
+            return False
+        if before is not None and before.parent is not owner:
+            # A position only names a place in the list the anchor sits
+            # in; an anchor from another list says nothing about this
+            # one, so the drop is refused rather than silently appended.
+            return False
+        if source is owner or not owner.can_contain(source):
+            return False
+        if source not in owner.children:
+            index = _insert_index(owner, before)
+            command = ReparentCommand(
+                item=source,
+                new_parent=owner,
+                index=index,
+                name=_("Move part"),
+            )
+            self._editor.history_manager.execute(command)
+            return True
+        if to_root:
+            self._place_at_root(source, before)
+            return True
+        order = [item for item in owner.children if item is not source]
+        if before is None:
+            order.append(source)
+        else:
+            order.insert(order.index(before), source)
+        if order == list(owner.children):
+            return False
+        command = ReorderListCommand(
+            target_obj=owner,
+            list_property_name="children",
+            new_list=order,
+            setter_method_name="set_children",
+            name=_("Reorder parts"),
+        )
+        self._editor.history_manager.execute(command)
+        return True
+
+    def _place_at_root(self, source: DocItem, before: DocItem | None):
+        """Puts *source* in the document's own content list.
+
+        The document mixes parts, groups, setups, and workflows in one
+        child list, so the new order is built from the current content
+        items and handed to the document, which keeps everything else
+        where it is.
+        """
+        doc = self._editor.doc
+        order = [item for item in doc.content_items if item is not source]
+        if before is None:
+            order.append(source)
+        elif before in order:
+            order.insert(order.index(before), source)
+        else:
+            order.append(source)
+        if source.parent is not doc:
+            command = ReparentCommand(
+                item=source, new_parent=doc, name=_("Move part")
+            )
+            self._editor.history_manager.execute(command)
+            return
+        command = ReorderListCommand(
+            target_obj=doc,
+            list_property_name="content_items",
+            new_list=order,
+            setter_method_name="reorder_content_items",
+            name=_("Reorder parts"),
         )
         self._editor.history_manager.execute(command)
 
@@ -438,3 +580,59 @@ class EditCmd:
             t.execute(command)
 
         return new_workpiece
+
+
+class ReparentCommand(Command):
+    """Moves an item into a new parent, at a position among its children.
+
+    The item keeps its place on the canvas. A group's own transform is
+    usually not the identity, so the item's local matrix is rebased onto
+    the new parent instead of being left as it was; both the old parent
+    and the old matrix are restored on undo.
+    """
+
+    def __init__(
+        self,
+        item: DocItem,
+        new_parent: DocItem,
+        index: int | None = None,
+        name: str | None = None,
+    ):
+        super().__init__(name)
+        self.item = item
+        self.new_parent = new_parent
+        self.old_parent = item.parent
+        self.old_index = _child_index(self.old_parent, item)
+        self.new_index = index
+        self.old_matrix = item.matrix.copy()
+        self.new_matrix = self._rebased_matrix()
+
+    def _rebased_matrix(self) -> Matrix:
+        """The local matrix that keeps the item where it is on the canvas.
+
+        Both transforms are read before the move, while the item still
+        hangs off its old parent. A parent that cannot be inverted
+        leaves the matrix alone rather than dropping the item at an
+        arbitrary spot.
+        """
+        try:
+            parent_inv = self.new_parent.get_world_transform().invert()
+        except ValueError:
+            logger.warning(
+                "Cannot rebase a reparented item: the new parent's "
+                "transform is not invertible."
+            )
+            return self.old_matrix
+        return parent_inv @ self.item.get_world_transform()
+
+    def execute(self) -> None:
+        """Moves the item to its new parent, keeping its world position."""
+        self.new_parent.add_child(self.item, self.new_index)
+        self.item.matrix = self.new_matrix
+
+    def undo(self) -> None:
+        """Puts the item back where it was."""
+        if self.old_parent is None:
+            return
+        self.old_parent.add_child(self.item, self.old_index)
+        self.item.matrix = self.old_matrix

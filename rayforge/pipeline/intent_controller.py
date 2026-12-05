@@ -46,13 +46,20 @@ from raygeo.cnc.execution.intent import (
 from raygeo.pipeline.execute import Pipeline as RaygeoPipeline
 from raygeo.pipeline.request import NodeRequest
 
-from .intent_builder import (
-    IntentBuilder,
-    PipelineConfigurationError,
-    UnavailableDriverError,
+from .intent.keys import (
+    JOB_ENCODE_KEY,
+    JOB_KEY,
+    key_kind,
+    parse_command_key,
+    parse_step_key,
     parse_stock_key,
     parse_workpiece_key,
 )
+from .intent.validation import (
+    PipelineConfigurationError,
+    UnavailableDriverError,
+)
+from .intent_builder import IntentBuilder
 from .status_messages import status_message_for_key
 
 if TYPE_CHECKING:
@@ -61,7 +68,6 @@ if TYPE_CHECKING:
     from ..core.setup import Setup
     from ..core.step import Step
     from ..core.stock import StockItem
-    from ..core.workflow import Workflow
     from ..core.workpiece import WorkPiece
     from ..machine.models.machine import Machine
 
@@ -119,9 +125,11 @@ class IntentController:
     """
     Owns a raygeo :class:`Intent` and the surrounding rebuild lifecycle.
 
-    Pairs with the existing :class:`~rayforge.pipeline.pipeline.Pipeline`
-    instance; it consumes the same signals but generates a parallel,
-    cache-aware Intent that the future pipeline cutover will use.
+    Collaborator of :class:`~rayforge.pipeline.pipeline.Pipeline`, which
+    owns one instance and is the only in-package caller. It listens to
+    the document and machine signals, debounces them, builds an intent
+    from the document, executes it, and reports completed outputs back
+    to the facade.
     """
 
     def __init__(
@@ -155,6 +163,10 @@ class IntentController:
         self._pause_count: int = 0
         self._auto_rebuild: bool = True
         self._data_stale_flag: bool = False
+        # A force recalculation drops the raygeo cache before building.
+        # Deferred to the worker so an in-flight rebuild cannot refill
+        # it after the caller asked for a cold start.
+        self._clear_cache_on_rebuild: bool = False
         # Node keys currently reported as active by ``on_batch_progress``
         # mapped to their translated status message, in first-seen order.
         # Completed nodes are removed via the ``\t{key}`` completion
@@ -167,10 +179,14 @@ class IntentController:
         self._workpieces_by_uid: dict[str, WorkPiece] = {}
         self._steps_by_uid: dict[str, Step] = {}
         self._stock_items_by_uid: dict[str, StockItem] = {}
+        self._setups_by_uid: dict[str, Setup] = {}
+        # Job aggregate output per generation, so the encode completion
+        # can be paired with the aggregate from the same run instead of
+        # whatever the facade happens to hold.
+        self._job_aggregates: dict[int, Any] = {}
 
         # Signals for notifying the UI of generation progress.
         self.workpiece_artifact_ready = Signal()
-        self.step_artifact_ready = Signal()
         self.job_aggregate_ready = Signal()
         self.job_generation_finished = Signal()
         self.job_time_updated = Signal()
@@ -231,7 +247,7 @@ class IntentController:
         self._auto_rebuild = value
         if value and self._data_stale_flag:
             self._data_stale_flag = False
-            self._schedule_rebuild()
+            self.request_rebuild()
 
     def pause(self) -> None:
         self._pause_count += 1
@@ -243,7 +259,7 @@ class IntentController:
         if self._pause_count == 0 and self._data_stale_flag:
             self._data_stale_flag = False
             if self._auto_rebuild:
-                self._schedule_rebuild()
+                self.request_rebuild()
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -282,7 +298,7 @@ class IntentController:
                 self._data_stale_flag = True
                 self.data_stale.send(self)
             return
-        self._schedule_rebuild()
+        self.request_rebuild()
 
     def set_doc(self, doc: Doc | None) -> None:
         """Replace the document and trigger a rebuild.
@@ -307,7 +323,11 @@ class IntentController:
         self._machine = machine
         self.force_rebuild()
 
-    def force_rebuild(self, setup_uids: frozenset[str] | None = None) -> None:
+    def force_rebuild(
+        self,
+        setup_uids: frozenset[str] | None = None,
+        clear_cache: bool = False,
+    ) -> None:
         """Cancel any pending debounce and rebuild immediately.
 
         If a rebuild is already running on the background thread, the
@@ -319,9 +339,19 @@ class IntentController:
         intent to those setups' workflows (used to run a subset of a
         multi-setup document); the scope is consumed by the rebuild so
         the next one covers the whole document again.
+
+        When *clear_cache* is set, the raygeo cache is dropped as part
+        of the rebuild. The drop is deferred to the worker rather than
+        done here: a rebuild that is already running would otherwise
+        refill the cache after the call returned, and an intent update
+        would find every token unchanged and hand back the cached
+        result the caller is trying to discard.
         """
         self._next_rebuild_setup_uids = (
             frozenset(setup_uids) if setup_uids is not None else None
+        )
+        self._clear_cache_on_rebuild = (
+            self._clear_cache_on_rebuild or clear_cache
         )
         self._data_stale_flag = False
         if self._rebuild_timer is not None:
@@ -373,7 +403,15 @@ class IntentController:
             if not self.is_rebuild_pending:
                 return
 
-    def _schedule_rebuild(self) -> None:
+    def request_rebuild(self) -> None:
+        """Schedule a rebuild after the debounce window.
+
+        The debounce coalesces a burst of changes into one build: a
+        slider drag emits one ``updated`` per tick but must produce a
+        single rebuild. Callers that cannot wait use
+        :meth:`force_rebuild` instead, and callers that must observe the
+        result use :meth:`wait_until_idle`.
+        """
         if self._rebuild_timer is not None:
             self._rebuild_timer.cancel()
         if self._rebuilding:
@@ -403,6 +441,8 @@ class IntentController:
         self._rebuild_timer = None
         setup_uids = self._next_rebuild_setup_uids
         self._next_rebuild_setup_uids = None
+        clear_cache = self._clear_cache_on_rebuild
+        self._clear_cache_on_rebuild = False
         self._generation_id += 1
         self._rebuilding = True
         self._active_progress = {}
@@ -410,15 +450,24 @@ class IntentController:
         self.rebuild_started.send(self)
 
         def _worker() -> None:
-            if self._doc is None or self._machine is None:
+            doc = self._doc
+            if doc is None or self._machine is None:
                 return
+            if clear_cache:
+                self._raygeo_pipeline.clear_cache()
             builder = IntentBuilder(
                 machine=self._machine,
                 generation_id=gen,
                 loop=getattr(self._task_manager, "loop", None),
             )
+            # The build walks the document while the main thread may
+            # still be editing it. Capture the revision first and verify
+            # it after: a changed value means the build read a document
+            # that was being mutated underneath it, so its output cannot
+            # be trusted as one coherent snapshot.
+            start_revision = doc.mutation_revision
             try:
-                nodes = builder.build(self._doc, setup_uids=setup_uids)
+                nodes = builder.build(doc, setup_uids=setup_uids)
             except UnavailableDriverError as exc:
                 # The main window's machine warning banner names the
                 # missing driver; a notification on every rebuild would
@@ -440,6 +489,20 @@ class IntentController:
                 self._task_manager.schedule_on_main_thread(
                     self._emit_job_generation_failed
                 )
+                return
+            if doc.mutation_revision != start_revision:
+                logger.info(
+                    "Discarding intent built from a mutating document "
+                    "(revision %s -> %s); a rebuild is already armed",
+                    start_revision,
+                    doc.mutation_revision,
+                )
+                # Normally the edit that changed the revision also set
+                # _rebuild_pending, but the two are observed from
+                # different threads. Arming it here makes the retry
+                # unconditional so a torn build can never leave the
+                # pipeline settled on a stale intent.
+                self._rebuild_pending = True
                 return
             try:
                 self._refresh_key_to_item_map(nodes)
@@ -599,7 +662,7 @@ class IntentController:
                 self._emit_pipeline_warnings, warnings
             )
         self._task_manager.schedule_on_main_thread(
-            self._reattach, key, item, output
+            self._reattach, key, item, output, gen
         )
 
     def _on_batch_progress(self, fraction: float, message: str) -> None:
@@ -672,69 +735,100 @@ class IntentController:
             )
         return text
 
-    def _reattach(self, key: str, item: DocItem, output: Any) -> None:
+    def _reattach(
+        self, key: str, item: DocItem, output: Any, gen: int
+    ) -> None:
         """
         Reattach a completed node's output onto the owning DocItem and
         emit the corresponding signal so the UI can update.
 
-        Runs on the application main thread.  Dispatches on the node
-        key shape:
+        Runs on the application main thread.  *gen* is the generation the
+        node was produced from, captured when the completion arrived.
+        It is deliberately not read from the controller here: this method
+        runs later on the main thread, and a rebuild may have bumped the
+        generation in between. Reading it then would relabel an older
+        node's output with the newer generation, so a stale aggregate
+        could be paired with a fresh encode result.
+
+        Dispatches on the node key shape:
 
         * ``workpiece:{wp_uid}:{step_uid}`` →
           :attr:`workpiece_artifact_ready`
-        * ``step:{step_uid}`` → :attr:`step_artifact_ready`
-        * ``job`` → :attr:`job_aggregate_ready`
-        * ``job:encode`` → :attr:`job_generation_finished` (and
+        * ``stock:{stock_uid}`` → :attr:`material_state_ready`
+        * ``job`` → :attr:`job_aggregate_ready` (and
           :attr:`job_time_updated` when a time estimate is available)
+        * ``job:encode`` → :attr:`job_generation_finished`
         """
-        gen = self._generation_id
-        if key.startswith("workpiece:"):
-            parsed = parse_workpiece_key(key)
-            if parsed is None:
-                logger.warning("Malformed workpiece key: %s", key)
-                return
-            wp_uid, step_uid = parsed
-            workpiece = self._find_workpiece(wp_uid)
-            step = self._find_step(step_uid)
-            if workpiece is not None and step is not None:
-                self.workpiece_artifact_ready.send(
-                    self,
-                    step=step,
-                    workpiece=workpiece,
-                    output=output,
-                    generation_id=gen,
-                )
-        elif key.startswith("step:"):
-            step = self._find_step(key.split(":", 1)[1])
-            if step is not None:
-                self.step_artifact_ready.send(
-                    self, step=step, output=output, generation_id=gen
-                )
-        elif key == "job":
-            self.job_aggregate_ready.send(
-                self, output=output, generation_id=gen
+        handler = _EXACT_REATTACH_HANDLERS.get(key)
+        if handler is None:
+            handler = _PREFIX_REATTACH_HANDLERS.get(key_kind(key))
+        if handler is not None:
+            handler(self, key, item, output, gen)
+
+    def _reattach_workpiece(
+        self, key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        parsed = parse_workpiece_key(key)
+        if parsed is None:
+            logger.warning("Malformed workpiece key: %s", key)
+            return
+        wp_uid, step_uid = parsed
+        workpiece = self._find_workpiece(wp_uid)
+        step = self._find_step(step_uid)
+        if workpiece is not None and step is not None:
+            self.workpiece_artifact_ready.send(
+                self,
+                step=step,
+                workpiece=workpiece,
+                output=output,
+                generation_id=gen,
             )
-            time_estimate = (
-                output.time_estimate if output is not None else None
+
+    def _reattach_job(
+        self, _key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        if output is not None:
+            self._job_aggregates[gen] = output
+            # Only the newest generation can still receive an encode
+            # result, so anything older is dead weight.
+            for stale_gen in [g for g in self._job_aggregates if g < gen]:
+                del self._job_aggregates[stale_gen]
+        self.job_aggregate_ready.send(self, output=output, generation_id=gen)
+        time_estimate = output.time_estimate if output is not None else None
+        self.job_time_updated.send(self, total_seconds=time_estimate)
+
+    def _reattach_job_encode(
+        self, _key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        # The encode node of a run consumes that run's aggregate node.
+        # Delivering both together means the consumer never has to look
+        # up a "last aggregate" that another generation may have
+        # replaced in the meantime.
+        aggregate_output = self._job_aggregates.pop(gen, None)
+        self.job_generation_finished.send(
+            self,
+            handle=output,
+            aggregate_output=aggregate_output,
+            task_status="completed",
+            generation_id=gen,
+        )
+
+    def _reattach_stock(
+        self, key: str, _item: DocItem, output: Any, gen: int
+    ) -> None:
+        stock_uid = parse_stock_key(key)
+        if stock_uid is None:
+            return
+        host: DocItem | None = self._find_stock_item(stock_uid)
+        if host is None:
+            host = self._find_setup(stock_uid)
+        if host is not None:
+            self.material_state_ready.send(
+                self,
+                item=host,
+                output=output,
+                generation_id=gen,
             )
-            self.job_time_updated.send(self, total_seconds=time_estimate)
-        elif key == "job:encode":
-            self.job_generation_finished.send(
-                self, handle=output, task_status="completed"
-            )
-        elif key.startswith("stock:"):
-            stock_uid = parse_stock_key(key)
-            if stock_uid is not None:
-                host: DocItem | None = self._find_stock_item(stock_uid)
-                if host is None:
-                    host = self._find_setup(stock_uid)
-                if host is not None:
-                    self.material_state_ready.send(
-                        self,
-                        item=host,
-                        output=output,
-                        generation_id=gen,
-                    )
 
     # ------------------------------------------------------------------
     # Helpers
@@ -747,69 +841,64 @@ class IntentController:
         callback can reattach outputs onto the originating WorkPiece or
         Step without needing to re-walk the Doc.
         """
-
         self._key_to_item = {}
         if self._doc is None:
             return
         # Index workpieces and steps by uid for fast lookup.  Kept on
         # the instance so :meth:`_reattach` can resolve the owning
         # DocItem for a node key without re-walking the doc.
-        workpieces: dict[str, WorkPiece] = {}
-        steps: dict[str, Step] = {}
-        workflows_by_uid: dict[str, Workflow] = {}
-        for wp in self._doc.all_workpieces:
-            workpieces[wp.uid] = wp
-        for workflow in self._doc.workflows:
-            workflows_by_uid[workflow.uid] = workflow
-            for step in workflow.steps:
-                steps[step.uid] = step
-        self._workpieces_by_uid = workpieces
-        self._steps_by_uid = steps
-
-        stock_items: dict[str, StockItem] = {}
-        setups_by_uid: dict[str, Setup] = {}
-        for item in self._doc.stock_items:
-            stock_items[item.uid] = item
-        for setup in self._doc.setups:
-            setups_by_uid[setup.uid] = setup
-        self._stock_items_by_uid = stock_items
-        self._setups_by_uid = setups_by_uid
-        self._workflows_by_uid = workflows_by_uid
+        self._workpieces_by_uid = {
+            wp.uid: wp for wp in self._doc.all_workpieces
+        }
+        self._steps_by_uid = {
+            step.uid: step
+            for workflow in self._doc.workflows
+            for step in workflow.steps
+        }
+        self._stock_items_by_uid = {
+            item.uid: item for item in self._doc.stock_items
+        }
+        self._setups_by_uid = {setup.uid: setup for setup in self._doc.setups}
 
         for n in nodes:
             key = n.key
-            # ``workpiece:{wp_uid}:{step_uid}``
-            if key.startswith("workpiece:"):
-                parsed = parse_workpiece_key(key)
-                if parsed is None:
-                    raise ValueError(
-                        f"Malformed workpiece key in node key map: {key!r}"
-                    )
-                wp_uid, _step_uid = parsed
-                wp = workpieces.get(wp_uid)
-                if wp is not None:
-                    self._key_to_item[key] = wp
-            # ``step:{step_uid}``, or ``command:{step_uid}`` — the
-            # compute node key of a geometry-less step, which maps to
-            # the step itself.
-            elif key.startswith(("step:", "command:")):
-                _, s_uid = key.split(":")
-                step = steps.get(s_uid)
-                if step is not None:
-                    self._key_to_item[key] = step
-            # ``stock:{stock_uid}`` — a flat stock item or, when no
-            # stock item carries the uid, a rotary setup.
-            elif key.startswith("stock:"):
-                stock_uid = parse_stock_key(key)
-                if stock_uid is not None:
-                    item = stock_items.get(stock_uid)
-                    if item is None:
-                        item = setups_by_uid.get(stock_uid)
-                    if item is not None:
-                        self._key_to_item[key] = item
-            # ``job`` or ``job:encode``
-            elif key == "job" or key == "job:encode":
-                self._key_to_item[key] = self._doc
+            resolver = _EXACT_ITEM_RESOLVERS.get(key)
+            if resolver is None:
+                resolver = _PREFIX_ITEM_RESOLVERS.get(key_kind(key))
+            if resolver is None:
+                continue
+            item = resolver(self, key)
+            if item is not None:
+                self._key_to_item[key] = item
+
+    def _resolve_workpiece_item(self, key: str) -> DocItem | None:
+        parsed = parse_workpiece_key(key)
+        if parsed is None:
+            raise ValueError(
+                f"Malformed workpiece key in node key map: {key!r}"
+            )
+        wp_uid, _step_uid = parsed
+        return self._workpieces_by_uid.get(wp_uid)
+
+    def _resolve_step_item(self, key: str) -> DocItem | None:
+        step_uid = parse_step_key(key)
+        return self._steps_by_uid.get(step_uid) if step_uid else None
+
+    def _resolve_command_item(self, key: str) -> DocItem | None:
+        step_uid = parse_command_key(key)
+        return self._steps_by_uid.get(step_uid) if step_uid else None
+
+    def _resolve_stock_item(self, key: str) -> DocItem | None:
+        stock_uid = parse_stock_key(key)
+        if stock_uid is None:
+            return None
+        item: DocItem | None = self._stock_items_by_uid.get(stock_uid)
+        if item is None:
+            item = self._setups_by_uid.get(stock_uid)
+        return item
+
+    def _resolve_doc_item(self, _key: str) -> DocItem | None:
+        return self._doc
 
     def _find_workpiece(self, uid: str) -> WorkPiece | None:
         return self._workpieces_by_uid.get(uid)
@@ -823,9 +912,6 @@ class IntentController:
     def _find_setup(self, uid: str) -> Setup | None:
         return self._setups_by_uid.get(uid)
 
-    def _find_workflow(self, uid: str) -> Workflow | None:
-        return self._workflows_by_uid.get(uid)
-
     def shutdown(self) -> None:
         """Cancel any pending rebuild timer and disconnect signals."""
         if self._rebuild_timer is not None:
@@ -838,3 +924,34 @@ class IntentController:
                 "Error during IntentController shutdown",
                 exc_info=True,
             )
+
+
+_EXACT_REATTACH_HANDLERS: dict[
+    str, Callable[[IntentController, str, DocItem, Any, int], None]
+] = {
+    JOB_KEY: IntentController._reattach_job,
+    JOB_ENCODE_KEY: IntentController._reattach_job_encode,
+}
+
+_PREFIX_REATTACH_HANDLERS: dict[
+    str, Callable[[IntentController, str, DocItem, Any, int], None]
+] = {
+    "workpiece": IntentController._reattach_workpiece,
+    "stock": IntentController._reattach_stock,
+}
+
+_EXACT_ITEM_RESOLVERS: dict[
+    str, Callable[[IntentController, str], DocItem | None]
+] = {
+    JOB_KEY: IntentController._resolve_doc_item,
+    JOB_ENCODE_KEY: IntentController._resolve_doc_item,
+}
+
+_PREFIX_ITEM_RESOLVERS: dict[
+    str, Callable[[IntentController, str], DocItem | None]
+] = {
+    "workpiece": IntentController._resolve_workpiece_item,
+    "step": IntentController._resolve_step_item,
+    "command": IntentController._resolve_command_item,
+    "stock": IntentController._resolve_stock_item,
+}

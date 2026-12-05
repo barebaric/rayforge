@@ -1,16 +1,58 @@
 """UI tests for material swatches and the add/edit material dialog."""
 
+import time
+import uuid
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 import pyvips
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
 
 from rayforge.core.material import Material, MaterialAppearance
 from rayforge.ui_gtk.doceditor.add_material_dialog import AddMaterialDialog
 from rayforge.ui_gtk.shared.texture_loader import create_material_swatch
 
 pytestmark = pytest.mark.ui
+
+
+def _pump(seconds: float = 0.05) -> None:
+    """Process pending GTK events for a short while."""
+    context = GLib.main_context_default()
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        while context.pending():
+            context.iteration(False)
+        time.sleep(0.01)
+
+
+def _wait_for(predicate, timeout: float = 3.0) -> bool:
+    """Pump the event loop until the predicate holds."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if predicate():
+            return True
+        _pump(0.05)
+    return predicate()
+
+
+def _descendants(widget: Gtk.Widget) -> Iterator[Gtk.Widget]:
+    """Yield every descendant of the widget depth-first."""
+    child = widget.get_first_child()
+    while child is not None:
+        yield child
+        yield from _descendants(child)
+        child = child.get_next_sibling()
+
+
+def _title_label(row: Adw.ActionRow) -> Gtk.Label:
+    """Return the label that renders the title of a preferences row."""
+    for widget in _descendants(row):
+        if not isinstance(widget, Gtk.Label):
+            continue
+        if widget.get_text() == row.get_title():
+            return widget
+    raise AssertionError(f"no title label in row {row.get_title()!r}")
 
 
 def _write_webp(path: Path, size: int = 64) -> None:
@@ -108,6 +150,41 @@ class TestAddMaterialDialog:
         dialog = AddMaterialDialog()
 
         assert dialog.texture_scale_row.get_sensitive() is False
+
+    def test_pbr_row_titles_are_not_wrapped_character_by_character(self):
+        """Slider row titles stay on one line when the dialog is shown.
+
+        AlertDialog presents its extra child at the minimum width, which
+        is narrower than a PBR row needs once the fixed-width slider and
+        the value entry are placed. Without an explicit content width the
+        title label is starved and wraps after every character.
+        """
+        app = Adw.Application(
+            application_id=f"org.rayforge.test.material.{uuid.uuid4().hex}"
+        )
+        app.register(None)
+        app.activate()
+        window = Gtk.ApplicationWindow(application=app)
+        window.set_default_size(1200, 900)
+        dialog = AddMaterialDialog()
+        group = dialog.get_extra_child()
+        assert group is not None
+        window.present()
+        dialog.present(window)
+
+        try:
+            assert _wait_for(lambda: group.get_width() > 0)
+            _pump(0.2)
+
+            label = _title_label(dialog.roughness_row)
+            unwrapped_width = label.create_pango_layout(
+                label.get_text()
+            ).get_pixel_size()[0]
+
+            assert label.get_width() >= unwrapped_width
+        finally:
+            window.destroy()
+            app.quit()
 
     def test_pbr_rows_are_sliders(self):
         """Roughness and metallic are edited with sliders."""

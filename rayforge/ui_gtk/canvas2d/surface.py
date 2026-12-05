@@ -19,7 +19,7 @@ from ...machine.models.machine import Machine
 from ...machine.models.machine_panel import MachinePanel
 from ...pipeline.artifact import RenderContext
 from ...shared.units.formatter import get_preferred_unit_factor
-from ..canvas import Canvas, CanvasElement, WorldSurface
+from ..canvas import Canvas, CanvasElement, HoverSource, WorldSurface
 from ..shared.keyboard import is_primary_modifier
 from . import context_menu
 from .elements.axis_extent_frame import (
@@ -87,9 +87,9 @@ class WorkSurface(WorldSurface):
         self._cam_visible = cam_visible
         self._transform_start_states: dict[CanvasElement, dict] = {}
         self.right_click_context: dict | None = None
-        # The workflow colors the pipeline view context was built for.
-        # A change re-renders the ops in the workflows' new colors.
-        self._workflow_color_signature: tuple[tuple[str, str], ...] = ()
+        # The colors the pipeline view context was built for. A change
+        # re-renders the ops in the new colors.
+        self._workflow_color_signature: tuple[tuple[str, str | None], ...] = ()
         self._active_setup_uid: str | None = None
         self._workflow_color_refresh_id: int | None = None
 
@@ -111,6 +111,7 @@ class WorkSurface(WorldSurface):
         self._nogo_zone_elements: dict[str, NogoZoneElement] = {}
         self._nogo_zones_visible = True
         self._projection = CanvasProjection()
+        self._hovered_group_element: GroupElement | None = None
 
         # Initialize the base WorldSurface with machine dimensions
         super().__init__(
@@ -546,13 +547,24 @@ class WorkSurface(WorldSurface):
         self.queue_draw()
         return GLib.SOURCE_REMOVE
 
-    def _current_workflow_colors(self) -> tuple[tuple[str, str], ...]:
-        """The (uid, color) pairs of all workflows in the document."""
+    def _current_workflow_colors(
+        self,
+    ) -> tuple[tuple[str, str | None], ...]:
+        """The (uid, color) pairs that decide the ops colors.
+
+        A step's own color outranks its workflow's, so a step color is
+        part of the signature too: without it, recoloring one step would
+        mark the theme dirty but never rebuild the render context.
+        """
         if self.doc is None:
             return ()
-        return tuple(
+        entries = [
             (workflow.uid, workflow.color) for workflow in self.doc.workflows
-        )
+        ]
+        entries += [
+            (step.uid, step.color) for step in self.doc.steps if step.color
+        ]
+        return tuple(entries)
 
     def _on_document_changed(self, sender, **kwargs):
         """Reconnect all doc signals when a new doc is loaded."""
@@ -1051,8 +1063,12 @@ class WorkSurface(WorldSurface):
             laser_color_sets={
                 uid: cs.to_dict() for uid, cs in theme.laser_color_sets.items()
             },
-            layer_color_sets={
-                uid: cs.to_dict() for uid, cs in theme.layer_color_sets.items()
+            workflow_color_sets={
+                uid: cs.to_dict()
+                for uid, cs in theme.workflow_color_sets.items()
+            },
+            step_color_sets={
+                uid: cs.to_dict() for uid, cs in theme.step_color_sets.items()
             },
             ops_color_mode=get_context().config.ops_color_mode,
         )
@@ -1077,12 +1093,23 @@ class WorkSurface(WorldSurface):
             )
         }
         for workflow in doc.workflows:
-            if any(
-                uids.intersection(step.workpiece_uids)
-                for step in workflow.steps
-            ):
-                return hex_to_rgba(workflow.color)
+            if not any(workflow.covers_workpiece(uid) for uid in uids):
+                continue
+            color = self._color_of(workflow)
+            if color is not None:
+                return hex_to_rgba(color)
         return None
+
+    @staticmethod
+    def _color_of(workflow) -> str | None:
+        """The color that stands for *workflow*, steps included.
+
+        The workflow's own color wins, then the first colored step's, so
+        handles match the toolpaths a user sees.
+        """
+        if workflow.color:
+            return workflow.color
+        return next((s.color for s in workflow.steps if s.color), None)
 
     def _create_and_add_document_element(self, doc):
         """Creates a new DocumentElement and adds it to the canvas root."""
@@ -1796,3 +1823,25 @@ class WorkSurface(WorldSurface):
                 elem.selected = True
 
         self._finalize_selection_state()
+
+    def set_hovered_group(self, group: Group | None):
+        """
+        Shows the dashed bounds of the given group, or hides them again.
+
+        Allows UI parts outside the canvas to emphasize a group without
+        moving the pointer over it.
+
+        Args:
+            group: The group to emphasize, or None to clear the hover.
+        """
+        element = self.find_by_data(group) if group is not None else None
+        new_element = element if isinstance(element, GroupElement) else None
+        if self._hovered_group_element is new_element:
+            return
+        if self._hovered_group_element is not None:
+            self._hovered_group_element.set_hovered(
+                False, HoverSource.EXTERNAL
+            )
+        self._hovered_group_element = new_element
+        if new_element is not None:
+            new_element.set_hovered(True, HoverSource.EXTERNAL)

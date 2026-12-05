@@ -63,9 +63,9 @@ function HeroSection() {
             <span className={styles.heroTitleLine2}>до реальних проєктів</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Rayforge — творчий набір для вашого лазерного верстата.
-            Проєктуйте, готуйте та створюйте — усе в одній безкоштовній
-            програмі з відкритим кодом.
+            Rayforge — творчий набір для вашого лазерного верстата,
+            CNC-фрезера та ножового різака. Проєктуйте, готуйте та створюйте —
+            усе в одній безкоштовній програмі з відкритим кодом.
           </p>
           <div className={styles.heroCtaButtons}>
             <Link to={downloadTo} className={styles.buttonDark}>
@@ -107,7 +107,7 @@ const capabilities = [
   },
   {
     icon: mdiLayersOutline,
-    label: 'Багатошарові завдання',
+    label: 'Робочі процеси та налаштування',
     to: '/docs/features/multi-layer',
   },
   {
@@ -192,7 +192,7 @@ function FeatureCardsSection() {
     {
       title: 'Створення',
       subtitle:
-        'Запускайте лазерні та CNC-завдання впевнено. Швидко. Точно. Надійно.',
+        'Запускайте лазерні, CNC- та ножові завдання впевнено. Швидко. Точно. Надійно.',
       image: '/screenshots/main-3d-bee.webp',
     },
   ];
@@ -317,7 +317,7 @@ export default function Home() {
   return (
     <Layout
       title="Безкоштовне програмне забезпечення з відкритим кодом для лазерного різання"
-      description="Rayforge — безкоштовне програмне забезпечення з відкритим кодом для лазерного різання та гравіювання на верстатах з GRBL. Проєктуйте з AI, симулюйте у 3D та керуйте лазером — альтернатива LightBurn."
+      description="Rayforge — безкоштовне програмне забезпечення з відкритим кодом для лазерного різання, CNC-фрезерування та ножового різання. Підтримує верстати GRBL, Marlin, Ruida, Smoothieware і xTool. Проєктуйте з AI, симулюйте у 3D та керуйте верстатом — альтернатива LightBurn."
     >
       <main className={styles.pageWrapper}>
 

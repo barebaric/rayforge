@@ -65,7 +65,7 @@ def test_migrate_v0_to_flat_shape():
         {"name": "MeshCorrection"}
     ]
     assert cut_workflow["setup_uid"] == cut_setup["uid"]
-    assert "workpiece_uids" not in cut_workflow
+    assert "target_uids" not in cut_workflow
     assert engrave_workflow["uid"] == "layer-2"
     assert engrave_workflow["name"] == "Engrave"
     assert engrave_workflow["setup_uid"] == engrave_setup["uid"]
@@ -99,6 +99,12 @@ def test_migrate_groups_layers_by_setup():
 
 
 def test_migrate_bakes_layer_transform_into_children():
+    """The old layer transform lands on the content, not the workflow.
+
+    A workflow's matrix is not consumed by anything, so the migration
+    does not carry it; only the items that are actually placed get the
+    baked transform.
+    """
     v0 = _v0_doc()
     transform = Matrix.translation(10, 20)
     v0["children"][0]["matrix"] = transform.to_list()
@@ -106,7 +112,7 @@ def test_migrate_bakes_layer_transform_into_children():
     migrated = migrate(v0)
 
     workflow = _children(migrated, "workflow")[0]
-    assert workflow["matrix"] == transform.to_list()
+    assert "matrix" not in workflow
     assert _one(migrated, "workpiece")["matrix"] == transform.to_list()
 
 
@@ -162,7 +168,7 @@ def test_current_schema_keeps_explicit_part_lists():
                         "type": "step",
                         "typelabel": "Contour",
                         "matrix": IDENTITY,
-                        "workpiece_uids": ["wp-a"],
+                        "target_uids": ["wp-a"],
                         "children": [],
                     }
                 ],
@@ -290,3 +296,159 @@ def test_migrate_uses_workflow_name_when_layer_matches_part():
     migrated = migrate(v0)
 
     assert _one(migrated, "workflow")["name"] == "Cut Workflow"
+
+
+def test_migrate_hidden_stock_becomes_disabled():
+    """A hidden stock item from before the split loads as disabled.
+
+    Hiding a stock item used to remove it from the job, so an old file
+    whose stock was hidden must keep producing the same output now that
+    visibility is display-only.
+    """
+    data = Doc().to_dict()
+    data["schema_version"] = 2
+    data["children"].append(
+        {
+            "uid": "stock-1",
+            "type": "stockitem",
+            "name": "Hidden Stock",
+            "matrix": IDENTITY,
+            "stock_asset_uid": "asset-1",
+            "visible": False,
+        }
+    )
+
+    migrated = migrate(data)
+
+    item = _one(migrated, "stockitem")
+    assert item["visible"] is False
+    assert item["enabled"] is False
+
+
+def test_migrate_visible_stock_stays_enabled():
+    data = Doc().to_dict()
+    data["schema_version"] = 2
+    data["children"].append(
+        {
+            "uid": "stock-1",
+            "type": "stockitem",
+            "name": "Shown Stock",
+            "matrix": IDENTITY,
+            "stock_asset_uid": "asset-1",
+            "visible": True,
+        }
+    )
+
+    migrated = migrate(data)
+
+    assert _one(migrated, "stockitem")["enabled"] is True
+
+
+def test_migrate_keeps_an_existing_enabled_flag():
+    """The migration does not overwrite a flag the file already has."""
+    data = Doc().to_dict()
+    data["schema_version"] = 2
+    data["children"].append(
+        {
+            "uid": "stock-1",
+            "type": "stockitem",
+            "name": "Stock",
+            "matrix": IDENTITY,
+            "stock_asset_uid": "asset-1",
+            "visible": True,
+            "enabled": False,
+        }
+    )
+
+    migrated = migrate(data)
+
+    assert _one(migrated, "stockitem")["enabled"] is False
+
+
+def test_migrate_v3_renames_step_targets():
+    """A step's old workpiece_uids key becomes target_uids."""
+    data = Doc().to_dict()
+    data["schema_version"] = 3
+    data["children"].append(
+        {"uid": "wf-1", "type": "workflow", "name": "W", "children": []}
+    )
+    workflow = data["children"][-1]
+    workflow["children"].append(
+        {
+            "uid": "step-1",
+            "type": "step",
+            "step_type": "ContourStep",
+            "name": "Cut",
+            "visible": True,
+            "workpiece_uids": ["wp-a", "wp-b"],
+            "generated_workpiece_uid": None,
+        }
+    )
+
+    migrated = migrate(data)
+
+    migrated_workflow = next(
+        child for child in migrated["children"] if child["uid"] == "wf-1"
+    )
+    step = migrated_workflow["children"][-1]
+    assert migrated["schema_version"] == CURRENT_DOC_SCHEMA_VERSION
+    assert step["target_uids"] == ["wp-a", "wp-b"]
+    assert "workpiece_uids" not in step
+    assert "generated_workpiece_uid" not in step
+
+
+def test_migrate_v3_folds_the_single_workpiece_key():
+    """A step with only the single-target key keeps that one target."""
+    data = Doc().to_dict()
+    data["schema_version"] = 3
+    data["children"].append(
+        {"uid": "wf-1", "type": "workflow", "name": "W", "children": []}
+    )
+    workflow = data["children"][-1]
+    workflow["children"].append(
+        {
+            "uid": "step-1",
+            "type": "step",
+            "step_type": "ContourStep",
+            "name": "Cut",
+            "visible": True,
+            "generated_workpiece_uid": "wp-only",
+        }
+    )
+
+    migrated = migrate(data)
+
+    migrated_workflow = next(
+        child for child in migrated["children"] if child["uid"] == "wf-1"
+    )
+    step = migrated_workflow["children"][-1]
+    assert step["target_uids"] == ["wp-only"]
+    assert "generated_workpiece_uid" not in step
+
+
+def test_migrate_v3_leaves_a_stepless_step_alone():
+    """A step that named no target gains no target list."""
+    data = Doc().to_dict()
+    data["schema_version"] = 3
+    data["children"].append(
+        {"uid": "wf-1", "type": "workflow", "name": "W", "children": []}
+    )
+    workflow = data["children"][-1]
+    workflow["children"].append(
+        {
+            "uid": "step-1",
+            "type": "step",
+            "step_type": "CommandStep",
+            "name": "Command",
+            "visible": True,
+        }
+    )
+
+    migrated = migrate(data)
+
+    migrated_workflow = next(
+        child for child in migrated["children"] if child["uid"] == "wf-1"
+    )
+    step = migrated_workflow["children"][-1]
+    assert "target_uids" not in step
+    assert "workpiece_uids" not in step

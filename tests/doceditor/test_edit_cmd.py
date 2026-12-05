@@ -2,6 +2,7 @@ import pytest
 
 from rayforge.core.group import Group
 from rayforge.core.item import DocItem
+from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.edit_cmd import EditCmd
 from rayforge.doceditor.editor import DocEditor
@@ -339,3 +340,223 @@ def test_rename_item_ignores_empty_and_unchanged(
     edit_cmd.rename_item(wp, "front panel")
     assert wp.name == "front panel"
     assert len(doc_editor.history_manager.undo_stack) == 1
+
+
+def test_reorder_content_items_moves_a_part_before_another(doc_editor):
+    """Reordering in the Parts list moves one part before another."""
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    third = WorkPiece("Third")
+    for part in (first, second, third):
+        doc.add_child(part)
+
+    doc_editor.edit.reorder_content_items(third, first)
+
+    assert doc.content_items == [third, first, second]
+
+    doc.history_manager.undo()
+    assert doc.content_items == [first, second, third]
+
+
+def test_reorder_content_items_appends_without_an_anchor(doc_editor):
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    for part in (first, second):
+        doc.add_child(part)
+
+    doc_editor.edit.reorder_content_items(first, None)
+
+    assert doc.content_items == [second, first]
+
+
+def test_reorder_content_items_moves_a_part_inside_its_group(doc_editor):
+    """A row inside a group moves within that group, not out of it.
+
+    The tree lists a group's parts under it, so dragging one there is a
+    reorder of the group's own children. Resolving the move against the
+    document's top-level parts instead raised, and the drop did nothing.
+    """
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    third = WorkPiece("Third")
+    doc.add_child(group)
+    for part in (first, second, third):
+        group.add_child(part)
+
+    doc_editor.edit.reorder_content_items(third, first)
+
+    assert group.children == [third, first, second]
+    assert doc.content_items == [group]
+
+    doc.history_manager.undo()
+    assert group.children == [first, second, third]
+
+
+def test_reorder_content_items_ignores_an_anchor_in_another_group(
+    doc_editor,
+):
+
+    doc = doc_editor.doc
+    one = Group("One")
+    other = Group("Other")
+    inside = WorkPiece("Inside")
+    elsewhere = WorkPiece("Elsewhere")
+    doc.add_child(one)
+    doc.add_child(other)
+    one.add_child(inside)
+    other.add_child(elsewhere)
+
+    doc_editor.edit.reorder_content_items(inside, elsewhere)
+
+    assert one.children == [inside]
+    assert other.children == [elsewhere]
+
+
+def test_reparenting_keeps_the_part_where_it_is_on_the_canvas(doc_editor):
+    """A group carries its own transform, so moving into one must rebase.
+
+    Left as it was, the local matrix would be read relative to the new
+    parent, and the part would jump by the group's offset.
+    """
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    group.pos = (100, 50)
+    doc.add_child(group)
+    part = WorkPiece("Part")
+    part.pos = (10, 20)
+    doc.add_child(part)
+    world_before = part.get_world_transform()
+
+    doc_editor.edit.reorder_content_items(part, None, group)
+
+    assert part.parent is group
+    assert part.get_world_transform().is_close(world_before)
+
+    doc.history_manager.undo()
+    assert part.parent is doc
+    assert part.get_world_transform().is_close(world_before)
+
+
+def test_reparenting_onto_its_own_group_is_refused(doc_editor):
+    """A group dropped on itself would hang below itself."""
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    inner = Group("Inner")
+    doc.add_child(group)
+    group.add_child(inner)
+    part = WorkPiece("Part")
+    inner.add_child(part)
+
+    doc_editor.edit.reorder_content_items(group, None, inner)
+
+    assert group.parent is doc
+    assert inner in group.children
+
+
+def test_a_reorder_that_cannot_apply_reports_failure(doc_editor):
+    """A drop handler reports what it handled.
+
+    A step keeps an ordered uid list rather than children, so a part
+    dropped between two of its parts does not name a child parent. The
+    command has to say so instead of leaving the caller to believe the
+    move happened.
+    """
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    for part in (first, second):
+        doc.add_child(part)
+    step = Step(typelabel="Contour", name="S")
+    step.set_target_uids([first.uid, second.uid])
+    doc.workflows[0].add_step(step)
+
+    applied = doc_editor.edit.reorder_content_items(second, first, step)
+
+    assert applied is False
+    assert step.target_uids == [first.uid, second.uid]
+
+
+def test_an_applied_reorder_reports_success(doc_editor):
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    second = WorkPiece("Second")
+    for part in (first, second):
+        doc.add_child(part)
+
+    assert doc_editor.edit.reorder_content_items(second, first) is True
+    assert doc.content_items == [second, first]
+
+
+def test_reorder_content_items_moves_a_part_out_of_its_group(doc_editor):
+    """``to_root`` names the document's list, not the part's group.
+
+    Without it a parent of None means "wherever the item already lives",
+    so a request to leave the group reordered the part inside the group
+    and the drag looked ignored.
+    """
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+    top = WorkPiece("Top")
+    doc.add_child(top)
+
+    changed = doc_editor.edit.reorder_content_items(inner, top, to_root=True)
+
+    assert changed is True
+    assert inner.parent is doc
+    assert inner not in group.children
+    assert [item.name for item in doc.content_items] == [
+        "Group",
+        "Inner",
+        "Top",
+    ]
+
+    doc.history_manager.undo()
+    assert inner.parent is group
+    assert inner in group.children
+
+
+def test_reorder_content_items_can_append_at_the_root(doc_editor):
+    """The end of the Parts list is a position too."""
+
+    doc = doc_editor.doc
+    first = WorkPiece("First")
+    doc.add_child(first)
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+
+    doc_editor.edit.reorder_content_items(inner, None, to_root=True)
+
+    assert inner.parent is doc
+    assert doc.content_items[-1] is inner
+
+
+def test_reorder_content_items_at_the_root_is_undoable(doc_editor):
+    """One step, so the part is never left half moved."""
+
+    doc = doc_editor.doc
+    group = Group("Group")
+    doc.add_child(group)
+    inner = WorkPiece("Inner")
+    group.add_child(inner)
+
+    doc_editor.edit.reorder_content_items(inner, None, to_root=True)
+    doc.history_manager.undo()
+
+    assert inner.parent is group
+    assert doc.content_items == [group]

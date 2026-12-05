@@ -81,13 +81,17 @@ class OpsTransformer(ABC):
         The transformer is self-sufficient: it queries whatever state
         it needs from *machine* (the resolved
         :class:`~rayforge.machine.models.machine.Machine`, or ``None``
-        when unavailable). *settings* additionally carries step-specific
-        values such as the step's cut speed and its bidirectional scan
-        offset; transformers that need none ignore it. The returned
-        object is one of the ``*Spec`` pyclasses defined in
-        :mod:`raygeo.ops.transform`. Implementations must not return
-        ``None``: if the transformer cannot run, raise an exception
-        describing the misconfiguration instead.
+        when unavailable). *settings* carries the values the step that
+        owns this transformer offers through
+        :meth:`~rayforge.core.step.Step.transformer_settings`; it is
+        ``None`` for workflow-level post processors, which run after the
+        steps have been merged. Transformers must treat every key as
+        optional and fall back to their own configured default, because
+        the step type they are attached to may not provide it.
+
+        Implementations must not return ``None``: if the transformer
+        cannot run, raise an exception describing the misconfiguration
+        instead.
         """
 
     def to_dict(self) -> dict[str, Any]:

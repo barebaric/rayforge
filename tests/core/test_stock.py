@@ -510,3 +510,25 @@ def test_stock_item_world_geometry_vs_rect_geometry():
     assert geo_rect[1] == pytest.approx(rect_rect[1])
     assert geo_rect[2] == pytest.approx(rect_rect[2])
     assert geo_rect[3] == pytest.approx(rect_rect[3])
+
+
+def test_enabled_survives_roundtrip():
+    asset = StockAsset(name="sheet")
+    item = StockItem(stock_asset_uid=asset.uid, name="sheet")
+    item.set_enabled(False)
+
+    restored = StockItem.from_dict(item.to_dict())
+
+    assert restored.enabled is False
+    assert restored.visible is True
+
+
+def test_visibility_and_enabled_are_independent():
+    """Hiding a stock item must not change whether it produces work."""
+    asset = StockAsset(name="sheet")
+    item = StockItem(stock_asset_uid=asset.uid, name="sheet")
+
+    item.set_visible(False)
+
+    assert item.visible is False
+    assert item.enabled is True

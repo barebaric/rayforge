@@ -14,6 +14,13 @@ Ve a **Ayuda → Guardar Registro de Depuración** en la barra de menú. Esto em
 información de diagnóstico necesaria en un solo archivo `.zip`. Guarda este archivo en una ubicación
 memorable, como tu Escritorio.
 
+![Diálogo Guardar Registro de Depuración con el enlace a la carpeta de registros de sesión](/screenshots/debug-log-dialog.webp)
+
+Si necesitas el registro de una sesión anterior, haz clic en el enlace **Abrir la carpeta de
+registros de sesión** en ese diálogo. El informe solo contiene el registro de la sesión actual; el
+enlace abre en tu administrador de archivos la carpeta que contiene los registros de tus sesiones
+anteriores, para que puedas elegir el registro de la sesión en la que ocurrió el problema.
+
 #### 2. Crear un Issue en GitHub
 
 Ve a nuestra [página de GitHub Issues](https://github.com/barebaric/rayforge/issues/new/choose) y

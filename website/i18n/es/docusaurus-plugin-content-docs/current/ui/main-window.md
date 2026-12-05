@@ -19,6 +19,13 @@ Accede a todas las funciones de Rayforge a través de menús organizados:
   trabajos
 - **Ayuda**: Acerca de, Donar, Guardar Registro de Depuración
 
+**Ayuda → Acerca de** (también <kbd>F1</kbd>) muestra la versión de la app, la licencia y enlaces al
+proyecto. Su fila **Carpeta de registros de sesión** abre en tu administrador de archivos la carpeta
+que contiene los registros de sesiones anteriores, lo cual es útil cuando un mantenedor te pide el
+registro de una ejecución anterior.
+
+![Diálogo Acerca de](/screenshots/about-dialog.webp)
+
 ### 2. Barra de Herramientas
 
 Acceso rápido a controles usados frecuentemente:
@@ -83,25 +90,73 @@ trabajo. Haz doble clic en un material para editar sus propiedades; al añadir u
 abre su diálogo de ajustes, y al añadir un flujo de trabajo también se abre el suyo. Una
 configuración usada por un flujo de trabajo no se puede eliminar; elimina primero ese flujo de
 trabajo. Las secciones vacías muestran una breve indicación en lugar de filas secundarias. Haz clic
-en el encabezado de una sección para plegarla o desplegarla. Arrastra una pieza a un flujo de
-trabajo para añadirla a todos sus pasos, o a un paso para añadirla solo allí. Haz clic derecho en
-una pieza para quitarla de su paso o eliminarla del documento. Haz clic en una pieza para
-seleccionarla, haz clic con <kbd>shift</kbd> en otra fila para ampliar la selección a las filas
+en el encabezado de una sección para plegarla o desplegarla. Los flujos de trabajo y sus pasos
+aparecen desplegados de forma predeterminada, de modo que las piezas sobre las que opera cada paso
+sean visibles de inmediato; haz clic en el encabezado de un flujo de trabajo o de un paso para
+plegarlo o desplegarlo. Arrastra una pieza a un flujo de trabajo para añadirla a todos sus pasos, o
+a un paso para añadirla solo allí. Si arrastras una pieza que ya pertenece a un paso sobre otro
+paso, se mueve: sobre una pieza de ese paso ocupa su posición, y sobre el encabezado del paso se
+añade al final. Suéltala sobre otra pieza de la misma lista para reordenar ambas, o sobre un grupo
+para moverla dentro de ese grupo. Una línea marca dónde caerá la pieza, y su sangría indica a qué
+lista se une. Los grupos y los flujos de trabajo también se pueden arrastrar para reordenarlos. Haz
+clic derecho en una pieza para quitarla de su paso o eliminarla del documento. Haz clic en una pieza
+para seleccionarla, haz clic con <kbd>shift</kbd> en otra fila para ampliar la selección a las filas
 intermedias, y haz clic con <kbd>ctrl</kbd> en una fila para añadirla o quitarla. Con
 <kbd>ctrl</kbd>+<kbd>shift</kbd>-clic añades un intervalo a la selección actual. La selección se
 refleja en el lienzo y en el panel de propiedades, por lo que varias piezas se pueden mover,
-alinear, distribuir o agrupar juntas. Cada paso guarda su propia lista de piezas; un paso sin piezas
-no se ejecuta para ninguna. El lienzo muestra todas las piezas y materiales del documento.
+alinear, distribuir o agrupar juntas. Pulsa <kbd>espacio</kbd> mientras la barra lateral tiene el
+foco para mostrar u ocultar los elementos seleccionados. Cada paso guarda su propia lista de piezas;
+un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las piezas y materiales del
+
+El objetivo de un paso también puede ser un grupo en lugar de una pieza suelta. Si arrastras un
+grupo sobre un paso o un flujo de trabajo, el grupo se asigna como un solo objetivo en vez de
+descomponerse en sus piezas, así que reorganizarlo más tarde mantiene la asignación. El grupo
+aparece bajo el paso como una sola fila con el número de piezas que abarca; sus piezas no se listan
+allí por separado, porque la asignación es el grupo, y quitar la fila quita el grupo completo de ese
+paso. Una pieza cuenta como cubierta cuando un paso la nombra directamente o cuando está dentro de
+un grupo que un paso tiene como objetivo; eso decide en el lienzo y en la vista previa 3D qué flujo
+de trabajo colorea una pieza.
+
+Los flujos de trabajo y los pasos se colorean, y el color se dibuja como una barra en el borde
+derecho de la fila. Los pasos nuevos reciben un color y los flujos de trabajo nuevos no: los pasos
+llevan el color, para que dos operaciones de un mismo flujo se distingan sin configurar nada. El
+color de un paso tiene prioridad para su trayectoria; sin uno usa el de su flujo de trabajo, y sin
+ninguno de los dos se usa el color del láser del cabezal activo. Define o quita un color con la
+muestra y su botón de borrar en los ajustes de un paso o de un flujo de trabajo. Mientras no haya
+nada definido, la muestra enseña el color del láser, que es con el que se dibujará la trayectoria.
+La preferencia **Colores de operación** decide de dónde vienen los colores: con los colores del
+láser seleccionados, se ignoran tanto los del paso como los del flujo de trabajo.
 
 ### 5. Propiedades del elemento
 
 El panel a la derecha del lienzo muestra las propiedades del elemento seleccionado en la barra
 lateral. Cuando seleccionas un flujo de trabajo en la sección **Operaciones**, el panel muestra sus
-pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y botones para
-visibilidad, ajustes y eliminación. Usa el botón **+** en el título del panel para añadir un paso.
-Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de arriba abajo. El botón de
-ajustes del flujo de trabajo abre un diálogo con pestañas para el nombre, color, configuración,
-estado de activación, pasos y posprocesamiento del flujo.
+pasos. Cada paso muestra su nombre, un resumen (ej. potencia y velocidad), y un conmutador
+**Activado**, además de botones para ajustes y eliminación. Usa el botón **+** en el título del
+panel para añadir un paso. Los pasos se pueden reordenar arrastrando y soltando, y se ejecutan de
+arriba abajo. El botón de ajustes del flujo de trabajo abre un diálogo con pestañas para el nombre,
+color, configuración, estado de activación, pasos y posprocesamiento del flujo.
+
+#### Ocultar frente a desactivar
+
+El botón del ojo y el conmutador de activación responden a preguntas distintas:
+
+- **Botón del ojo (visibilidad)** oculta un elemento del lienzo y de la vista previa 3D. Un flujo de
+  trabajo, una pieza o un paso oculto se sigue procesando, y su trayectoria sigue apareciendo en el
+  visor de G-code. Úsalo para inspeccionar una operación cada vez sin cambiar lo que hará la
+  máquina.
+- **Conmutador de activación** decide si un elemento produce salida. Un paso desactivado se trata
+  como si no estuviera: su trayectoria sale del trabajo y del G-code, y deja de dibujarse porque ya
+  no queda nada que dibujar. Un flujo de trabajo desactivado se omite por completo. Haz clic derecho
+  en un paso para obtener el mismo control como **Desactivar paso**.
+
+Un paso oculto se sigue ejecutando; uno desactivado no. Ambos quitan la trayectoria del lienzo, así
+que la barra lateral atenúa el nombre de un paso desactivado.
+
+El stock sigue la misma regla. Haz clic derecho en un stock y elige **Desactivar stock**: un stock
+oculto sigue modelándose en el trabajo y sigue delimitando la zona a la que recorta un paso de
+recorte, mientras que uno desactivado se queda fuera de ambas cosas. Ocultar es la forma de mirar
+las piezas sin el rectángulo de stock estorbando.
 
 ![Ajustes del flujo de trabajo](/screenshots/workflow-settings.webp)
 

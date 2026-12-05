@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 1
+CURRENT_DOC_SCHEMA_VERSION = 4
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -199,7 +199,6 @@ def _layer_children_to_v1(source: dict[str, Any]) -> list[dict[str, Any]]:
                 index,
                 workpiece_uids,
                 part_names,
-                layer_matrix,
             )
         )
     for item in content:
@@ -215,12 +214,14 @@ def _workflow_to_v1(
     index: int,
     workpiece_uids: list[str],
     part_names: set[str],
-    layer_matrix: list[list[float]] | None,
 ) -> dict[str, Any]:
     """Builds the workflow for one old layer."""
     migrated = copy.deepcopy(workflow)
     migrated["type"] = "workflow"
-    migrated["matrix"] = _bake_matrix(layer_matrix, workflow.get("matrix"))
+    # The old layer transform has nowhere to go: a workflow's matrix is
+    # not consumed by anything. Drop it rather than carry a value that
+    # only ever round-trips.
+    migrated.pop("matrix", None)
     migrated["workpiece_uids"] = list(workpiece_uids)
     if index == 0:
         # The old layer's uid identified the cut span in jobs, so the
@@ -431,11 +432,7 @@ def _layer_children_to_flat(layer: dict[str, Any]) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for child in layer.get("children", []):
         if child.get("type") == "workflow":
-            items.append(
-                _workflow_to_flat(
-                    child, layer["uid"], layer_uids, layer_matrix
-                )
-            )
+            items.append(_workflow_to_flat(child, layer["uid"], layer_uids))
             continue
         item = copy.deepcopy(child)
         item["matrix"] = _bake_matrix(layer_matrix, child.get("matrix"))
@@ -447,12 +444,11 @@ def _workflow_to_flat(
     workflow: dict[str, Any],
     setup_uid: str,
     layer_uids: list[str],
-    layer_matrix: list[list[float]] | None,
 ) -> dict[str, Any]:
     """Moves one workflow out of its layer and assigns its steps' parts."""
     migrated = copy.deepcopy(workflow)
     migrated["setup_uid"] = setup_uid
-    migrated["matrix"] = _bake_matrix(layer_matrix, workflow.get("matrix"))
+    migrated.pop("matrix", None)
     workflow_uids = migrated.pop("workpiece_uids", None)
     if not workflow_uids:
         workflow_uids = list(layer_uids)
@@ -464,8 +460,110 @@ def _workflow_to_flat(
     return migrated
 
 
+def _migrate_v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
+    """Folds the legacy asset dictionaries into the unified asset list.
+
+    Early files stored stock and sketches in separate dictionaries and
+    stock items separately from their asset. Schema 1 has one ``assets``
+    list and stock items referencing it by uid, so the old loaders in
+    ``Doc.from_dict`` are expressed here once instead of running on
+    every load.
+    """
+    result = copy.deepcopy(data)
+
+    assets = list(result.get("assets") or [])
+    for legacy_key in ("stock_assets", "sketches", "source_assets"):
+        assets.extend((result.get(legacy_key) or {}).values())
+
+    children = list(result.get("children") or [])
+    for item_data in result.pop("stock_items", None) or []:
+        if "geometry" in item_data and "stock_asset_uid" not in item_data:
+            # The old shape kept the geometry on the item. Split it into
+            # an asset and a reference, the way schema 1 stores it.
+            asset = {
+                "uid": str(uuid.uuid4()),
+                "type": "stock",
+                "name": item_data.get("name", "Stock"),
+                "geometry": item_data.get("geometry"),
+                "thickness": item_data.get("thickness"),
+                "material_uid": item_data.get("material_uid"),
+            }
+            assets.append(asset)
+            children.append(
+                {
+                    "uid": item_data["uid"],
+                    "type": "stockitem",
+                    "name": item_data.get("name", "Stock"),
+                    "matrix": item_data["matrix"],
+                    "visible": item_data.get("visible", True),
+                    "stock_asset_uid": asset["uid"],
+                }
+            )
+        else:
+            children.append(item_data)
+
+    for key in ("stock_assets", "sketches", "source_assets"):
+        result.pop(key, None)
+
+    result["assets"] = assets
+    result["children"] = children
+    return result
+
+
+def _migrate_v2_to_v3(data: dict[str, Any]) -> dict[str, Any]:
+    """Gives every stock item an ``enabled`` flag.
+
+    Before this version, hiding a stock item also left it out of the
+    job: the material fold and the boundary cropping steps clip to both
+    read ``visible``. The two concerns are now separate, so an old file
+    whose stock was hidden must load as disabled to keep producing the
+    same job.
+    """
+    result = copy.deepcopy(data)
+
+    def _enable(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            if item.get("type") == "stockitem" and "enabled" not in item:
+                item["enabled"] = item.get("visible", True)
+            # Schema 1 kept stock inside a setup's children; visit the
+            # subtree so either shape is covered.
+            _enable(item.get("children") or [])
+
+    _enable(result.get("children") or [])
+    return result
+
+
+def _migrate_v3_to_v4(data: dict[str, Any]) -> dict[str, Any]:
+    """Renames a step's ``workpiece_uids`` to ``target_uids``.
+
+    The name said what a step's targets happened to be rather than what
+    they are, which is a step target: a part or a group of parts. Both
+    legacy keys are consumed here rather than in ``Step.from_dict``, so
+    the model only ever sees the current shape. A step that named no
+    target ends up without the key, which is what "no targets" means.
+    """
+    result = copy.deepcopy(data)
+
+    def _rename(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            if item.get("type") == "step":
+                uids = item.pop("workpiece_uids", None)
+                single = item.pop("generated_workpiece_uid", None)
+                if uids is None and single:
+                    uids = [single]
+                if uids is not None:
+                    item["target_uids"] = list(uids)
+            _rename(item.get("children") or [])
+
+    _rename(result.get("children") or [])
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
+    2: _migrate_v1_to_v2,
+    3: _migrate_v2_to_v3,
+    4: _migrate_v3_to_v4,
 }
 
 

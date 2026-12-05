@@ -38,6 +38,8 @@ Sua nova biblioteca será criada no diretório de dados do usuário e estará di
    - **Aparência**: Propriedades visuais (veja abaixo)
 4. Clique em **Salvar** para adicionar o material à biblioteca
 
+![Add New Material Dialog](/screenshots/app-settings-materials-add.webp)
+
 ### Propriedades do Material Explicadas
 
 #### Nome

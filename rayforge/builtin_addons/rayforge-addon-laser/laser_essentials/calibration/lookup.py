@@ -64,7 +64,7 @@ def _legacy_record(wp: DocItem) -> CalibrationRecord | None:
         for step in workflow.steps:
             if (
                 step.ASSEMBLER_NAME == "material_test_grid"
-                and step.workpiece_uids == [wp.uid]
+                and step.target_uids == [wp.uid]
             ):
                 setup = workflow.setup
                 setup_uid = setup.uid if setup is not None else ""
@@ -80,7 +80,7 @@ def _record_from_step(
     source = wp.source
     state = CalibrationState(
         params=params,
-        workpiece_uids=(wp.uid,),
+        target_uids=(wp.uid,),
         step_uids=(step.uid,),
         asset_uids=(source.uid,) if source is not None else (),
     )
