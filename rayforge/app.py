@@ -354,6 +354,7 @@ def main():
                 TraceSpec,
             )
             from rayforge.image import ImporterFeature
+            from rayforge.ui_gtk import recent_files
 
             assert self.win is not None
             editor = self.win.doc_editor
@@ -387,6 +388,12 @@ def main():
                         ).format(file=file_path.name),
                     )
                     continue
+
+                recent_mime = mime_type or importer_cls.own_mime_type()
+                if recent_mime:
+                    recent_files.add_recent_file(
+                        self.win, file_path, recent_mime
+                    )
 
                 vectorization_spec = None
                 if self.args.trace:

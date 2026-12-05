@@ -88,6 +88,10 @@ merges the layers into a single workpiece.
 4. **Preview** the result before importing
 5. **Click Import** to add to canvas and document tree
 
+Imported files are recorded in the system-wide list of recently used files, so the file you used
+last appears under **Recent** the next time you open the file picker. Files opened by drag and drop
+or from the command line are recorded the same way.
+
 ### Method 2: Drag and Drop
 
 1. **Drag file** from your file manager
