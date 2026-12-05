@@ -61,6 +61,7 @@ class ItemAssembler:
         source_name: str,
         geometries: dict[str | None, Geometry],
         document_bounds: Rect | None = None,
+        layer_order: list[str] | None = None,
     ) -> tuple[list[DocItem], list[SourceLayerInfo]]:
         """
         Creates WorkPieces from the layout plan.
@@ -92,6 +93,11 @@ class ItemAssembler:
                         Geometry is in Native Coordinates.
             document_bounds: Optional document bounds in Native Coordinates.
                             Used for debugging and reference.
+            layer_order: Every source layer of the file, in the order the
+                         source defines them, active or not. A layer's
+                         color is assigned from this order rather than
+                         from the active selection, so hiding a layer
+                         does not recolor the ones that stay visible.
 
         Returns:
             A (items, source_layers) tuple. items is the list of
@@ -119,8 +125,8 @@ class ItemAssembler:
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
         seen_layer_ids: set[str] = set()
-        used_colors = {item.color for item in layout_plan if item.color}
         groups_by_key: dict[str, Group] = {}
+        colors = self._layer_colors(layout_plan, layer_order)
 
         logger.debug(f"ItemAssembler: document_bounds={document_bounds}")
 
@@ -184,8 +190,7 @@ class ItemAssembler:
             if split and item.layer_id not in seen_layer_ids:
                 assert item.layer_id is not None
                 seen_layer_ids.add(item.layer_id)
-                color = item.color or pick_unused_color(used_colors)
-                used_colors.add(color)
+                color = colors[item.layer_id]
                 source_layers.append(
                     SourceLayerInfo(
                         layer_id=item.layer_id,
@@ -229,6 +234,41 @@ class ItemAssembler:
             items = [imported_group]
 
         return items, source_layers
+
+    @staticmethod
+    def _layer_colors(
+        layout_plan: list[LayoutItem],
+        layer_order: list[str] | None,
+    ) -> dict[str, str]:
+        """The color each source layer contributes to the document.
+
+        A layer the source colors itself keeps that color. Every other
+        layer takes the next unused palette color, assigned in
+        ``layer_order`` — which lists all of the file's layers, not only
+        the active ones. Assigning over the full order is what keeps a
+        layer's color stable while the user toggles other layers: seeding
+        the palette from the active selection instead would let a hidden
+        layer free its color and shift every layer after it.
+        """
+        explicit: dict[str, str] = {}
+        for item in layout_plan:
+            if item.layer_id and item.color:
+                explicit.setdefault(item.layer_id, item.color)
+
+        order = list(layer_order or [])
+        for item in layout_plan:
+            if item.layer_id and item.layer_id not in order:
+                order.append(item.layer_id)
+
+        assigned: dict[str, str] = dict(explicit)
+        used = set(explicit.values())
+        for layer_id in order:
+            if layer_id in assigned:
+                continue
+            color = pick_unused_color(used)
+            assigned[layer_id] = color
+            used.add(color)
+        return assigned
 
     @staticmethod
     def apply_settings_to_workflow(

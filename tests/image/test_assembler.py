@@ -292,3 +292,97 @@ def test_group_imported_layers_needs_multiple_parts(assembler, source):
 
     assert len(items) == 1
     assert isinstance(items[0], WorkPiece)
+
+
+def _layer_item(layer_id: str) -> LayoutItem:
+    return LayoutItem(
+        layer_id=layer_id,
+        layer_name=layer_id,
+        world_matrix=Matrix.identity(),
+        normalization_matrix=Matrix.identity(),
+        crop_window=(0, 0, 10, 10),
+    )
+
+
+def _colors_by_layer(
+    assembler, source, active: list[str], layer_order: list[str]
+) -> dict[str, str]:
+    """The color each active source layer is given for an import.
+
+    ``layer_order`` is the file's full layer list, which the importer
+    passes so colors do not depend on the active selection.
+    """
+    plan = [_layer_item(layer_id) for layer_id in active]
+    geometries = {layer_id: MagicMock(spec=Geometry) for layer_id in active}
+    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+
+    _, source_layers = assembler.create_items(
+        source, plan, spec, "TestFile", geometries, layer_order=layer_order
+    )
+    return {info.layer_id: info.color for info in source_layers}
+
+
+def test_a_layers_color_does_not_change_when_another_is_hidden(
+    assembler, source
+):
+    """Toggling a layer must not recolor the layers that stay active.
+
+    The import dialog regenerates the preview on every layer toggle, so
+    a color assigned by position in the active set would make the whole
+    preview shuffle whenever a user hides one layer.
+    """
+    all_layers = ["A", "B", "C"]
+    full = _colors_by_layer(assembler, source, all_layers, all_layers)
+    without_b = _colors_by_layer(assembler, source, ["A", "C"], all_layers)
+
+    assert without_b["A"] == full["A"]
+    assert without_b["C"] == full["C"]
+    assert full["A"] != full["B"] != full["C"]
+
+
+def test_colors_hold_when_the_first_layer_is_hidden(assembler, source):
+    """Hiding the first layer does not shift the rest of the palette."""
+    all_layers = ["A", "B", "C"]
+    full = _colors_by_layer(assembler, source, all_layers, all_layers)
+    without_a = _colors_by_layer(assembler, source, ["B", "C"], all_layers)
+
+    assert without_a["B"] == full["B"]
+    assert without_a["C"] == full["C"]
+
+
+def test_an_explicit_layer_color_wins(assembler, source):
+    """A color the source file defines is not replaced by the palette."""
+    plan = [
+        LayoutItem(
+            layer_id="A",
+            layer_name="A",
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 10, 10),
+            color="#123456",
+        ),
+        _layer_item("B"),
+    ]
+    geometries = {"A": MagicMock(spec=Geometry), "B": MagicMock(spec=Geometry)}
+    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+
+    _, source_layers = assembler.create_items(
+        source,
+        plan,
+        spec,
+        "TestFile",
+        geometries,
+        layer_order=["A", "B"],
+    )
+
+    colors = {info.layer_id: info.color for info in source_layers}
+    assert colors["A"] == "#123456"
+    assert colors["B"] != "#123456"
+
+
+def test_a_layer_without_a_listed_order_still_gets_a_color(assembler, source):
+    """An importer that reports no layer list falls back to the plan."""
+    colors = _colors_by_layer(assembler, source, ["A", "B"], [])
+
+    assert set(colors) == {"A", "B"}
+    assert colors["A"] != colors["B"]

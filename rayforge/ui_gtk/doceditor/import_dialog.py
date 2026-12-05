@@ -23,7 +23,7 @@ from ...core.workpiece import WorkPiece
 from ...doceditor.file_cmd import PreviewResult
 from ...image.base_importer import ImporterFeature
 from ...image.geo_renderer import geometry_to_cairo
-from ...image.structures import ImportManifest
+from ...image.structures import ImportManifest, ImportPayload
 from ..shared.patched_dialog_window import PatchedDialogWindow
 from ..shared.pref_rows.base import SpinRow
 from ..shared.slider import create_slider
@@ -945,9 +945,13 @@ class ImportDialog(PatchedDialogWindow):
         px, _ = ctx.device_to_user_distance(1.5, 0)
         constant_line_width = abs(px)
 
+        colors = self._layer_colors(payload)
+
         def draw_item(
             item: DocItem, color: tuple[float, float, float] | None = None
         ):
+            if color is None and isinstance(item, WorkPiece):
+                color = colors.get(self._layer_of(item))
             if isinstance(item, WorkPiece) and item.boundaries:
                 ctx.save()
                 # Transform boundaries into world space manually so
@@ -973,6 +977,28 @@ class ImportDialog(PatchedDialogWindow):
         for item in payload.items:
             draw_item(item)
         ctx.restore()
+
+    @staticmethod
+    def _layer_colors(
+        payload: ImportPayload,
+    ) -> dict[str | None, tuple[float, float, float]]:
+        """The colour of each source layer, for drawing its parts.
+
+        The colour is the one the layer contributes to the document, so a
+        part in the preview looks like the step it will become.
+        """
+        colors: dict[str | None, tuple[float, float, float]] = {}
+        for info in payload.source_layers:
+            rgb = ImportDialog._hex_to_rgb(info.color)
+            if rgb is not None:
+                colors[info.layer_id] = rgb
+        return colors
+
+    @staticmethod
+    def _layer_of(workpiece: WorkPiece) -> str | None:
+        """The source layer a part came from."""
+        segment = workpiece.source_segment
+        return segment.layer_id if segment is not None else None
 
     @staticmethod
     def _hex_to_rgb(
