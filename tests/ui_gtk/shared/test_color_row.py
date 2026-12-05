@@ -2,8 +2,7 @@
 
 import pytest
 
-from rayforge.ui_gtk.doceditor.toolpath_color import toolpath_color
-from rayforge.ui_gtk.shared.color_row import ColorRow
+from rayforge.ui_gtk.shared.color_row import ColorRow, toolpath_color
 
 
 @pytest.fixture

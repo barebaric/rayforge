@@ -994,9 +994,6 @@ def test_coloring_spans_every_workflow_not_one():
     layer's step the same first color. Coloring on the document compares
     them against each other instead.
     """
-    from rayforge.core.step import Step
-    from rayforge.core.workflow import Workflow
-    from rayforge.core.workpiece import WorkPiece
 
     doc = Doc()
     workflows = []
@@ -1019,8 +1016,6 @@ def test_coloring_spans_every_workflow_not_one():
 
 def test_coloring_leaves_a_step_the_user_colored_alone():
     """A chosen color is not a default, so it must survive."""
-    from rayforge.core.step import Step
-    from rayforge.core.workpiece import WorkPiece
 
     doc = Doc()
     workflow = doc.workflows[0]
@@ -1044,8 +1039,6 @@ def test_coloring_replaces_duplicate_colors_when_asked():
     duplicates to be replaced, because a layer's color describes its
     operation rather than a choice the user made.
     """
-    from rayforge.core.step import Step
-    from rayforge.core.workpiece import WorkPiece
 
     doc = Doc()
     first = Step(typelabel="Contour", name="First")
@@ -1068,8 +1061,6 @@ def test_coloring_reports_the_change_so_rows_repaint():
     The rows read this through signals, so a plain attribute write is
     invisible to them; the setter is what makes the tree redraw.
     """
-    from rayforge.core.step import Step
-    from rayforge.core.workpiece import WorkPiece
 
     doc = Doc()
     doc.add_child(WorkPiece("P"))

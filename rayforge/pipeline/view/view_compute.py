@@ -21,7 +21,7 @@ CAIRO_MAX_DIMENSION = 8192
 MAX_TOTAL_PIXELS = CAIRO_MAX_DIMENSION * CAIRO_MAX_DIMENSION
 
 
-def _resolve_color_set(
+def resolve_color_set(
     render_context: RenderContext,
     laser_uid: str | None = None,
     workflow_uid: str | None = None,
@@ -38,12 +38,12 @@ def _resolve_color_set(
     if render_context.ops_color_mode == OpsColorMode.WORKFLOW:
         if step_uid and step_uid in render_context.step_color_sets:
             logger.debug(
-                f"_resolve_color_set: using step color for step_uid={step_uid}"
+                f"resolve_color_set: using step color for step_uid={step_uid}"
             )
             return ColorSet.from_dict(render_context.step_color_sets[step_uid])
         if workflow_uid and workflow_uid in render_context.workflow_color_sets:
             logger.debug(
-                f"_resolve_color_set: using workflow color for "
+                f"resolve_color_set: using workflow color for "
                 f"workflow_uid={workflow_uid}"
             )
             return ColorSet.from_dict(
@@ -51,7 +51,7 @@ def _resolve_color_set(
             )
         if workflow_uid:
             logger.warning(
-                f"_resolve_color_set: workflow_uid={workflow_uid} "
+                f"resolve_color_set: workflow_uid={workflow_uid} "
                 f"not in workflow_color_sets, falling back"
             )
     if laser_uid and laser_uid in render_context.laser_color_sets:
@@ -206,7 +206,7 @@ def render_workpiece_view_in_process(
     if not bbox or bbox[2] <= 1e-9 or bbox[3] <= 1e-9:
         return None
 
-    color_set = _resolve_color_set(
+    color_set = resolve_color_set(
         render_context, laser_uid, workflow_uid, step_uid
     )
 

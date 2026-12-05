@@ -16,7 +16,24 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gtk
 
+from ...context import get_context
+from ...core.color import COLOR_PALETTE
 from ..icons import get_icon
+
+
+def toolpath_color() -> str:
+    """The color an uncolored toolpath is drawn in.
+
+    Lives here rather than in a dialog module because both the step and
+    the workflow settings need it, and it is what an empty swatch shows.
+    Falls back to the palette when there is no machine, which is what
+    the renderer resolves to as well.
+    """
+    context = get_context()
+    machine = context.machine if context is not None else None
+    if machine is not None and machine.toolpath_color:
+        return machine.toolpath_color
+    return COLOR_PALETTE[0]
 
 
 class ColorRow(Adw.ActionRow):
@@ -33,7 +50,7 @@ class ColorRow(Adw.ActionRow):
         subtitle: str,
         current: str | None,
         on_changed: Callable[[str | None], object],
-        fallback: Callable[[], str],
+        fallback: Callable[[], str] = toolpath_color,
     ):
         super().__init__(title=title, subtitle=subtitle)
         self._on_changed = on_changed
