@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from ..core.asset import IAsset
     from ..core.item import DocItem
     from ..core.source_asset import SourceAsset
+    from ..core.workpiece import WorkPiece
 
 
 @dataclass
@@ -363,17 +364,23 @@ class SourceLayerInfo:
     Importers that split their content per source layer hand this to
     the document so a workflow can be created per source layer.
 
+    Together the layers form an overlay over the imported items: each
+    one lists the parts that sit on it, wherever they are in the
+    document's groups.
+
     Attributes:
         layer_id: The source file's layer identifier.
         name: Human-readable layer name.
         color: The layer color, if the source defines one.
         settings: Importer settings dict for the layer, if any.
+        workpieces: The imported parts on this layer, in import order.
     """
 
     layer_id: str | None
     name: str
     color: str | None = None
     settings: dict[str, Any] | None = None
+    workpieces: list["WorkPiece"] = field(default_factory=list)
 
 
 @dataclass

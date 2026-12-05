@@ -124,7 +124,7 @@ class ItemAssembler:
 
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
-        seen_layer_ids: set[str] = set()
+        overlays: dict[str, SourceLayerInfo] = {}
         groups_by_key: dict[str, Group] = {}
         colors = self._layer_colors(layout_plan, layer_order)
 
@@ -180,25 +180,28 @@ class ItemAssembler:
 
             # 4. Track the source layer's metadata so the caller can
             # create a workflow per source layer. Sketches
-            # (layer_id="__default__") are not source layers.
+            # (layer_id="__default__") are not source layers. Each layer
+            # also records the parts on it, which is what says which
+            # part belongs to which layer once the groups are assembled.
             split = bool(
                 item.layer_id
                 and item.layer_id != "__default__"
                 and isinstance(spec, PassthroughSpec)
                 and spec.layer_import_mode != LayerImportMode.FLATTEN
             )
-            if split and item.layer_id not in seen_layer_ids:
+            if split:
                 assert item.layer_id is not None
-                seen_layer_ids.add(item.layer_id)
-                color = colors[item.layer_id]
-                source_layers.append(
-                    SourceLayerInfo(
+                overlay = overlays.get(item.layer_id)
+                if overlay is None:
+                    overlay = SourceLayerInfo(
                         layer_id=item.layer_id,
                         name=item.layer_name or item.layer_id or source_name,
-                        color=color,
+                        color=colors[item.layer_id],
                         settings=item.settings,
                     )
-                )
+                    overlays[item.layer_id] = overlay
+                    source_layers.append(overlay)
+                overlay.workpieces.append(wp)
 
             # 5. Attach the WorkPiece inside the groups it belongs to.
             # The groups nest as they do in the file, and a group is
