@@ -3,10 +3,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.color import pick_contrasting_color
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
+from rayforge.core.workflow_types import default_workflow
 from rayforge.core.workpiece import WorkPiece
 
 
@@ -432,7 +434,8 @@ def test_loading_steps_in_bulk_colors_them_all_differently():
     which showed up as identical toolpaths in a freshly opened file.
     """
     doc = Doc()
-    workflow = doc.workflows[0]
+    workflow = default_workflow("W")
+    doc.add_child(workflow)
     steps = [Step(typelabel="Contour", name=f"S{i}") for i in range(4)]
 
     workflow.set_children(steps)
@@ -445,7 +448,8 @@ def test_loading_steps_in_bulk_colors_them_all_differently():
 def test_a_bulk_load_keeps_colors_the_file_already_had():
     """A colored step was chosen, so a load must not recolor it."""
     doc = Doc()
-    workflow = doc.workflows[0]
+    workflow = default_workflow("W")
+    doc.add_child(workflow)
     chosen = Step(typelabel="Contour", name="Chosen")
     chosen.set_color("#123456")
     fresh = Step(typelabel="Contour", name="Fresh")
