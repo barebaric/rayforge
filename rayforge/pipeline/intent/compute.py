@@ -38,16 +38,17 @@ class ComputeStageMixin(BuildContextMixin):
             str, list[tuple[str, int, WorkPiece | None]]
         ] = {}
         for workflow in workflows:
-            for step in workflow.steps:
-                if not step.enabled:
-                    continue
+            # The workflow decides which steps run and for which parts,
+            # because a structure may bind a step to one target and run
+            # it once per target. Reading the plan keeps the pipeline
+            # out of that decision.
+            for step, workpieces in workflow.execution_plan():
                 if not step.needs_workpieces:
                     step_compute_inputs[step.uid] = self._build_command_node(
                         step, nodes
                     )
                     continue
-                step_workpieces = workflow.step_workpieces(step)
-                if not step_workpieces:
+                if not workpieces:
                     logger.warning(
                         "Step %r matches no workpieces (selected uids: "
                         "%r); skipping it",
@@ -56,7 +57,7 @@ class ComputeStageMixin(BuildContextMixin):
                     )
                     continue
                 step_compute_inputs[step.uid] = self._build_workpiece_nodes(
-                    step, step_workpieces, nodes
+                    step, workpieces, nodes
                 )
         return step_compute_inputs
 
