@@ -1,6 +1,6 @@
 asyncudp==0.11.0
 pyvips==3.2.0
-raygeo==2.3.2
+raygeo==2.5.0
 ruida-pa==0.24.0
 trimesh==5.2.2
 vtracer==1.0.0
