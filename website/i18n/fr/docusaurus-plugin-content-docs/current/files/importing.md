@@ -58,26 +58,41 @@ de :
 
 ### Mode d'importation des calques
 
-Lors de l'importation de fichiers contenant plusieurs calques (comme les fichiers SVG ou PDF avec
-des calques nommés), la boîte de dialogue offre trois façons de mapper les calques source aux
-workflows :
+Lors de l'importation de fichiers contenant plusieurs calques (comme des fichiers SVG, DXF,
+LightBurn ou PDF avec des calques nommés), la boîte de dialogue propose quatre façons de transformer
+les calques source en flux de travail :
 
-- **Mapper vers l'existant** : Fait correspondre les calques importés aux workflows existants. Le
-  premier calque source est placé dans le premier workflow de ton projet, le deuxième dans le
-  deuxième, et ainsi de suite. C'est le mode par défaut et il fonctionne bien lorsque ton document a
-  déjà des workflows configurés.
-- **Nouveaux workflows** : Crée un nouveau workflow dans le document pour chaque calque importé.
-  Cela garde le contenu importé séparé du travail existant.
-- **Aplatir** : Fusionne tous les calques importés en un seul workflow. Utile lorsque tu veux tout
-  dans un seul workflow quelle que soit la structure d'origine.
+- **Un flux de travail** : créer un seul flux de travail dont les étapes sont les calques source,
+  une étape par calque. Les calques s'exécutent dans l'ordre, les calques de gravure d'abord, de
+  sorte que la machine termine une opération sur tout le dessin avant de commencer la suivante.
+  C'est l'option par défaut, adaptée quand les calques sont les étapes d'un même travail.
+- **Correspondre aux existants** : associer les calques importés aux flux de travail existants. Le
+  premier calque source va au premier flux de travail de votre projet, le second au deuxième, et
+  ainsi de suite. Convient bien quand le document a déjà des flux de travail configurés.
+- **Un flux de travail par calque** : créer un nouveau flux de travail dans le document pour chaque
+  calque importé. Cela garde le contenu importé séparé du travail existant, et convient aux fichiers
+  dont les calques sont vraiment des travaux distincts.
+- **Aplatir** : fusionner tous les calques importés en un seul flux de travail avec une seule pièce.
+  Utile quand vous voulez tout dans une seule pièce, quelle que soit la structure d'origine.
 
-**Grouper les calques importés** est indépendant de ce choix. Lorsque cette option est activée,
-toutes les pièces importées du fichier sont placées dans un seul groupe : le graphique peut ainsi
-être déplacé, mis à l'échelle, aligné et retourné comme une seule unité. Chaque pièce reste affectée
-au workflow de son calque source et conserve ses propres étapes et réglages ; un SVG multicouche
-peut donc toujours être découpé et gravé avec des workflows différents. Sélectionne le groupe puis
-choisis **Dégrouper** pour modifier les pièces individuellement. L'option est désactivée lorsque
+**Ordre d'exécution** apparaît avec **Un flux de travail** et décide si les calques s'exécutent l'un
+après l'autre (**Calque par calque**) ou si chaque pièce est terminée sur tous ses calques avant que
+la suivante ne commence (**Pièce par pièce**). Pièce par pièce convient quand le fichier regroupe
+les calques de chaque pièce : la machine termine alors une pièce au lieu de découper toutes les
+pièces d'un calque avant de graver quoi que ce soit.
+
+**Regrouper les calques importés** est indépendant de ce choix. Lorsqu'il est activé, toutes les
+pièces importées du fichier sont placées dans un groupe, de sorte que le graphique peut être
+déplacé, mis à l'échelle, aligné et retourné comme une unité. Chaque pièce reste sur le flux de
+travail de son calque source et conserve ses propres étapes et réglages. Sélectionnez le groupe puis
+choisissez **Dissocier** pour modifier les pièces séparément. L'option est désactivée lorsque
 **Aplatir** fusionne les calques en une seule pièce.
+
+Les fichiers qui portent leurs propres groupes, comme les blocs DXF et les fichiers LightBurn, sont
+importés avec cette structure : l'arborescence du document montre les groupes imbriqués comme dans
+le fichier, et chaque pièce figure sous le groupe auquel elle appartient. Déplacer ou mettre à
+l'échelle un groupe déplace tout ce qu'il contient. Recharger le fichier après une modification
+conserve les groupes et associe chaque pièce à son homologue dans la nouvelle version.
 
 ### Méthode 1 : Menu Fichier
 

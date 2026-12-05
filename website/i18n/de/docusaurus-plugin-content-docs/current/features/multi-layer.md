@@ -97,9 +97,10 @@ Die Struktur eines Workflows bestimmt, in welcher Reihenfolge die Maschine ihre 
 
 Die beiden gemeinsamen Strukturen halten eine einzige Teileliste am Workflow, sodass das Bearbeiten
 der Teile eines Schritts die Liste für alle Schritte ändert. Die beiden anderen lassen jeden Schritt
-seine eigenen Teile nennen, sodass ein Schritt drei Teile und der nächste ein einziges abdecken kann.
-Wähle die Struktur, die zu deiner Arbeit passt: Teile einer Zeichnung mit gemeinsamen Arbeitsgängen
-passen zu einer gemeinsamen Liste, Teile mit je eigenen Arbeitsgängen zu Teilen pro Schritt.
+seine eigenen Teile nennen, sodass ein Schritt drei Teile und der nächste ein einziges abdecken
+kann. Wähle die Struktur, die zu deiner Arbeit passt: Teile einer Zeichnung mit gemeinsamen
+Arbeitsgängen passen zu einer gemeinsamen Liste, Teile mit je eigenen Arbeitsgängen zu Teilen pro
+Schritt.
 
 Das Umwandeln eines Workflows in eine andere Struktur behält seine Schritte, Teile, Farbe, Setup und
 Identität. Der Dialog warnt, wenn die Umwandlung ändert, wofür ein Schritt läuft, und die Umwandlung
@@ -141,8 +142,8 @@ Teil durch alle seine Ebenen fertig. Teil für Teil passt zu Dateien, die die Eb
 zusammengruppieren, weil die Maschine dann ein Teil fertigstellt, statt jedes Teil einer Ebene
 loszuschneiden, bevor irgendetwas graviert wird.
 
-Die anderen Auswahlmöglichkeiten listen die Quell-Ebenen mit je einem Schalter auf. Alle Teile
-einer Quell-Ebene bleiben im selben Workflow. Ein wiederverwendeter Workflow behält seine Farbe.
+Die anderen Auswahlmöglichkeiten listen die Quell-Ebenen mit je einem Schalter auf. Alle Teile einer
+Quell-Ebene bleiben im selben Workflow. Ein wiederverwendeter Workflow behält seine Farbe.
 
 Aktiviere **Importierte Ebenen gruppieren** im Dialog, um alle importierten Teile in eine Gruppe zu
 packen. Die Gruppe lässt sich als Einheit verschieben, skalieren, ausrichten und spiegeln, und beim

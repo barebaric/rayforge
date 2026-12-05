@@ -80,6 +80,31 @@ ajustes, activarlo o desactivarlo, o eliminarlo. El botón **+** de la cabecera 
 un flujo de trabajo con el siguiente color de la paleta; la muestra de color de al lado te permite
 elegir primero un color personalizado.
 
+### Estructuras de los flujos de trabajo
+
+La estructura de un flujo de trabajo decide en qué orden la máquina hace su trabajo. **Orden de
+ejecución** en los ajustes del flujo de trabajo elige entre cuatro:
+
+- **Por paso** — cada paso se ejecuta para las piezas que nombra, antes de que empiece el siguiente.
+  Es la opción predeterminada y sigue funcionando como siempre.
+- **Por pieza** — cada pieza se termina antes de que empiece la siguiente, ejecutando los pasos que
+  la nombran.
+- **Por paso, piezas compartidas** — una sola lista de piezas para todo el flujo de trabajo, y cada
+  paso se ejecuta para todas ellas antes de que empiece el siguiente.
+- **Por pieza, piezas compartidas** — una sola lista de piezas para todo el flujo de trabajo, y cada
+  pieza pasa por todos los pasos antes de que empiece la siguiente.
+
+Las dos estructuras compartidas mantienen una única lista de piezas en el flujo de trabajo, así que
+editar las piezas de un paso edita la lista de todos los pasos. Las otras dos permiten que cada paso
+nombre sus propias piezas, de modo que un paso puede cubrir tres piezas y el siguiente una sola.
+Elige la estructura que se ajuste a lo que estás haciendo: las piezas de un mismo dibujo que
+comparten operaciones encajan con una lista compartida, mientras que las piezas que tienen sus
+propias operaciones encajan con piezas por paso.
+
+Convertir un flujo de trabajo a otra estructura conserva sus pasos, piezas, color, configuración e
+identidad. El diálogo avisa cuando la conversión cambia aquello para lo que se ejecuta un paso, y la
+conversión se deshace en un solo paso.
+
 ### Ajustes del flujo de trabajo
 
 Selecciona un flujo de trabajo y abre **Ajustes del flujo de trabajo…** desde su menú contextual, o
@@ -100,22 +125,38 @@ exacto.
 
 ## Asignación de importación
 
-Al importar un archivo vectorial con capas nombradas, el diálogo de importación ofrece tres formas
-de asignar las capas de origen al documento:
+Al importar un archivo vectorial con capas nombradas, el diálogo de importación ofrece cuatro formas
+de convertir las capas de origen en flujos de trabajo:
 
-- **Mapear a existentes** — asigna las capas de origen a los flujos de trabajo existentes por
-  posición. La primera capa de origen va al primer flujo de trabajo, la segunda al segundo, y así
-  sucesivamente.
-- **Nuevos flujos de trabajo** — crea un flujo de trabajo por cada capa de origen.
-- **Aplanar** — importa todo a un solo flujo de trabajo.
+- **Un flujo de trabajo** — crea un único flujo de trabajo cuyos pasos son las capas de origen, un
+  paso por capa, primero las capas de grabado. Es la opción predeterminada.
+- **Coincidir con los existentes** — asigna las capas de origen a los flujos de trabajo existentes
+  por posición. La primera capa de origen va al primer flujo de trabajo, la segunda al segundo, y
+  así sucesivamente.
+- **Un flujo de trabajo por capa** — crea un flujo de trabajo por cada capa de origen.
+- **Aplanar** — importa todo a un solo flujo de trabajo con una sola pieza.
 
-Con **Mapear a existentes** y **Nuevos flujos de trabajo**, el diálogo lista las capas de origen con
-un interruptor para cada una. Todas las piezas de una capa de origen permanecen en el mismo flujo de
-trabajo. Un flujo de trabajo reutilizado conserva su color existente.
+Con **Un flujo de trabajo**, al lado aparece una opción de **Orden de ejecución**: **Capa por capa**
+ejecuta una capa en todo el dibujo antes de la siguiente, y **Pieza por pieza** termina cada pieza
+pasando por todas sus capas primero. Pieza por pieza encaja con un archivo que agrupa las capas de
+cada pieza, porque así la máquina completa una pieza en lugar de cortar sueltas todas las piezas de
+una capa antes de grabar ninguna.
 
-Activa **Agrupar capas importadas** en el diálogo para mantener esos flujos de trabajo por capa y, a
-la vez, reunir todas las piezas importadas en un grupo. El grupo se puede mover, escalar, alinear y
-voltear como una unidad; al desagruparlo, cada pieza permanece en su flujo de trabajo.
+Las demás opciones listan las capas de origen con un interruptor para cada una. Todas las piezas de
+una capa de origen permanecen en el mismo flujo de trabajo. Un flujo de trabajo reutilizado conserva
+su color existente.
+
+Activa **Agrupar capas importadas** en el diálogo para envolver todas las piezas importadas en un
+grupo. El grupo se puede mover, escalar, alinear y voltear como una unidad, y al desagruparlo cada
+pieza permanece en su flujo de trabajo. Esto es independiente de los grupos que trae el propio
+archivo, que se conservan como grupos anidados y se vuelven a emparejar al recargar el archivo.
+
+## Cambiar la estructura de un flujo de trabajo
+
+**Orden de ejecución** en los ajustes del flujo de trabajo cambia cómo ejecuta su trabajo un flujo
+de trabajo existente. La conversión pregunta primero cuando cambia aquello para lo que se ejecuta un
+paso, y un solo deshacer recupera la estructura anterior. Consulta
+[Flujos de trabajo y configuraciones](#flujos-de-trabajo) para las cuatro estructuras.
 
 ## Orden de ejecución y hooks
 

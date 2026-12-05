@@ -88,8 +88,8 @@ die Gruppe und anschließend **Gruppierung aufheben**, wenn du die Teile einzeln
 Die Option ist deaktiviert, wenn **Abflachen** die Ebenen zu einem einzigen Werkstück zusammenführt.
 
 Dateien, die eigene Gruppen mitbringen, etwa DXF-Blöcke und LightBurn-Dateien, werden mit dieser
-Struktur importiert: Der Dokumentbaum zeigt die Gruppen so verschachtelt, wie die Datei sie hat,
-und ein Teil steht unter der Gruppe, zu der es gehört. Eine Gruppe zu verschieben oder zu skalieren
+Struktur importiert: Der Dokumentbaum zeigt die Gruppen so verschachtelt, wie die Datei sie hat, und
+ein Teil steht unter der Gruppe, zu der es gehört. Eine Gruppe zu verschieben oder zu skalieren
 bewegt alles darin. Beim Neuladen nach einer Änderung bleiben die Gruppen erhalten, und jedes Teil
 wird seinem Gegenstück in der neuen Fassung zugeordnet.
 

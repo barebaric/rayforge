@@ -56,25 +56,40 @@ y opciones de configuración para todos los tipos de archivo admitidos. El diál
 
 ### Modo de importación de capas
 
-Al importar archivos que contienen múltiples capas (como archivos SVG o PDF con capas nombradas), el
-diálogo ofrece tres formas de asignar las capas de origen a los flujos de trabajo:
+Al importar archivos que contienen varias capas (como archivos SVG, DXF, LightBurn o PDF con capas
+con nombre), el diálogo ofrece cuatro formas de convertir las capas de origen en flujos de trabajo:
 
-- **Mapear a existentes**: Asignar las capas importadas a los flujos de trabajo existentes. La
-  primera capa de origen se coloca en el primer flujo de trabajo de tu proyecto, la segunda en el
-  segundo y así sucesivamente. Esta es la opción por defecto y funciona bien cuando tu documento ya
-  tiene flujos de trabajo configurados.
-- **Nuevos flujos de trabajo**: Crear un flujo de trabajo nuevo en el documento por cada capa
-  importada. Esto mantiene el contenido importado separado del trabajo existente.
-- **Aplanar**: Combinar todas las capas importadas en un solo flujo de trabajo. Útil cuando quieres
-  todo en un flujo de trabajo independientemente de la estructura original.
+- **Un flujo de trabajo**: Crear un único flujo de trabajo cuyos pasos sean las capas de origen, un
+  paso por capa. Las capas se ejecutan en orden, primero las de grabado, de modo que la máquina
+  termina una operación en todo el dibujo antes de empezar la siguiente. Es la opción predeterminada
+  y la adecuada cuando las capas son etapas de un mismo trabajo.
+- **Coincidir con los existentes**: Asignar las capas importadas a los flujos de trabajo existentes.
+  La primera capa de origen va al primer flujo de trabajo de tu proyecto, la segunda al segundo, y
+  así sucesivamente. Funciona bien cuando el documento ya tiene flujos configurados.
+- **Un flujo de trabajo por capa**: Crear un flujo de trabajo nuevo en el documento por cada capa
+  importada. Mantiene el contenido importado separado del trabajo existente y encaja con archivos
+  cuyas capas son realmente trabajos distintos.
+- **Aplanar**: Combinar todas las capas importadas en un único flujo de trabajo con una sola pieza.
+  Útil cuando quieres todo en una pieza, sea cual sea la estructura original.
+
+**Orden de ejecución** aparece con **Un flujo de trabajo** y decide si las capas se ejecutan una
+tras otra (**Capa por capa**) o si cada pieza se termina en todas sus capas antes de empezar la
+siguiente (**Pieza por pieza**). Pieza por pieza es lo adecuado cuando el archivo agrupa las capas
+de cada pieza: la máquina entonces completa una pieza en lugar de cortar todas las piezas de una
+capa antes de grabar ninguna.
 
 **Agrupar capas importadas** es independiente de esa elección. Cuando está activado, todas las
-piezas importadas del archivo se colocan en un solo grupo, de modo que el gráfico se puede mover,
+piezas importadas del archivo se colocan en un grupo, de modo que el gráfico se puede mover,
 escalar, alinear y voltear como una unidad. Cada pieza permanece en el flujo de trabajo de su capa
-de origen y conserva sus propios pasos y ajustes, así que un SVG con varias capas se puede seguir
-cortando y grabando con flujos de trabajo distintos. Selecciona el grupo y elige **Desagrupar**
-cuando quieras editar las piezas por separado. La opción se desactiva cuando **Aplanar** combina las
-capas en una sola pieza.
+de origen y conserva sus propios pasos y ajustes. Selecciona el grupo y elige **Desagrupar** cuando
+quieras editar las piezas por separado. La opción se desactiva cuando **Aplanar** combina las capas
+en una sola pieza.
+
+Los archivos que traen sus propios grupos, como los bloques DXF y los archivos LightBurn, se
+importan con esa estructura: el árbol del documento muestra los grupos anidados tal como están en el
+archivo, y cada pieza aparece bajo el grupo al que pertenece. Mover o escalar un grupo mueve todo lo
+que contiene. Al recargar el archivo tras una edición se conservan los grupos y cada pieza se
+empareja con su equivalente en la nueva versión.
 
 ### Método 1: Menú Archivo
 
