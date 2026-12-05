@@ -56,26 +56,42 @@ Konfigurationsoptionen für alle unterstützten Dateitypen bietet. Der Dialog er
 
 ### Ebenen-Import-Modus
 
-Beim Importieren von Dateien, die mehrere Ebenen enthalten (wie SVG- oder PDF-Dateien mit benannten
-Ebenen), bietet der Dialog drei Möglichkeiten, die Quell-Ebenen den Workflows zuzuordnen:
+Beim Importieren von Dateien, die mehrere Ebenen enthalten (wie SVG-, DXF-, LightBurn- oder
+PDF-Dateien mit benannten Ebenen), bietet der Dialog vier Möglichkeiten, die Quell-Ebenen in
+Workflows zu überführen:
 
+- **Ein Workflow**: Einen einzigen Workflow erstellen, dessen Schritte die Quell-Ebenen sind, ein
+  Schritt pro Ebene. Die Ebenen laufen der Reihe nach, Gravur-Ebenen zuerst, sodass die Maschine
+  einen Arbeitsgang über die ganze Zeichnung abschließt, bevor der nächste beginnt. Dies ist die
+  Standardeinstellung und passt, wenn die Ebenen Arbeitsschritte eines Auftrags sind.
 - **Bestehenden zuordnen**: Importierte Ebenen bestehenden Workflows zuordnen. Die erste Quell-Ebene
   wird in den ersten Workflow deines Projekts eingefügt, die zweite in den zweiten und so weiter.
-  Dies ist die Standardeinstellung und funktioniert gut, wenn dein Dokument bereits Workflows
-  eingerichtet hat.
-- **Neue Workflows**: Für jede importierte Ebene einen neuen Workflow im Dokument erstellen. Dies
-  hält importierten Inhalt getrennt von bestehender Arbeit.
-- **Abflachen**: Alle importierten Ebenen in einen einzigen Workflow zusammenführen. Nützlich, wenn
-  du alles in einem Workflow haben möchtest, unabhängig von der ursprünglichen Struktur.
+  Passt gut, wenn dein Dokument bereits Workflows eingerichtet hat.
+- **Ein Workflow pro Ebene**: Für jede importierte Ebene einen neuen Workflow im Dokument erstellen.
+  Dies hält importierten Inhalt getrennt von bestehender Arbeit und passt für Dateien, deren Ebenen
+  wirklich getrennte Aufträge sind.
+- **Abflachen**: Alle importierten Ebenen in einen einzigen Workflow mit einem einzigen Werkstück
+  zusammenführen. Nützlich, wenn du alles in einem Werkstück haben möchtest, unabhängig von der
+  ursprünglichen Struktur.
+
+**Ausführungsreihenfolge** erscheint bei **Ein Workflow** und entscheidet, ob die Ebenen
+nacheinander laufen (**Ebene für Ebene**) oder ob jedes Teil durch alle seine Ebenen fertiggestellt
+wird, bevor das nächste beginnt (**Teil für Teil**). Teil für Teil passt, wenn die Datei die Ebenen
+jedes Teils zusammengruppiert: Die Maschine stellt dann ein Teil fertig, statt jedes Teil einer
+Ebene loszuschneiden, bevor irgendetwas graviert wird.
 
 **Importierte Ebenen gruppieren** ist unabhängig von dieser Auswahl. Wenn die Option aktiviert ist,
 werden alle aus der Datei importierten Teile in einer Gruppe zusammengefasst, sodass die Grafik als
 Einheit verschoben, skaliert, ausgerichtet und gespiegelt werden kann. Jedes Teil bleibt dem
-Workflow seiner Quell-Ebene zugeordnet und behält seine eigenen Schritte und Einstellungen, sodass
-ein mehrschichtiges SVG weiterhin mit verschiedenen Workflows geschnitten und graviert werden kann.
-Wähle die Gruppe und anschließend **Gruppierung aufheben**, wenn du die Teile einzeln bearbeiten
-möchtest. Die Option ist deaktiviert, wenn **Abflachen** die Ebenen zu einem einzigen Werkstück
-zusammenführt.
+Workflow seiner Quell-Ebene zugeordnet und behält seine eigenen Schritte und Einstellungen. Wähle
+die Gruppe und anschließend **Gruppierung aufheben**, wenn du die Teile einzeln bearbeiten möchtest.
+Die Option ist deaktiviert, wenn **Abflachen** die Ebenen zu einem einzigen Werkstück zusammenführt.
+
+Dateien, die eigene Gruppen mitbringen, etwa DXF-Blöcke und LightBurn-Dateien, werden mit dieser
+Struktur importiert: Der Dokumentbaum zeigt die Gruppen so verschachtelt, wie die Datei sie hat,
+und ein Teil steht unter der Gruppe, zu der es gehört. Eine Gruppe zu verschieben oder zu skalieren
+bewegt alles darin. Beim Neuladen nach einer Änderung bleiben die Gruppen erhalten, und jedes Teil
+wird seinem Gegenstück in der neuen Fassung zugeordnet.
 
 ### Methode 1: Dateimenü
 

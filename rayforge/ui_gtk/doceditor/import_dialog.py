@@ -102,9 +102,7 @@ class ImportDialog(PatchedDialogWindow):
         )
         self.run_order_row = Adw.ComboRow(
             title=_("Run order"),
-            subtitle=_(
-                "Part by part finishes each part before starting the next"
-            ),
+            subtitle=_("Which work this workflow finishes first"),
             model=self._run_order_model,
             selected=0,
         )

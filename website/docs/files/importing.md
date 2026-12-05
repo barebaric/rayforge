@@ -60,25 +60,41 @@ all supported file types. The dialog allows you to:
 
 ![Import Dialog](/screenshots/import-dialog.webp)
 
-### Layer Import Mode
+### Workflows
 
-When importing files that contain multiple layers (such as SVG or PDF files with named layers), the
-dialog offers three ways to map the source layers to workflows:
+When importing files that contain multiple layers (such as SVG, DXF, LightBurn or PDF files with
+named layers), the dialog offers four ways to turn the source layers into workflows:
 
-- **Map to Existing**: Match imported layers to existing workflows. The first source layer is put
-  into the first workflow of your project, the second into the second, and so on. This is the
-  default and works well when your document already has workflows set up.
-- **New Workflows**: Create a new workflow in the document for each imported layer. This keeps
-  imported content separate from existing work.
-- **Flatten**: Merge all imported layers into a single workflow. Useful when you want everything in
-  one workflow regardless of the original structure.
+- **One workflow**: Build a single workflow whose steps are the source layers, one step per layer.
+  The layers run in order, engraving layers first, so the machine finishes one operation across the
+  drawing before starting the next. This is the default, and it is what you want when the layers are
+  stages of one job rather than separate jobs.
+- **Match existing workflows**: Match imported layers to existing workflows. The first source layer
+  is put into the first workflow of your project, the second into the second, and so on. Works well
+  when your document already has workflows set up.
+- **One workflow per layer**: Create a new workflow in the document for each imported layer. This
+  keeps imported content separate from existing work, and suits a file whose layers really are
+  separate jobs.
+- **Flatten**: Merge all imported layers into a single workflow with a single part. Useful when you
+  want everything in one workpiece regardless of the original structure.
+
+**Run order** appears with **One workflow** and decides whether the layers run one after another
+(**Layer by layer**) or whether each part is finished through all of its layers before the next part
+starts (**Part by part**). Part by part is what you want when the file groups the layers of each
+part together: the machine then completes one part at a time instead of cutting every part of a
+layer loose before engraving any of them.
 
 **Group Imported Layers** is independent of that choice. When enabled, all parts imported from the
 file are placed in one group, so the graphic can be moved, scaled, aligned and flipped as a unit.
 Each part stays on the workflow of its source layer and keeps its own steps and settings, so a
-multi-layer SVG can still be cut and engraved with different workflows. Select the group and choose
+multi-layer SVG can still be cut and engraved with different operations. Select the group and choose
 **Ungroup** when you want to edit the parts individually. The option is disabled when **Flatten**
 merges the layers into a single workpiece.
+
+Files that carry their own groups, such as DXF blocks and LightBurn files, are imported with that
+structure: the document tree shows the groups nested the way the file has them, and a part is listed
+under the group it belongs to. Moving or scaling a group moves everything inside it. Reloading the
+file after an edit keeps the groups and matches each part to its counterpart in the new version.
 
 ### Method 1: File Menu
 
