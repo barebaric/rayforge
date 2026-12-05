@@ -350,7 +350,9 @@ def test_target_spec(doc):
     assert spec.icon == "model-symbolic"
     assert spec.eye is True and spec.on is True
     assert spec.multi_selectable is True
-    assert spec.detail == ""
+    # A part row says which group holds it: imported parts are all
+    # named after their layer, so the group is what tells them apart.
+    assert spec.detail == "Ribs"
 
     spec = target_spec(
         (workflow.steps[0], fuselage),
@@ -371,6 +373,21 @@ def test_target_spec(doc):
         ).on
         is False
     )
+
+
+def test_a_target_inside_a_group_names_its_group(doc):
+    """Every part of one layer is called CUT, so the group tells them apart."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    part = doc.all_workpieces[0]
+    group = Group("Plate")
+    doc.add_child(group)
+    group.add_child(part)
+
+    spec = target_spec((step, part), 2, _state(doc, expanded=[step.uid]))
+
+    assert spec.label == part.name
+    assert spec.detail == "Plate"
 
 
 def test_target_spec_selection(doc):
