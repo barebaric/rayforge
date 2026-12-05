@@ -8,6 +8,7 @@ converting between them keeps the work rather than losing it.
 import pytest
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workflow_registry import workflow_registry
@@ -195,8 +196,8 @@ def test_converting_to_a_simple_structure_keeps_the_work(doc):
     assert source.steps, "the source must be left untouched"
 
 
-def test_converting_to_a_part_major_advanced_structure_splits_steps(doc):
-    """One step per target, because a target runs only its own steps."""
+def test_converting_to_a_part_major_advanced_structure_keeps_subsets(doc):
+    """A step keeps the targets it names, so its parts stay limited."""
     source = _workflow(doc, WorkflowByStepAdvanced, "A", "B")
     step = Step(typelabel="Contour", name="S")
     step.set_target_uids([wp.uid for wp in doc.all_workpieces])
@@ -206,9 +207,45 @@ def test_converting_to_a_part_major_advanced_structure_splits_steps(doc):
     converted.setup_uid = doc.setups[0].uid
     doc.add_child(converted)
 
-    assert len(converted.steps) == 2
-    assert len({each.uid for each in converted.steps}) == 2
+    assert len(converted.steps) == 1
+    assert converted.steps[0].target_uids == [
+        wp.uid for wp in doc.all_workpieces
+    ]
     assert _plan(converted) == [
+        ("S", ["A"]),
+        ("S", ["B"]),
+    ]
+
+
+def test_a_step_runs_only_the_current_targets_parts(doc):
+    """A step naming two groups does not drag one part into both runs."""
+    group_a = Group("A")
+    group_b = Group("B")
+    doc.add_child(group_a)
+    doc.add_child(group_b)
+    part_a = WorkPiece("a")
+    part_b = WorkPiece("b")
+    group_a.add_child(part_a)
+    group_b.add_child(part_b)
+
+    workflow = _workflow(doc, WorkflowByPartAdvanced)
+    step = Step(typelabel="Contour", name="S")
+    step.set_target_uids([group_a.uid, group_b.uid])
+    workflow.add_step(step)
+    workflow.set_target_uids([group_a.uid, group_b.uid])
+
+    assert _plan(workflow) == [
+        ("S", ["a"]),
+        ("S", ["b"]),
+    ]
+
+
+def test_a_step_that_names_no_target_of_its_own_runs_for_all(doc):
+    """A step added to an empty part-major workflow covers every target."""
+    workflow = _workflow(doc, WorkflowByPartAdvanced, "A", "B")
+    workflow.add_step(Step(typelabel="Contour", name="S"))
+
+    assert _plan(workflow) == [
         ("S", ["A"]),
         ("S", ["B"]),
     ]

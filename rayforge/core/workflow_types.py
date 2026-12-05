@@ -23,7 +23,6 @@ targets, so :attr:`Workflow.target_uids` derives them.
 
 from __future__ import annotations
 
-import uuid
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
@@ -137,7 +136,10 @@ class WorkflowByPartAdvanced(TargetedWorkflow):
     """Targets in order; each target runs the steps assigned to it.
 
     Every step names the targets it runs for, so a step can be limited to
-    one part. A target's run consists of the steps that name it.
+    one part. A target's run consists of the steps that name it, and a
+    step runs for the parts of that target it actually covers: a step
+    naming two groups runs for the one part both hold when the target is
+    that part, not for the target's other parts.
     """
 
     TYPELABEL = _("By Part")
@@ -148,8 +150,8 @@ class WorkflowByPartAdvanced(TargetedWorkflow):
     def conversion_warnings(cls) -> list[str]:
         return [
             _(
-                "Steps are cloned per target; per-step part subsets are "
-                "broadened to the whole target."
+                "Steps are cloned per target, so a step naming several "
+                "targets becomes one step per target."
             ),
             _(
                 "Steps that need no parts move ahead of the target runs, "
@@ -161,9 +163,11 @@ class WorkflowByPartAdvanced(TargetedWorkflow):
         """Adds a step, binding it to *target_uid*.
 
         A step that already names targets keeps them, but each of those
-        targets must be registered so the step is not an orphan. Only a
-        step without any target falls back to *target_uid* or the first
-        target of this workflow.
+        targets must be registered so the step is not an orphan. A step
+        without any target runs for *target_uid*, or for the first
+        target of this workflow, or for every part in the document when
+        the workflow has no targets yet: a first step is never born with
+        nothing to do.
         """
         if step.needs_workpieces:
             if step.target_uids:
@@ -175,6 +179,12 @@ class WorkflowByPartAdvanced(TargetedWorkflow):
                     default = self._target_uids[0]
                 if default is not None:
                     self.assign_step_target(step, default)
+                elif self.doc is not None:
+                    parts = [wp.uid for wp in self.doc.all_workpieces]
+                    if parts:
+                        step.set_target_uids(parts)
+                        for uid in parts:
+                            self.add_target(uid)
         self.add_child(step)
 
     @property
@@ -182,70 +192,64 @@ class WorkflowByPartAdvanced(TargetedWorkflow):
         return list(self.expand_targets(self._target_uids))
 
     def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
+        """Target-major, each step limited to the target's parts it covers.
+
+        A step naming a group runs for the parts of that group the
+        current target holds, so a step that names several groups does
+        not drag one target's parts into another target's run. A target
+        a step names that the target list does not hold still runs,
+        after the ones it does: retargeting must not make a step vanish.
+        """
         plan: list[tuple[Step, tuple[WorkPiece, ...]]] = [
             (step, ()) for step in self._geometry_less_steps()
         ]
-        for target_uid in self._target_uids:
-            workpieces = self.target_workpieces(target_uid)
-            if not workpieces:
+        for target_uid in self._targets_in_run_order():
+            target_parts = self.target_workpieces(target_uid)
+            if not target_parts:
                 continue
+            covered = {part.uid for part in target_parts}
             for step in self.steps_for_target(target_uid):
-                if step.enabled:
-                    plan.append((step, tuple(workpieces)))
+                if not step.enabled:
+                    continue
+                parts = tuple(
+                    part
+                    for part in self.step_workpieces(step)
+                    if part.uid in covered
+                )
+                if parts:
+                    plan.append((step, parts))
         return plan
 
-    def _adopt(self, source: Workflow) -> None:
-        """Clones every step per target, broadening to full targets.
+    def _targets_in_run_order(self) -> list[str]:
+        """The listed targets, then any a step names that is not listed."""
+        targets = list(self._target_uids)
+        for step in self.steps:
+            for uid in self.step_target_uids(step):
+                if uid not in targets:
+                    targets.append(uid)
+        return targets
 
-        Part-less steps run once for the whole workflow, so they keep
-        their relative order but move ahead of the target runs:
-        target-major execution has no other place for them.
+    def _adopt(self, source: Workflow) -> None:
+        """Copies every step, registering the targets it names.
+
+        A part-less step runs once for the whole workflow, so it keeps
+        its relative order but moves ahead of the target runs:
+        target-major execution has no other place for them. A step that
+        names several targets stays one step, because it already runs
+        for the right parts of each.
         """
-        used_uids: set[str] = set()
         for step in source.steps:
-            if step.needs_workpieces:
-                continue
-            clone = step.clone()
-            self.add_step(clone)
-            used_uids.add(clone.uid)
+            if not step.needs_workpieces:
+                self.add_step(step.clone())
         for target_uid in source.target_uids:
             self.add_target(target_uid)
-            for step in source.steps:
-                if not step.needs_workpieces:
-                    continue
-                if not self._step_covers_target(source, step, target_uid):
-                    continue
-                clone = step.clone()
-                if clone.uid in used_uids:
-                    clone.uid = _derived_step_uid(clone.uid, target_uid)
-                used_uids.add(clone.uid)
-                self.assign_step_target(clone, target_uid)
-                self.add_child(clone)
-
-    @staticmethod
-    def _step_covers_target(
-        source: Workflow, step: Step, target_uid: str
-    ) -> bool:
-        """Whether *step* runs for at least one part of *target_uid*.
-
-        Steps name their targets directly, so a group target is matched
-        by its own uid. A structure that shares one target list runs
-        every step for every target, so those steps cover all of them.
-        """
-        if source.SHARED_TARGET_LIST:
-            return True
-        step_target_uids = source.step_target_uids(step)
-        if target_uid in step_target_uids:
-            return True
-        if not step_target_uids:
-            return False
-        step_parts = {
-            wp.uid
-            for uid in step_target_uids
-            for wp in source.target_workpieces(uid)
-        }
-        target_parts = {wp.uid for wp in source.target_workpieces(target_uid)}
-        return bool(step_parts & target_parts)
+        for step in source.steps:
+            if not step.needs_workpieces:
+                continue
+            clone = step.clone()
+            if not clone.target_uids:
+                clone.set_target_uids(list(source.target_uids))
+            self.add_step(clone)
 
     def _structure_dict(self) -> dict[str, Any]:
         return {"target_uids": list(self._target_uids)}
@@ -346,16 +350,6 @@ class WorkflowByPart(SimpleWorkflow):
                 if step.enabled and step.needs_workpieces:
                     plan.append((step, tuple(workpieces)))
         return plan
-
-
-def _derived_step_uid(step_uid: str, target_uid: str) -> str:
-    """A deterministic, unique UID for a step cloned onto a target."""
-    return str(
-        uuid.uuid5(
-            uuid.NAMESPACE_URL,
-            f"workflow-step:{step_uid}:{target_uid}",
-        )
-    )
 
 
 def default_workflow(name: str) -> Workflow:
