@@ -256,8 +256,19 @@ class StepCmd:
 
         A target is a part or a group of parts. An empty list means the
         step operates on no targets.
+
+        A simple structure keeps one target list on the workflow, so
+        editing any of its steps edits that shared list: the step's own
+        list is not what its run reads, and writing it would silently do
+        nothing.
         """
         uids = list(dict.fromkeys(target_uids))
+        workflow = step.workflow
+        if workflow is not None and workflow.SHARED_TARGET_LIST:
+            if workflow.target_uids == uids:
+                return
+            self._editor.workflow.set_workflow_targets(workflow, uids)
+            return
         if step.target_uids == uids:
             return
         cmd = ChangePropertyCommand(
