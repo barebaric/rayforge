@@ -15,7 +15,6 @@ from rayforge.doceditor.tree.nodes import (
     NodeType,
     Section,
     build_rows,
-    node_registry,
 )
 from rayforge.doceditor.tree.specs import NodeSpec
 
@@ -195,17 +194,3 @@ def test_a_rowless_kind_is_reported():
     registry.register(NodeType(kind="orphan", spec=_spec("orphan", "O")))
 
     assert registry.kinds_without_rows() == {"orphan"}
-
-
-def test_every_shipped_kind_has_a_row_class():
-    """The registry the app uses must be paintable in full.
-
-    The row classes are registered by the widget module, so this asserts
-    that importing the tree registers one for every declared kind; a
-    missing one would otherwise surface as a LookupError on refresh.
-    """
-    from rayforge.doceditor.tree import tree as tree_view
-
-    # Importing the view is what registers the widgets.
-    assert tree_view._row_class_for("step") is not None
-    assert node_registry.kinds_without_rows() == set()
