@@ -1,15 +1,15 @@
 import logging
-import sys
 from collections.abc import Callable
 from gettext import gettext as _
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GLib
 
 from .. import __version__, const
 from ..context import get_context
 from ..usage import get_usage_tracker
+from . import recent_files
 from .doceditor import file_dialogs
 from .shared.gtk import report_dialog_error
 
@@ -234,28 +234,9 @@ class ProjectCmd:
 
     def add_to_recent_manager(self, file_path: Path):
         """Adds a project file path to the Gtk.RecentManager with metadata."""
-        uri = file_path.resolve().as_uri()
-        app = self._win.get_application()
-        if not app:
-            logger.warning(
-                "Could not get application to register recent file."
-            )
-            return
-
-        app_id = app.get_application_id()
-        if not app_id:
-            logger.warning(
-                "Application ID is not set, cannot register recent file."
-            )
-            return
-
-        recent_data = Gtk.RecentData()
-        recent_data.display_name = file_path.name
-        recent_data.mime_type = const.MIME_TYPE_PROJECT
-        recent_data.app_name = app_id
-        recent_data.app_exec = f'"{sys.executable}" %f'
-
-        self._win.recent_manager.add_full(uri, recent_data)
+        recent_files.add_recent_file(
+            self._win, file_path, const.MIME_TYPE_PROJECT
+        )
 
     def update_recent_files_menu(self, *args):
         """
