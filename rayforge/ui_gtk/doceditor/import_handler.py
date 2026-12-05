@@ -11,6 +11,7 @@ from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import TraceSpec, VectorizationSpec
 from ...doceditor.file_cmd import ImportAction
 from ...image.registry import importer_registry
+from .. import recent_files
 from ..shared.gtk import report_dialog_error
 from . import file_dialogs
 from .import_dialog import ImportDialog
@@ -113,6 +114,8 @@ def _on_file_selected(dialog, result, user_data):
 
         # Ask the backend what to do with this file
         action = editor.file.analyze_import_target(file_path, mime_type)
+        if action != ImportAction.UNSUPPORTED:
+            recent_files.add_recent_file(win, file_path, mime_type)
 
         if action == ImportAction.INTERACTIVE_CONFIG:
             _start_interactive_import(win, editor, file_path, mime_type)

@@ -25,6 +25,7 @@ from ...core.workpiece import WorkPiece
 from ...doceditor.file_cmd import ImportAction
 from ...image import ImporterFeature
 from ...image.registry import importer_registry
+from .. import recent_files
 from ..doceditor import import_handler
 
 if TYPE_CHECKING:
@@ -416,6 +417,15 @@ class DragDropCmd:
 
         for file_path, mime_type in file_infos:
             action = editor.file.analyze_import_target(file_path, mime_type)
+            if action == ImportAction.UNSUPPORTED:
+                # Unsupported files are already filtered out, but handle
+                # just in case.
+                logger.warning(f"Skipping unsupported file: {file_path.name}")
+                continue
+
+            recent_files.add_recent_file(
+                self.main_window, file_path, mime_type
+            )
 
             if action == ImportAction.INTERACTIVE_CONFIG:
                 # These files need their own dialog, so handle them one by one.
@@ -430,10 +440,6 @@ class DragDropCmd:
                 # These files can be batched together for a single
                 # import command.
                 files_for_batch_import.append((file_path, mime_type))
-            else:
-                # Unsupported files are already filtered out, but handle
-                # just in case.
-                logger.warning(f"Skipping unsupported file: {file_path.name}")
 
         # Handle any files that were collected for batch import.
         if files_for_batch_import:
