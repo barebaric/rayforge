@@ -178,12 +178,12 @@ class TestModels:
             )
 
     def test_encoder_spec_carries_the_model(self, machine, helix_machine, doc):
-        zing = EpilogZingDriver.create_encoder_spec(machine, doc, Ops())
-        helix = EpilogHelixDriver.create_encoder_spec(
+        zing = EpilogZingDriver.create_native_encoder(machine, doc, Ops())
+        helix = EpilogHelixDriver.create_native_encoder(
             helix_machine, doc, Ops()
         )
-        assert json.loads(zing.context_json)["model"] == "zing"
-        assert json.loads(helix.context_json)["model"] == "helix"
+        assert json.loads(zing.spec.context_json)["model"] == "zing"
+        assert json.loads(helix.spec.context_json)["model"] == "helix"
 
 
 class TestQueue:

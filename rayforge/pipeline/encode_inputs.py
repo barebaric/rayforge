@@ -13,7 +13,7 @@ types in JSON-serialisable dicts.
 
 import json
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from raygeo.ops import Ops
 from raygeo.ops.convert import Encoder, GcodeDialectSpec, GcodeSpec
@@ -333,9 +333,9 @@ def build_gcode_spec(machine: "Machine", doc: "Doc", ops: Ops) -> GcodeSpec:
     )
 
 
-def encode_ops(ops: Ops, spec: Any) -> EncodedOutput:
-    """Run a native encoder spec on *ops* and wrap the result."""
-    result = ops.encode(Encoder(spec))
+def encode_ops(ops: Ops, encoder: Encoder) -> EncodedOutput:
+    """Run *encoder* on *ops* and wrap the result."""
+    result = ops.encode(encoder)
     payload = result.payload
     return EncodedOutput(
         text=result.text or "",
@@ -349,4 +349,4 @@ def encode_ops(ops: Ops, spec: Any) -> EncodedOutput:
 
 def encode_gcode(ops: Ops, machine: "Machine", doc: "Doc") -> EncodedOutput:
     """Encode *ops* with the G-code dialect configured on *machine*."""
-    return encode_ops(ops, build_gcode_spec(machine, doc, ops))
+    return encode_ops(ops, Encoder(build_gcode_spec(machine, doc, ops)))

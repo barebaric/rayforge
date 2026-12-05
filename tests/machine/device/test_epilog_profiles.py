@@ -16,7 +16,9 @@ from rayforge.machine.driver.epilog import (
     EpilogHelixDriver,
     EpilogZingDriver,
 )
+from rayforge.machine.models.controller import MachineController
 from rayforge.machine.models.laser import LaserHead
+from rayforge.machine.models.machine import Machine, Origin
 
 PROFILES = {
     "epilog-zing-16": ("EpilogZingDriver", (406.0, 305.0), "500"),
@@ -75,7 +77,6 @@ class TestFramingCapability:
         assert driver.can_frame() is True
 
     def test_controller_delegates_to_driver(self):
-        from rayforge.machine.models.controller import MachineController
 
         driver = Mock()
         driver.can_frame.return_value = False
@@ -90,7 +91,6 @@ class TestFramingCapability:
         assert controller.can_frame() is False
 
     def test_machine_requires_laser_and_driver(self, lite_context):
-        from rayforge.machine.models.machine import Machine
 
         machine = Machine(lite_context)
         lite_context.machine_mgr.add_machine(machine)
@@ -120,7 +120,6 @@ class TestOriginConstraint:
         driver: type = EpilogZingDriver,
         args: dict | None = None,
     ):
-        from rayforge.machine.models.machine import Machine
 
         machine = Machine(lite_context)
         machine.auto_connect = False
@@ -130,21 +129,17 @@ class TestOriginConstraint:
         return machine
 
     def test_driver_declares_top_left(self):
-        from rayforge.machine.models.machine import Origin
 
         assert EpilogZingDriver.supported_origins == (Origin.TOP_LEFT,)
         assert EpilogHelixDriver.supported_origins == (Origin.TOP_LEFT,)
 
     def test_set_origin_resolves_to_supported(self, lite_context, task_mgr):
-        from rayforge.machine.models.machine import Origin
 
         machine = self._machine(lite_context, task_mgr)
         machine.set_origin(Origin.BOTTOM_LEFT)
         assert machine.origin is Origin.TOP_LEFT
 
     def test_driver_switch_moves_origin(self, lite_context, task_mgr):
-        from rayforge.machine.driver.dummy import NoDeviceDriver
-        from rayforge.machine.models.machine import Origin
 
         machine = self._machine(lite_context, task_mgr)
         machine.set_origin(Origin.TOP_LEFT)
@@ -158,7 +153,6 @@ class TestOriginConstraint:
         assert machine.origin is Origin.TOP_LEFT
 
     def test_stored_value_is_normalized_on_read(self, lite_context, task_mgr):
-        from rayforge.machine.models.machine import Machine, Origin
 
         machine = Machine(lite_context)
         machine.auto_connect = False
@@ -171,8 +165,6 @@ class TestOriginConstraint:
         assert machine.to_dict()["machine"]["origin"] == "top_left"
 
     def test_supported_origins_defaults_to_all(self, lite_context, task_mgr):
-        from rayforge.machine.driver.dummy import NoDeviceDriver
-        from rayforge.machine.models.machine import Origin
 
         machine = self._machine(lite_context, task_mgr, NoDeviceDriver, {})
         assert set(machine.supported_origins) == set(Origin)

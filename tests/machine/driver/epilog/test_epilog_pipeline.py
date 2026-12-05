@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 from raygeo.geo import Geometry
+from raygeo.ops import Ops
 from raygeo.ops.convert import EpilogSpec
 
 from rayforge.core.doc import Doc
@@ -29,8 +30,7 @@ from rayforge.machine.driver.epilog.encoder import (
     build_epilog_spec,
 )
 from rayforge.machine.models.laser import LaserHead
-from rayforge.machine.models.machine import Origin
-from rayforge.pipeline.intent_builder import IntentBuilder
+from rayforge.machine.models.machine import Machine, Origin
 from rayforge.pipeline.pipeline import Pipeline
 
 SVG_DATA = b"""
@@ -67,9 +67,6 @@ def _setup_doc(doc: Doc) -> None:
 
 @pytest_asyncio.fixture
 async def epilog_machine(context_initializer, task_mgr):
-    from rayforge.machine.models.laser import LaserHead
-    from rayforge.machine.models.machine import Machine, Origin
-
     machine = Machine(context_initializer)
     machine.name = "Epilog"
     machine.auto_connect = False
@@ -178,10 +175,10 @@ class TestEncoderRouting:
         assert build_epilog_context(machine, Doc())["autofocus"] is True
 
     @pytest.mark.asyncio
-    async def test_intent_builder_selects_epilog_spec(self, machine, task_mgr):
+    async def test_driver_selects_the_epilog_spec(self, machine, task_mgr):
         await self._epilog_machine(machine, task_mgr)
-        builder = IntentBuilder(machine=machine, generation_id=1)
-        assert isinstance(builder._build_encoder(Doc()), EpilogSpec)
+        encoder = EpilogZingDriver.create_native_encoder(machine, Doc(), Ops())
+        assert isinstance(encoder.spec, EpilogSpec)
         assert isinstance(build_epilog_spec(machine, Doc()), EpilogSpec)
 
     @pytest.mark.asyncio
@@ -196,21 +193,11 @@ class TestEncoderRouting:
         await asyncio.sleep(0.3)
         await asyncio.to_thread(task_mgr.wait_until_settled, 5000)
 
-        builder = IntentBuilder(machine=machine, generation_id=1)
-        spec = builder._build_encoder(Doc())
+        encoder = EpilogHelixDriver.create_native_encoder(
+            machine, Doc(), Ops()
+        )
+        spec = encoder.spec
         assert isinstance(spec, EpilogSpec)
         context = json.loads(spec.context_json)
         assert context["model"] == "helix"
         assert context["resolution"] == 400
-
-    @pytest.mark.asyncio
-    async def test_encode_token_changes_with_driver_args(
-        self, machine, task_mgr
-    ):
-        await self._epilog_machine(machine, task_mgr)
-        builder = IntentBuilder(machine=machine, generation_id=1)
-        doc = Doc()
-        before = builder._encode_token(doc, {})
-        machine.driver_args = {**machine.driver_args, "resolution": "500"}
-        after = builder._encode_token(doc, {})
-        assert after != before

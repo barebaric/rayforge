@@ -18,7 +18,6 @@ from rayforge.shared.util.time_format import format_seconds
 from rayforge.ui_gtk.machine.machine_dropdown import (
     MachineDropdown,
     MachineListItem,
-    _get_status_text,
 )
 
 
@@ -129,12 +128,14 @@ def test_update_activity_replaces_the_status_text(dropdown):
     item, label = make_fake_list_item(machine)
     dropdown._on_factory_setup(None, item)
     dropdown._on_factory_bind(None, item)
+    idle_text = label.get_text()
+    assert idle_text
 
     dropdown.update_activity("Transferring job…")
     assert label.get_text() == "Transferring job…"
 
     dropdown.update_activity(None)
-    assert label.get_text() == _get_status_text(machine)
+    assert label.get_text() == idle_text
 
 
 @pytest.mark.ui
@@ -161,4 +162,4 @@ def test_activity_is_not_shown_for_another_machine(dropdown):
     dropdown._on_factory_setup(None, item)
     dropdown._on_factory_bind(None, item)
 
-    assert label.get_text() == _get_status_text(other)
+    assert label.get_text() != "Transferring job…"

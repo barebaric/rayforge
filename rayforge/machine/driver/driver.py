@@ -15,6 +15,7 @@ from blinker import Signal
 from raygeo.driver.core.discovery.spec import DiscoverySpec
 from raygeo.ops import Ops
 from raygeo.ops.axis import Axis
+from raygeo.ops.convert import Encoder
 from raygeo.ops.state import PowerMode
 
 from ...context import RayforgeContext
@@ -381,21 +382,21 @@ class Driver(ABC):
         return bool(dialect and dialect.can_g0_with_speed)
 
     @classmethod
-    def create_encoder_spec(
+    def create_native_encoder(
         cls, machine: "Machine", doc: "Doc", ops: Ops
-    ) -> Any | None:
-        """Return the native encoder spec for a job on *machine*.
+    ) -> "Encoder | None":
+        """Return the native encoder for a job on *machine*.
 
-        G-code drivers use the native ``GcodeSpec`` for their dialect.
-        Drivers with their own machine language override this and
-        return their spec, or ``None`` when they only provide a Python
-        encoder through :meth:`create_encoder`. The pipeline and the
-        default :meth:`frame` call this, so neither knows about a
-        specific encoder.
+        The result is raygeo's generic :class:`Encoder` wrapper, so the
+        pipeline never learns which spec a driver encodes with. G-code
+        drivers wrap the native ``GcodeSpec`` for their dialect;
+        drivers with their own machine language override this and wrap
+        their own spec. ``None`` means the driver has no native encoder
+        and the pipeline falls back to :meth:`create_encoder`.
         """
         if not cls.uses_gcode:
             return None
-        return build_gcode_spec(machine, doc, ops)
+        return Encoder(build_gcode_spec(machine, doc, ops))
 
     @property
     @abstractmethod
@@ -769,7 +770,7 @@ class Driver(ABC):
             corner_pause_s=corner_pause_s,
             power_fraction=power_fraction,
         )
-        spec = self.create_encoder_spec(self._machine, doc, ops)
+        spec = self.create_native_encoder(self._machine, doc, ops)
         if spec is None:
             raise NotImplementedError(
                 _("This driver cannot encode a frame outline.")

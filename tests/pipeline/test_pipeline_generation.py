@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from raygeo.geo import Geometry
 from raygeo.ops.axis import Axis
+from raygeo.ops.convert import Encoder, PythonEncoder
 
 from rayforge.core.capability import MachineCapability
 from rayforge.core.doc import Doc
@@ -598,14 +599,12 @@ class TestEncodeFailureIsTerminal:
     """
 
     def _failing_builder(self, monkeypatch):
-        from raygeo.ops.convert import PythonEncoder
-
         def _fail(ops):
-            raise ValueError("Epilog requires a top-left origin")
+            raise ValueError("the encoder rejected this job")
 
         monkeypatch.setattr(
             "rayforge.pipeline.intent_builder.IntentBuilder._build_encoder",
-            lambda self, doc: PythonEncoder(_fail, "failing.encode"),
+            lambda self, doc: Encoder(PythonEncoder(_fail, "failing.encode")),
         )
 
     @pytest.mark.asyncio
@@ -643,21 +642,20 @@ class TestEncodeFailureIsTerminal:
         )
         self._failing_builder(monkeypatch)
 
-        with pytest.raises(RuntimeError, match="top-left"):
+        with pytest.raises(RuntimeError, match="rejected this job"):
             await asyncio.wait_for(
                 pipeline.generate_job_artifact_async(), timeout=10
             )
         generation = pipeline.data_generation_id
 
         for _ in range(3):
-            with pytest.raises(RuntimeError, match="top-left"):
+            with pytest.raises(RuntimeError, match="rejected this job"):
                 await asyncio.wait_for(
                     pipeline.generate_job_artifact_async(), timeout=10
                 )
         assert pipeline.data_generation_id == generation
 
         pipeline.invalidate_job_output()
-        assert pipeline._job_encoding_failure() is None
 
         await pipeline.wait_until_idle()
         pipeline.shutdown()

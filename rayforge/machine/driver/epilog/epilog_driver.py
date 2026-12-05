@@ -19,6 +19,7 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from raygeo.driver import epilog
+from raygeo.ops.convert import Encoder
 
 from ....context import RayforgeContext
 from ....core.varset import (
@@ -131,10 +132,10 @@ class EpilogLaserDriver(NativeDriver):
         return False
 
     @classmethod
-    def create_encoder_spec(
+    def create_native_encoder(
         cls, machine: "Machine", doc: "Doc", ops: "Ops"
-    ) -> Any:
-        return build_epilog_spec(machine, doc, model=cls.model)
+    ) -> Encoder:
+        return Encoder(build_epilog_spec(machine, doc, model=cls.model))
 
     # -- setup ---------------------------------------------------------
 

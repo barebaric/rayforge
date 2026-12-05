@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from unittest.mock import PropertyMock
 
 import pytest
 
@@ -18,6 +19,7 @@ from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.node import CheckMenuItem
 from rayforge.doceditor.tree.target_node import TargetNode
+from rayforge.machine.job_status import JobKind, JobOutcome
 from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.machine import Machine
 from rayforge.ui_gtk.canvas2d.ops_cache_registry import registry
@@ -1621,10 +1623,6 @@ def test_staging_send_reports_the_upload_and_clears_the_text(
     """A print-queue device gives no sign of its own once the job is
     through: the transfer shows in the status line and its completion
     is reported."""
-    from unittest.mock import PropertyMock
-
-    from rayforge.machine.job_status import JobKind, JobOutcome
-
     _app, win = app_and_window
     machine = get_context().config.machine
     assert machine is not None
@@ -1654,8 +1652,6 @@ def test_staging_send_reports_the_upload_and_clears_the_text(
 @pytest.mark.ui
 def test_a_normal_send_reports_nothing_extra(app_and_window):
     """Controllers that start the job themselves need no handover note."""
-    from rayforge.machine.job_status import JobKind, JobOutcome
-
     _app, win = app_and_window
     machine = get_context().config.machine
     assert machine is not None
@@ -1677,10 +1673,6 @@ def test_framing_a_staging_device_reports_no_handover(
     app_and_window, monkeypatch
 ):
     """Framing is a send too, but a frame upload is not a printable job."""
-    from unittest.mock import PropertyMock
-
-    from rayforge.machine.job_status import JobKind, JobOutcome
-
     _app, win = app_and_window
     machine = get_context().config.machine
     assert machine is not None

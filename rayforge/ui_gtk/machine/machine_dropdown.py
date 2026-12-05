@@ -91,6 +91,7 @@ class MachineDropdown(Gtk.DropDown):
         # is being transferred, for devices that report no state while
         # they receive one (e.g. an upload to a print queue).
         self._activity: str | None = None
+        self._activity_machine_id: str | None = None
         # A machine's status is rendered by several bound list items
         # at once (the collapsed button face plus one row per open
         # popup), so refs are tracked per label, not per machine.
@@ -250,19 +251,29 @@ class MachineDropdown(Gtk.DropDown):
         return None
 
     def _get_activity_for_machine(self, machine: Machine) -> str | None:
-        context = get_context()
-        if context.config.machine and context.config.machine.id == machine.id:
+        if machine.id == self._activity_machine_id:
             return self._activity
         return None
 
-    def update_activity(self, activity: str | None):
+    def update_activity(
+        self, activity: str | None, machine: Machine | None = None
+    ):
         """Show *activity* instead of the device status, or clear it.
 
         Transfer jobs (e.g. an upload to a print queue) finish while
         the device still reports itself idle, so the status line would
-        otherwise show nothing at all while a job is on its way.
+        otherwise show nothing at all while a job is on its way. The
+        text belongs to *machine* (the active one by default) so
+        switching machines mid-transfer does not move it along.
         """
-        self._activity = activity
+        if activity is None:
+            self._activity = None
+            self._activity_machine_id = None
+        else:
+            if machine is None:
+                machine = get_context().config.machine
+            self._activity = activity
+            self._activity_machine_id = machine.id if machine else None
         self._refresh_status_labels()
 
     def update_eta(self, eta_seconds: float | None):
@@ -278,7 +289,11 @@ class MachineDropdown(Gtk.DropDown):
             logger.debug("update_eta skipped: no active machine")
             return
         labels = self._status_labels.get(id(machine), set())
-        text = _get_status_text(machine, self._eta_seconds, self._activity)
+        text = _get_status_text(
+            machine,
+            self._eta_seconds,
+            self._get_activity_for_machine(machine),
+        )
         status = machine.device_state.status
         logger.debug(
             f"update_eta: eta={self._eta_seconds}, status={status}, "

@@ -1036,7 +1036,9 @@ class MainWindow(Adw.ApplicationWindow):
             # The device reports no state while it receives the job,
             # and the transfer is over before anything moves, so say
             # what is happening in the status line.
-            self.machine_selector.update_activity(_("Transferring job…"))
+            self.machine_selector.update_activity(
+                _("Transferring job…"), machine
+            )
         self._start_eta_timer()
         self._update_actions_and_ui()
 

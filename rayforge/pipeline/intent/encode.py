@@ -111,23 +111,22 @@ class EncodeStageMixin(BuildContextMixin):
 
         The encoder receives machine-space ops from the upstream
         ``job:machinexform`` node (the machine transform stage). The
-        driver supplies the native encoder spec; a driver that only
-        has a Python encoder is wrapped in a :class:`PythonEncoder`.
+        driver supplies the encoder, so the pipeline never names a
+        specific one.
         """
-        encoder = self._build_encoder(doc)
         return EncodeSpec(
-            source_key=job_machinexform_key(), encoder=Encoder(encoder)
+            source_key=job_machinexform_key(),
+            encoder=self._build_encoder(doc),
         )
 
-    def _build_encoder(self, doc: Doc) -> Any:
+    def _build_encoder(self, doc: Doc) -> Encoder:
         """Resolve the encoder for the configured machine.
 
         The driver class decides which encoder its protocol needs:
-        G-code drivers return the native ``GcodeSpec`` and print-job
-        drivers their own spec, all through
-        :meth:`Driver.create_encoder_spec`. The pipeline never names a
-        specific encoder, and native specs run on a rayon thread
-        without crossing the GIL.
+        :meth:`Driver.create_native_encoder` returns raygeo's generic
+        ``Encoder`` wrapper for G-code and print-job drivers alike, so
+        the pipeline never names a specific encoder and native specs
+        run on a rayon thread without crossing the GIL.
 
         Drivers that only provide a Python encoder (e.g. Ruida today)
         fall back to a :class:`PythonEncoder` wrapping their own
@@ -143,13 +142,15 @@ class EncodeStageMixin(BuildContextMixin):
         # like ``job.extents[0..3]`` are populated before the real ops
         # are available from the pipeline.
         approx_ops = approximate_job_ops(doc)
-        spec = driver_cls.create_encoder_spec(machine, doc, approx_ops)
-        if spec is not None:
-            return spec
+        encoder = driver_cls.create_native_encoder(machine, doc, approx_ops)
+        if encoder is not None:
+            return encoder
 
-        return PythonEncoder(
-            self._make_python_encoder_callable(machine, doc),
-            "driver.encode",
+        return Encoder(
+            PythonEncoder(
+                self._make_python_encoder_callable(machine, doc),
+                "driver.encode",
+            )
         )
 
     def _make_python_encoder_callable(

@@ -194,6 +194,26 @@ def test_machine_token_tracks_effective_layer_wcs_offset(isolated_machine):
     assert after_t != before_t
 
 
+def test_machine_token_tracks_driver_args(isolated_machine):
+    """Encoder setup lives in the driver args, so changing one must
+    invalidate the cached encode (e.g. a raster resolution)."""
+    step = _TestStep(name="s1")
+    doc = _make_doc(step, WorkPiece(name="wp"))
+    before = IntentBuilder(machine=isolated_machine).build(doc)
+
+    isolated_machine.driver_args = {
+        **isolated_machine.driver_args,
+        "resolution": "500",
+    }
+    after = IntentBuilder(machine=isolated_machine).build(doc)
+
+    before_t = next(
+        n.version_token for n in before if n.key == job_encode_key()
+    )
+    after_t = next(n.version_token for n in after if n.key == job_encode_key())
+    assert after_t != before_t
+
+
 def test_contour_job_encodes_through_raygeo(
     contour_step_class, test_machine_and_config
 ):
