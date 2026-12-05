@@ -6,71 +6,71 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
+from pathlib import Path
+
 import pytest
 
-from rayforge.doceditor.editor import DocEditor
+from rayforge.core.source_asset import SourceAsset
+from rayforge.core.source_asset_segment import SourceAssetSegment
+from rayforge.core.vectorization_spec import PassthroughSpec
+from rayforge.core.workpiece import WorkPiece
+from rayforge.image import SVG_RENDERER
 from rayforge.image.structures import ImportPayload, SourceLayerInfo
 from rayforge.image.svg.importer import SvgImporter
 from rayforge.ui_gtk.doceditor.import_dialog import ImportDialog
 
 FEATURES = SvgImporter.features
 
-SVG = (
-    '<?xml version="1.0" encoding="UTF-8"?>'
-    '<svg xmlns="http://www.w3.org/2000/svg" '
-    'width="100mm" height="100mm" viewBox="0 0 100 100">'
-    '<g id="g1"><rect x="0" y="0" width="10" height="10"/></g>'
-    '<g id="g2"><rect x="90" y="90" width="10" height="10"/></g>'
-    "</svg>"
-)
-
-
-@pytest.fixture
-def editor(ui_context_initializer, ui_task_mgr):
-    editor = DocEditor(
-        task_manager=ui_task_mgr, context=ui_context_initializer
-    )
-    yield editor
-    editor.cleanup()
-
 
 def _payload(*layers: SourceLayerInfo) -> ImportPayload:
-    return ImportPayload(
-        source=None,  # type: ignore[arg-type]
-        items=[],
-        source_layers=list(layers),
+    source = SourceAsset(
+        source_file=Path("preview.svg"),
+        original_data=b"<svg/>",
+        renderer=SVG_RENDERER,
     )
+    return ImportPayload(source=source, items=[], source_layers=list(layers))
 
 
-def _layer_colors(*layers: SourceLayerInfo):
-    dialog = ImportDialog.__new__(ImportDialog)
-    return dialog._layer_colors(_payload(*layers))
+def _colors(*layers: SourceLayerInfo):
+    return ImportDialog._layer_colors(_payload(*layers))
+
+
+def _part(layer_id: str | None) -> WorkPiece:
+    """A part whose source segment sits on *layer_id*."""
+    segment = None
+    if layer_id is not None:
+        segment = SourceAssetSegment(
+            source_asset_uid="asset",
+            vectorization_spec=PassthroughSpec(),
+            layer_id=layer_id,
+        )
+    return WorkPiece(name="Part", source_segment=segment)
 
 
 @pytest.mark.ui
 def test_a_layer_color_becomes_an_rgb_tuple():
-    colors = _layer_colors(SourceLayerInfo("cut", "Cut", color="#ff0000"))
+    colors = _colors(SourceLayerInfo("cut", "Cut", color="#ff0000"))
 
     assert colors == {"cut": (1.0, 0.0, 0.0)}
 
 
 @pytest.mark.ui
 def test_a_layer_without_a_color_contributes_none():
-    colors = _layer_colors(SourceLayerInfo("plain", "Plain"))
+    colors = _colors(SourceLayerInfo("plain", "Plain"))
 
     assert colors == {}
 
 
 @pytest.mark.ui
 def test_a_malformed_color_is_skipped():
-    colors = _layer_colors(SourceLayerInfo("bad", "Bad", color="not-a-color"))
+    colors = _colors(SourceLayerInfo("bad", "Bad", color="not-a-color"))
 
     assert colors == {}
 
 
 @pytest.mark.ui
 def test_two_layers_keep_their_own_colors():
-    colors = _layer_colors(
+    colors = _colors(
         SourceLayerInfo("cut", "Cut", color="#00ff00"),
         SourceLayerInfo("engrave", "Engrave", color="#0000ff"),
     )
@@ -79,3 +79,13 @@ def test_two_layers_keep_their_own_colors():
         "cut": (0.0, 1.0, 0.0),
         "engrave": (0.0, 0.0, 1.0),
     }
+
+
+@pytest.mark.ui
+def test_a_part_reports_the_layer_it_came_from():
+    assert ImportDialog._layer_of(_part("cut")) == "cut"
+
+
+@pytest.mark.ui
+def test_a_part_without_a_segment_reports_no_layer():
+    assert ImportDialog._layer_of(_part(None)) is None

@@ -23,7 +23,7 @@ from ...core.workpiece import WorkPiece
 from ...doceditor.file_cmd import PreviewResult
 from ...image.base_importer import ImporterFeature
 from ...image.geo_renderer import geometry_to_cairo
-from ...image.structures import ImportManifest
+from ...image.structures import ImportManifest, ImportPayload
 from ..shared.patched_dialog_window import PatchedDialogWindow
 from ..shared.pref_rows.base import SpinRow
 from ..shared.slider import create_slider
@@ -979,7 +979,9 @@ class ImportDialog(PatchedDialogWindow):
         ctx.restore()
 
     @staticmethod
-    def _layer_colors(payload) -> dict[str | None, tuple[float, float, float]]:
+    def _layer_colors(
+        payload: ImportPayload,
+    ) -> dict[str | None, tuple[float, float, float]]:
         """The colour of each source layer, for drawing its parts.
 
         The colour is the one the layer contributes to the document, so a
@@ -993,9 +995,9 @@ class ImportDialog(PatchedDialogWindow):
         return colors
 
     @staticmethod
-    def _layer_of(item: DocItem) -> str | None:
+    def _layer_of(workpiece: WorkPiece) -> str | None:
         """The source layer a part came from."""
-        segment = getattr(item, "source_segment", None)
+        segment = workpiece.source_segment
         return segment.layer_id if segment is not None else None
 
     @staticmethod
