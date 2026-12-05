@@ -9,16 +9,15 @@ from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.tree.nodes import build_rows, node_registry
 from rayforge.doceditor.tree.specs import (
     TreeState,
-    build_rows,
-    group_rows,
-    step_rows,
+    group_spec,
     step_targets,
     stock_spec,
     target_spec,
-    workflow_rows,
-    workpiece_rows,
+    workflow_spec,
+    workpiece_spec,
 )
 
 
@@ -44,12 +43,38 @@ class DitherEngraveStep(EngraveStep):
 
 
 def _state(doc, expanded=(), selected=()) -> TreeState:
-    """The state one spec build needs: fold overrides and the selection."""
+    """The state one spec build needs: fold overrides and the selection.
+
+    The default comes from the registry, exactly as the real walk passes
+    it, so a builder under test folds the way it does in the tree.
+    """
     overrides = {uid: True for uid in expanded}
-    return TreeState(doc, overrides, selected)
+    return TreeState(
+        doc,
+        overrides,
+        selected,
+        default_expanded=node_registry.expanded_default,
+    )
 
 
-def step_spec(doc, step):
+def step_rows(doc, step):
+    """The step's own row and the rows underneath it."""
+    rows = build_rows(doc)
+    start = next(
+        index
+        for index, row in enumerate(rows)
+        if row.kind == "step" and row.uid == step.uid
+    )
+    depth = rows[start].depth
+    out = [rows[start]]
+    for row in rows[start + 1 :]:
+        if row.depth <= depth:
+            break
+        out.append(row)
+    return out
+
+
+def find_step_row(doc, step):
     """The spec for one step, found in the full build."""
     for spec in build_rows(doc):
         if spec.kind == "step" and spec.uid == step.uid:
@@ -122,7 +147,7 @@ def test_stock_spec_selection(doc):
 
 def test_group_spec(doc):
     group = doc.content_items[0]
-    spec = group_rows(group, 1, _state(doc))[0]
+    spec = group_spec(group, 1, _state(doc))
     assert spec.kind == "group"
     assert spec.label == "Ribs"
     assert spec.detail == "2 parts"
@@ -133,12 +158,12 @@ def test_group_spec(doc):
     assert spec.expanded is True
 
     group.visible = False
-    assert group_rows(group, 1, _state(doc))[0].on is False
+    assert group_spec(group, 1, _state(doc)).on is False
 
 
 def test_workpiece_spec(doc):
     workpiece = doc.all_workpieces[0]
-    spec = workpiece_rows(workpiece, 2, _state(doc))[0]
+    spec = workpiece_spec(workpiece, 2, _state(doc))
     assert spec.kind == "workpiece"
     assert spec.label == "Rib L"
     assert spec.detail == "70 × 40 mm"
@@ -147,13 +172,11 @@ def test_workpiece_spec(doc):
     assert spec.has_children is False
     assert spec.expanded is False
 
-    spec = workpiece_rows(workpiece, 2, _state(doc, expanded=[workpiece.uid]))[
-        0
-    ]
+    spec = workpiece_spec(workpiece, 2, _state(doc, expanded=[workpiece.uid]))
     assert spec.expanded is True
 
     workpiece.visible = False
-    assert workpiece_rows(workpiece, 2, _state(doc))[0].on is False
+    assert workpiece_spec(workpiece, 2, _state(doc)).on is False
 
 
 def test_step_targets_respects_step_scoping(doc):
@@ -187,7 +210,7 @@ def test_step_targets_is_empty_for_geometry_less_steps(doc):
 def test_step_spec(doc):
     parts_workflow = doc.workflows[0]
     step = parts_workflow.steps[0]
-    spec = step_spec(doc, step)
+    spec = find_step_row(doc, step)
     assert spec.kind == "step"
     assert spec.label == "Contour outer"
     assert spec.icon == "cut-symbolic"
@@ -201,7 +224,7 @@ def test_step_spec(doc):
     step.visible = False
     assert (
         build_rows(doc, _state(doc).overrides)[0]
-        and step_spec(doc, step).on is False
+        and find_step_row(doc, step).on is False
     )
 
 
@@ -214,14 +237,14 @@ def test_step_spec_has_no_children_for_geometry_less_steps(doc):
 
     assert (
         build_rows(doc, _state(doc).overrides)[0]
-        and step_spec(doc, step).has_children is False
+        and find_step_row(doc, step).has_children is False
     )
 
 
 def test_workflow_spec(doc):
     parts = doc
     workflow = parts.workflows[0]
-    spec = workflow_rows(workflow, 1, _state(doc))[0]
+    spec = workflow_spec(workflow, 1, _state(doc))
     assert spec.kind == "workflow"
     assert spec.label == "Workflow 1"
     assert spec.color == workflow.color
@@ -233,12 +256,12 @@ def test_workflow_spec(doc):
     assert spec.expanded is True
 
     workflow.set_visible(False)
-    spec = workflow_rows(workflow, 1, _state(doc))[0]
+    spec = workflow_spec(workflow, 1, _state(doc))
     assert spec.on is False
     assert spec.disabled is False
 
     workflow.set_enabled(False)
-    spec = workflow_rows(workflow, 1, _state(doc))[0]
+    spec = workflow_spec(workflow, 1, _state(doc))
     assert spec.on is False
     assert spec.disabled is True
 
@@ -248,7 +271,7 @@ def test_workflow_spec_truncates_the_step_subtitle(doc):
     workflow.add_step(CutStep(name="Third"))
     workflow.add_step(CutStep(name="Fourth"))
 
-    spec = workflow_rows(workflow, 1, _state(doc))[0]
+    spec = workflow_spec(workflow, 1, _state(doc))
 
     assert spec.subtitle == ("Contour outer, Contour inner, Third, … [1 more]")
 
@@ -257,7 +280,7 @@ def test_workflow_spec_includes_the_operation_mode(doc):
     workflow = doc.workflows[1]
     workflow.set_steps([DitherEngraveStep(name="Engrave")])
 
-    spec = workflow_rows(workflow, 1, _state(doc))[0]
+    spec = workflow_spec(workflow, 1, _state(doc))
 
     assert spec.subtitle == "Engrave (Dither)"
 
@@ -266,7 +289,7 @@ def test_workflow_spec_without_steps_has_no_children(doc):
     workflow = doc.workflows[0]
     workflow.set_steps([])
 
-    spec = workflow_rows(workflow, 1, _state(doc))[0]
+    spec = workflow_spec(workflow, 1, _state(doc))
 
     assert spec.has_children is False
 
@@ -277,8 +300,7 @@ def test_target_spec(doc):
     fuselage = next(wp for wp in doc.all_workpieces if wp.name == "Fuselage")
 
     spec = target_spec(
-        workflow.steps[0],
-        rib_left,
+        (workflow.steps[0], rib_left),
         2,
         _state(doc, expanded=[workflow.steps[0].uid]),
     )
@@ -290,8 +312,7 @@ def test_target_spec(doc):
     assert spec.detail == ""
 
     spec = target_spec(
-        workflow.steps[0],
-        fuselage,
+        (workflow.steps[0], fuselage),
         2,
         _state(doc, expanded=[workflow.steps[0].uid]),
     )
@@ -303,8 +324,7 @@ def test_target_spec(doc):
     fuselage.visible = False
     assert (
         target_spec(
-            workflow.steps[0],
-            fuselage,
+            (workflow.steps[0], fuselage),
             2,
             _state(doc, expanded=[workflow.steps[0].uid]),
         ).on
@@ -317,8 +337,7 @@ def test_target_spec_selection(doc):
     rib_left = doc.all_workpieces[0]
     step = workflow.steps[0]
     spec = target_spec(
-        step,
-        rib_left,
+        (step, rib_left),
         2,
         _state(doc, expanded=[step.uid], selected={rib_left.uid}),
     )
@@ -343,7 +362,7 @@ def test_workpiece_feature_rows(doc):
     geometry.extend(inner)
     workpiece._edited_boundaries = geometry
 
-    spec = workpiece_rows(workpiece, 2, _state(doc))[0]
+    spec = workpiece_spec(workpiece, 2, _state(doc))
     assert spec.has_children is True
 
 
@@ -413,7 +432,7 @@ def test_a_group_target_is_a_single_row(doc):
     ribs = doc.content_items[0]
     step.set_target_uids([ribs.uid])
 
-    rows = step_rows(step, 2, _state(doc, expanded=[step.uid]))
+    rows = step_rows(doc, step)
 
     assert [row.kind for row in rows] == ["step", "target"]
     target = rows[1]
@@ -432,7 +451,7 @@ def test_a_group_target_offers_nothing_to_fold(doc):
     ribs = doc.content_items[0]
     step.set_target_uids([ribs.uid])
 
-    rows = step_rows(step, 2, _state(doc, expanded=[step.uid]))
+    rows = step_rows(doc, step)
 
     assert all(row.has_children is False for row in rows[1:])
 
@@ -447,6 +466,6 @@ def test_target_rows_follow_the_steps_own_order(doc):
     )
     step.set_target_uids([fuselage.uid, ribs.uid])
 
-    rows = step_rows(step, 2, _state(doc, expanded=[step.uid]))
+    rows = step_rows(doc, step)
 
     assert [row.label for row in rows[1:]] == ["Fuselage", "Ribs"]
