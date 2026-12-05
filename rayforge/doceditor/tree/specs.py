@@ -463,7 +463,7 @@ def target_spec(
         detail = ngettext("{n} part", "{n} parts", members).format(n=members)
         icon = _GROUP_ICON
     else:
-        detail = ""
+        detail = _target_detail(target)
         icon = _WORKPIECE_ICON
     return NodeSpec(
         kind="target",
@@ -480,3 +480,16 @@ def target_spec(
         multi_selectable=True,
         selected=state.selected_uid(target.uid),
     )
+
+
+def _target_detail(target: WorkPiece) -> str:
+    """What tells one part-target row from its siblings.
+
+    The parts of an imported file are named after their layer, so every
+    part in a group can be called CUT. A part inside a group names that
+    group instead, which is the name the user sees in the file.
+    """
+    parent = target.parent
+    if isinstance(parent, Group):
+        return parent.name
+    return ""
