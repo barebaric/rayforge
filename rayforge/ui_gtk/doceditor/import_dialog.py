@@ -17,6 +17,7 @@ from ...core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -125,6 +126,25 @@ class ImportDialog(PatchedDialogWindow):
             selected=0,
         )
         self.workflow_row.connect(
+            "notify::selected", self._on_workflow_changed
+        )
+
+        #: The order a new workflow runs its work in. Only the two
+        #: orders the pipeline can carry are offered; the part-major
+        #: structures come later.
+        self._run_order_model = Gtk.StringList.new(
+            [_("Step by step"), _("Part by part")]
+        )
+        self.run_order_row = Adw.ComboRow(
+            title=_("Run order"),
+            subtitle=_(
+                "Step by step runs each layer for all its parts; part "
+                "by part finishes each part before starting the next"
+            ),
+            model=self._run_order_model,
+            selected=0,
+        )
+        self.run_order_row.connect(
             "notify::selected", self._schedule_preview_update
         )
 
@@ -335,6 +355,7 @@ class ImportDialog(PatchedDialogWindow):
         self.workflows_group.set_visible(False)
         preferences_page.add(self.workflows_group)
         self.workflows_group.add(self.workflow_row)
+        self.workflows_group.add(self.run_order_row)
 
         self._trace_rows: list[Gtk.Widget] = []
         self.trace_group = self.import_group
@@ -615,6 +636,15 @@ class ImportDialog(PatchedDialogWindow):
                 self._get_layer_source()
             )
 
+    def _on_workflow_changed(self, row, *args):
+        """A run order only means something for a workflow of its own."""
+        self._update_run_order_visibility()
+        self._schedule_preview_update()
+
+    def _update_run_order_visibility(self) -> None:
+        """Show the run order only when the import builds a workflow."""
+        self.run_order_row.set_visible(self._get_target_workflow_uid() is None)
+
     @staticmethod
     def _color_rules_exist() -> bool:
         """Returns True if the user has defined any color rules."""
@@ -793,6 +823,18 @@ class ImportDialog(PatchedDialogWindow):
             return self._workflow_uids[idx]
         return None
 
+    def _get_run_order(self) -> RunOrder | None:
+        """The order a workflow this import creates runs its work in.
+
+        An existing workflow already runs in its own order, so the row
+        only means something for a workflow the import builds.
+        """
+        if self._get_target_workflow_uid() is not None:
+            return None
+        if self.run_order_row.get_selected() == 1:
+            return RunOrder.PART_BY_PART
+        return RunOrder.LAYER_BY_LAYER
+
     def _populate_workflow_row(self) -> None:
         """Offer "New Workflow" and the document's existing workflows.
 
@@ -807,6 +849,7 @@ class ImportDialog(PatchedDialogWindow):
             [_("New Workflow")] + [wf.name for wf in workflows],
         )
         self.workflow_row.set_visible(True)
+        self._update_run_order_visibility()
 
     def _get_current_spec(self) -> VectorizationSpec:
         """
@@ -827,6 +870,7 @@ class ImportDialog(PatchedDialogWindow):
                 flatten_z=self.flatten_z_switch.get_active(),
                 repair_outlines=self.repair_switch.get_active(),
                 repair_tolerance_mm=self._repair_tolerance_mm(),
+                run_order=self._get_run_order(),
                 ppi=ppi,
             )
         else:
@@ -866,6 +910,10 @@ class ImportDialog(PatchedDialogWindow):
                     self.workflow_row.set_selected(uids.index(target))
                 else:
                     self.workflow_row.set_selected(0)
+                self.run_order_row.set_selected(
+                    1 if spec.run_order is RunOrder.PART_BY_PART else 0
+                )
+                self._update_run_order_visibility()
                 self.flatten_z_switch.set_active(spec.flatten_z)
                 self.repair_switch.set_active(spec.repair_outlines)
                 if spec.repair_tolerance_mm is not None:
