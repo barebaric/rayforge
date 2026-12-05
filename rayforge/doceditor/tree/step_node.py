@@ -1,4 +1,4 @@
-"""The row for one step of a workflow, with the parts it operates on."""
+"""The row for one step of a workflow, with the targets it operates on."""
 
 from gettext import gettext as _
 
@@ -45,7 +45,7 @@ class StepNode(NodeRow):
         return self._host.find_row(self.spec.parent_uid or "")
 
     def accepts(self, source: NodeRow) -> bool:
-        """A step holds parts, and only when it has a workflow to edit.
+        """A step holds targets, and only when it has a workflow to edit.
 
         A step dropped on a step belongs to the workflow around it, so
         that case goes to the owner rather than being accepted here.

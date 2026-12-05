@@ -236,22 +236,21 @@ class StepCmd:
         )
         self._editor.history_manager.execute(cmd)
 
-    def set_step_workpieces(
-        self, step: Step, workpiece_uids: list[str]
-    ) -> None:
-        """Sets the parts this step operates on, undoably.
+    def set_step_targets(self, step: Step, target_uids: list[str]) -> None:
+        """Sets the targets this step operates on, undoably.
 
-        An empty list means the step operates on no parts.
+        A target is a part or a group of parts. An empty list means the
+        step operates on no targets.
         """
-        uids = list(dict.fromkeys(workpiece_uids))
-        if step.workpiece_uids == uids:
+        uids = list(dict.fromkeys(target_uids))
+        if step.target_uids == uids:
             return
         cmd = ChangePropertyCommand(
             target=step,
-            property_name="workpiece_uids",
+            property_name="target_uids",
             new_value=uids,
-            setter_method_name="set_workpiece_uids",
-            name=_("Change step parts"),
+            setter_method_name="set_target_uids",
+            name=_("Change step targets"),
             coalesce=False,
         )
         self._editor.history_manager.execute(cmd)
@@ -271,7 +270,7 @@ class StepCmd:
         if not steps:
             return
         step = steps[0]
-        self.set_step_workpieces(step, [*step.workpiece_uids, workpiece.uid])
+        self.set_step_targets(step, [*step.target_uids, workpiece.uid])
 
     def initialize_default_steps(self):
         """

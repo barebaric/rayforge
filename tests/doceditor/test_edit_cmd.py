@@ -477,13 +477,13 @@ def test_a_reorder_that_cannot_apply_reports_failure(doc_editor):
     for part in (first, second):
         doc.add_child(part)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([first.uid, second.uid])
+    step.set_target_uids([first.uid, second.uid])
     doc.workflows[0].add_step(step)
 
     applied = doc_editor.edit.reorder_content_items(second, first, step)
 
     assert applied is False
-    assert step.workpiece_uids == [first.uid, second.uid]
+    assert step.target_uids == [first.uid, second.uid]
 
 
 def test_an_applied_reorder_reports_success(doc_editor):

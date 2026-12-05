@@ -510,7 +510,7 @@ def test_update_workpiece_images_rotary_layer_gets_cylinder_spec(
     layer.set_rotary_enabled(True)
     layer.set_rotary_diameter(50.0)
     step = MagicMock()
-    step.workpiece_uids = [wp.uid]
+    step.target_uids = [wp.uid]
     workflow = MagicMock()
     workflow.steps = [step]
     workflow.setup = layer

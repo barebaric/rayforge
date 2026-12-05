@@ -27,7 +27,7 @@ class WorkPieceNode(NodeRow):
             if parent.assignment_target() is not None:
                 _workflow, step = parent.assignment_target()
                 return not (
-                    step is not None and self.spec.uid in step.workpiece_uids
+                    step is not None and self.spec.uid in step.target_uids
                 )
             return _reparents(parent)
         if zone.before is None:
@@ -80,13 +80,13 @@ class WorkPieceNode(NodeRow):
         list, which the request expresses by naming the step as both
         ends; a part from anywhere else joins the list at that index.
         """
-        source_uid = step.uid if self.spec.uid in step.workpiece_uids else None
-        host.part_move_requested.send(
+        source_uid = step.uid if self.spec.uid in step.target_uids else None
+        host.target_move_requested.send(
             host,
-            workpiece_uid=self.spec.uid,
+            target_uid=self.spec.uid,
             source_step_uid=source_uid,
             target_step_uid=step.uid,
-            before_workpiece_uid=(None if before is None else before.spec.uid),
+            before_target_uid=(None if before is None else before.spec.uid),
         )
         return True
 
@@ -100,14 +100,14 @@ class WorkPieceNode(NodeRow):
         if target is None:
             return False
         workflow, step = target
-        existing = step.workpiece_uids if step is not None else None
+        existing = step.target_uids if step is not None else None
         if existing is not None and self.spec.uid in existing:
             return False
-        host.workpiece_assignment_requested.send(
+        host.target_assignment_requested.send(
             host,
             workflow=workflow,
             step=step,
-            workpiece_uid=self.spec.uid,
+            target_uid=self.spec.uid,
         )
         return True
 

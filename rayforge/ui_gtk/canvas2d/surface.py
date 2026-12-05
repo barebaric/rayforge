@@ -1079,8 +1079,7 @@ class WorkSurface(WorldSurface):
         }
         for workflow in doc.workflows:
             if any(
-                uids.intersection(step.workpiece_uids)
-                for step in workflow.steps
+                uids.intersection(step.target_uids) for step in workflow.steps
             ):
                 return hex_to_rgba(workflow.color)
         return None

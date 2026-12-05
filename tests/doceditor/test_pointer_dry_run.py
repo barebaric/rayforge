@@ -39,7 +39,7 @@ def _add_rect_doc_items(doc_editor, contour_step_class, context):
     wp._edited_boundaries = geo
     wp.set_size(50.0, 30.0)
     doc_editor.doc.add_child(wp)
-    step.set_workpiece_uids([wp.uid])
+    step.set_target_uids([wp.uid])
     workflow.add_step(step)
 
 

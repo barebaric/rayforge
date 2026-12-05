@@ -676,7 +676,7 @@ def test_has_result_logic(doc):
     # 3. A step whose target resolves produces a result.
     wp = WorkPiece(name="wp")
     doc.setups[0].add_child(wp)
-    step.workpiece_uids = [wp.uid]
+    step.target_uids = [wp.uid]
     assert doc.has_result()
 
     # 4. Hiding the step does not remove its work from the job.
@@ -690,7 +690,7 @@ def test_has_result_logic(doc):
 
     # 6. A second, enabled step restores the result.
     step2 = Step(typelabel="test2")
-    step2.workpiece_uids = [wp.uid]
+    step2.target_uids = [wp.uid]
     workflow.add_step(step2)
     assert doc.has_result()
 

@@ -22,11 +22,9 @@ from ...core.setup import Setup
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
-from ...core.workpiece import WorkPiece
 from .add_workflow_button import WorkflowBar
 from .drag_drop import DragController
 from .node import NodeRow, show_row_menu
-from .part_node import PartNode
 from .specs import (
     NodeSpec,
     build_rows,
@@ -35,6 +33,7 @@ from .specs import (
 from .specs import (
     is_expanded as spec_is_expanded,
 )
+from .target_node import TargetNode
 from .tree import TreeWidget
 
 
@@ -62,16 +61,16 @@ class DocumentTree(Gtk.Box):
         self.step_settings_requested = Signal()
         self.step_enabled_toggled = Signal()
         self.step_delete_requested = Signal()
-        self.step_parts_changed = Signal()
+        self.step_targets_changed = Signal()
         self.step_move_requested = Signal()
         self.content_reorder_requested = Signal()
-        self.part_move_requested = Signal()
+        self.target_move_requested = Signal()
         self.workflow_reorder_requested = Signal()
-        self.workpiece_assignment_requested = Signal()
+        self.target_assignment_requested = Signal()
         self.stock_settings_requested = Signal()
         self.stock_enabled_toggled = Signal()
         self.active_setup_requested = Signal()
-        self.part_delete_requested = Signal()
+        self.target_delete_requested = Signal()
         self.setup_settings_requested = Signal()
         self.setup_delete_requested = Signal()
 
@@ -436,42 +435,37 @@ class DocumentTree(Gtk.Box):
                     return step
         return None
 
-    def find_workpiece(self, uid: str) -> WorkPiece | None:
-        """The workpiece with the given uid, if the tree is bound."""
-        item = self.find_item(uid)
-        return item if isinstance(item, WorkPiece) else None
-
     def find_stock(self, uid: str) -> StockItem | None:
         """The stock item with the given uid, if the tree is bound."""
         item = self.find_item(uid)
         return item if isinstance(item, StockItem) else None
 
-    def find_part_row(self, uid: str) -> PartNode | None:
-        """Returns the operation part row with the given uid, or None."""
+    def find_target_row(self, uid: str) -> TargetNode | None:
+        """Returns the operation target row with the given uid, or None."""
         for row in self._tree.rows():
-            if isinstance(row, PartNode) and row.spec.uid == uid:
+            if isinstance(row, TargetNode) and row.spec.uid == uid:
                 return row
         return None
 
-    def part_assignment(
+    def target_assignment(
         self, spec: NodeSpec
-    ) -> tuple[Workflow, Step | None, WorkPiece] | None:
-        """The workflow/step/part represented by one part row.
+    ) -> tuple[Workflow, Step | None, DocItem] | None:
+        """The workflow/step/target represented by one target row.
 
         The spec identifies the row, including the step it hangs off.
-        A workpiece can appear under several steps, so resolving by uid
+        A part can appear under several steps, so resolving by uid
         alone would pick whichever row happens to be first.
         """
         if self._doc is None:
             return None
         step = self.find_step(spec.parent_uid or "")
-        workpiece = self.find_workpiece(spec.uid)
-        if step is None or workpiece is None:
+        target = self.find_item(spec.uid)
+        if step is None or target is None:
             return None
         workflow = step.workflow
         if workflow is None:
             return None
-        return workflow, step, workpiece
+        return workflow, step, target
 
     # ── Public helpers ────────────────────────────────────────────
 

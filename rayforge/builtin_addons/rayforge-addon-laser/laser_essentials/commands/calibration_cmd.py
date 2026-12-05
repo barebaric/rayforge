@@ -3,7 +3,7 @@ Creates calibration tests in the document and rebuilds them when their
 parameters change.
 
 Every test gets its own setup. Each cell is a workpiece with a step
-that processes only that workpiece (``Step.workpiece_uids``); machine
+that processes only that workpiece (``Step.target_uids``); machine
 commands between cells are Command steps. Creating a test and every
 later change of its parameters are one undo entry each.
 """
@@ -198,7 +198,7 @@ class CalibrationCmd:
         """The workpieces of the test that are still in the document."""
         found = (
             self._doc.find_descendant_by_uid(uid)
-            for uid in record.state.workpiece_uids
+            for uid in record.state.target_uids
         )
         return [wp for wp in found if isinstance(wp, WorkPiece)]
 
@@ -231,7 +231,7 @@ class CalibrationCmd:
 def _state(params: dict[str, Any], built: BuiltTest) -> CalibrationState:
     return CalibrationState(
         params=dict(params),
-        workpiece_uids=tuple(wp.uid for wp in built.workpieces),
+        target_uids=tuple(wp.uid for wp in built.workpieces),
         step_uids=tuple(step.uid for step in built.steps),
         asset_uids=tuple(asset.uid for asset in built.assets),
     )
@@ -266,7 +266,7 @@ def _reuse_steps(
     for index, (kept, fresh) in enumerate(zip(old, built.steps)):
         after = {
             **generator.step_settings(fresh),
-            "workpiece_uids": list(fresh.workpiece_uids),
+            "target_uids": list(fresh.target_uids),
         }
         before = {key: getattr(kept, key) for key in after}
         changes.append(StepChange(kept, before, after))

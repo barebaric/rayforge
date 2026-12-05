@@ -64,7 +64,7 @@ def test_page_lists_all_workpieces_without_filter(editor, attached_step):
 @pytest.mark.ui
 def test_page_marks_excluded_workpieces(editor, attached_step):
     step, _layer = attached_step
-    step.workpiece_uids = ["wp-b"]
+    step.target_uids = ["wp-b"]
     page = WorkpiecesPage(editor, step)
 
     assert _row_titles(page) == [
@@ -80,10 +80,10 @@ def test_page_refreshes_when_filter_changes(editor, attached_step):
     step, _layer = attached_step
     page = WorkpiecesPage(editor, step)
 
-    step.set_workpiece_uids(["wp-a"])
+    step.set_target_uids(["wp-a"])
     assert _row_titles(page)[0] == "Processes 1 of 2 workpieces"
 
-    step.set_workpiece_uids([])
+    step.set_target_uids([])
     assert _row_titles(page)[0] == "No workpieces"
     page._cleanup()
 

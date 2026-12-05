@@ -121,7 +121,7 @@ class CalibrationBuilder:
                 continue
             assert isinstance(entry, CellEntry)
             source, wp = self._workpiece(entry.name, entry.shape)
-            entry.step.workpiece_uids = [wp.uid]
+            entry.step.target_uids = [wp.uid]
             built.workpieces.append(wp)
             built.steps.append(entry.step)
             built.assets.append(source)

@@ -312,7 +312,7 @@ def test_existing_node_count_unchanged_with_stock(isolated_machine):
     wp2b = _wp_with_geometry("wp2")
     doc_with_stock, _item = _make_doc_with_stock_and_wp(step2, wp1b)
     doc_with_stock.add_child(wp2b)
-    step2.set_workpiece_uids([wp1b.uid, wp2b.uid])
+    step2.set_target_uids([wp1b.uid, wp2b.uid])
 
     no_stock = IntentBuilder(machine=isolated_machine).build(doc_no_stock)
     with_stock = IntentBuilder(machine=isolated_machine).build(doc_with_stock)

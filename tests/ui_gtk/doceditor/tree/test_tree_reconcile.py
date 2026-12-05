@@ -37,7 +37,7 @@ def _make_tree() -> tuple[DocumentTree, Doc, Step, WorkPiece]:
     part = WorkPiece("Part")
     doc.add_child(part)
     step = Step(typelabel="Contour", name="Cut")
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)

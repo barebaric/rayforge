@@ -38,13 +38,13 @@ def test_add_step_inherits_workflow_parts(workflow):
     doc.add_child(wp_a)
     doc.add_child(wp_b)
     first = Step("First Step")
-    first.set_workpiece_uids(["wp-a", "wp-b"])
+    first.set_target_uids(["wp-a", "wp-b"])
     workflow.add_step(first)
     step = Step("Test Step")
 
     workflow.add_step(step)
 
-    assert step.workpiece_uids == ["wp-a", "wp-b"]
+    assert step.target_uids == ["wp-a", "wp-b"]
 
 
 def test_empty_workpiece_list_selects_no_parts(workflow):

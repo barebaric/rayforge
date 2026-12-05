@@ -275,7 +275,7 @@ class TestPipelineGeneration:
         layer = self._setup_doc_with_workpiece(doc, real_workpiece)
         step = contour_step_class.create(context_initializer)
         layer.workflows[0].add_step(step)
-        step.workpiece_uids = ["00000000-0000-0000-0000-000000000000"]
+        step.target_uids = ["00000000-0000-0000-0000-000000000000"]
 
         pipeline = Pipeline(
             doc,

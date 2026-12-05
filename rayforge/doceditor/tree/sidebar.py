@@ -14,7 +14,6 @@ from ...core.setup import Setup
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
-from ...core.workpiece import WorkPiece
 from ...ui_gtk.doceditor.setup_settings_dialog import (
     SetupSettingsDialog,
 )
@@ -31,24 +30,24 @@ if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
 
 
-def uids_with_part_at(
+def uids_with_target_at(
     uids: list[str],
-    workpiece_uid: str,
+    target_uid: str,
     before_uid: str | None,
 ) -> list[str]:
-    """*uids* with *workpiece_uid* placed in front of *before_uid*.
+    """*uids* with *target_uid* placed in front of *before_uid*.
 
-    The part leaves its old position first, so moving a part forward
-    in the list lands where the user pointed rather than one short.
-    An anchor that is not in the list appends, which is what a drop
-    below the last part means.
+    The target leaves its old position first, so moving a target
+    forward in the list lands where the user pointed rather than one
+    short. An anchor that is not in the list appends, which is what a
+    drop below the last target means.
     """
-    rest = [uid for uid in uids if uid != workpiece_uid]
+    rest = [uid for uid in uids if uid != target_uid]
     if before_uid is None:
-        rest.append(workpiece_uid)
+        rest.append(target_uid)
     else:
         index = rest.index(before_uid) if before_uid in rest else len(rest)
-        rest.insert(index, workpiece_uid)
+        rest.insert(index, target_uid)
     return rest
 
 
@@ -71,10 +70,9 @@ class Sidebar(Gtk.Box):
         self._stock_properties_dialog: StockPropertiesDialog | None = None
         self._workflow_settings_dialog: WorkflowSettingsDialog | None = None
         self._workflow_settings_workflow: Workflow | None = None
-        self._selected_ops_part: (
-            tuple[Workflow, Step | None, WorkPiece] | None
+        self._selected_ops_target: (
+            tuple[Workflow, Step | None, DocItem] | None
         ) = None
-        self._selected_ops_part = None
 
         self.tree = DocumentTree()
         self.append(self.tree)
@@ -102,7 +100,7 @@ class Sidebar(Gtk.Box):
         )
         self.tree.step_enabled_toggled.connect(self._on_step_enabled_toggled)
         self.tree.step_delete_requested.connect(self._on_step_delete_requested)
-        self.tree.step_parts_changed.connect(self._on_step_parts_changed)
+        self.tree.step_targets_changed.connect(self._on_step_targets_changed)
         self.tree.workflow_reorder_requested.connect(
             self._on_workflow_reorder_requested
         )
@@ -110,9 +108,9 @@ class Sidebar(Gtk.Box):
             self._on_content_reorder_requested
         )
         self.tree.step_move_requested.connect(self._on_step_move_requested)
-        self.tree.part_move_requested.connect(self._on_part_move_requested)
-        self.tree.workpiece_assignment_requested.connect(
-            self._on_workpiece_assignment_requested
+        self.tree.target_move_requested.connect(self._on_target_move_requested)
+        self.tree.target_assignment_requested.connect(
+            self._on_target_assignment_requested
         )
         self.tree.stock_settings_requested.connect(
             self._on_stock_settings_requested
@@ -121,7 +119,9 @@ class Sidebar(Gtk.Box):
         self.tree.active_setup_requested.connect(
             self._on_active_setup_requested
         )
-        self.tree.part_delete_requested.connect(self._on_part_delete_requested)
+        self.tree.target_delete_requested.connect(
+            self._on_target_delete_requested
+        )
         self.tree.setup_settings_requested.connect(
             self._on_setup_settings_requested
         )
@@ -254,10 +254,10 @@ class Sidebar(Gtk.Box):
     def set_selected_items(self, items: list[DocItem]):
         """Highlights the given items in the tree."""
         selected_uids = {item.uid for item in items}
-        if self._selected_ops_part is not None and selected_uids != {
-            self._selected_ops_part[2].uid
+        if self._selected_ops_target is not None and selected_uids != {
+            self._selected_ops_target[2].uid
         }:
-            self._selected_ops_part = None
+            self._selected_ops_target = None
         self.tree.set_selected_items(items)
 
     def select_item(self, item: DocItem):
@@ -287,12 +287,12 @@ class Sidebar(Gtk.Box):
             item = self._doc.find_descendant_by_uid(spec.uid)
             if item is not None:
                 items.append(item)
-        self._selected_ops_part = None
-        if len(specs) == 1 and specs[0].kind == "part":
+        self._selected_ops_target = None
+        if len(specs) == 1 and specs[0].kind == "target":
             # Resolve through the selected spec, not by uid: the same
-            # workpiece is listed under every step that targets it, and
+            # target is listed under every step that targets it, and
             # a uid lookup would return whichever row comes first.
-            self._selected_ops_part = self.tree.part_assignment(specs[0])
+            self._selected_ops_target = self.tree.target_assignment(specs[0])
         self.item_selected.send(self, items=items)
 
     def _on_group_hovered(self, sender, group):
@@ -391,26 +391,27 @@ class Sidebar(Gtk.Box):
             self._workflow_settings_dialog = None
             self._workflow_settings_workflow = None
 
-    def _on_step_parts_changed(
-        self, sender, step: Step, workpiece_uids: list[str]
+    def _on_step_targets_changed(
+        self, sender, step: Step, target_uids: list[str]
     ):
-        self.editor.step.set_step_workpieces(step, workpiece_uids)
+        self.editor.step.set_step_targets(step, target_uids)
 
-    def _on_part_move_requested(
+    def _on_target_move_requested(
         self,
         sender,
-        workpiece_uid: str,
+        target_uid: str,
         source_step_uid: str | None,
         target_step_uid: str,
-        before_workpiece_uid: str | None,
+        before_target_uid: str | None,
     ):
-        """Moves a part to a position in a step, undoably.
+        """Moves a target to a position in a step, undoably.
 
-        Within one step this is a reorder. Across steps the part leaves
-        the old list and joins the new one in one transaction, because
-        dropping it is one gesture: either both happen or neither does.
-        A request without a source step places a part that ran in no
-        step into one, which only adds to the target list.
+        Within one step this is a reorder. Across steps the target
+        leaves the old list and joins the new one in one transaction,
+        because dropping it is one gesture: either both happen or
+        neither does. A request without a source step places a target
+        that ran in no step into one, which only adds to the target
+        list.
         """
         if self._doc is None:
             return
@@ -434,91 +435,83 @@ class Sidebar(Gtk.Box):
         )
         if target is None:
             return
-        uids = uids_with_part_at(
-            target.workpiece_uids, workpiece_uid, before_workpiece_uid
+        uids = uids_with_target_at(
+            target.target_uids, target_uid, before_target_uid
         )
         if source is None or source is target:
-            label = _("Move part")
+            label = _("Move target")
         else:
-            label = _("Move part to step")
-        if uids == target.workpiece_uids:
+            label = _("Move target to step")
+        if uids == target.target_uids:
             return
         with self._doc.history_manager.transaction(label):
             if source is not None and source is not target:
-                self.editor.step.set_step_workpieces(
+                self.editor.step.set_step_targets(
                     source,
-                    [
-                        uid
-                        for uid in source.workpiece_uids
-                        if uid != workpiece_uid
-                    ],
+                    [uid for uid in source.target_uids if uid != target_uid],
                 )
-            self.editor.step.set_step_workpieces(target, uids)
+            self.editor.step.set_step_targets(target, uids)
 
-    def _on_part_delete_requested(self, sender, workpiece: WorkPiece):
-        self._selected_ops_part = None
-        self.editor.edit.remove_items([workpiece])
+    def _on_target_delete_requested(self, sender, target: DocItem):
+        self._selected_ops_target = None
+        self.editor.edit.remove_items([target])
         self.set_selected_items([])
         self.item_selected.send(self, items=[])
 
-    def remove_selected_part_assignment(self) -> bool:
-        """Removes the selected operation part from its step assignment.
+    def remove_selected_target_assignment(self) -> bool:
+        """Removes the selected operation target from its assignment.
 
         Returns True when the selection represented an assignment and
         was handled; returns False for ordinary item selections.
         """
-        if self._selected_ops_part is None:
+        if self._selected_ops_target is None:
             return False
-        workflow, step, workpiece = self._selected_ops_part
+        workflow, step, target = self._selected_ops_target
         if step is not None:
-            uids = [uid for uid in step.workpiece_uids if uid != workpiece.uid]
-            if uids == step.workpiece_uids:
+            uids = [uid for uid in step.target_uids if uid != target.uid]
+            if uids == step.target_uids:
                 return False
-            self.editor.step.set_step_workpieces(step, uids)
+            self.editor.step.set_step_targets(step, uids)
         else:
             changed = False
-            for target in workflow.steps:
-                uids = [
-                    uid
-                    for uid in target.workpiece_uids
-                    if uid != workpiece.uid
-                ]
-                if uids == target.workpiece_uids:
+            for step in workflow.steps:
+                uids = [uid for uid in step.target_uids if uid != target.uid]
+                if uids == step.target_uids:
                     continue
-                self.editor.step.set_step_workpieces(target, uids)
+                self.editor.step.set_step_targets(step, uids)
                 changed = True
             if not changed:
                 return False
-        self._selected_ops_part = None
+        self._selected_ops_target = None
         return True
 
-    def _on_workpiece_assignment_requested(
+    def _on_target_assignment_requested(
         self,
         sender,
         workflow: Workflow,
         step: Step | None,
-        workpiece_uid: str,
+        target_uid: str,
     ):
-        """Adds a dragged part to a workflow's step(s), undoably."""
-        targets = [step] if step is not None else workflow.steps
+        """Adds a dragged target to a workflow's step(s), undoably."""
+        steps = [step] if step is not None else workflow.steps
         missing = [
-            target
-            for target in targets
-            if target is not None
-            and target.needs_workpieces
-            and workpiece_uid not in target.workpiece_uids
+            item
+            for item in steps
+            if item is not None
+            and item.needs_workpieces
+            and target_uid not in item.target_uids
         ]
         if not missing:
             return
         label = (
-            _("Assign part to step")
+            _("Assign target to step")
             if step is not None
-            else _("Assign part to workflow")
+            else _("Assign target to workflow")
         )
         with self.editor.doc.history_manager.transaction(label):
-            for target in missing:
-                self.editor.step.set_step_workpieces(
-                    target, [*target.workpiece_uids, workpiece_uid]
+            for item in missing:
+                self.editor.step.set_step_targets(
+                    item, [*item.target_uids, target_uid]
                 )
 
     def _on_workflow_reorder_requested(

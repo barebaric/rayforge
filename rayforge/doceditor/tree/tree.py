@@ -13,13 +13,13 @@ from ...ui_gtk.shared.gtk import apply_css
 from .feature_node import FeatureNode
 from .group_node import GroupNode
 from .node import NodeRow
-from .part_node import PartNode
 from .placeholder_node import PlaceholderNode
 from .section_node import SectionNode
 from .setup_node import SetupNode
 from .specs import NodeSpec
 from .step_node import StepNode
 from .stock_node import StockNode
+from .target_node import TargetNode
 from .workflow_node import WorkflowNode
 from .workpiece_node import WorkPieceNode
 
@@ -35,7 +35,7 @@ ROW_CLASSES: dict[str, type[NodeRow]] = {
     "setup": SetupNode,
     "workflow": WorkflowNode,
     "step": StepNode,
-    "part": PartNode,
+    "target": TargetNode,
 }
 
 _CSS = """

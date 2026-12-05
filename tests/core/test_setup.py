@@ -114,5 +114,5 @@ def test_setups_are_not_run_order():
 
 def _step_with_parts(uids):
     step = Step(typelabel="test")
-    step.set_workpiece_uids(uids)
+    step.set_target_uids(uids)
     return step

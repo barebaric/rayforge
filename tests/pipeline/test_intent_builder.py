@@ -59,7 +59,7 @@ def test_step_with_workpiece_filter_only_applies_to_listed_workpieces(
     """A step with a workpiece filter (e.g. material test) must not be
     applied to the other workpieces in its layer."""
     step = _TestStep(name="s1")
-    step.workpiece_uids = ["wp-gen"]
+    step.target_uids = ["wp-gen"]
     wp_gen = WorkPiece(name="wp-gen")
     wp_gen.uid = "wp-gen"
     wp_other = WorkPiece(name="wp-other")
@@ -77,7 +77,7 @@ def test_step_with_missing_filtered_workpiece_emits_no_nodes(
     """When a step's filter matches no workpiece in the layer, the step
     emits no workpiece or step aggregate nodes."""
     step = _TestStep(name="s1")
-    step.workpiece_uids = ["wp-gone"]
+    step.target_uids = ["wp-gone"]
     doc = _make_doc(step, WorkPiece(name="wp-other"))
 
     nodes = IntentBuilder(machine=isolated_machine).build(doc)

@@ -53,7 +53,7 @@ class ComputeStageMixin(BuildContextMixin):
                         "Step %r matches none of its workflow's "
                         "workpieces (selected uids: %r); skipping it",
                         step.name,
-                        step.workpiece_uids,
+                        step.target_uids,
                     )
                     continue
                 step_compute_inputs[step.uid] = self._build_workpiece_nodes(
