@@ -379,18 +379,19 @@ class Workflow(DocItem, VisibleMixin):
         """Gives a new step a color of its own, if it has none.
 
         Steps are colored by default and workflows are not, so telling
-        two operations apart works without any setup. The color is the
-        first palette entry the document is not already using, which
-        keeps sibling steps distinguishable without asking.
+        two operations apart works without any setup.
+
+        A workflow that is not in a document yet leaves the step
+        uncolored: it cannot see the other workflows an import creates,
+        so anything it picked would collide with theirs. The document
+        colors those steps once they are all attached.
         """
         if step.color:
             return
         doc = self.doc
-        used = (
-            {other.color for other in doc.steps if other.color}
-            if doc
-            else set()
-        )
+        if doc is None:
+            return
+        used = {other.color for other in doc.steps if other.color}
         step.set_color(pick_contrasting_color(used))
 
     def remove_step(self, step: Step):

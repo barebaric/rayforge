@@ -985,3 +985,53 @@ def test_step_label_is_display_text_not_identity():
     assert type(restored) is Step
     assert restored.original_step_type == "SomeCustomStep"
     assert restored.typelabel == "Kontur"
+
+
+def test_coloring_spans_every_workflow_not_one():
+    """An import makes one workflow per source layer.
+
+    Each holds a single step, so coloring per workflow would give every
+    layer's step the same first color. Coloring on the document compares
+    them against each other instead.
+    """
+    from rayforge.core.step import Step
+    from rayforge.core.workflow import Workflow
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = Doc()
+    workflows = []
+    for index in range(4):
+        workflow = Workflow(f"W{index}")
+        workflow.setup_uid = doc.setups[0].uid
+        workflows.append(workflow)
+
+    for index, workflow in enumerate(workflows):
+        doc.add_child(workflow)
+        doc.add_child(WorkPiece(f"P{index}"))
+        workflow.add_step(Step(typelabel="Contour", name=f"Cut {index}"))
+
+    doc.color_uncolored_steps()
+
+    colors = [w.steps[0].color for w in workflows]
+    assert all(colors)
+    assert len(set(colors)) == len(colors), f"colors repeat: {colors}"
+
+
+def test_coloring_leaves_a_step_the_user_colored_alone():
+    """A chosen color is not a default, so it must survive."""
+    from rayforge.core.step import Step
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = Doc()
+    workflow = doc.workflows[0]
+    doc.add_child(WorkPiece("P"))
+    chosen = Step(typelabel="Contour", name="Chosen")
+    chosen.set_color("#123456")
+    workflow.add_step(chosen)
+    fresh = Step(typelabel="Contour", name="Fresh")
+    workflow.set_children([chosen, fresh])
+
+    doc.color_uncolored_steps()
+
+    assert chosen.color == "#123456"
+    assert fresh.color and fresh.color != "#123456"

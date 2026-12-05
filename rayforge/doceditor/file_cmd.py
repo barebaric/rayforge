@@ -834,6 +834,11 @@ class FileCmd:
         if dest_workflows:
             self._editor.step.add_default_steps_for_workflows(dest_workflows)
 
+        # 4. Color the new steps against the whole document. An import
+        #    builds one workflow per source layer, so coloring within a
+        #    workflow would give every layer's first step the same color.
+        self._editor.doc.color_uncolored_steps()
+
     def load_file_from_path(
         self,
         filename: Path,

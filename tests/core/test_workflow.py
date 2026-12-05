@@ -458,3 +458,21 @@ def test_the_default_color_is_far_from_the_ones_in_use():
         used.add(pick_contrasting_color(used))
 
     assert len(used) == 4
+
+
+def test_a_detached_workflow_leaves_coloring_to_the_document():
+    """A workflow outside a document cannot see its siblings.
+
+    An import builds one workflow per source layer before any of them
+    join the document, so a workflow that colored its own step would
+    pick the same first color as every other layer. It defers instead,
+    and the document colors them all once they are attached.
+    """
+    from rayforge.core.workflow import Workflow
+
+    workflow = Workflow("Detached")
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+
+    assert workflow.doc is None
+    assert step.color is None

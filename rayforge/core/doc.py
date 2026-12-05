@@ -13,6 +13,7 @@ from raygeo.template import placeholder_names
 
 from ..core.undo import HistoryManager
 from .asset import IAsset, UnknownAsset
+from .color import pick_contrasting_color
 from .doc_schema import CURRENT_DOC_SCHEMA_VERSION, migrate
 from .group import Group
 from .image_edit import ImageEditStep, missing_image_edit_ops
@@ -484,6 +485,27 @@ class Doc(DocItem):
     def steps(self) -> list["Step"]:
         """All steps of all workflows, in run order."""
         return [step for workflow in self.workflows for step in workflow.steps]
+
+    def color_uncolored_steps(self):
+        """Gives every step without a color one, all of them distinct.
+
+        Coloring at the document rather than per workflow is what makes
+        distinctness possible: an import creates one workflow per source
+        layer, so each workflow on its own sees only its single step and
+        would pick the same first color. Steps a user already colored
+        are left alone.
+        """
+        uncolored = [
+            step
+            for step in self.steps
+            if step.needs_workpieces and not step.color
+        ]
+        if not uncolored:
+            return
+        used = {step.color for step in self.steps if step.color}
+        for step in uncolored:
+            step.color = pick_contrasting_color(used)
+            used.add(step.color)
 
     def workflows_in(
         self, setup_uids: Iterable[str] | None = None
