@@ -2777,7 +2777,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def on_elements_deleted(self, sender, elements: list[CanvasElement]):
         """Handles the deletion signal from the WorkSurface."""
-        if self.sidebar.remove_selected_part_assignment():
+        if self.sidebar.remove_selected_target_assignment():
             return
         items_to_delete = [
             elem.data for elem in elements if isinstance(elem.data, DocItem)
@@ -2858,7 +2858,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.item_props_widget.begin_rename()
 
     def on_menu_remove(self, action, param):
-        if self.sidebar.remove_selected_part_assignment():
+        if self.sidebar.remove_selected_target_assignment():
             return
         items = self._action_items()
         if len(items) == 1 and isinstance(items[0], Setup):

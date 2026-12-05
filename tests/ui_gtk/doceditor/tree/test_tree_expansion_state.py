@@ -91,7 +91,7 @@ def test_expanding_a_collapsed_step_from_the_api():
     part = WorkPiece("Part")
     doc.add_child(part)
     step = Step(typelabel="Contour", name="Cut")
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -99,11 +99,11 @@ def test_expanding_a_collapsed_step_from_the_api():
     step_row = tree.find_row(step.uid)
     assert step_row is not None
     tree.on_twisty_toggled(step_row.spec)
-    assert tree.find_part_row(part.uid) is None
+    assert tree.find_target_row(part.uid) is None
 
     tree.expand(step.uid)
 
-    assert tree.find_part_row(part.uid) is not None
+    assert tree.find_target_row(part.uid) is not None
 
 
 def test_expansion_defaults_differ_by_kind():

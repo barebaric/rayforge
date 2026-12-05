@@ -54,7 +54,7 @@ def material_test_layer(
     workpiece = WorkPiece(name="mtg")
     workpiece.set_size(80.0, 80.0)
     doc.add_workpiece(workpiece)
-    step.workpiece_uids = [workpiece.uid]
+    step.target_uids = [workpiece.uid]
     workflow = doc.setups[0].workflows[0]
     workflow.add_step(step)
 

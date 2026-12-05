@@ -61,7 +61,7 @@ class WorkflowCmd:
             )
         uids = [wp.uid for wp in workpieces]
         for step in workflow.steps:
-            step.set_workpiece_uids(uids)
+            step.set_target_uids(uids)
         return workflow
 
     def add_workflow(self, setup: Setup, workflow: Workflow):

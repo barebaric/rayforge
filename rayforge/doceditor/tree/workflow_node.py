@@ -54,11 +54,11 @@ class WorkflowNode(NodeRow):
     holds = ("step",)
 
     def accepts(self, source: NodeRow) -> bool:
-        """A workflow holds its steps, and parts through them.
+        """A workflow holds its steps, and targets through them.
 
         A step from this same workflow is a reorder, which its own row
-        handles, so accepting it here would be ambiguous. A part needs a
-        step to join, so a workflow without steps takes none.
+        handles, so accepting it here would be ambiguous. A target needs
+        a step to join, so a workflow without steps takes none.
         """
         if source.movable == "step":
             return source.owner_row() is not self
@@ -67,10 +67,11 @@ class WorkflowNode(NodeRow):
         return super().accepts(source)
 
     def assignment_target(self):
-        """A part dropped here joins every step of this workflow.
+        """A target dropped here joins every step of this workflow.
 
-        A workflow with no steps has nowhere to put a part, so it offers
-        no target rather than accepting a drop it cannot carry out.
+        A workflow with no steps has nowhere to put a target, so it
+        offers no target rather than accepting a drop it cannot carry
+        out.
         """
         workflow = self._host.find_workflow(self.spec.uid)
         if workflow is None or not workflow.steps:

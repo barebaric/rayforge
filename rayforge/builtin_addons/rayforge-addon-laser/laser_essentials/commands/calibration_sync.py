@@ -114,9 +114,9 @@ def sync_grid_preview(doc: "Doc", step: Step):
     Redraws and resizes the grid preview when its step's grid settings
     differ from the ones it was drawn with.
     """
-    if not step.workpiece_uids:
+    if not step.target_uids:
         return
-    wp = doc.find_descendant_by_uid(step.workpiece_uids[0])
+    wp = doc.find_descendant_by_uid(step.target_uids[0])
     source = wp.source if isinstance(wp, WorkPiece) else None
     if source is None or source.original_data is None:
         return

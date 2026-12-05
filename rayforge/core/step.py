@@ -27,13 +27,13 @@ from .image_edit import ImageEditStep
 from .item import DocItem, VisibleMixin
 from .step_registry import step_registry
 from .varset import SpeedVar, VarSet
+from .workpiece import WorkPiece
 
 if TYPE_CHECKING:
     from ..context import RayforgeContext
     from ..machine.models.machine import Machine
     from .setup import Setup
     from .workflow import Workflow
-    from .workpiece import WorkPiece
 
 
 logger = logging.getLogger(__name__)
@@ -92,7 +92,8 @@ class Step(DocItem, VisibleMixin):
         super().__init__(name=name or typelabel)
         self.typelabel = typelabel
         self.selected_head_uid: str | None = None
-        self.workpiece_uids: list[str] = []
+        #: The targets this step operates on, in its own order.
+        self.target_uids: list[str] = []
         self.applied_recipe_uid: str | None = None
 
         per_wp_defaults, per_sp_defaults = (
@@ -613,12 +614,7 @@ class Step(DocItem, VisibleMixin):
             "visible": self.visible,
             "enabled": self.enabled,
             "selected_head_uid": self.selected_head_uid,
-            "workpiece_uids": self.workpiece_uids,
-            "generated_workpiece_uid": (
-                self.workpiece_uids[0]
-                if len(self.workpiece_uids) == 1
-                else None
-            ),
+            "target_uids": self.target_uids,
             "applied_recipe_uid": self.applied_recipe_uid,
             "per_workpiece_transformers_dicts": (
                 self.per_workpiece_transformers_dicts
@@ -656,8 +652,7 @@ class Step(DocItem, VisibleMixin):
                 "enabled",
                 "selected_laser_uid",
                 "selected_head_uid",
-                "workpiece_uids",
-                "generated_workpiece_uid",
+                "target_uids",
                 "applied_recipe_uid",
                 "modifiers_dicts",
                 "per_workpiece_transformers_dicts",
@@ -732,11 +727,7 @@ class Step(DocItem, VisibleMixin):
         step.selected_head_uid = data.get(
             "selected_head_uid", data.get("selected_laser_uid")
         )
-        step.workpiece_uids = list(data.get("workpiece_uids") or [])
-        if not step.workpiece_uids:
-            legacy = data.get("generated_workpiece_uid")
-            if legacy:
-                step.workpiece_uids = [legacy]
+        step.target_uids = list(data.get("target_uids") or [])
         step.applied_recipe_uid = data.get("applied_recipe_uid")
 
         default_per_wp, default_per_step = (
@@ -870,22 +861,22 @@ class Step(DocItem, VisibleMixin):
         """
         The given workpieces this step applies to, in input order.
 
-        The explicit ``workpiece_uids`` list selects the workpieces and
-        silently skips uids that are not present. An empty list means
-        the step applies to no workpieces.
+        The explicit target list selects the workpieces and silently
+        skips uids that are not present. An empty list means the step
+        applies to no workpieces.
         """
-        uids = set(self.workpiece_uids)
+        uids = set(self.target_uids)
         return [wp for wp in workpieces if wp.uid in uids]
 
-    def set_workpiece_uids(self, uids: list[str]):
+    def set_target_uids(self, uids: list[str]):
         """
-        Sets the workpieces this step applies to (empty means none) and
+        Sets the targets this step applies to (empty means none) and
         notifies listeners of the change.
         """
         normalized = list(dict.fromkeys(uids))
-        if self.workpiece_uids == normalized:
+        if self.target_uids == normalized:
             return
-        self.workpiece_uids = normalized
+        self.target_uids = normalized
         self.updated.send(self)
 
     def set_name(self, name: str):

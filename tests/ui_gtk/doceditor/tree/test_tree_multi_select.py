@@ -157,13 +157,13 @@ def test_shift_range_skips_non_canvas_rows_and_deduplicates():
     tree, doc = _make_tree([first, second])
     workflow = doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
-    step.set_workpiece_uids([first.uid])
+    step.set_target_uids([first.uid])
     workflow.add_step(step)
     tree.expand(workflow.uid)
     tree.expand(step.uid)
 
     second_row = tree.find_row(second.uid)
-    part_row = tree.find_part_row(first.uid)
+    part_row = tree.find_target_row(first.uid)
     assert second_row is not None and part_row is not None
 
     tree.on_row_activated(second_row.spec, row=second_row)

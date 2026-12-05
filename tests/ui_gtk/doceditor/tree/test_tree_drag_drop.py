@@ -35,9 +35,9 @@ def _make_two_step_tree() -> tuple[DocumentTree, Doc, Step, Step]:
     doc.add_child(first)
     doc.add_child(second)
     source = Step(typelabel="Contour", name="Source")
-    source.set_workpiece_uids([first.uid])
+    source.set_target_uids([first.uid])
     target = Step(typelabel="Contour", name="Target")
-    target.set_workpiece_uids([second.uid])
+    target.set_target_uids([second.uid])
     doc.workflows[0].add_step(source)
     doc.workflows[0].add_step(target)
     tree = DocumentTree()
@@ -125,9 +125,9 @@ def test_dropping_a_part_on_another_steps_part_requests_a_move():
     tree, _doc, source, target = _make_two_step_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        part_row = tree.find_part_row(source.workpiece_uids[0])
-        target_row = tree.find_part_row(target.workpiece_uids[0])
+        events = _captured(tree.target_move_requested)
+        part_row = tree.find_target_row(source.target_uids[0])
+        target_row = tree.find_target_row(target.target_uids[0])
         assert part_row is not None and target_row is not None
 
         dropped = _drop(tree, part_row, target_row, "top")
@@ -135,10 +135,10 @@ def test_dropping_a_part_on_another_steps_part_requests_a_move():
         assert dropped is True
         assert events == [
             {
-                "workpiece_uid": part_row.spec.uid,
+                "target_uid": part_row.spec.uid,
                 "source_step_uid": source.uid,
                 "target_step_uid": target.uid,
-                "before_workpiece_uid": target.workpiece_uids[0],
+                "before_target_uid": target.target_uids[0],
             }
         ]
     finally:
@@ -150,14 +150,14 @@ def test_dropping_a_part_below_a_part_row_inserts_after_it():
     tree, _doc, source, target = _make_two_step_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        part_row = tree.find_part_row(source.workpiece_uids[0])
-        target_row = tree.find_part_row(target.workpiece_uids[0])
+        events = _captured(tree.target_move_requested)
+        part_row = tree.find_target_row(source.target_uids[0])
+        target_row = tree.find_target_row(target.target_uids[0])
         assert part_row is not None and target_row is not None
 
         _drop(tree, part_row, target_row, "bottom")
 
-        assert events[0]["before_workpiece_uid"] is None
+        assert events[0]["before_target_uid"] is None
     finally:
         window.destroy()
 
@@ -167,8 +167,8 @@ def test_dropping_a_part_on_its_own_row_is_a_noop():
     tree, _doc, source, _target = _make_two_step_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        part_row = tree.find_part_row(source.workpiece_uids[0])
+        events = _captured(tree.target_move_requested)
+        part_row = tree.find_target_row(source.target_uids[0])
         assert part_row is not None
 
         dropped = _drop(tree, part_row, part_row)
@@ -184,8 +184,8 @@ def test_dropping_a_part_on_a_step_row_appends_it():
     tree, _doc, source, target = _make_two_step_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        part_row = tree.find_part_row(source.workpiece_uids[0])
+        events = _captured(tree.target_move_requested)
+        part_row = tree.find_target_row(source.target_uids[0])
         step_row = tree.find_row(target.uid)
         assert part_row is not None and step_row is not None
 
@@ -193,7 +193,7 @@ def test_dropping_a_part_on_a_step_row_appends_it():
 
         assert dropped is True
         assert events[0]["target_step_uid"] == target.uid
-        assert events[0]["before_workpiece_uid"] is None
+        assert events[0]["before_target_uid"] is None
     finally:
         window.destroy()
 
@@ -203,8 +203,8 @@ def test_dropping_a_part_on_its_own_step_row_is_a_noop():
     tree, _doc, source, _target = _make_two_step_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        part_row = tree.find_part_row(source.workpiece_uids[0])
+        events = _captured(tree.target_move_requested)
+        part_row = tree.find_target_row(source.target_uids[0])
         step_row = tree.find_row(source.uid)
         assert part_row is not None and step_row is not None
 
@@ -224,21 +224,21 @@ def test_reordering_within_a_step_is_unchanged():
     doc.add_child(first)
     doc.add_child(second)
     step = Step(typelabel="Contour", name="Cut")
-    step.set_workpiece_uids([first.uid, second.uid])
+    step.set_target_uids([first.uid, second.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        first_row = tree.find_part_row(first.uid)
-        second_row = tree.find_part_row(second.uid)
+        events = _captured(tree.target_move_requested)
+        first_row = tree.find_target_row(first.uid)
+        second_row = tree.find_target_row(second.uid)
         assert first_row is not None and second_row is not None
 
         _drop(tree, first_row, second_row, "bottom")
 
         assert events[0]["target_step_uid"] == step.uid
-        assert events[0]["before_workpiece_uid"] is None
+        assert events[0]["before_target_uid"] is None
     finally:
         window.destroy()
 
@@ -252,7 +252,7 @@ def _three_part_tree():
         doc.add_child(part)
         parts.append(part)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([part.uid for part in parts])
+    step.set_target_uids([part.uid for part in parts])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -269,15 +269,15 @@ def test_dropping_a_part_above_the_first_one_moves_it_to_the_front():
     tree, _doc, _step, parts = _three_part_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        last = tree.find_part_row(parts[2].uid)
-        first = tree.find_part_row(parts[0].uid)
+        events = _captured(tree.target_move_requested)
+        last = tree.find_target_row(parts[2].uid)
+        first = tree.find_target_row(parts[0].uid)
         assert last is not None and first is not None
 
         dropped = _drop(tree, last, first, "top")
 
         assert dropped is True
-        assert events[0]["before_workpiece_uid"] == parts[0].uid
+        assert events[0]["before_target_uid"] == parts[0].uid
     finally:
         window.destroy()
 
@@ -288,7 +288,7 @@ def test_a_dragged_part_marks_the_edge_of_a_part_row():
     tree, _doc, _step, parts = _three_part_tree()
     window = _mapped_tree(tree)
     try:
-        first = tree.find_part_row(parts[0].uid)
+        first = tree.find_target_row(parts[0].uid)
         assert first is not None
         height = first.get_height()
         assert height > 0
@@ -322,7 +322,7 @@ def test_dragging_a_workpiece_onto_a_workflow_assigns_it():
     tree, doc, _source, _target = _make_two_step_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.workpiece_assignment_requested)
+        events = _captured(tree.target_assignment_requested)
         workpiece_row = tree.find_row(doc.all_workpieces[0].uid)
         workflow_row = tree.find_row(doc.workflows[0].uid)
         assert workpiece_row is not None and workflow_row is not None
@@ -501,15 +501,15 @@ def test_dropping_a_part_after_the_last_one_moves_it_to_the_end():
     tree, _doc, _step, parts = _three_part_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        last = tree.find_part_row(parts[2].uid)
-        first = tree.find_part_row(parts[0].uid)
+        events = _captured(tree.target_move_requested)
+        last = tree.find_target_row(parts[2].uid)
+        first = tree.find_target_row(parts[0].uid)
         assert last is not None and first is not None
 
         dropped = _drop(tree, first, last, "bottom")
 
         assert dropped is True
-        assert events[0]["before_workpiece_uid"] is None
+        assert events[0]["before_target_uid"] is None
     finally:
         window.destroy()
 
@@ -630,9 +630,9 @@ def test_the_last_row_of_a_section_appends_instead_of_marking_the_header():
     tree, _doc, _step, parts = _three_part_tree()
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
-        last = tree.find_part_row(parts[-1].uid)
-        first = tree.find_part_row(parts[0].uid)
+        events = _captured(tree.target_move_requested)
+        last = tree.find_target_row(parts[-1].uid)
+        first = tree.find_target_row(parts[0].uid)
         assert last is not None and first is not None
         tree.drag._dragged = first
 
@@ -655,7 +655,7 @@ def test_the_last_row_of_a_section_appends_instead_of_marking_the_header():
             None, drag_payload(first.spec), x, top[1] + last.get_height() - 1
         )
 
-        assert events[0]["before_workpiece_uid"] is None
+        assert events[0]["before_target_uid"] is None
     finally:
         tree.drag._dragged = None
         window.destroy()
@@ -700,8 +700,8 @@ def test_hovering_a_part_row_does_not_offer_to_drop_inside_it():
     tree, _doc, _step, parts = _three_part_tree()
     window = _mapped_tree(tree)
     try:
-        source = tree.find_part_row(parts[0].uid)
-        target = tree.find_part_row(parts[1].uid)
+        source = tree.find_target_row(parts[0].uid)
+        target = tree.find_target_row(parts[1].uid)
         assert source is not None and target is not None
         tree.drag._dragged = source
 
@@ -794,7 +794,7 @@ def test_a_rows_edge_names_the_row_itself_whatever_the_pointer_depth():
     tree, _doc, _step, parts = _three_part_tree()
     window = _mapped_tree(tree)
     try:
-        first = tree.find_part_row(parts[0].uid)
+        first = tree.find_target_row(parts[0].uid)
         assert first is not None
         tree.drag._dragged = first
         top = first.translate_coordinates(tree.tree_widget, 0, 0)
@@ -824,7 +824,7 @@ def test_dropping_a_part_on_a_group_moves_it_into_the_group():
     loose = WorkPiece("Loose")
     doc.add_child(loose)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([inside.uid, loose.uid])
+    step.set_target_uids([inside.uid, loose.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -876,7 +876,7 @@ def test_a_pointer_on_a_parent_is_never_promoted_to_its_child():
     child = WorkPiece("Child")
     group.add_child(child)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([child.uid])
+    step.set_target_uids([child.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -924,7 +924,7 @@ def test_the_bottom_edge_of_a_group_targets_its_first_child():
     loose = WorkPiece("Loose")
     doc.add_child(loose)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([child.uid, loose.uid])
+    step.set_target_uids([child.uid, loose.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -963,7 +963,7 @@ def _grouped_tree():
     loose = WorkPiece("Loose")
     doc.add_child(loose)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([*(p.uid for p in inside), loose.uid])
+    step.set_target_uids([*(p.uid for p in inside), loose.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -1042,53 +1042,6 @@ def test_groups_can_be_reordered():
 
 
 @pytest.mark.ui
-def test_a_group_offers_no_target_on_a_step():
-    """A step takes parts, and a group is not one.
-
-    Moving a group into a step would have to keep the group intact
-    while the step's list holds parts, which is a separate piece of
-    work; until then the drop is refused rather than flattened.
-    """
-    doc = Doc()
-    group = Group("G")
-    doc.add_child(group)
-    group.add_child(WorkPiece("A"))
-    step = Step(typelabel="Contour", name="S")
-    doc.workflows[0].add_step(step)
-    tree = DocumentTree()
-    tree.set_doc(doc)
-    window = _mapped_tree(tree)
-    try:
-        source = tree.find_row(group.uid)
-        step_row = tree.find_row(step.uid)
-        assert source is not None and step_row is not None
-        tree.drag._dragged = source
-
-        top = step_row.translate_coordinates(tree.tree_widget, 0, 0)
-        assert top is not None
-        tree.drag.on_motion(
-            None,
-            _content_x(step_row, tree),
-            top[1] + step_row.get_height() / 2,
-        )
-
-        assert not step_row.has_css_class("drop-into")
-        assert (
-            source.can_land(
-                tree.drag._resolve(
-                    _content_x(step_row, tree),
-                    top[1] + step_row.get_height() / 2,
-                )
-            )
-            is False
-        )
-    finally:
-        tree.drag._dragged = None
-        tree.clear_drop_markers()
-        window.destroy()
-
-
-@pytest.mark.ui
 def test_a_group_offers_no_target_inside_itself():
     """A group dropped on its own row would hang below itself.
 
@@ -1149,7 +1102,7 @@ def test_a_part_does_not_reorder_across_sections():
     doc.add_child(first)
     doc.add_child(second)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([second.uid])
+    step.set_target_uids([second.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -1215,16 +1168,16 @@ def test_a_part_falls_between_two_parts_of_a_step_at_that_position():
     for part in (first, third, loose):
         doc.add_child(part)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([first.uid, third.uid])
+    step.set_target_uids([first.uid, third.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
+        events = _captured(tree.target_move_requested)
         content_events = _captured(tree.content_reorder_requested)
         moved = tree.find_row(loose.uid)
-        anchor = tree.find_part_row(third.uid)
+        anchor = tree.find_target_row(third.uid)
         assert moved is not None and anchor is not None
 
         assert _drop(tree, moved, anchor, "top") is True
@@ -1232,10 +1185,10 @@ def test_a_part_falls_between_two_parts_of_a_step_at_that_position():
         assert content_events == []
         assert events == [
             {
-                "workpiece_uid": loose.uid,
+                "target_uid": loose.uid,
                 "source_step_uid": None,
                 "target_step_uid": step.uid,
-                "before_workpiece_uid": third.uid,
+                "before_target_uid": third.uid,
             }
         ]
     finally:
@@ -1251,20 +1204,20 @@ def test_a_part_dropped_below_a_steps_last_part_appends():
     for part in (first, loose):
         doc.add_child(part)
     step = Step(typelabel="Contour", name="S")
-    step.set_workpiece_uids([first.uid])
+    step.set_target_uids([first.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
     window = _mapped_tree(tree)
     try:
-        events = _captured(tree.part_move_requested)
+        events = _captured(tree.target_move_requested)
         moved = tree.find_row(loose.uid)
-        last = tree.find_part_row(first.uid)
+        last = tree.find_target_row(first.uid)
         assert moved is not None and last is not None
 
         assert _drop(tree, moved, last, "bottom") is True
 
-        assert events[0]["before_workpiece_uid"] is None
+        assert events[0]["before_target_uid"] is None
         assert events[0]["target_step_uid"] == step.uid
     finally:
         window.destroy()
@@ -1291,7 +1244,7 @@ def test_a_workflow_header_offers_no_position_past_its_own_children():
         workflows.append(workflow)
     for workflow in workflows:
         step = Step(typelabel="Contour", name=f"{workflow.name} step")
-        step.set_workpiece_uids([part.uid])
+        step.set_target_uids([part.uid])
         workflow.add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)

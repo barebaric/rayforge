@@ -52,7 +52,7 @@ from rayforge.shared.tasker.manager import TaskManager
 
 
 def _step_uids(workflow) -> set[str]:
-    return {uid for step in workflow.steps for uid in step.workpiece_uids}
+    return {uid for step in workflow.steps for uid in step.target_uids}
 
 
 @pytest.fixture
@@ -688,7 +688,7 @@ class TestCommitItemsToDocument:
         existing = WorkPiece("Existing")
         doc.add_child(existing)
         existing_step = Step(typelabel="test")
-        existing_step.set_workpiece_uids([existing.uid])
+        existing_step.set_target_uids([existing.uid])
         doc.workflows[0].add_step(existing_step)
         wp, info = self._imported_workpiece("chaveiro")
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)

@@ -57,30 +57,30 @@ def test_delete_step(step_cmd, doc_editor):
     assert step not in workflow.steps
 
 
-def test_set_step_workpieces_is_undoable(step_cmd, doc_editor):
+def test_set_step_targets_is_undoable(step_cmd, doc_editor):
     workflow = doc_editor.doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
     workflow.add_step(step)
 
-    step_cmd.set_step_workpieces(step, ["part-a", "part-b"])
+    step_cmd.set_step_targets(step, ["part-a", "part-b"])
 
-    assert step.workpiece_uids == ["part-a", "part-b"]
+    assert step.target_uids == ["part-a", "part-b"]
 
     doc_editor.history_manager.undo()
-    assert step.workpiece_uids == []
+    assert step.target_uids == []
 
     doc_editor.history_manager.redo()
-    assert step.workpiece_uids == ["part-a", "part-b"]
+    assert step.target_uids == ["part-a", "part-b"]
 
 
-def test_set_step_workpieces_deduplicates(step_cmd, doc_editor):
+def test_set_step_targets_deduplicates(step_cmd, doc_editor):
     workflow = doc_editor.doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
     workflow.add_step(step)
 
-    step_cmd.set_step_workpieces(step, ["part-a", "part-a"])
+    step_cmd.set_step_targets(step, ["part-a", "part-a"])
 
-    assert step.workpiece_uids == ["part-a"]
+    assert step.target_uids == ["part-a"]
 
 
 def test_assign_workpiece_to_first_step(step_cmd, doc_editor):
@@ -92,23 +92,23 @@ def test_assign_workpiece_to_first_step(step_cmd, doc_editor):
 
     step_cmd.assign_workpiece_to_first_step(workpiece)
 
-    assert step.workpiece_uids == [workpiece.uid]
+    assert step.target_uids == [workpiece.uid]
 
     doc_editor.history_manager.undo()
-    assert step.workpiece_uids == []
+    assert step.target_uids == []
 
 
 def test_assign_workpiece_keeps_existing_parts(step_cmd, doc_editor):
     """Already assigned parts keep their place in the step's list."""
     workflow = doc_editor.doc.workflows[0]
     step = Step(typelabel="Contour", name="Cut")
-    step.set_workpiece_uids(["part-a"])
+    step.set_target_uids(["part-a"])
     workflow.add_step(step)
     workpiece = WorkPiece(name="Sketch")
 
     step_cmd.assign_workpiece_to_first_step(workpiece)
 
-    assert step.workpiece_uids == ["part-a", workpiece.uid]
+    assert step.target_uids == ["part-a", workpiece.uid]
 
 
 def test_assign_workpiece_uses_first_workflow_only(step_cmd, doc_editor):
@@ -127,8 +127,8 @@ def test_assign_workpiece_uses_first_workflow_only(step_cmd, doc_editor):
 
     step_cmd.assign_workpiece_to_first_step(workpiece)
 
-    assert first_step.workpiece_uids == [workpiece.uid]
-    assert second_step.workpiece_uids == []
+    assert first_step.target_uids == [workpiece.uid]
+    assert second_step.target_uids == []
 
 
 def test_assign_workpiece_without_steps_is_noop(step_cmd, doc_editor):
@@ -277,7 +277,7 @@ def test_set_recipe_value_prefers_setter():
 
 def _step_named(name: str) -> Step:
     step = Step(typelabel="Contour", name=name)
-    step.set_workpiece_uids([])
+    step.set_target_uids([])
     return step
 
 

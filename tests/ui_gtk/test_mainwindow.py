@@ -17,7 +17,7 @@ from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.node import CheckMenuItem
-from rayforge.doceditor.tree.part_node import PartNode
+from rayforge.doceditor.tree.target_node import TargetNode
 from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.machine import Machine
 from rayforge.ui_gtk.canvas2d.ops_cache_registry import registry
@@ -297,7 +297,7 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     part_b = WorkPiece("Part B")
     doc.add_child(part_a)
     doc.add_child(part_b)
-    step.set_workpiece_uids([part_a.uid])
+    step.set_target_uids([part_a.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
@@ -308,10 +308,10 @@ def test_drop_part_on_workflow_assigns_it_to_all_steps(app_and_window):
     dropped = _drop_row(win.sidebar.tree, part_row, workflow_row)
 
     assert dropped is True
-    assert step.workpiece_uids == [part_a.uid, part_b.uid]
+    assert step.target_uids == [part_a.uid, part_b.uid]
 
     win.doc_editor.history_manager.undo()
-    assert step.workpiece_uids == [part_a.uid]
+    assert step.target_uids == [part_a.uid]
 
 
 @pytest.mark.ui
@@ -332,7 +332,7 @@ def test_drop_part_on_empty_step_assigns_it(app_and_window):
     dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
-    assert step.workpiece_uids == [part.uid]
+    assert step.target_uids == [part.uid]
 
 
 @pytest.mark.ui
@@ -343,7 +343,7 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
@@ -354,7 +354,7 @@ def test_drop_duplicate_part_on_step_is_noop(app_and_window):
     dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is False
-    assert step.workpiece_uids == [part.uid]
+    assert step.target_uids == [part.uid]
 
 
 @pytest.mark.ui
@@ -365,22 +365,22 @@ def test_delete_on_operations_part_removes_step_assignment(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     win.sidebar.tree.expand(workflow.uid)
     win.sidebar.tree.expand(step.uid)
     process_events_for_duration(0.3)
 
-    part_row = win.sidebar.tree.find_part_row(part.uid)
+    part_row = win.sidebar.tree.find_target_row(part.uid)
     assert part_row is not None and part_row.spec.parent_uid == step.uid
     win.sidebar.tree.on_row_activated(part_row.spec)
     win.on_menu_remove(None, None)
 
     assert part in doc.content_items
-    assert step.workpiece_uids == []
+    assert step.target_uids == []
 
     win.doc_editor.history_manager.undo()
-    assert step.workpiece_uids == [part.uid]
+    assert step.target_uids == [part.uid]
 
 
 @pytest.mark.ui
@@ -400,7 +400,7 @@ def test_delete_on_second_step_row_removes_that_assignment(app_and_window):
     first = Step(typelabel="Contour", name="First")
     second = Step(typelabel="Contour", name="Second")
     for step in (first, second):
-        step.set_workpiece_uids([part.uid])
+        step.set_target_uids([part.uid])
         workflow.add_step(step)
     tree = win.sidebar.tree
     tree.expand(workflow.uid)
@@ -411,13 +411,13 @@ def test_delete_on_second_step_row_removes_that_assignment(app_and_window):
     second_row = next(
         row
         for row in tree.rows()
-        if isinstance(row, PartNode) and row.spec.parent_uid == second.uid
+        if isinstance(row, TargetNode) and row.spec.parent_uid == second.uid
     )
     tree.on_row_activated(second_row.spec)
     win.on_menu_remove(None, None)
 
-    assert first.workpiece_uids == [part.uid]
-    assert second.workpiece_uids == []
+    assert first.target_uids == [part.uid]
+    assert second.target_uids == []
 
 
 @pytest.mark.ui
@@ -428,12 +428,12 @@ def test_part_delete_request_removes_the_part(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
-    win.sidebar.tree.part_delete_requested.send(
-        win.sidebar.tree, workpiece=part
+    win.sidebar.tree.target_delete_requested.send(
+        win.sidebar.tree, target=part
     )
     process_events_for_duration(0.2)
 
@@ -451,7 +451,7 @@ def test_part_drag_over_workflow_shows_drop_feedback(app_and_window):
     step = Step(typelabel="Contour", name="Cut")
     part = WorkPiece("Part")
     doc.add_child(part)
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
@@ -482,7 +482,7 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     part_b = WorkPiece("Part B")
     doc.add_child(part_a)
     doc.add_child(part_b)
-    step.set_workpiece_uids([part_a.uid])
+    step.set_target_uids([part_a.uid])
     workflow.add_step(step)
     process_events_for_duration(0.3)
 
@@ -493,10 +493,10 @@ def test_drop_part_on_step_assigns_it(app_and_window):
     dropped = _drop_row(win.sidebar.tree, part_row, step_row)
 
     assert dropped is True
-    assert step.workpiece_uids == [part_a.uid, part_b.uid]
+    assert step.target_uids == [part_a.uid, part_b.uid]
 
     win.doc_editor.history_manager.undo()
-    assert step.workpiece_uids == [part_a.uid]
+    assert step.target_uids == [part_a.uid]
 
 
 @pytest.mark.ui

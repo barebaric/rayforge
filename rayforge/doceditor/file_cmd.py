@@ -565,10 +565,10 @@ class FileCmd:
 
     @staticmethod
     def _assign(workflow: Workflow, workpieces: list[WorkPiece]) -> None:
-        """Extends every step's part selection with imported parts."""
+        """Extends every step's target selection with imported parts."""
         uids = [wp.uid for wp in workpieces]
         for step in workflow.steps:
-            step.set_workpiece_uids(list(step.workpiece_uids) + uids)
+            step.set_target_uids(list(step.target_uids) + uids)
 
     def _ensure_step(
         self,
@@ -588,7 +588,7 @@ class FileCmd:
         self._editor.step.add_default_steps_for_workflow(workflow, workpieces)
         for step in workflow.steps:
             if step not in before:
-                step.set_workpiece_uids([])
+                step.set_target_uids([])
 
     def _map_to_existing(
         self,

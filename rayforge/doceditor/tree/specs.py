@@ -488,7 +488,7 @@ def _steps_subtitle(workflow: Workflow) -> str:
 
 
 def step_rows(step: Step, depth: int, state: TreeState) -> list[NodeSpec]:
-    parts = step_parts(step)
+    targets = step_targets(step, state.doc)
     rows = [
         NodeSpec(
             kind="step",
@@ -500,42 +500,65 @@ def step_rows(step: Step, depth: int, state: TreeState) -> list[NodeSpec]:
             eye=True,
             on=step.visible,
             disabled=not step.enabled,
-            has_children=bool(parts),
+            has_children=bool(targets),
             expanded=state.expanded("step", step.uid),
         )
     ]
     if not state.expanded("step", step.uid):
         return rows
-    rows += [part_spec(step, item, depth + 1, state) for item in parts]
+    rows += [target_spec(step, target, depth + 1, state) for target in targets]
     return rows
 
 
-def step_parts(step: Step) -> list[WorkPiece]:
-    """The parts the step operates on.
+def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
+    """The document items the step operates on, in its own order.
 
-    A step without a workpiece list operates on no parts. Geometry-less
-    steps operate on no parts either.
+    The uids select targets; a uid that names nothing, or a step that
+    operates on no parts, contributes nothing. A target is a part or a
+    group of parts, which is why this resolves against the document
+    rather than against the workflow's flat part list.
     """
-    workflow = step.workflow
-    if workflow is None or not step.needs_workpieces:
+    if not step.needs_workpieces:
         return []
-    return step.selected_workpieces(workflow.workpieces)
+    targets: list[Group | WorkPiece] = []
+    for uid in step.target_uids:
+        item = doc.find_descendant_by_uid(uid)
+        if isinstance(item, (Group, WorkPiece)):
+            targets.append(item)
+    return targets
 
 
-def part_spec(
-    step: Step, workpiece: WorkPiece, depth: int, state: TreeState
+def target_spec(
+    step: Step,
+    target: Group | WorkPiece,
+    depth: int,
+    state: TreeState,
 ) -> NodeSpec:
+    """The row for one part or group under *step*.
+
+    A target is one row and never folds out: a group is a single
+    assignment, so listing the parts inside it would suggest they can
+    be removed one by one when only the group can.
+    """
+    if isinstance(target, Group):
+        members = len(target.all_workpieces)
+        detail = ngettext("{n} part", "{n} parts", members).format(n=members)
+        icon = _GROUP_ICON
+    else:
+        detail = ""
+        icon = _WORKPIECE_ICON
     return NodeSpec(
-        kind="part",
-        uid=workpiece.uid,
-        # A workpiece appears once under Parts and once under every step
+        kind="target",
+        uid=target.uid,
+        # A part appears once under Parts and once under every step
         # that targets it, so this row's identity includes its step.
         parent_uid=step.uid,
         depth=depth,
-        label=workpiece.name,
-        icon=_WORKPIECE_ICON,
+        label=target.name,
+        icon=icon,
+        detail=detail,
         eye=True,
-        on=workpiece.visible,
+        on=target.visible,
         multi_selectable=True,
-        selected=state.selected_uid(workpiece.uid),
+        selected=state.selected_uid(target.uid),
     )

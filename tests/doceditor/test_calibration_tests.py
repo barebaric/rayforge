@@ -169,10 +169,10 @@ async def test_every_step_is_linked_to_its_own_workpiece(
     layer = _layer(doc_editor, record)
 
     workpieces = {wp.uid for wp in layer.workpieces}
-    assert set(record.state.workpiece_uids) == workpieces
-    linked = [s for s in _steps(layer) if s.workpiece_uids]
+    assert set(record.state.target_uids) == workpieces
+    linked = [s for s in _steps(layer) if s.target_uids]
     assert len(linked) == len(workpieces)
-    assert {s.workpiece_uids[0] for s in linked} == workpieces
+    assert {s.target_uids[0] for s in linked} == workpieces
     assert [s.uid for s in _steps(layer)] == list(record.state.step_uids)
 
 
@@ -216,7 +216,7 @@ async def test_update_keeps_position_and_is_one_undo_step(doc_editor, machine):
     for wp in cmd.workpieces(record):
         wp.pos = (wp.pos[0] + 30.0, wp.pos[1] - 20.0)
     corner = _bounds(cmd.workpieces(record))[:2]
-    old_uids = set(record.state.workpiece_uids)
+    old_uids = set(record.state.target_uids)
     undo_depth = len(doc_editor.history_manager.undo_stack)
 
     params = record.params
@@ -227,7 +227,7 @@ async def test_update_keeps_position_and_is_one_undo_step(doc_editor, machine):
     assert len(doc_editor.history_manager.undo_stack) == undo_depth + 1
     assert record.params["count"] == 6
     assert len(new_wps) == 7
-    assert set(record.state.workpiece_uids).isdisjoint(old_uids)
+    assert set(record.state.target_uids).isdisjoint(old_uids)
     assert {wp.uid for wp in layer.workpieces} == {wp.uid for wp in new_wps}
     assert _bounds(new_wps)[:2] == pytest.approx(corner, abs=0.01)
 
@@ -363,7 +363,7 @@ async def test_update_without_change_does_nothing(doc_editor, machine):
     undo_depth = len(doc_editor.history_manager.undo_stack)
     workpieces = cmd.update_params(record, record.params)
     assert len(doc_editor.history_manager.undo_stack) == undo_depth
-    assert [wp.uid for wp in workpieces] == list(record.state.workpiece_uids)
+    assert [wp.uid for wp in workpieces] == list(record.state.target_uids)
 
 
 @pytest.mark.asyncio
@@ -406,11 +406,9 @@ async def test_record_survives_save_and_load(doc_editor, machine):
     assert copy.uid == record.uid
     assert copy.generator_id == "focus_test"
     assert copy.params == record.params
-    for name in ("params", "workpiece_uids", "step_uids", "asset_uids"):
+    for name in ("params", "target_uids", "step_uids", "asset_uids"):
         assert getattr(copy.state, name) == getattr(record.state, name)
-    items = [
-        loaded.find_descendant_by_uid(u) for u in copy.state.workpiece_uids
-    ]
+    items = [loaded.find_descendant_by_uid(u) for u in copy.state.target_uids]
     assert CalibrationCmd.record_for_items(items) is copy
 
 
@@ -502,7 +500,7 @@ async def test_sync_ignores_other_changes(doc_editor, machine):
     (step,) = _steps(_layer(doc_editor, record))
     step.grid_dimensions = (3, 3)
     step.updated.send(step)
-    step.workpiece_uids = []
+    step.target_uids = []
     step.updated.send(step)
     assert sync is not None
 
@@ -566,7 +564,7 @@ async def test_material_test_grid_layer(doc_editor, machine):
     (wp,) = layer.workpieces
 
     assert step.typelabel == "Material Test Grid"
-    assert step.workpiece_uids == [wp.uid]
+    assert step.target_uids == [wp.uid]
     assert step.grid_dimensions == (3, 4)
     assert step.line_interval_mm is None
     width = 3 * 5.0 + 2 * 1.0 + 7.5
@@ -615,7 +613,7 @@ def _old_style_grid(editor, grid_params):
     payload = result.payload
     editor.doc.add_asset(payload.source)
     wp = payload.items[0]
-    step.workpiece_uids = [wp.uid]
+    step.target_uids = [wp.uid]
     width, height = wp.size
     wp.pos = (200 - width / 2, 200 - height / 2)
     editor.doc.workflows[0].add_step(step)
@@ -701,11 +699,11 @@ async def test_material_test_grid_keeps_its_operation(doc_editor, machine):
     assert step.air_assist is True
     assert step.shape_size == 8.0
     (wp,) = cmd.workpieces(record)
-    assert step.workpiece_uids == [wp.uid]
+    assert step.target_uids == [wp.uid]
     doc_editor.history_manager.undo()
     assert step.shape_size == 10.0
     (old_wp,) = cmd.workpieces(record)
-    assert step.workpiece_uids == [old_wp.uid]
+    assert step.target_uids == [old_wp.uid]
 
 
 @pytest.mark.asyncio
@@ -732,7 +730,7 @@ async def test_legacy_material_test_grid_gets_a_record(doc_editor, machine):
     assert legacy in _records(doc_editor)
     (new_step,) = _steps(layer)
     assert new_step.grid_dimensions == (4, 2)
-    assert new_step.workpiece_uids == [new_wp.uid]
+    assert new_step.target_uids == [new_wp.uid]
     assert cmd.record_for_items([new_wp]) is legacy
 
     doc_editor.history_manager.undo()

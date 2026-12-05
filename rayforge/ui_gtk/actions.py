@@ -1094,6 +1094,6 @@ def _has_assigned_step(doc, workpiece: WorkPiece) -> bool:
     """Whether any step in the document operates on *workpiece*."""
     for workflow in doc.workflows:
         for step in workflow.steps:
-            if workpiece.uid in step.workpiece_uids:
+            if workpiece.uid in step.target_uids:
                 return True
     return False

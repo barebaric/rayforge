@@ -21,7 +21,7 @@ def _make_tree() -> tuple[DocumentTree, Step, WorkPiece]:
     part = WorkPiece("Part")
     doc.add_child(part)
     step = Step(typelabel="Contour", name="Cut")
-    step.set_workpiece_uids([part.uid])
+    step.set_target_uids([part.uid])
     doc.workflows[0].add_step(step)
     tree = DocumentTree()
     tree.set_doc(doc)
@@ -36,7 +36,7 @@ def test_steps_are_expanded_by_default():
     step_row = tree.find_row(step.uid)
     assert step_row is not None
     assert step_row.spec.expanded is True
-    assert tree.find_part_row(part.uid) is not None
+    assert tree.find_target_row(part.uid) is not None
 
 
 @pytest.mark.ui
@@ -48,10 +48,10 @@ def test_collapsed_steps_stay_collapsed_across_refresh():
 
     tree.on_twisty_toggled(step_row.spec)
 
-    assert tree.find_part_row(part.uid) is None
+    assert tree.find_target_row(part.uid) is None
 
     tree.refresh()
-    assert tree.find_part_row(part.uid) is None
+    assert tree.find_target_row(part.uid) is None
 
 
 @pytest.mark.ui

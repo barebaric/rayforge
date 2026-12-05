@@ -82,7 +82,7 @@ def test_workflow_parts_follow_step_order():
     doc.add_child(second)
     workflow = doc.workflows[0]
     step = Step(typelabel="test")
-    step.set_workpiece_uids([second.uid, first.uid])
+    step.set_target_uids([second.uid, first.uid])
     workflow.add_step(step)
 
     assert workflow.workpieces == [second, first]

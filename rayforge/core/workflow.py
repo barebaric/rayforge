@@ -166,7 +166,7 @@ class Workflow(DocItem, VisibleMixin):
             return []
         by_uid = {wp.uid: wp for wp in doc.all_workpieces}
         uids = dict.fromkeys(
-            uid for step in self.steps for uid in step.workpiece_uids
+            uid for step in self.steps for uid in step.target_uids
         )
         return [by_uid[uid] for uid in uids if uid in by_uid]
 
@@ -250,11 +250,11 @@ class Workflow(DocItem, VisibleMixin):
         for. A workflow without steps yet defaults to every part in the
         document.
         """
-        if step.needs_workpieces and not step.workpiece_uids:
+        if step.needs_workpieces and not step.target_uids:
             workpieces = self.workpieces
             if not workpieces and self.doc is not None:
                 workpieces = self.doc.all_workpieces
-            step.set_workpiece_uids([wp.uid for wp in workpieces])
+            step.set_target_uids([wp.uid for wp in workpieces])
         self.add_child(step)
 
     def remove_step(self, step: Step):

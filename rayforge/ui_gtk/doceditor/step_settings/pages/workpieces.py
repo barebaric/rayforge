@@ -76,7 +76,7 @@ class WorkpiecesPage(StepSettingsPage):
         if self._doc is None:
             return
         workpieces = self._doc.all_workpieces
-        uids = set(self.step.workpiece_uids)
+        uids = set(self.step.target_uids)
         if not uids:
             summary = _("No workpieces")
         else:

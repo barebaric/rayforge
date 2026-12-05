@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 3
+CURRENT_DOC_SCHEMA_VERSION = 4
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -533,10 +533,37 @@ def _migrate_v2_to_v3(data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _migrate_v3_to_v4(data: dict[str, Any]) -> dict[str, Any]:
+    """Renames a step's ``workpiece_uids`` to ``target_uids``.
+
+    The name said what a step's targets happened to be rather than what
+    they are, which is a step target: a part or a group of parts. Both
+    legacy keys are consumed here rather than in ``Step.from_dict``, so
+    the model only ever sees the current shape. A step that named no
+    target ends up without the key, which is what "no targets" means.
+    """
+    result = copy.deepcopy(data)
+
+    def _rename(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            if item.get("type") == "step":
+                uids = item.pop("workpiece_uids", None)
+                single = item.pop("generated_workpiece_uid", None)
+                if uids is None and single:
+                    uids = [single]
+                if uids is not None:
+                    item["target_uids"] = list(uids)
+            _rename(item.get("children") or [])
+
+    _rename(result.get("children") or [])
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
+    4: _migrate_v3_to_v4,
 }
 
 

@@ -103,7 +103,7 @@ def assign_all_layer_parts_to_workflow(doc: Doc) -> None:
     workflow = doc.workflows[0]
     uids = [wp.uid for wp in doc.all_workpieces]
     for step in workflow.steps:
-        step.set_workpiece_uids(uids)
+        step.set_target_uids(uids)
 
 
 def extract_move_positions(gcode: str) -> list[tuple[float, float]]:

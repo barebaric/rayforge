@@ -65,7 +65,7 @@ def test_migrate_v0_to_flat_shape():
         {"name": "MeshCorrection"}
     ]
     assert cut_workflow["setup_uid"] == cut_setup["uid"]
-    assert "workpiece_uids" not in cut_workflow
+    assert "target_uids" not in cut_workflow
     assert engrave_workflow["uid"] == "layer-2"
     assert engrave_workflow["name"] == "Engrave"
     assert engrave_workflow["setup_uid"] == engrave_setup["uid"]
@@ -168,7 +168,7 @@ def test_current_schema_keeps_explicit_part_lists():
                         "type": "step",
                         "typelabel": "Contour",
                         "matrix": IDENTITY,
-                        "workpiece_uids": ["wp-a"],
+                        "target_uids": ["wp-a"],
                         "children": [],
                     }
                 ],
@@ -363,3 +363,92 @@ def test_migrate_keeps_an_existing_enabled_flag():
     migrated = migrate(data)
 
     assert _one(migrated, "stockitem")["enabled"] is False
+
+
+def test_migrate_v3_renames_step_targets():
+    """A step's old workpiece_uids key becomes target_uids."""
+    data = Doc().to_dict()
+    data["schema_version"] = 3
+    data["children"].append(
+        {"uid": "wf-1", "type": "workflow", "name": "W", "children": []}
+    )
+    workflow = data["children"][-1]
+    workflow["children"].append(
+        {
+            "uid": "step-1",
+            "type": "step",
+            "step_type": "ContourStep",
+            "name": "Cut",
+            "visible": True,
+            "workpiece_uids": ["wp-a", "wp-b"],
+            "generated_workpiece_uid": None,
+        }
+    )
+
+    migrated = migrate(data)
+
+    migrated_workflow = next(
+        child for child in migrated["children"] if child["uid"] == "wf-1"
+    )
+    step = migrated_workflow["children"][-1]
+    assert migrated["schema_version"] == CURRENT_DOC_SCHEMA_VERSION
+    assert step["target_uids"] == ["wp-a", "wp-b"]
+    assert "workpiece_uids" not in step
+    assert "generated_workpiece_uid" not in step
+
+
+def test_migrate_v3_folds_the_single_workpiece_key():
+    """A step with only the single-target key keeps that one target."""
+    data = Doc().to_dict()
+    data["schema_version"] = 3
+    data["children"].append(
+        {"uid": "wf-1", "type": "workflow", "name": "W", "children": []}
+    )
+    workflow = data["children"][-1]
+    workflow["children"].append(
+        {
+            "uid": "step-1",
+            "type": "step",
+            "step_type": "ContourStep",
+            "name": "Cut",
+            "visible": True,
+            "generated_workpiece_uid": "wp-only",
+        }
+    )
+
+    migrated = migrate(data)
+
+    migrated_workflow = next(
+        child for child in migrated["children"] if child["uid"] == "wf-1"
+    )
+    step = migrated_workflow["children"][-1]
+    assert step["target_uids"] == ["wp-only"]
+    assert "generated_workpiece_uid" not in step
+
+
+def test_migrate_v3_leaves_a_stepless_step_alone():
+    """A step that named no target gains no target list."""
+    data = Doc().to_dict()
+    data["schema_version"] = 3
+    data["children"].append(
+        {"uid": "wf-1", "type": "workflow", "name": "W", "children": []}
+    )
+    workflow = data["children"][-1]
+    workflow["children"].append(
+        {
+            "uid": "step-1",
+            "type": "step",
+            "step_type": "CommandStep",
+            "name": "Command",
+            "visible": True,
+        }
+    )
+
+    migrated = migrate(data)
+
+    migrated_workflow = next(
+        child for child in migrated["children"] if child["uid"] == "wf-1"
+    )
+    step = migrated_workflow["children"][-1]
+    assert "target_uids" not in step
+    assert "workpiece_uids" not in step

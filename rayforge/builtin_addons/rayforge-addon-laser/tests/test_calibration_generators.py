@@ -197,7 +197,7 @@ class TestRecord:
             layer_uid="layer",
             state=CalibrationState(
                 params={"grid_dimensions": (3, 4), "spacing": 1.0},
-                workpiece_uids=("wp",),
+                target_uids=("wp",),
                 step_uids=("s1", "s2"),
                 asset_uids=("a",),
             ),
@@ -210,7 +210,7 @@ class TestRecord:
         assert copy.uid == record.uid
         assert copy.name == record.name
         assert copy.layer_uid == "layer"
-        assert copy.state.workpiece_uids == ("wp",)
+        assert copy.state.target_uids == ("wp",)
         assert copy.state.step_uids == ("s1", "s2")
         assert copy.state.asset_uids == ("a",)
         assert copy.params == {"grid_dimensions": [3, 4], "spacing": 1.0}
@@ -219,7 +219,7 @@ class TestRecord:
         record = CalibrationRecord(
             "interval_test",
             "layer",
-            CalibrationState({}, workpiece_uids=("a", "b")),
+            CalibrationState({}, target_uids=("a", "b")),
         )
         assert record.hidden
         assert record.owns("a")

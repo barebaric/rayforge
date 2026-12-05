@@ -261,7 +261,7 @@ class EditCmd:
         # Every workpiece about to disappear, including those inside a
         # removed group. Steps reference workpieces by uid, so a stale
         # reference would otherwise outlive the part in the saved file.
-        removed_workpiece_uids = {
+        removed_target_uids = {
             workpiece.uid
             for item in top_level_items
             for workpiece in (
@@ -289,8 +289,8 @@ class EditCmd:
                 )
                 t.execute(command)
 
-            if removed_workpiece_uids:
-                self._drop_step_references(removed_workpiece_uids)
+            if removed_target_uids:
+                self._drop_step_references(removed_target_uids)
 
     def _drop_step_references(self, removed_uids: set[str]) -> None:
         """Removes deleted workpieces from every step's target list.
@@ -300,10 +300,10 @@ class EditCmd:
         """
         for step in self._editor.doc.steps:
             remaining = [
-                uid for uid in step.workpiece_uids if uid not in removed_uids
+                uid for uid in step.target_uids if uid not in removed_uids
             ]
-            if remaining != step.workpiece_uids:
-                step.set_workpiece_uids(remaining)
+            if remaining != step.target_uids:
+                step.set_target_uids(remaining)
 
     def rename_item(self, item: DocItem, new_name: str):
         """Renames a document item with an undoable command."""

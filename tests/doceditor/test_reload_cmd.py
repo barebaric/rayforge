@@ -417,7 +417,7 @@ class TestReloadLayers:
         assert isinstance(green.parent, Doc)
         assert len(editor.doc.setups) == layer_count
         assert any(
-            green.uid in step.workpiece_uids
+            green.uid in step.target_uids
             for workflow in editor.doc.workflows
             for step in workflow.steps
         )

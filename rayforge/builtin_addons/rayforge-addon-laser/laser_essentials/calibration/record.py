@@ -21,7 +21,7 @@ class CalibrationState:
     """The parameters of a test and the items generated from them."""
 
     params: dict[str, Any]
-    workpiece_uids: tuple[str, ...] = ()
+    target_uids: tuple[str, ...] = ()
     step_uids: tuple[str, ...] = ()
     asset_uids: tuple[str, ...] = ()
 
@@ -63,7 +63,7 @@ class CalibrationRecord:
         self.updated.send(self)
 
     def owns(self, uid: str) -> bool:
-        return uid in self.state.workpiece_uids
+        return uid in self.state.target_uids
 
     def get_thumbnail(self, size: int) -> bytes | None:
         return None
@@ -77,7 +77,7 @@ class CalibrationRecord:
             "generator_id": self.generator_id,
             "layer_uid": self.layer_uid,
             "params": _jsonable(self.state.params),
-            "workpiece_uids": list(self.state.workpiece_uids),
+            "target_uids": list(self.state.target_uids),
             "step_uids": list(self.state.step_uids),
             "asset_uids": list(self.state.asset_uids),
         }
@@ -86,7 +86,7 @@ class CalibrationRecord:
     def from_dict(cls, data: dict[str, Any]) -> "CalibrationRecord":
         state = CalibrationState(
             params=dict(data.get("params", {})),
-            workpiece_uids=tuple(data.get("workpiece_uids", ())),
+            target_uids=tuple(data.get("target_uids", ())),
             step_uids=tuple(data.get("step_uids", ())),
             asset_uids=tuple(data.get("asset_uids", ())),
         )

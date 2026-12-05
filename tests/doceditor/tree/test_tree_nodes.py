@@ -13,9 +13,10 @@ from rayforge.doceditor.tree.specs import (
     TreeState,
     build_rows,
     group_rows,
-    part_spec,
-    step_parts,
+    step_rows,
+    step_targets,
     stock_spec,
+    target_spec,
     workflow_rows,
     workpiece_rows,
 )
@@ -74,10 +75,10 @@ def doc() -> Doc:
     fuselage.natural_height_mm = 60
     doc.add_child(fuselage)
     outer = CutStep(name="Contour outer")
-    outer.set_workpiece_uids([wp.uid for wp in doc.all_workpieces])
+    outer.set_target_uids([wp.uid for wp in doc.all_workpieces])
     parts_workflow.add_step(outer)
     inner = CutStep(name="Contour inner")
-    inner.set_workpiece_uids([rib_left.uid, rib_right.uid])
+    inner.set_target_uids([rib_left.uid, rib_right.uid])
     parts_workflow.add_step(inner)
 
     names_workflow = Workflow("Names")
@@ -86,7 +87,7 @@ def doc() -> Doc:
     name = WorkPiece("Fuselage name")
     doc.add_child(name)
     engrave = EngraveStep(name="Engrave")
-    engrave.set_workpiece_uids([name.uid])
+    engrave.set_target_uids([name.uid])
     names_workflow.add_step(engrave)
 
     asset = StockAsset(name="Balsa 3 mm")
@@ -155,21 +156,24 @@ def test_workpiece_spec(doc):
     assert workpiece_rows(workpiece, 2, _state(doc))[0].on is False
 
 
-def test_step_parts_respects_step_scoping(doc):
+def test_step_targets_respects_step_scoping(doc):
     workflow = doc.workflows[0]
     assert workflow is not None
     outer, inner = workflow.steps
 
     # A step without a filter applies to all of the workflow's parts.
-    assert [wp.name for wp in step_parts(outer)] == [
+    assert [item.name for item in step_targets(outer, doc)] == [
         "Rib L",
         "Rib R",
         "Fuselage",
     ]
-    assert [wp.name for wp in step_parts(inner)] == ["Rib L", "Rib R"]
+    assert [item.name for item in step_targets(inner, doc)] == [
+        "Rib L",
+        "Rib R",
+    ]
 
 
-def test_step_parts_is_empty_for_geometry_less_steps(doc):
+def test_step_targets_is_empty_for_geometry_less_steps(doc):
     class NoPartsStep(CutStep):
         needs_workpieces = False
 
@@ -177,7 +181,7 @@ def test_step_parts_is_empty_for_geometry_less_steps(doc):
     step = NoPartsStep(name="Command")
     workflow.add_step(step)
 
-    assert step_parts(step) == []
+    assert step_targets(step, doc) == []
 
 
 def test_step_spec(doc):
@@ -267,25 +271,25 @@ def test_workflow_spec_without_steps_has_no_children(doc):
     assert spec.has_children is False
 
 
-def test_part_spec(doc):
+def test_target_spec(doc):
     workflow = doc.workflows[0]
     rib_left = doc.all_workpieces[0]
     fuselage = next(wp for wp in doc.all_workpieces if wp.name == "Fuselage")
 
-    spec = part_spec(
+    spec = target_spec(
         workflow.steps[0],
         rib_left,
         2,
         _state(doc, expanded=[workflow.steps[0].uid]),
     )
-    assert spec.kind == "part"
+    assert spec.kind == "target"
     assert spec.label == "Rib L"
     assert spec.icon == "model-symbolic"
     assert spec.eye is True and spec.on is True
     assert spec.multi_selectable is True
     assert spec.detail == ""
 
-    spec = part_spec(
+    spec = target_spec(
         workflow.steps[0],
         fuselage,
         2,
@@ -298,7 +302,7 @@ def test_part_spec(doc):
 
     fuselage.visible = False
     assert (
-        part_spec(
+        target_spec(
             workflow.steps[0],
             fuselage,
             2,
@@ -308,11 +312,11 @@ def test_part_spec(doc):
     )
 
 
-def test_part_spec_selection(doc):
+def test_target_spec_selection(doc):
     workflow = doc.workflows[0]
     rib_left = doc.all_workpieces[0]
     step = workflow.steps[0]
-    spec = part_spec(
+    spec = target_spec(
         step,
         rib_left,
         2,
@@ -371,3 +375,43 @@ def test_folding_a_workflow_hides_its_steps(doc):
     )
     header = next(spec for spec in folded if spec.uid == workflow.uid)
     assert header.expanded is False
+
+
+def test_assigning_a_group_to_a_step_renders_one_target_row(doc):
+    """The whole gesture end to end, from the step to the rows."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    ribs = doc.content_items[0]
+    step.set_target_uids([ribs.uid])
+
+    rows = [
+        row
+        for row in build_rows(doc, {step.uid: True})
+        if row.kind == "target" and row.parent_uid == step.uid
+    ]
+
+    assert len(rows) == 1
+    assert rows[0].label == "Ribs"
+    assert rows[0].has_children is False
+    # The group is still listed once in the Parts section as well.
+    parts_rows = [
+        row
+        for row in build_rows(doc, {"parts": True})
+        if row.kind == "group" and row.uid == ribs.uid
+    ]
+    assert len(parts_rows) == 1
+
+
+def test_target_rows_follow_the_steps_own_order(doc):
+    """A group and a part keep the order the step names them in."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    ribs = doc.content_items[0]
+    fuselage = next(
+        item for item in doc.content_items if item.name == "Fuselage"
+    )
+    step.set_target_uids([fuselage.uid, ribs.uid])
+
+    rows = step_rows(step, 2, _state(doc, expanded=[step.uid]))
+
+    assert [row.label for row in rows[1:]] == ["Fuselage", "Ribs"]

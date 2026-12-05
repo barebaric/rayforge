@@ -183,10 +183,10 @@ class SplitCmd:
         name: str,
     ) -> None:
         """Replaces one part uid in a step's filter."""
-        if old_uid not in target.workpiece_uids:
+        if old_uid not in target.target_uids:
             return
         updated: list[str] = []
-        for uid in target.workpiece_uids:
+        for uid in target.target_uids:
             if uid == old_uid:
                 updated.extend(new_uids)
             else:
@@ -194,10 +194,10 @@ class SplitCmd:
         transaction.execute(
             ChangePropertyCommand(
                 target=target,
-                property_name="workpiece_uids",
+                property_name="target_uids",
                 new_value=updated,
-                old_value=list(target.workpiece_uids),
-                setter_method_name="set_workpiece_uids",
+                old_value=list(target.target_uids),
+                setter_method_name="set_target_uids",
                 name=name,
             )
         )
