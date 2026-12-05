@@ -39,6 +39,8 @@ Deine neue Bibliothek wird im Benutzerdaten-Verzeichnis erstellt und ist sofort 
    - **Aussehen**: Visuelle Eigenschaften (siehe unten)
 4. Klicke auf **Speichern**, um das Material zur Bibliothek hinzuzufügen
 
+![Add New Material Dialog](/screenshots/app-settings-materials-add.webp)
+
 ### Materialeigenschaften erklärt
 
 #### Name

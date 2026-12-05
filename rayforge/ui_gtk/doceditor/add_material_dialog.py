@@ -15,6 +15,8 @@ from ..shared.slider import create_slider_row
 
 logger = logging.getLogger(__name__)
 
+CONTENT_WIDTH = 600
+
 
 def _make_pbr_slider_row(
     title: str, subtitle: str, value: float
@@ -132,6 +134,10 @@ class AddMaterialDialog(Adw.AlertDialog):
         group.set_margin_start(24)
         group.set_margin_end(24)
         group.set_margin_bottom(24)
+        # AlertDialog measures its extra child at the minimum width, which
+        # is too narrow for the PBR slider rows and squeezes their titles
+        # into single-character columns. Ask for the width upfront.
+        group.set_size_request(CONTENT_WIDTH, -1)
 
         # If editing, populate the fields with existing data
         if self.is_edit_mode:
@@ -139,10 +145,6 @@ class AddMaterialDialog(Adw.AlertDialog):
 
         # Set initial focus on the name entry
         self.name_entry.grab_focus()
-
-        # Widen the dialog: libadwaita dialogs are presented at their
-        # minimum preferred width, so add the extra width to that.
-        self.set_content_width(600)
 
         # Connect Enter key handler to entries
         # Adw.EntryRow has an internal entry widget we need to access
