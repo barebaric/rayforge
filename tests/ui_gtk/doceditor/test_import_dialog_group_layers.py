@@ -65,7 +65,7 @@ def test_spec_carries_group_state(editor, tmp_path):
 def test_group_switch_disabled_for_flatten(editor, tmp_path):
     dialog = _make_dialog(editor, tmp_path)
 
-    dialog.layer_import_mode_row.set_selected(2)
+    dialog.layer_import_mode_row.set_selected(3)
     assert not dialog.group_import_switch.get_sensitive()
 
     dialog.group_import_switch.set_active(True)
