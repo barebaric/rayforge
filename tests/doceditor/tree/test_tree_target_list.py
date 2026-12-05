@@ -1,6 +1,6 @@
 """Tests for placing a target at a position in a step's list."""
 
-from rayforge.doceditor.tree.sidebar import uids_with_target_at
+from rayforge.doceditor.tree.specs import uids_with_target_at
 
 
 def test_a_target_lands_in_front_of_the_named_anchor():
@@ -38,3 +38,15 @@ def test_moving_into_the_same_place_changes_nothing():
 
 def test_a_target_from_another_list_joins_at_the_anchor():
     assert uids_with_target_at(["a", "b"], "other", "b") == ["a", "other", "b"]
+
+
+def test_inserting_at_a_position_in_a_steps_target_list():
+    """The assignment handler inserts where the drop named, not at the end.
+
+    A group dropped between two targets must land between them: the
+    step's list is the thing a position in the tree refers to.
+    """
+    order = ["a", "b", "c"]
+    assert uids_with_target_at(order, "g", "b") == ["a", "g", "b", "c"]
+    assert uids_with_target_at(order, "g", "a") == ["g", "a", "b", "c"]
+    assert uids_with_target_at(order, "g", None) == ["a", "b", "c", "g"]

@@ -6,7 +6,7 @@ from .node import NodeRow
 
 
 class TargetNode(NodeRow):
-    """The row for one part under a step."""
+    """The row for one part or group under a step."""
 
     draggable = True
     movable = "part"

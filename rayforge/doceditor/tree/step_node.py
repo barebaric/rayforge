@@ -10,7 +10,9 @@ class StepNode(NodeRow):
 
     draggable = True
     movable = "step"
-    holds = ("part",)
+    #: A step holds the targets it operates on, so it takes a part or a
+    #: group of parts.
+    holds = ("part", "group")
 
     def menu_items(self):
         host = self._host

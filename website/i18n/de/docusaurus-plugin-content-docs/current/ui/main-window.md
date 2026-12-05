@@ -106,6 +106,15 @@ können. Drücke <kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, 
 Elemente ein- oder auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne
 Teile läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
 
+Ein Ziel eines Schritts kann auch eine Gruppe statt eines einzelnen Teils sein. Ziehst du eine
+Gruppe auf einen Schritt oder einen Workflow, wird die Gruppe als ein Ziel zugewiesen und nicht in
+ihre Teile zerlegt; eine spätere Umsortierung der Gruppe lässt die Zuweisung also bestehen. Die
+Gruppe erscheint unter dem Schritt als eine Zeile mit der Anzahl der Teile, die sie umfasst; ihre
+Teile werden dort nicht einzeln aufgeführt, denn die Zuweisung ist die Gruppe, und das Entfernen der
+Zeile entfernt die ganze Gruppe aus diesem Schritt. Ein Teil gilt als abgedeckt, wenn ein Schritt es
+direkt nennt oder wenn es in einer Gruppe liegt, die ein Schritt als Ziel hat; daran entscheidet
+sich auf der Canvas und in der 3D-Vorschau, welcher Workflow ein Teil einfärbt.
+
 ### 5. Elementeigenschaften
 
 Das Panel auf der rechten Seite der Canvas zeigt die Eigenschaften des in der Seitenleiste

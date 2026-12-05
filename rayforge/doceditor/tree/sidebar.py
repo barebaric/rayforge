@@ -25,30 +25,10 @@ from ...ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
 from .document_tree import DocumentTree
+from .specs import uids_with_target_at
 
 if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
-
-
-def uids_with_target_at(
-    uids: list[str],
-    target_uid: str,
-    before_uid: str | None,
-) -> list[str]:
-    """*uids* with *target_uid* placed in front of *before_uid*.
-
-    The target leaves its old position first, so moving a target
-    forward in the list lands where the user pointed rather than one
-    short. An anchor that is not in the list appends, which is what a
-    drop below the last target means.
-    """
-    rest = [uid for uid in uids if uid != target_uid]
-    if before_uid is None:
-        rest.append(target_uid)
-    else:
-        index = rest.index(before_uid) if before_uid in rest else len(rest)
-        rest.insert(index, target_uid)
-    return rest
 
 
 class Sidebar(Gtk.Box):
@@ -491,8 +471,16 @@ class Sidebar(Gtk.Box):
         workflow: Workflow,
         step: Step | None,
         target_uid: str,
+        before_target_uid: str | None = None,
     ):
-        """Adds a dragged target to a workflow's step(s), undoably."""
+        """Adds a dragged target to a workflow's step(s), undoably.
+
+        ``before_target_uid`` is the target the drop landed in front
+        of, so a group dropped among a step's targets joins at that
+        position instead of at the end. Only the step that owns the
+        list can honour it; a workflow hands the target to every step,
+        each of which appends.
+        """
         steps = [step] if step is not None else workflow.steps
         missing = [
             item
@@ -510,9 +498,15 @@ class Sidebar(Gtk.Box):
         )
         with self.editor.doc.history_manager.transaction(label):
             for item in missing:
-                self.editor.step.set_step_targets(
-                    item, [*item.target_uids, target_uid]
-                )
+                if item is step:
+                    uids = uids_with_target_at(
+                        list(item.target_uids),
+                        target_uid,
+                        before_target_uid,
+                    )
+                else:
+                    uids = [*item.target_uids, target_uid]
+                self.editor.step.set_step_targets(item, uids)
 
     def _on_workflow_reorder_requested(
         self,

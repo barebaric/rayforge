@@ -1193,7 +1193,7 @@ class ScenePresenter:
     def _setup_for_workpiece(self, wp: WorkPiece):
         """The first setup whose workflows run *wp*, if any."""
         for workflow in self.doc.workflows:
-            if any(wp.uid in step.target_uids for step in workflow.steps):
+            if workflow.covers_workpiece(wp.uid):
                 setup = workflow.setup
                 if setup is not None:
                     return setup

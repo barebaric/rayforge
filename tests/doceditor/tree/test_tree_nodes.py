@@ -402,6 +402,41 @@ def test_assigning_a_group_to_a_step_renders_one_target_row(doc):
     assert len(parts_rows) == 1
 
 
+def test_a_group_target_is_a_single_row(doc):
+    """A group assignment is one row; its members are not listed.
+
+    The assignment is the group, so listing the parts inside it would
+    suggest each can be removed on its own when only the group can.
+    """
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    ribs = doc.content_items[0]
+    step.set_target_uids([ribs.uid])
+
+    rows = step_rows(step, 2, _state(doc, expanded=[step.uid]))
+
+    assert [row.kind for row in rows] == ["step", "target"]
+    target = rows[1]
+    assert target.label == "Ribs"
+    assert target.icon == "layers-symbolic"
+    assert target.detail == "2 parts"
+    assert target.depth == rows[0].depth + 1
+    assert target.multi_selectable is True
+    assert target.has_children is False
+
+
+def test_a_group_target_offers_nothing_to_fold(doc):
+    """No row under a step has children to expand."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    ribs = doc.content_items[0]
+    step.set_target_uids([ribs.uid])
+
+    rows = step_rows(step, 2, _state(doc, expanded=[step.uid]))
+
+    assert all(row.has_children is False for row in rows[1:])
+
+
 def test_target_rows_follow_the_steps_own_order(doc):
     """A group and a part keep the order the step names them in."""
     workflow = doc.workflows[0]

@@ -110,6 +110,15 @@ pièces peuvent être déplacées, alignées, réparties ou groupées ensemble. 
 sélectionnés. Chaque étape stocke sa propre liste de pièces ; une étape sans pièce ne s’exécute pour
 aucune pièce. Le canevas affiche toutes les pièces et matières du document.
 
+La cible d'une étape peut aussi être un groupe plutôt qu'une pièce isolée. Si vous déposez un groupe
+sur une étape ou un flux de travail, le groupe est affecté comme une seule cible au lieu d'être
+décomposé en ses pièces, si bien qu'une réorganisation ultérieure conserve l'affectation. Le groupe
+apparaît sous l'étape comme une seule ligne indiquant le nombre de pièces qu'il couvre ; ses pièces
+n'y sont pas listées séparément, car l'affectation est le groupe, et retirer la ligne retire tout le
+groupe de cette étape. Une pièce est considérée comme couverte lorsqu'une étape la nomme directement
+ou lorsqu'elle se trouve dans un groupe qu'une étape cible ; c'est ce qui détermine sur le canevas
+et dans l'aperçu 3D quel flux de travail colore une pièce.
+
 ### 5. Propriétés de l'élément
 
 Le panneau à droite du canevas affiche les propriétés de l'élément sélectionné dans la barre

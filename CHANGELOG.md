@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sidebar: a group can be assigned to a step or a workflow as one
+  target instead of only its individual parts. The group shows up under
+  the step as a single row with the number of parts it covers, and the
+  group is not exploded, so reorganizing it later keeps the assignment.
+  Parts inside a targeted group count as covered by that workflow on the
+  canvas, the 3D preview, and the step settings
+
 - Framing: the Frame split button offers the bounding rectangle or the
   convex outline of the design, each with or without the raster
   overscan margin, for round or irregular material (#560)

@@ -62,7 +62,7 @@ class WorkflowNode(NodeRow):
         """
         if source.movable == "step":
             return source.owner_row() is not self
-        if source.movable == "part":
+        if source.movable in ("part", "group"):
             return self.assignment_target() is not None
         return super().accepts(source)
 
