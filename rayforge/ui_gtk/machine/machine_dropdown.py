@@ -49,11 +49,15 @@ def _get_connection_icon_name(status: TransportStatus) -> str:
 
 
 def _get_status_text(
-    machine: Machine, eta_seconds: float | None = None
+    machine: Machine,
+    eta_seconds: float | None = None,
+    activity: str | None = None,
 ) -> str:
     is_nodriver = machine.is_driverless
     if is_nodriver:
         return _("No driver")
+    if activity is not None:
+        return activity
     status = machine.device_state.status
     text = DEVICE_STATUS_LABELS.get(status, _("Unknown"))
     if (
@@ -83,6 +87,10 @@ class MachineDropdown(Gtk.DropDown):
         self.machine_selected = Signal()
         self._model = Gio.ListStore.new(MachineListItem)
         self._eta_seconds: float | None = None
+        # A short text shown in place of the device status while a job
+        # is being transferred, for devices that report no state while
+        # they receive one (e.g. an upload to a print queue).
+        self._activity: str | None = None
         # A machine's status is rendered by several bound list items
         # at once (the collapsed button face plus one row per open
         # popup), so refs are tracked per label, not per machine.
@@ -167,7 +175,11 @@ class MachineDropdown(Gtk.DropDown):
         machine = list_item_obj.machine
         name_label.set_text(machine.name)
         status_label.set_text(
-            _get_status_text(machine, self._get_eta_for_machine(machine))
+            _get_status_text(
+                machine,
+                self._get_eta_for_machine(machine),
+                self._get_activity_for_machine(machine),
+            )
         )
 
         conn_status = _get_connection_status(machine)
@@ -187,7 +199,13 @@ class MachineDropdown(Gtk.DropDown):
         refs = []
 
         def on_state_changed(m, state, lbl=status_label):
-            lbl.set_text(_get_status_text(m, self._get_eta_for_machine(m)))
+            lbl.set_text(
+                _get_status_text(
+                    m,
+                    self._get_eta_for_machine(m),
+                    self._get_activity_for_machine(m),
+                )
+            )
 
         def on_conn_changed(m, status, message=None, ibox=icon_box):
             conn = _get_connection_status(m)
@@ -231,19 +249,39 @@ class MachineDropdown(Gtk.DropDown):
             return self._eta_seconds
         return None
 
+    def _get_activity_for_machine(self, machine: Machine) -> str | None:
+        context = get_context()
+        if context.config.machine and context.config.machine.id == machine.id:
+            return self._activity
+        return None
+
+    def update_activity(self, activity: str | None):
+        """Show *activity* instead of the device status, or clear it.
+
+        Transfer jobs (e.g. an upload to a print queue) finish while
+        the device still reports itself idle, so the status line would
+        otherwise show nothing at all while a job is on its way.
+        """
+        self._activity = activity
+        self._refresh_status_labels()
+
     def update_eta(self, eta_seconds: float | None):
         """Update the ETA for the active machine's status labels."""
         self._eta_seconds = eta_seconds
+        self._refresh_status_labels()
+
+    def _refresh_status_labels(self):
+        """Rewrites the status text of every bound label."""
         context = get_context()
         machine = context.config.machine
         if not machine:
             logger.debug("update_eta skipped: no active machine")
             return
         labels = self._status_labels.get(id(machine), set())
-        text = _get_status_text(machine, eta_seconds)
+        text = _get_status_text(machine, self._eta_seconds, self._activity)
         status = machine.device_state.status
         logger.debug(
-            f"update_eta: eta={eta_seconds}, status={status}, "
+            f"update_eta: eta={self._eta_seconds}, status={status}, "
             f"updating {len(labels)} label(s) to {text!r}"
         )
         for label in labels:

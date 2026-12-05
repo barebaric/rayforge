@@ -1374,6 +1374,16 @@ class Machine:
         """Check if the machine's driver reports granular progress."""
         return self.controller.reports_granular_progress
 
+    @property
+    def requires_manual_start(self) -> bool:
+        """
+        Whether sending only stages the job for the machine's own panel.
+
+        The upload finishes long before anything moves, so the job's
+        completion is the transfer, not the burn.
+        """
+        return self.controller.requires_manual_start
+
     def can_home(self, axis: Axis | None = None) -> bool:
         """Check if the machine's driver supports homing for the given axis."""
         return self.controller.can_home(axis)

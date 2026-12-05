@@ -64,12 +64,14 @@ referenzieren, verfahren, ihren Status abfragen oder den Kopf bewegen; Fokus und
 werden am Laser eingestellt. Der Hardware-Autofokus kann in den Treiberoptionen aktiviert werden.
 Die Auftragssprache adressiert stets eine Seite mit Ursprung oben links, daher ist der
 Koordinatenursprung fest auf **Oben links** gesetzt. **Senden** überträgt den Auftrag, **Rahmen**
-überträgt einen Rahmenauftrag mit ausgeschaltetem Strahl, den Sie genauso starten. Die
-Geschwindigkeit wird in die prozentuale Skala der Maschine umgerechnet: Rayforge verwendet 6000
-mm/min als 100-%-Referenz, 600 mm/min entsprechen also 10 %. Gravierungen per Dithering und
-Schwellenwert werden als native 1-Bit-Rasterzeilen gesendet; leistungsmodulierte
-(Graustufen-)Gravierungen nutzen den Punktleistungsmodus der Maschine. Rundaufträge werden nicht
-unterstützt.
+überträgt einen Rahmenauftrag mit ausgeschaltetem Strahl, den Sie genauso starten. Die Maschine
+meldet während des Empfangs nichts, daher zeigt der Maschinenstatus in der Kopfzeile beim Hochladen
+**Auftrag wird übertragen…** an, und eine Benachrichtigung bestätigt, sobald der Laser den Auftrag
+angenommen hat – starten Sie ihn in dessen Auftragsliste. Die Geschwindigkeit wird in die
+prozentuale Skala der Maschine umgerechnet: Rayforge verwendet 6000 mm/min als 100-%-Referenz, 600
+mm/min entsprechen also 10 %. Gravierungen per Dithering und Schwellenwert werden als native
+1-Bit-Rasterzeilen gesendet; leistungsmodulierte (Graustufen-)Gravierungen nutzen den
+Punktleistungsmodus der Maschine. Rundaufträge werden nicht unterstützt.
 
 ### Serieller Port binden
 

@@ -27,6 +27,7 @@ from ..machine.cmd import MachineCmd
 from ..machine.driver import find_driver_cls
 from ..machine.driver.driver import DeviceState, DeviceStatus
 from ..machine.driver.dummy import NoDeviceDriver
+from ..machine.job_status import JobKind, JobOutcome
 from ..machine.models.machine import Machine
 from ..machine.sanity import CheckMode, SanityChecker
 from ..machine.transport import TransportStatus
@@ -198,6 +199,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.machine_cmd.job_finished.connect(
             self.doc_editor.job_counter.on_job_finished
         )
+        self.machine_cmd.job_finished.connect(self._on_job_result)
 
         # Instantiate and connect the UpdateCommand's notification signal
         self.update_cmd = UpdateCommand(task_mgr, context)
@@ -1029,6 +1031,12 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_job_started(self, sender):
         logger.debug("Job started")
         self.machine_selector.update_eta(None)
+        machine = get_context().config.machine
+        if machine is not None and machine.requires_manual_start:
+            # The device reports no state while it receives the job,
+            # and the transfer is over before anything moves, so say
+            # what is happening in the status line.
+            self.machine_selector.update_activity(_("Transferring job…"))
         self._start_eta_timer()
         self._update_actions_and_ui()
 
@@ -1078,6 +1086,36 @@ class MainWindow(Adw.ApplicationWindow):
         logger.debug("Job finished")
         self._stop_eta_timer()
         self.machine_selector.update_eta(None)
+        self.machine_selector.update_activity(None)
+
+    def _on_job_result(self, sender, *, kind, outcome, machine=None):
+        """Reports how a finished job ended to the user.
+
+        A controller that only accepts a file gives no sign of its own
+        that the upload is through, so the end of the transfer and its
+        outcome are reported here. Failures are left to ``send_job``,
+        which reports them with the underlying error.
+        """
+        # This is the one completion signal every job path emits, so
+        # the transient transfer text is cleared here rather than only
+        # from the machine's own job-finished signal, which a
+        # file-accepting controller may never send.
+        self.machine_selector.update_activity(None)
+        if kind is not JobKind.SEND or machine is None:
+            return
+        if not machine.requires_manual_start:
+            return
+        if outcome is JobOutcome.COMPLETED:
+            message = _(
+                "Job sent to {machine}. Start it at the control panel."
+            ).format(machine=machine.name)
+        elif outcome is JobOutcome.CANCELLED:
+            message = _("Transfer to {machine} cancelled.").format(
+                machine=machine.name
+            )
+        else:
+            return
+        self._on_editor_notification(self, message)
 
     def _on_job_future_done(self, future: Future):
         """Callback for when the job submission task completes or fails."""
@@ -1091,6 +1129,7 @@ class MainWindow(Adw.ApplicationWindow):
             # the UI from getting stuck.
             self._stop_eta_timer()
             self.machine_selector.update_eta(None)
+            self.machine_selector.update_activity(None)
 
         # Ensure UI is updated (e.g. Cancel button disabled, others enabled)
         self._update_actions_and_ui()

@@ -1612,3 +1612,90 @@ def test_stock_transform_refreshes_the_3d_scene(app_and_window):
     process_events_for_duration(0.3)
 
     win.canvas3d.update_scene_from_doc.assert_called()
+
+
+@pytest.mark.ui
+def test_staging_send_reports_the_upload_and_clears_the_text(
+    app_and_window, monkeypatch
+):
+    """A print-queue device gives no sign of its own once the job is
+    through: the transfer shows in the status line and its completion
+    is reported."""
+    from unittest.mock import PropertyMock
+
+    from rayforge.machine.job_status import JobKind, JobOutcome
+
+    _app, win = app_and_window
+    machine = get_context().config.machine
+    assert machine is not None
+    monkeypatch.setattr(
+        Machine,
+        "requires_manual_start",
+        PropertyMock(return_value=True),
+    )
+
+    win._on_job_started(win.machine_cmd)
+    assert win.machine_selector._activity == "Transferring job…"
+
+    win._on_job_result(
+        win.machine_cmd,
+        kind=JobKind.SEND,
+        outcome=JobOutcome.COMPLETED,
+        machine=machine,
+    )
+    process_events_for_duration(0.2)
+
+    assert win.machine_selector._activity is None
+    titles = [toast.get_title() for toast in win._active_toasts]
+    assert any(machine.name in title for title in titles)
+    assert any("control panel" in title for title in titles)
+
+
+@pytest.mark.ui
+def test_a_normal_send_reports_nothing_extra(app_and_window):
+    """Controllers that start the job themselves need no handover note."""
+    from rayforge.machine.job_status import JobKind, JobOutcome
+
+    _app, win = app_and_window
+    machine = get_context().config.machine
+    assert machine is not None
+    assert machine.requires_manual_start is False
+
+    win._on_job_result(
+        win.machine_cmd,
+        kind=JobKind.SEND,
+        outcome=JobOutcome.COMPLETED,
+        machine=machine,
+    )
+    process_events_for_duration(0.2)
+
+    assert win._active_toasts == []
+
+
+@pytest.mark.ui
+def test_framing_a_staging_device_reports_no_handover(
+    app_and_window, monkeypatch
+):
+    """Framing is a send too, but a frame upload is not a printable job."""
+    from unittest.mock import PropertyMock
+
+    from rayforge.machine.job_status import JobKind, JobOutcome
+
+    _app, win = app_and_window
+    machine = get_context().config.machine
+    assert machine is not None
+    monkeypatch.setattr(
+        Machine,
+        "requires_manual_start",
+        PropertyMock(return_value=True),
+    )
+
+    win._on_job_result(
+        win.machine_cmd,
+        kind=JobKind.FRAME,
+        outcome=JobOutcome.COMPLETED,
+        machine=machine,
+    )
+    process_events_for_duration(0.2)
+
+    assert win._active_toasts == []

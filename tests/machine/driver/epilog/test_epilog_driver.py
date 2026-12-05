@@ -133,6 +133,10 @@ class TestCapabilities:
     def test_can_frame(self, driver):
         assert driver.can_frame() is True
 
+    def test_send_only_stages_the_job(self, driver):
+        """The upload leaves starting the job to the control panel."""
+        assert driver.requires_manual_start is True
+
     def test_single_machine_wcs(self, driver):
         assert driver.machine_space_wcs == "MACHINE"
         assert driver.supported_wcs == ["MACHINE"]

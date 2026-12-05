@@ -60,10 +60,12 @@ The print protocol offers no remote control, so Rayforge cannot home, jog, query
 the head on these machines, and focus and air assist are set at the laser. Hardware autofocus can be
 enabled in the driver options. The job language always addresses a top-left page, so the coordinate
 origin is fixed to **Top Left**. **Send** uploads the job and **Frame** uploads a beam-off outline
-job you start the same way. Speed is converted to the machine's percentage scale: Rayforge uses 6000
-mm/min as the 100% reference, so 600 mm/min is 10%. Dither and threshold engravings are sent as
-native 1-bit raster rows; power-modulated (grayscale) engravings use the machine's per-dot power
-mode. Rotary jobs are not supported.
+job you start the same way. The machine reports nothing while it receives a job, so the machine
+status in the header shows **Transferring job…** during the upload and a notification confirms once
+the laser has accepted it — start the job from its job list. Speed is converted to the machine's
+percentage scale: Rayforge uses 6000 mm/min as the 100% reference, so 600 mm/min is 10%. Dither and
+threshold engravings are sent as native 1-bit raster rows; power-modulated (grayscale) engravings
+use the machine's per-dot power mode. Rotary jobs are not supported.
 
 ### Serial Port Binding
 

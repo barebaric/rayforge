@@ -93,6 +93,9 @@ class EpilogLaserDriver(NativeDriver):
     maturity = DriverMaturity.EXPERIMENTAL
     supports_settings = False
     reports_granular_progress = False
+    # The upload only stages the job in the laser's job list; the
+    # operator starts it at the control panel.
+    requires_manual_start = True
     uses_gcode = False
     supports_probing = False
     supports_unit_detection = False

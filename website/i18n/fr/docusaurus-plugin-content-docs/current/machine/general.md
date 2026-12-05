@@ -64,11 +64,14 @@ déplacer ni interroger l'état de ces machines, et la mise au point comme l'ass
 règlent sur le laser. L'autofocus matériel peut être activé dans les options du pilote. Le langage
 du travail adresse toujours une page dont l'origine est en haut à gauche : l'origine des coordonnées
 est donc fixée à **Haut gauche**. **Envoyer** téléverse le travail et **Cadrer** téléverse un
-travail de contour faisceau éteint que vous démarrez de la même manière. La vitesse est convertie
-dans l'échelle en pourcentage de la machine : Rayforge utilise 6000 mm/min comme référence de 100 %,
-donc 600 mm/min correspondent à 10 %. Les gravures en tramage et en seuil sont envoyées en lignes de
-trame 1 bit natives ; les gravures en modulation de puissance (niveaux de gris) utilisent le mode de
-puissance par point de la machine. Les travaux rotatifs ne sont pas pris en charge.
+travail de contour faisceau éteint que vous démarrez de la même manière. La machine ne signale rien
+pendant la réception d'un travail : l'état de la machine dans l'en-tête affiche donc **Transfert du
+travail…** pendant le téléversement, et une notification confirme dès que le laser l'a accepté —
+démarrez-le depuis sa liste de travaux. La vitesse est convertie dans l'échelle en pourcentage de la
+machine : Rayforge utilise 6000 mm/min comme référence de 100 %, donc 600 mm/min correspondent à 10
+%. Les gravures en tramage et en seuil sont envoyées en lignes de trame 1 bit natives ; les gravures
+en modulation de puissance (niveaux de gris) utilisent le mode de puissance par point de la machine.
+Les travaux rotatifs ne sont pas pris en charge.
 
 ### Liaison du Port Série
 

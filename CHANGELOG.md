@@ -190,7 +190,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and built-in profiles ship for both families; the print queue is
   empty by default, each family validates its own raster resolutions,
   an optional job-name prefix is shown in the machine's job list, and
-  hardware autofocus can be enabled in the driver options
+  hardware autofocus can be enabled in the driver options. The machine
+  reports nothing while it receives a job, so a send shows
+  "Transferring job…" in the header's machine status and confirms with
+  a notification once the laser has accepted it
 
 - CorelDRAW: `.cdr` drawings import as selectable layers with their
   text converted to outlines; hidden layers are skipped, content the

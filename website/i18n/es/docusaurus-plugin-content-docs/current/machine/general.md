@@ -65,10 +65,13 @@ asistido se ajustan en el láser. El enfoque automático del hardware se puede a
 del controlador. El lenguaje de trabajo siempre direcciona una página con origen superior izquierdo,
 por lo que el origen de coordenadas es fijo en **Superior izquierda**. **Enviar** sube el trabajo y
 **Enmarcar** sube un trabajo de contorno con el haz apagado que se inicia de la misma forma. La
-velocidad se convierte a la escala porcentual de la máquina: Rayforge usa 6000 mm/min como
-referencia del 100 %, de modo que 600 mm/min son el 10 %. Los grabados con tramado y umbral se
-envían como filas de trama de 1 bit nativas; los grabados con modulación de potencia (escala de
-grises) usan el modo de potencia por punto de la máquina. Los trabajos rotativos no son compatibles.
+máquina no informa nada mientras recibe un trabajo, así que el estado de la máquina en la barra
+superior muestra **Transfiriendo trabajo…** durante la subida y una notificación confirma cuando el
+láser lo ha aceptado; inícielo desde su lista de trabajos. La velocidad se convierte a la escala
+porcentual de la máquina: Rayforge usa 6000 mm/min como referencia del 100 %, de modo que 600 mm/min
+son el 10 %. Los grabados con tramado y umbral se envían como filas de trama de 1 bit nativas; los
+grabados con modulación de potencia (escala de grises) usan el modo de potencia por punto de la
+máquina. Los trabajos rotativos no son compatibles.
 
 ### Vinculación del Puerto Serie
 

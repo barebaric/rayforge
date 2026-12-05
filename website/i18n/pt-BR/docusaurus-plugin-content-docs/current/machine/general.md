@@ -63,11 +63,13 @@ consultar o status nem movimentar o cabeçote nessas máquinas, e o foco e o ar 
 ajustados no laser. O foco automático do hardware pode ser ativado nas opções do driver. A linguagem
 de trabalho sempre endereça uma página com origem superior esquerda, então a origem das coordenadas
 é fixa em **Superior esquerda**. **Enviar** envia o trabalho e **Enquadrar** envia um trabalho de
-contorno com o feixe desligado que você inicia da mesma forma. A velocidade é convertida para a
-escala percentual da máquina: o Rayforge usa 6000 mm/min como referência de 100%, então 600 mm/min
-são 10%. Gravações com pontilhado e limiar são enviadas como linhas de raster de 1 bit nativas;
-gravações com modulação de potência (escala de cinza) usam o modo de potência por ponto da máquina.
-Trabalhos rotativos não são suportados.
+contorno com o feixe desligado que você inicia da mesma forma. A máquina não informa nada enquanto
+recebe um trabalho, então o status da máquina no cabeçalho mostra **Transferindo trabalho…** durante
+o envio e uma notificação confirma quando o laser o aceitou — inicie-o na lista de trabalhos dele. A
+velocidade é convertida para a escala percentual da máquina: o Rayforge usa 6000 mm/min como
+referência de 100%, então 600 mm/min são 10%. Gravações com pontilhado e limiar são enviadas como
+linhas de raster de 1 bit nativas; gravações com modulação de potência (escala de cinza) usam o modo
+de potência por ponto da máquina. Trabalhos rotativos não são suportados.
 
 ### Vínculo da Porta Serial
 
