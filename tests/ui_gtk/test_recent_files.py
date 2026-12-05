@@ -19,6 +19,8 @@ from gi.repository import Gtk
 from rayforge import const
 from rayforge.ui_gtk import recent_files
 
+pytestmark = pytest.mark.ui
+
 APP_ID = "org.rayforge.rayforge"
 
 
@@ -38,8 +40,15 @@ class _RecentManager:
     def __init__(self, accepted: bool = True):
         self.entries: list[tuple[str, Gtk.RecentData]] = []
         self._accepted = accepted
+        self.removed: list[str] = []
+        self.calls: list[str] = []
+
+    def remove_item(self, uri: str) -> None:
+        self.calls.append("remove")
+        self.removed.append(uri)
 
     def add_full(self, uri: str, recent_data: Gtk.RecentData) -> bool:
+        self.calls.append("add")
         if not self._accepted:
             return False
         self.entries.append((uri, recent_data))
@@ -117,3 +126,27 @@ def test_rejected_entry_is_reported(tmp_path: Path):
     assert not recent_files.add_recent_file(
         win, tmp_path / "a.svg", "image/svg+xml"
     )
+
+
+def test_existing_entry_is_removed_before_it_is_added(tmp_path: Path):
+    """
+    Re-adding an entry in place keeps its old position, and the chooser
+    only shows the newest 50 entries, so it has to be removed first.
+    """
+    win = _Window()
+    file_path = tmp_path / "a.svg"
+    uri = file_path.resolve().as_uri()
+
+    recent_files.add_recent_file(win, file_path, "image/svg+xml")
+
+    assert win.recent_manager.removed == [uri]
+    assert win.recent_manager.calls == ["remove", "add"]
+    assert win.recent_manager.entries[0][0] == uri
+
+
+def test_missing_application_id_leaves_the_list_untouched(tmp_path: Path):
+    win = _Window(app_id=None)
+
+    recent_files.add_recent_file(win, tmp_path / "a.svg", "image/svg+xml")
+
+    assert not win.recent_manager.calls

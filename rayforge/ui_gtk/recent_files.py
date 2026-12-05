@@ -6,6 +6,14 @@ serves the chooser, the portal registers the picked file under its own
 name, so the entry is attributed to the portal rather than to us, and
 without a portal nothing is registered at all. Every path the user hands
 to Rayforge is therefore registered here explicitly.
+
+Re-registering a file that is already in the list is not enough to move
+it to the top. `Gtk.RecentManager.add_full()` updates the entry in place
+and leaves its "visited" timestamp alone, while the chooser lists the
+entries in the order the bookmark file returns them and only ever shows
+the first 50. A file that was first seen long ago therefore stays at its
+old position and drops out of the visible list as newer files arrive. The
+entry is removed before it is added again so that it becomes the newest.
 """
 
 import logging
@@ -13,7 +21,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +72,17 @@ def add_recent_file(win, file_path: Path, mime_type: str) -> bool:
     recent_data.app_exec = _app_exec()
 
     uri = file_path.resolve().as_uri()
-    if not win.recent_manager.add_full(uri, recent_data):
+
+    # Drop an existing entry first: adding it again only refreshes the
+    # entry in place and keeps its old position in the list, which the
+    # chooser truncates to the newest 50 entries.
+    manager = win.recent_manager
+    try:
+        manager.remove_item(uri)
+    except GLib.Error:
+        pass
+
+    if not manager.add_full(uri, recent_data):
         logger.warning(f"Could not register recent file: {file_path}")
         return False
 
