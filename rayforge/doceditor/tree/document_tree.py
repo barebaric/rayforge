@@ -25,9 +25,9 @@ from ...core.workflow import Workflow
 from .add_workflow_button import WorkflowBar
 from .drag_drop import DragController
 from .node import NodeRow, show_row_menu
+from .nodes import build_rows, node_registry
 from .specs import (
     NodeSpec,
-    build_rows,
     fold_key,
 )
 from .specs import (
@@ -76,7 +76,7 @@ class DocumentTree(Gtk.Box):
 
         self._doc: Doc | None = None
         #: The fold decisions the user made explicitly. A uid that is not
-        #: here follows DEFAULT_EXPANDED for its row kind.
+        #: here follows the default its row kind declares.
         self._expanded: dict[str, bool] = {}
         self._selected: set[str] = set()
         self._anchor: tuple[str, str, str | None] | None = None
@@ -195,7 +195,11 @@ class DocumentTree(Gtk.Box):
 
     def on_twisty_toggled(self, spec: NodeSpec):
         key = fold_key(spec)
-        self._expanded[key] = not spec_is_expanded(self._expanded, spec)
+        self._expanded[key] = not spec_is_expanded(
+            self._expanded,
+            spec,
+            node_registry.expanded_default,
+        )
         self.refresh()
 
     # ── Selection ─────────────────────────────────────────────────

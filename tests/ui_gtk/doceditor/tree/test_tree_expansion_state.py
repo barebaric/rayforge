@@ -19,7 +19,7 @@ from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
-from rayforge.doceditor.tree.specs import DEFAULT_EXPANDED
+from rayforge.doceditor.tree.nodes import node_registry
 
 
 @pytest.mark.ui
@@ -107,11 +107,11 @@ def test_expanding_a_collapsed_step_from_the_api():
 
 
 def test_expansion_defaults_differ_by_kind():
-    assert DEFAULT_EXPANDED["section"] is True
-    assert DEFAULT_EXPANDED["workflow"] is True
-    assert DEFAULT_EXPANDED["step"] is True
-    assert DEFAULT_EXPANDED["group"] is True
-    assert DEFAULT_EXPANDED["workpiece"] is False
+    assert node_registry.expanded_default("section") is True
+    assert node_registry.expanded_default("workflow") is True
+    assert node_registry.expanded_default("step") is True
+    assert node_registry.expanded_default("group") is True
+    assert node_registry.expanded_default("workpiece") is False
 
 
 def test_an_override_beats_the_kind_default():

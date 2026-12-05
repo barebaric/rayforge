@@ -10,7 +10,8 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 from ...ui_gtk.icons import get_icon
 from ...ui_gtk.shared.gtk import apply_css
 from ...ui_gtk.shared.gtk_color import accent_color_class
-from .specs import NodeSpec, section_holds
+from .nodes import node_registry
+from .specs import NodeSpec
 
 if TYPE_CHECKING:
     from .document_tree import DocumentTree
@@ -397,7 +398,7 @@ class NodeRow(Gtk.ListBoxRow):
         except ValueError:
             return None
         for candidate in reversed(rows[: index + 1]):
-            if candidate.spec.kind == "section":
+            if candidate.spec.section is not None:
                 return candidate
         return None
 
@@ -423,8 +424,8 @@ class NodeRow(Gtk.ListBoxRow):
         owner = self.list_owner()
         if owner is None:
             return False
-        if owner.spec.kind == "section":
-            return section_holds(owner.spec.section, kind)
+        if owner.spec.section is not None:
+            return node_registry.section_holds(owner.spec.section, kind)
         return kind in owner.holds
 
     def last_row(self):

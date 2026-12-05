@@ -13,6 +13,7 @@ from ...ui_gtk.shared.gtk import apply_css
 from .feature_node import FeatureNode
 from .group_node import GroupNode
 from .node import NodeRow
+from .nodes import node_registry
 from .placeholder_node import PlaceholderNode
 from .section_node import SectionNode
 from .setup_node import SetupNode
@@ -23,26 +24,47 @@ from .target_node import TargetNode
 from .workflow_node import WorkflowNode
 from .workpiece_node import WorkPieceNode
 
-#: Which widget draws which row kind. A new kind is one entry here plus
-#: the class; nothing else in the view has to learn about it.
-ROW_CLASSES: dict[str, type[NodeRow]] = {
-    "section": SectionNode,
-    "placeholder": PlaceholderNode,
-    "feature": FeatureNode,
-    "stock": StockNode,
-    "group": GroupNode,
-    "workpiece": WorkPieceNode,
-    "setup": SetupNode,
-    "workflow": WorkflowNode,
-    "step": StepNode,
-    "target": TargetNode,
-}
+#: Which widget draws each row kind. The view registers these so the
+#: registry, which is GTK-free, never has to name a widget: a kind is
+#: declared where its data lives and painted where its widget lives.
+_ROW_CLASSES: tuple[tuple[str, type[NodeRow]], ...] = (
+    ("section", SectionNode),
+    ("placeholder", PlaceholderNode),
+    ("feature", FeatureNode),
+    ("stock", StockNode),
+    ("group", GroupNode),
+    ("workpiece", WorkPieceNode),
+    ("setup", SetupNode),
+    ("workflow", WorkflowNode),
+    ("step", StepNode),
+    ("target", TargetNode),
+)
+
+for _kind, _row_class in _ROW_CLASSES:
+    node_registry.register_row(_kind, _row_class)
 
 _CSS = """
 .rf-tree-list {
     background-color: transparent;
 }
 """
+
+
+def _row_class_for(kind: str) -> type[NodeRow]:
+    """The widget class that paints *kind*.
+
+    A kind with no widget is a declaration someone forgot to paint, so
+    the error names both what is missing and what is available rather
+    than surfacing later as a KeyError inside a refresh.
+    """
+    row_class = node_registry.row_class(kind)
+    if row_class is None:
+        available = ", ".join(sorted(node_registry.kinds())) or "none"
+        raise LookupError(
+            f"No row class is registered for the {kind!r} row kind. "
+            f"Declared kinds: {available}."
+        )
+    return row_class
 
 
 def _child_index(widget: Gtk.Widget) -> int:
@@ -124,7 +146,7 @@ class TreeWidget(Gtk.ScrolledWindow):
             wanted: dict[tuple[str, str, str | None], NodeRow] = {}
             ordered: list[NodeRow] = []
             for spec in specs:
-                row_class = ROW_CLASSES[spec.kind]
+                row_class = _row_class_for(spec.kind)
                 current = existing.get(spec.key)
                 if current is None or type(current) is not row_class:
                     row = row_class(spec, host)

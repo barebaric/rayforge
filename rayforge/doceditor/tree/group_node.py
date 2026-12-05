@@ -52,7 +52,7 @@ class GroupNode(NodeRow):
         owner = row.list_owner()
         if owner is None:
             return True
-        if owner.spec.kind == "section":
+        if owner.spec.section is not None:
             return True
         if _assigns_group(owner):
             return False
@@ -191,7 +191,7 @@ class GroupNode(NodeRow):
         if anchor is None:
             return None
         resolved = anchor.list_owner()
-        if resolved is None or resolved.spec.kind == "section":
+        if resolved is None or resolved.spec.section is not None:
             return None
         return resolved
 

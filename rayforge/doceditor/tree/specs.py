@@ -10,26 +10,23 @@ tree. Anything that changes what is listed belongs here.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from gettext import gettext as _
 from gettext import ngettext
 
 from ...core.doc import Doc
 from ...core.group import Group
+from ...core.item import DocItem
+from ...core.setup import Setup
 from ...core.step import Step
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
-from ...core.workpiece import WorkPiece, WorkpieceFeatureKind
-
-#: Row kinds that a user can fold, and whether they start unfolded.
-DEFAULT_EXPANDED = {
-    "section": True,
-    "group": True,
-    "workpiece": False,
-    "workflow": True,
-    "step": True,
-}
+from ...core.workpiece import (
+    WorkPiece,
+    WorkpieceFeature,
+    WorkpieceFeatureKind,
+)
 
 _STEP_FALLBACK_ICON = "cut-symbolic"
 _GROUP_ICON = "layers-symbolic"
@@ -103,17 +100,6 @@ def fold_key(spec: NodeSpec) -> str:
     return spec.section if spec.section is not None else spec.uid
 
 
-#: The kinds of row each section lists at its top level.
-_SECTION_HOLDS: dict[str, tuple[str, ...]] = {
-    "parts": ("part", "group"),
-}
-
-
-def section_holds(section: str | None, kind: str) -> bool:
-    """Whether the top-level list of *section* takes *kind*."""
-    return kind in _SECTION_HOLDS.get(section or "", ())
-
-
 def uids_with_target_at(
     uids: list[str],
     target_uid: str,
@@ -135,110 +121,61 @@ def uids_with_target_at(
     return rest
 
 
-def is_expanded(decisions: Mapping[str, bool], spec: NodeSpec) -> bool:
-    """Whether *spec*'s row is unfolded, given the user's decisions."""
+def is_expanded(
+    decisions: Mapping[str, bool],
+    spec: NodeSpec,
+    default: Callable[[str], bool],
+) -> bool:
+    """Whether *spec*'s row is unfolded, given the user's decisions.
+
+    ``default`` answers whether a kind starts unfolded. It comes from
+    the registry, which is where a node type declares it.
+    """
     explicit = decisions.get(fold_key(spec))
     if explicit is not None:
         return explicit
-    return DEFAULT_EXPANDED.get(spec.kind, False)
+    return default(spec.kind)
 
 
 class TreeState:
-    """The state one walk of the document needs."""
+    """The state one walk of the document needs.
+
+    ``default_expanded`` answers whether a row kind starts unfolded,
+    which its node type declares. Passing it in keeps this module free
+    of the registry, so a declaration can import these data types
+    without a cycle.
+    """
 
     def __init__(
         self,
         doc: Doc,
         overrides: Mapping[str, bool],
         selected: Iterable[str],
+        default_expanded: Callable[[str], bool] | None = None,
     ):
         self.doc = doc
         self.overrides = overrides
         self.selected = frozenset(selected)
+        self.default_expanded = default_expanded or _never_expanded
 
     def expanded(self, kind: str, uid: str, *, section=None) -> bool:
+        """Whether a row is unfolded, falling back to its kind's default."""
         key = section if section is not None else uid
         explicit = self.overrides.get(key)
         if explicit is not None:
             return explicit
-        return DEFAULT_EXPANDED.get(kind, False)
+        return self.default_expanded(kind)
 
     def selected_uid(self, uid: str) -> bool:
         return uid in self.selected
 
 
-def build_rows(
-    doc: Doc,
-    overrides: Mapping[str, bool] | None = None,
-    selected: Iterable[str] = (),
-) -> list[NodeSpec]:
-    """Every visible row of *doc*, in display order.
-
-    ``overrides`` holds the fold decisions the user made explicitly;
-    anything it does not name follows ``DEFAULT_EXPANDED`` for its kind.
-    """
-    state = TreeState(doc, overrides or {}, selected)
-    rows: list[NodeSpec] = []
-    rows += _stock_rows(state)
-    rows += _parts_rows(state)
-    rows += _setup_rows(state)
-    rows += _operations_rows(state)
-    return rows
-
-
-def _section_header(
-    state: TreeState,
-    name: str,
-    title: str,
-    count: int,
-    noun: tuple[str, str],
-    tooltip: str,
-) -> NodeSpec:
-    singular, plural = noun
-    return NodeSpec(
-        kind="section",
-        uid=f"section:{name}",
-        section=name,
-        label=title,
-        subtitle=ngettext(singular, plural, count).format(n=count),
-        selectable=False,
-        has_children=True,
-        expanded=state.expanded("section", name, section=name),
-        add_tooltip=tooltip,
-    )
-
-
-def _placeholder(name: str, hint: str) -> NodeSpec:
-    return NodeSpec(
-        kind="placeholder",
-        uid=f"placeholder:{name}",
-        label=hint,
-        selectable=False,
-    )
+def _never_expanded(_kind: str) -> bool:
+    """The answer for a walk that was given no registry."""
+    return False
 
 
 # ── Stock ─────────────────────────────────────────────────────────
-
-
-def _stock_rows(state: TreeState) -> list[NodeSpec]:
-    items = state.doc.stock_items
-    rows = [
-        _section_header(
-            state,
-            "stock",
-            _("Stock"),
-            len(items),
-            ("{n} stock item", "{n} stock items"),
-            _("Add stock"),
-        )
-    ]
-    if not state.expanded("section", "stock", section="stock"):
-        return rows
-    if not items:
-        rows.append(_placeholder("stock", _("No stock yet")))
-        return rows
-    rows += [stock_spec(item, 0, state) for item in items]
-    return rows
 
 
 def stock_spec(stock: StockItem, depth: int, state: TreeState) -> NodeSpec:
@@ -266,106 +203,90 @@ def _thickness_detail(stock: StockItem) -> str:
 # ── Parts ─────────────────────────────────────────────────────────
 
 
-def _parts_rows(state: TreeState) -> list[NodeSpec]:
-    items = state.doc.content_items
-    rows = [
-        _section_header(
-            state,
-            "parts",
-            _("Parts"),
-            len(state.doc.all_workpieces),
-            ("{n} part", "{n} parts"),
-            _("Import parts"),
-        )
-    ]
-    if not state.expanded("section", "parts", section="parts"):
-        return rows
-    if not items:
-        rows.append(_placeholder("parts", _("No parts yet")))
-        return rows
-    for item in items:
-        if isinstance(item, Group):
-            rows += group_rows(item, 0, state)
-        elif isinstance(item, WorkPiece):
-            rows += workpiece_rows(item, 0, state)
-    return rows
-
-
-def group_rows(group: Group, depth: int, state: TreeState) -> list[NodeSpec]:
+def group_spec(group: Group, depth: int, state: TreeState) -> NodeSpec:
+    """The row for one group, with how many parts it holds."""
     members = group.all_workpieces
     owner = group.parent.uid if group.parent is not None else None
-    rows = [
-        NodeSpec(
-            kind="group",
-            uid=group.uid,
-            parent_uid=owner,
-            depth=depth,
-            label=group.name,
-            icon=_GROUP_ICON,
-            detail=ngettext("{n} part", "{n} parts", len(members)).format(
-                n=len(members)
-            ),
-            eye=True,
-            on=group.visible,
-            multi_selectable=True,
-            selected=state.selected_uid(group.uid),
-            has_children=bool(group.children),
-            expanded=state.expanded("group", group.uid),
-        )
-    ]
-    if not state.expanded("group", group.uid):
-        return rows
-    for member in group.children:
-        if isinstance(member, Group):
-            rows += group_rows(member, depth + 1, state)
-        elif isinstance(member, WorkPiece):
-            rows += workpiece_rows(member, depth + 1, state)
-    return rows
+    return NodeSpec(
+        kind="group",
+        uid=group.uid,
+        parent_uid=owner,
+        depth=depth,
+        label=group.name,
+        icon=_GROUP_ICON,
+        detail=ngettext("{n} part", "{n} parts", len(members)).format(
+            n=len(members)
+        ),
+        eye=True,
+        on=group.visible,
+        multi_selectable=True,
+        selected=state.selected_uid(group.uid),
+        has_children=bool(group.children),
+        expanded=state.expanded("group", group.uid),
+    )
 
 
-def workpiece_rows(
+def group_children(group: Group) -> list[DocItem]:
+    """The items inside *group*, in order."""
+    return list(group.children)
+
+
+def workpiece_spec(
     workpiece: WorkPiece, depth: int, state: TreeState
-) -> list[NodeSpec]:
+) -> NodeSpec:
+    """The row for one part, with its size."""
     group = workpiece.parent
     owner = group.uid if isinstance(group, Group) else None
-    rows = [
-        NodeSpec(
-            kind="workpiece",
-            uid=workpiece.uid,
-            parent_uid=owner,
-            depth=depth,
-            label=workpiece.name,
-            icon=_WORKPIECE_ICON,
-            detail=_size_detail(workpiece),
-            eye=True,
-            on=workpiece.visible,
-            multi_selectable=True,
-            selected=state.selected_uid(workpiece.uid),
-            has_children=_has_features(workpiece),
-            expanded=state.expanded("workpiece", workpiece.uid),
+    return NodeSpec(
+        kind="workpiece",
+        uid=workpiece.uid,
+        parent_uid=owner,
+        depth=depth,
+        label=workpiece.name,
+        icon=_WORKPIECE_ICON,
+        detail=_size_detail(workpiece),
+        eye=True,
+        on=workpiece.visible,
+        multi_selectable=True,
+        selected=state.selected_uid(workpiece.uid),
+        has_children=_has_features(workpiece),
+        expanded=state.expanded("workpiece", workpiece.uid),
+    )
+
+
+def workpiece_children(
+    workpiece: WorkPiece,
+) -> list[tuple[WorkPiece, WorkpieceFeature]]:
+    """The features detected in *workpiece*, paired with their part.
+
+    A feature row's identity includes the part it was found in, because
+    the feature carries no uid of its own.
+    """
+    return [(workpiece, found) for found in workpiece.detect_features()]
+
+
+def feature_spec(
+    pair: tuple[WorkPiece, WorkpieceFeature],
+    depth: int,
+    state: TreeState,
+) -> NodeSpec:
+    """The row for one detected feature, with its count."""
+    part, feature = pair
+    if feature.kind is WorkpieceFeatureKind.FILLS:
+        detail = ngettext("{n} fill", "{n} fills", feature.count).format(
+            n=feature.count
         )
-    ]
-    if not state.expanded("workpiece", workpiece.uid):
-        return rows
-    for feature in workpiece.detect_features():
-        if feature.kind is WorkpieceFeatureKind.FILLS:
-            detail = ngettext("{n} fill", "{n} fills", feature.count).format(
-                n=feature.count
-            )
-        else:
-            detail = _("{n} paths").format(n=feature.count)
-        rows.append(
-            NodeSpec(
-                kind="feature",
-                uid=f"feature:{workpiece.uid}:{feature.kind.value}",
-                parent_uid=workpiece.uid,
-                depth=depth + 1,
-                label=_FEATURE_LABELS[feature.kind],
-                detail=detail,
-                selectable=False,
-            )
-        )
-    return rows
+    else:
+        detail = _("{n} paths").format(n=feature.count)
+    return NodeSpec(
+        kind="feature",
+        uid=f"feature:{part.uid}:{feature.kind.value}",
+        parent_uid=part.uid,
+        depth=depth,
+        label=_FEATURE_LABELS[feature.kind],
+        detail=detail,
+        selectable=False,
+    )
 
 
 def _has_features(workpiece: WorkPiece) -> bool:
@@ -386,28 +307,7 @@ def _size_detail(workpiece: WorkPiece) -> str:
 # ── Setups ────────────────────────────────────────────────────────
 
 
-def _setup_rows(state: TreeState) -> list[NodeSpec]:
-    items = state.doc.setups
-    rows = [
-        _section_header(
-            state,
-            "setups",
-            _("Setups"),
-            len(items),
-            ("{n} setup", "{n} setups"),
-            _("Add setup"),
-        )
-    ]
-    if not state.expanded("section", "setups", section="setups"):
-        return rows
-    if not items:
-        rows.append(_placeholder("setups", _("No setups yet")))
-        return rows
-    rows += [setup_spec(item, state) for item in items]
-    return rows
-
-
-def setup_spec(setup, state: TreeState) -> NodeSpec:
+def setup_spec(setup: Setup, depth: int, state: TreeState) -> NodeSpec:
     count = len(setup.workflows)
     workflows = ngettext("{n} workflow", "{n} workflows", count).format(
         n=count
@@ -435,52 +335,29 @@ def setup_spec(setup, state: TreeState) -> NodeSpec:
 # ── Operations ────────────────────────────────────────────────────
 
 
-def _operations_rows(state: TreeState) -> list[NodeSpec]:
-    items = state.doc.workflows
-    rows = [
-        _section_header(
-            state,
-            "operations",
-            _("Operations"),
-            len(items),
-            ("{n} workflow", "{n} workflows"),
-            _("Add workflow"),
-        )
-    ]
-    if not state.expanded("section", "operations", section="operations"):
-        return rows
-    if not items:
-        rows.append(_placeholder("operations", _("No workflows yet")))
-        return rows
-    for workflow in items:
-        rows += workflow_rows(workflow, 0, state)
-    return rows
-
-
-def workflow_rows(
+def workflow_spec(
     workflow: Workflow, depth: int, state: TreeState
-) -> list[NodeSpec]:
-    rows = [
-        NodeSpec(
-            kind="workflow",
-            uid=workflow.uid,
-            depth=depth,
-            label=workflow.name,
-            color=workflow.color,
-            subtitle=_steps_subtitle(workflow),
-            eye=True,
-            on=workflow.visible,
-            disabled=not workflow.enabled,
-            selected=state.selected_uid(workflow.uid),
-            has_children=bool(workflow.steps),
-            expanded=state.expanded("workflow", workflow.uid),
-        )
-    ]
-    if not state.expanded("workflow", workflow.uid):
-        return rows
-    for step in workflow.steps:
-        rows += step_rows(step, depth + 1, state)
-    return rows
+) -> NodeSpec:
+    """The row for one workflow, with its colour and step summary."""
+    return NodeSpec(
+        kind="workflow",
+        uid=workflow.uid,
+        depth=depth,
+        label=workflow.name,
+        color=workflow.color,
+        subtitle=_steps_subtitle(workflow),
+        eye=True,
+        on=workflow.visible,
+        disabled=not workflow.enabled,
+        selected=state.selected_uid(workflow.uid),
+        has_children=bool(workflow.steps),
+        expanded=state.expanded("workflow", workflow.uid),
+    )
+
+
+def workflow_children(workflow: Workflow) -> list[Step]:
+    """The steps of *workflow*, in run order."""
+    return list(workflow.steps)
 
 
 _MAX_SUBTITLE_STEPS = 3
@@ -508,27 +385,35 @@ def _steps_subtitle(workflow: Workflow) -> str:
     )
 
 
-def step_rows(step: Step, depth: int, state: TreeState) -> list[NodeSpec]:
-    targets = step_targets(step, state.doc)
-    rows = [
-        NodeSpec(
-            kind="step",
-            uid=step.uid,
-            parent_uid=step.workflow.uid if step.workflow else None,
-            depth=depth,
-            label=step.name,
-            icon=step.ICON or _STEP_FALLBACK_ICON,
-            eye=True,
-            on=step.visible,
-            disabled=not step.enabled,
-            has_children=bool(targets),
-            expanded=state.expanded("step", step.uid),
-        )
-    ]
-    if not state.expanded("step", step.uid):
-        return rows
-    rows += [target_spec(step, target, depth + 1, state) for target in targets]
-    return rows
+def step_spec(step: Step, depth: int, state: TreeState) -> NodeSpec:
+    """The row for one step, with its operation mode icon."""
+    return NodeSpec(
+        kind="step",
+        uid=step.uid,
+        parent_uid=step.workflow.uid if step.workflow else None,
+        depth=depth,
+        label=step.name,
+        icon=step.ICON or _STEP_FALLBACK_ICON,
+        eye=True,
+        on=step.visible,
+        disabled=not step.enabled,
+        has_children=bool(step_targets(step, state.doc)),
+        expanded=state.expanded("step", step.uid),
+    )
+
+
+def step_children(
+    step: Step,
+) -> list[tuple[Step, Group | WorkPiece]]:
+    """The targets *step* operates on, paired with their step.
+
+    A target row's identity includes its step, because the same part is
+    listed under every step that names it.
+    """
+    doc = step.doc
+    if doc is None:
+        return []
+    return [(step, target) for target in step_targets(step, doc)]
 
 
 def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
@@ -550,8 +435,7 @@ def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
 
 
 def target_spec(
-    step: Step,
-    target: Group | WorkPiece,
+    pair: tuple[Step, Group | WorkPiece],
     depth: int,
     state: TreeState,
 ) -> NodeSpec:
@@ -561,6 +445,7 @@ def target_spec(
     assignment, so listing the parts inside it would suggest they can
     be removed one by one when only the group can.
     """
+    step, target = pair
     if isinstance(target, Group):
         members = len(target.all_workpieces)
         detail = ngettext("{n} part", "{n} parts", members).format(n=members)
