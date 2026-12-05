@@ -543,11 +543,11 @@ class NodeRow(Gtk.ListBoxRow):
     def row_margin_end(self, spec: NodeSpec) -> int:
         """The end margin, widened when the row skips a trailing column.
 
-        A colored row gives up this margin: its border sits on the
-        panel edge, past where the content box ends.
+        A colored row keeps this margin even though its border sits on
+        the panel edge: the border is drawn outside the content box, so
+        dropping the margin here would shift this row's eye toggle away
+        from the ones on uncolored rows.
         """
-        if spec.color:
-            return self.trail_width
         return _ROW_MARGIN_END + self.trail_width
 
     def _build(self, spec: NodeSpec) -> None:
