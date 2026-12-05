@@ -23,6 +23,7 @@ from ..machine.models.spindle import SpindleHead
 from ..pipeline.transformer.registry import transformer_registry
 from ..shared.units.formatter import format_value
 from .capability import MachineCapability
+from .color import normalize_color
 from .group import Group
 from .image_edit import ImageEditStep
 from .item import DocItem, VisibleMixin
@@ -93,6 +94,10 @@ class Step(DocItem, VisibleMixin):
         super().__init__(name=name or typelabel)
         self.typelabel = typelabel
         self.selected_head_uid: str | None = None
+        #: The color of this step's toolpath, or None to use the
+        #: workflow's. A step-level color exists so one operation can be
+        #: told apart from its siblings in the same workflow.
+        self.color: str | None = None
         #: The targets this step operates on, in its own order.
         self.target_uids: list[str] = []
         self.applied_recipe_uid: str | None = None
@@ -615,6 +620,7 @@ class Step(DocItem, VisibleMixin):
             "visible": self.visible,
             "enabled": self.enabled,
             "selected_head_uid": self.selected_head_uid,
+            "color": self.color,
             "target_uids": self.target_uids,
             "applied_recipe_uid": self.applied_recipe_uid,
             "per_workpiece_transformers_dicts": (
@@ -653,6 +659,7 @@ class Step(DocItem, VisibleMixin):
                 "enabled",
                 "selected_laser_uid",
                 "selected_head_uid",
+                "color",
                 "target_uids",
                 "applied_recipe_uid",
                 "modifiers_dicts",
@@ -728,6 +735,7 @@ class Step(DocItem, VisibleMixin):
         step.selected_head_uid = data.get(
             "selected_head_uid", data.get("selected_laser_uid")
         )
+        step.color = data.get("color")
         step.target_uids = list(data.get("target_uids") or [])
         step.applied_recipe_uid = data.get("applied_recipe_uid")
 
@@ -904,6 +912,28 @@ class Step(DocItem, VisibleMixin):
             elif isinstance(item, WorkPiece):
                 workpieces.append(item)
         return list(dict.fromkeys(workpieces))
+
+    def effective_color(self, fallback: str) -> str:
+        """This step's own color, or *fallback* when it has none.
+
+        A step may be colored to stand out from its siblings; without
+        one it uses the workflow's color, which is what the caller
+        passes in.
+        """
+        return self.color or fallback
+
+    def set_color(self, color: str | None):
+        """Sets this step's own color, or None to use the workflow's.
+
+        The value is normalized like every other stored color, so a
+        name or a short form cannot reach the renderer's hex parser and
+        fail there.
+        """
+        normalized = normalize_color(color)
+        if self.color == normalized:
+            return
+        self.color = normalized
+        self.updated.send(self)
 
     def set_target_uids(self, uids: list[str]):
         """

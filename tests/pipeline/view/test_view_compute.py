@@ -243,3 +243,100 @@ def test_calculate_render_dimensions_invalid():
     result = calculate_render_dimensions(bbox, context)
 
     assert result is None
+
+
+# ──────────────────────────────────────────────────────────────────
+# _resolve_color_set precedence
+# ──────────────────────────────────────────────────────────────────
+
+
+def _cut_color_set(hex_color: str) -> dict:
+    """A color set whose cut lookup is filled with *hex_color*."""
+    from rayforge.core.color import hex_to_rgba
+    from rayforge.image.util.srgb import create_lut_from_color
+
+    return ColorSet(
+        _data={"cut": create_lut_from_color(hex_to_rgba(hex_color))}
+    ).to_dict()
+
+
+def _color_context(ops_color_mode, *, step=None, workflow=None, laser=None):
+    """A render context carrying one color set per uid given."""
+    base = create_test_color_set({"travel": ("#FF6600", 0.7)})
+    return RenderContext(
+        pixels_per_mm=(10.0, 10.0),
+        show_travel_moves=False,
+        margin_px=0,
+        color_set_dict=base.to_dict(),
+        laser_color_sets={
+            uid: _cut_color_set(color) for uid, color in (laser or {}).items()
+        },
+        layer_color_sets={
+            uid: _cut_color_set(color)
+            for uid, color in (workflow or {}).items()
+        },
+        step_color_sets={
+            uid: _cut_color_set(color) for uid, color in (step or {}).items()
+        },
+        ops_color_mode=ops_color_mode,
+    )
+
+
+def _cut_of(color_set) -> float:
+    """The red channel of the cut lookup's bright end."""
+    return float(color_set.get_lut("cut")[255][0])
+
+
+def test_a_step_color_outranks_its_workflow_color():
+    """A step that names a color is drawn in it, not its workflow's."""
+    from rayforge.core.config import OpsColorMode
+    from rayforge.pipeline.view.view_compute import _resolve_color_set
+
+    context = _color_context(
+        OpsColorMode.WORKFLOW,
+        step={"step-1": "#ff0000"},
+        workflow={"wf-1": "#00ff00"},
+    )
+
+    resolved = _resolve_color_set(context, None, "wf-1", "step-1")
+
+    assert _cut_of(resolved) > 0.9
+
+
+def test_a_step_without_a_color_uses_its_workflow():
+    """The workflow's color is the fallback for an uncolored step."""
+    from rayforge.core.config import OpsColorMode
+    from rayforge.pipeline.view.view_compute import _resolve_color_set
+
+    context = _color_context(
+        OpsColorMode.WORKFLOW,
+        step={"step-2": "#ff0000"},
+        workflow={"wf-1": "#00ff00"},
+    )
+
+    resolved = _resolve_color_set(context, None, "wf-1", "step-1")
+
+    assert _cut_of(resolved) < 0.1
+
+
+def test_the_laser_preference_beats_both_colors():
+    """Laser mode is the user asking for laser colors, so it wins.
+
+    A step color must not override an explicit preference, which is what
+    makes this a display choice rather than a property of the step.
+    """
+    from rayforge.core.config import OpsColorMode
+    from rayforge.pipeline.view.view_compute import _resolve_color_set
+
+    context = _color_context(
+        OpsColorMode.LASER,
+        step={"step-1": "#ff0000"},
+        workflow={"wf-1": "#00ff00"},
+        laser={"laser-1": "#0000ff"},
+    )
+
+    resolved = _resolve_color_set(context, "laser-1", "wf-1", "step-1")
+
+    cut = resolved.get_lut("cut")
+    assert float(cut[255][2]) > 0.9, "the laser color did not win"
+    assert float(cut[255][0]) < 0.1, "the step color leaked through"

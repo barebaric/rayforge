@@ -253,11 +253,11 @@ def test_a_reused_section_row_reports_new_counts():
 
 @pytest.mark.ui
 def test_a_changed_workflow_color_reaches_a_reused_row():
-    """The lead dot is built once, so it has to be repainted.
+    """The row survives a recolor, so its border class has to change.
 
     Changing the color in the workflow settings dialog emits `updated`,
-    which refreshes the tree; the row survives that, and would keep the
-    color it was built with.
+    which refreshes the tree; the row is reused, and would otherwise
+    keep the border it was built with.
     """
     doc = Doc()
     workflow = doc.workflows[0]
@@ -266,17 +266,15 @@ def test_a_changed_workflow_color_reaches_a_reused_row():
     tree.set_doc(doc)
     row = tree.find_row(workflow.uid)
     assert row is not None
-    lead = row._lead
-    assert isinstance(lead, Gtk.Box)
-    dot = lead.get_first_child()
-    assert isinstance(dot, Gtk.DrawingArea)
+    assert row.has_css_class("rf-color-ff0000")
+    assert row.has_css_class("rf-colored")
 
     workflow.set_color("#00ff00")
 
     assert tree.find_row(workflow.uid) is row
     assert row.spec.color == "#00ff00"
-    assert lead.get_first_child() is not dot, "the dot was not repainted"
-    assert isinstance(lead.get_first_child(), Gtk.DrawingArea)
+    assert row.has_css_class("rf-color-00ff00")
+    assert not row.has_css_class("rf-color-ff0000"), "the old border stayed"
 
 
 @pytest.mark.ui
@@ -352,3 +350,45 @@ def test_the_chevron_follows_every_fold_toggle():
         assert image.get_parent() is not None, "the chevron was detached"
         drawn = down if row.spec.expanded else right
         assert image.get_gicon() == drawn, "the chevron shows the old state"
+
+
+@pytest.mark.ui
+def test_a_colored_row_carries_a_trailing_border_class():
+    """Color is a border on the row, so a row can have an icon too.
+
+    Both workflows and steps can be colored, so the class is applied by
+    the generic row code rather than by one row kind.
+    """
+    doc = Doc()
+    workflow = doc.workflows[0]
+    workflow.set_color("#00ccff")
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_child(step)
+    step.set_color("#ff6600")
+    tree = DocumentTree()
+    tree.set_doc(doc)
+
+    workflow_row = tree.find_row(workflow.uid)
+    step_row = tree.find_row(step.uid)
+    assert workflow_row is not None and step_row is not None
+    assert workflow_row.has_css_class("rf-color-00ccff")
+    assert step_row.has_css_class("rf-color-ff6600")
+    assert step_row.has_css_class("rf-colored")
+
+
+@pytest.mark.ui
+def test_an_uncolored_step_has_no_trailing_border():
+    """A step without a color shows none; its workflow's is not copied."""
+    doc = Doc()
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_child(step)
+    tree = DocumentTree()
+    tree.set_doc(doc)
+
+    step_row = tree.find_row(step.uid)
+    assert step_row is not None
+    assert not step_row.has_css_class("rf-colored")
+    assert not any(
+        name.startswith("rf-color-") for name in step_row.get_css_classes()
+    )

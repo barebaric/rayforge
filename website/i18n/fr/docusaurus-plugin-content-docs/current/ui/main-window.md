@@ -119,6 +119,16 @@ groupe de cette étape. Une pièce est considérée comme couverte lorsqu'une é
 ou lorsqu'elle se trouve dans un groupe qu'une étape cible ; c'est ce qui détermine sur le canevas
 et dans l'aperçu 3D quel flux de travail colore une pièce.
 
+Les flux de travail et les étapes sont tous deux colorés, et la couleur apparaît sous forme de barre
+sur le bord droit de la ligne. Une étape peut avoir sa propre couleur, qui l'emporte pour sa
+trajectoire ; sans elle, elle reprend celle de son flux de travail et sa ligne n'affiche pas de
+barre, afin qu'une étape qui suit simplement son flux de travail ne semble pas avoir choisi la
+couleur. Définissez la couleur d'une étape dans sa boîte de dialogue de réglages et retirez-la avec
+le bouton de réinitialisation à côté de l'échantillon, qui ramène l'étape à la couleur de son flux
+de travail. La préférence **Couleurs d'opération** décide de la provenance des couleurs : avec les
+couleurs laser, les couleurs des étapes et des flux de travail sont ignorées et les trajectoires
+sont dessinées avec la couleur de la tête active.
+
 ### 5. Propriétés de l'élément
 
 Le panneau à droite du canevas affiche les propriétés de l'élément sélectionné dans la barre

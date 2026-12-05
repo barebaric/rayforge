@@ -16,6 +16,7 @@ import logging
 from typing import TYPE_CHECKING, Optional
 
 from ...core.color import OPS_COLOR_SPEC, ColorSet, hex_to_rgba
+from ...core.step import Step
 from ...core.workflow import Workflow
 from ...image.util.srgb import create_lut_from_color
 from ...machine.models.colors import OpsColorSet
@@ -51,6 +52,7 @@ class ThemeColorService:
         self._color_set: ColorSet | None = None
         self._laser_color_sets: dict[str, ColorSet] = {}
         self._layer_color_sets: dict[str, ColorSet] = {}
+        self._step_color_sets: dict[str, ColorSet] = {}
         self._lut_provider: ColorLutProvider | None = None
 
     def bind(self, widget: "Gtk.Widget"):
@@ -106,12 +108,13 @@ class ThemeColorService:
         self.mark_dirty()
 
     def _on_doc_structure_changed(self, sender, *, origin=None, **kwargs):
-        """Invalidate when a workflow is added or removed.
+        """Invalidate when a workflow or a step is added or removed.
 
-        Workpieces and steps are structure changes too, but they do not
-        affect the workflow colour sets.
+        A workflow contributes its own colour set and a step may add one
+        of its own, so both change the sets this service caches. Parts
+        and stock do not, and are ignored.
         """
-        if isinstance(origin, Workflow):
+        if isinstance(origin, (Workflow, Step)):
             self.mark_dirty()
 
     def mark_dirty(self):
@@ -147,6 +150,17 @@ class ThemeColorService:
         self._refresh_if_dirty()
         return self._layer_color_sets
 
+    @property
+    def step_color_sets(self) -> dict[str, ColorSet]:
+        """Per-step colour sets keyed by step UID.
+
+        Only steps that name a color of their own appear here; a step
+        without one is drawn with its workflow's color, which the
+        renderer falls back to.
+        """
+        self._refresh_if_dirty()
+        return self._step_color_sets
+
     def color_lut_provider(self) -> ColorLutProvider | None:
         """A provider over the current base + laser colour sets."""
         color_set = self.color_set
@@ -167,6 +181,7 @@ class ThemeColorService:
         self._color_set = resolver.resolve(OPS_COLOR_SPEC)
         self._laser_color_sets = self._resolve_laser_color_sets()
         self._layer_color_sets = self._resolve_layer_color_sets()
+        self._step_color_sets = self._resolve_step_color_sets()
         self._dirty = False
 
     def _resolve_laser_color_sets(self) -> dict[str, ColorSet]:
@@ -195,3 +210,27 @@ class ThemeColorService:
             }
             layer_color_sets[workflow.uid] = ColorSet(_data=data)
         return layer_color_sets
+
+    def _resolve_step_color_sets(self) -> dict[str, ColorSet]:
+        """Color sets for the steps that name a color of their own.
+
+        A step's color replaces the workflow's for the cut and engrave
+        strokes; travel and zero power keep the theme's colors, because
+        those describe the machine's motion rather than the operation.
+        """
+        if self._color_set is None or self._doc is None:
+            return {}
+        step_color_sets: dict[str, ColorSet] = {}
+        for step in self._doc.steps:
+            if not step.color:
+                continue
+            cut_rgba = hex_to_rgba(step.color)
+            cut_lut = create_lut_from_color(cut_rgba)
+            data = {
+                "cut": cut_lut,
+                "engrave": cut_lut,
+                "travel": self._color_set.get_rgba("travel"),
+                "zero_power": self._color_set.get_rgba("zero_power"),
+            }
+            step_color_sets[step.uid] = ColorSet(_data=data)
+        return step_color_sets

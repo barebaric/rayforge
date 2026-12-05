@@ -3,7 +3,7 @@
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 from .....core.undo.property_cmd import ChangePropertyCommand
 from .....core.varset import VarSet
@@ -66,14 +66,73 @@ class StepSettingsPage(DebounceMixin, TrackedPreferencesPage):
         name_row = Adw.EntryRow(title=_("Name"))
         name_row.set_text(self.step.name)
         name_row.connect("changed", self._on_name_changed)
+        self.color_row = self._build_color_row()
         self.recipe_control = RecipeControlWidget(self.editor, self.step)
         self.recipe_control.recipe_applied.connect(self._on_recipe_applied)
         self.add_section(
             _("General"),
             name_row,
+            self.color_row,
             self.recipe_control,
-            description=_("Step name and recipe settings."),
+            description=_("Step name, color and recipe settings."),
         )
+
+    def _build_color_row(self) -> Adw.ActionRow:
+        """The row that sets this step's own operation color.
+
+        A step color outranks the workflow's for this step's toolpath,
+        so the row says what it falls back to rather than leaving the
+        button's blank state unexplained.
+        """
+        dialog = Gtk.ColorDialog()
+        dialog.set_with_alpha(False)
+        self.color_button = Gtk.ColorDialogButton(dialog=dialog)
+        self.color_button.set_size_request(45, 45)
+        self.color_button.set_valign(Gtk.Align.CENTER)
+        self._sync_color_button()
+        self.color_button.connect("notify::rgba", self._on_color_chosen)
+        row = Adw.ActionRow(
+            title=_("Step Color"),
+            subtitle=_("Overrides the workflow color for this step"),
+        )
+        row.add_suffix(self.color_button)
+        self.color_reset_button = Gtk.Button(
+            icon_name="edit-clear-symbolic", valign=Gtk.Align.CENTER
+        )
+        self.color_reset_button.add_css_class("flat")
+        self.color_reset_button.set_tooltip_text(_("Use the workflow color"))
+        self.color_reset_button.connect("clicked", self._on_color_reset)
+        self.color_reset_button.set_visible(self.step.color is not None)
+        row.add_suffix(self.color_reset_button)
+        return row
+
+    def _sync_color_button(self):
+        """Points the button at the step's color, or the workflow's."""
+        workflow = self.step.workflow
+        fallback = workflow.color if workflow is not None else "#ffffff"
+        rgba = Gdk.RGBA()
+        rgba.parse(self.step.color or fallback)
+        self.color_button.set_rgba(rgba)
+
+    def _on_color_chosen(self, button):
+        rgba = button.get_rgba()
+        color = (
+            f"#{round(rgba.red * 255):02x}"
+            f"{round(rgba.green * 255):02x}"
+            f"{round(rgba.blue * 255):02x}"
+        )
+        if color == self.step.color:
+            return
+        self.editor.step.set_step_color(self.step, color)
+        self.color_reset_button.set_visible(True)
+
+    def _on_color_reset(self, _button):
+        """Drops the step's own color, falling back to the workflow's."""
+        if self.step.color is None:
+            return
+        self.editor.step.set_step_color(self.step, None)
+        self._sync_color_button()
+        self.color_reset_button.set_visible(False)
 
     def _on_name_changed(self, row):
         new_name = row.get_text().strip()

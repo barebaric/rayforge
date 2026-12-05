@@ -87,8 +87,8 @@ class WorkSurface(WorldSurface):
         self._cam_visible = cam_visible
         self._transform_start_states: dict[CanvasElement, dict] = {}
         self.right_click_context: dict | None = None
-        # The workflow colors the pipeline view context was built for.
-        # A change re-renders the ops in the workflows' new colors.
+        # The colors the pipeline view context was built for. A change
+        # re-renders the ops in the new colors.
         self._workflow_color_signature: tuple[tuple[str, str], ...] = ()
         self._active_setup_uid: str | None = None
         self._workflow_color_refresh_id: int | None = None
@@ -548,12 +548,21 @@ class WorkSurface(WorldSurface):
         return GLib.SOURCE_REMOVE
 
     def _current_workflow_colors(self) -> tuple[tuple[str, str], ...]:
-        """The (uid, color) pairs of all workflows in the document."""
+        """The (uid, color) pairs that decide the ops colors.
+
+        A step's own color outranks its workflow's, so a step color is
+        part of the signature too: without it, recoloring one step would
+        mark the theme dirty but never rebuild the render context.
+        """
         if self.doc is None:
             return ()
-        return tuple(
+        entries = [
             (workflow.uid, workflow.color) for workflow in self.doc.workflows
-        )
+        ]
+        entries += [
+            (step.uid, step.color) for step in self.doc.steps if step.color
+        ]
+        return tuple(entries)
 
     def _on_document_changed(self, sender, **kwargs):
         """Reconnect all doc signals when a new doc is loaded."""
@@ -1054,6 +1063,9 @@ class WorkSurface(WorldSurface):
             },
             layer_color_sets={
                 uid: cs.to_dict() for uid, cs in theme.layer_color_sets.items()
+            },
+            step_color_sets={
+                uid: cs.to_dict() for uid, cs in theme.step_color_sets.items()
             },
             ops_color_mode=get_context().config.ops_color_mode,
         )

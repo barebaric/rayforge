@@ -115,7 +115,16 @@ aparece bajo el paso como una sola fila con el número de piezas que abarca; sus
 allí por separado, porque la asignación es el grupo, y quitar la fila quita el grupo completo de ese
 paso. Una pieza cuenta como cubierta cuando un paso la nombra directamente o cuando está dentro de
 un grupo que un paso tiene como objetivo; eso decide en el lienzo y en la vista previa 3D qué flujo
-de trabajo colorea una pieza. documento.
+de trabajo colorea una pieza.
+
+Los flujos de trabajo y los pasos se colorean, y el color se dibuja como una barra en el borde
+derecho de la fila. Un paso puede tener su propio color, que tiene prioridad para su trayectoria;
+sin uno usa el color de su flujo de trabajo, y su fila no muestra barra, para que un paso que
+simplemente sigue a su flujo de trabajo no parezca haber elegido el color. Define el color de un
+paso en su diálogo de ajustes y quítalo con el botón de restablecer junto a la muestra, que devuelve
+el paso al color de su flujo de trabajo. La preferencia **Colores de operación** decide de dónde
+vienen los colores: con los colores del láser seleccionados, se ignoran los colores de pasos y
+flujos de trabajo y las trayectorias se dibujan con el color del cabezal activo.
 
 ### 5. Propiedades del elemento
 

@@ -29,6 +29,7 @@ class RenderContext:
     color_set_dict: dict[str, Any]
     laser_color_sets: dict[str, dict[str, Any]] = field(default_factory=dict)
     layer_color_sets: dict[str, dict[str, Any]] = field(default_factory=dict)
+    step_color_sets: dict[str, dict[str, Any]] = field(default_factory=dict)
     ops_color_mode: Any = None
 
     def __post_init__(self):
@@ -61,6 +62,9 @@ class RenderContext:
             self.pixels_per_mm == other.pixels_per_mm
             and self.show_travel_moves == other.show_travel_moves
             and self.margin_px == other.margin_px
+            and self._compare_color_sets(
+                self.step_color_sets, other.step_color_sets
+            )
             and self._compare_color_sets(
                 self.color_set_dict, other.color_set_dict
             )

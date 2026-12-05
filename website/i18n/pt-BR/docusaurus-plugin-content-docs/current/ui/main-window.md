@@ -113,6 +113,15 @@ coberta quando uma etapa a nomeia diretamente ou quando ela está dentro de um g
 tem como alvo; é isso que decide na tela e na pré-visualização 3D qual fluxo de trabalho colore uma
 peça.
 
+Fluxos de trabalho e etapas são ambos coloridos, e a cor aparece como uma barra na borda direita da
+linha. Uma etapa pode ter cor própria, que tem precedência para a sua trajetória; sem uma, usa a cor
+do seu fluxo de trabalho, e sua linha não mostra barra, para que uma etapa que apenas segue seu
+fluxo de trabalho não pareça ter escolhido a cor. Defina a cor de uma etapa no diálogo de
+configurações dela e remova-a com o botão de redefinir ao lado da amostra, que devolve a etapa à cor
+do seu fluxo de trabalho. A preferência **Cores de operação** decide de onde as cores vêm: com as
+cores do laser selecionadas, as cores de etapas e fluxos de trabalho são ignoradas e as trajetórias
+são desenhadas na cor do cabeçote ativo.
+
 ### 5. Propriedades do Item
 
 O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você
