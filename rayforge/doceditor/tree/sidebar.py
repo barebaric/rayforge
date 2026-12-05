@@ -25,30 +25,10 @@ from ...ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
 from .document_tree import DocumentTree
+from .specs import uids_with_target_at
 
 if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
-
-
-def uids_with_target_at(
-    uids: list[str],
-    target_uid: str,
-    before_uid: str | None,
-) -> list[str]:
-    """*uids* with *target_uid* placed in front of *before_uid*.
-
-    The target leaves its old position first, so moving a target
-    forward in the list lands where the user pointed rather than one
-    short. An anchor that is not in the list appends, which is what a
-    drop below the last target means.
-    """
-    rest = [uid for uid in uids if uid != target_uid]
-    if before_uid is None:
-        rest.append(target_uid)
-    else:
-        index = rest.index(before_uid) if before_uid in rest else len(rest)
-        rest.insert(index, target_uid)
-    return rest
 
 
 class Sidebar(Gtk.Box):
