@@ -44,6 +44,8 @@ Rayforge में सामग्री लाइब्रेरी आपक�
    - **रूप**: दृश्य गुण (नीचे देखें)
 4. सामग्री को लाइब्रेरी में जोड़ने के लिए **Save** पर क्लिक करें
 
+![Add New Material Dialog](/screenshots/app-settings-materials-add.webp)
+
 ### सामग्री गुण व्याख्या
 
 #### नाम

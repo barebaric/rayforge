@@ -40,6 +40,8 @@ inmediatamente.
    - **Apariencia**: Propiedades visuales (ver abajo)
 4. Haz clic en **Guardar** para añadir el material a la biblioteca
 
+![Add New Material Dialog](/screenshots/app-settings-materials-add.webp)
+
 ### Propiedades de Material Explicadas
 
 #### Nombre
