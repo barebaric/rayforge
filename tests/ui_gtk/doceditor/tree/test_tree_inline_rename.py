@@ -111,12 +111,23 @@ def _wait_for(predicate, timeout: float = 3.0) -> bool:
     return predicate()
 
 
+def _application_id(purpose: str) -> str:
+    """An application id that GTK accepts.
+
+    A D-Bus name component may not start with a digit, and GTK drops an
+    id it considers invalid instead of refusing it. The application is
+    then anonymous, and an anonymous one exports itself at a fixed
+    object path: a second anonymous application in the same process
+    fails to register. A uuid's hex may well start with a digit, so the
+    id gets a letter of its own.
+    """
+    return f"org.rayforge.test.{purpose}.a{uuid.uuid4().hex}"
+
+
 @pytest.mark.ui
 def test_tabbing_out_commits_and_removes_the_entry():
     """Focus leaving the inline entry finishes the rename."""
-    app = Adw.Application(
-        application_id=f"org.rayforge.test.rename.{uuid.uuid4().hex}"
-    )
+    app = Adw.Application(application_id=_application_id("rename"))
     app.register(None)
     app.activate()
     window = Gtk.ApplicationWindow(application=app)

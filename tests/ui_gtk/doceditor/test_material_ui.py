@@ -160,7 +160,7 @@ class TestAddMaterialDialog:
         title label is starved and wraps after every character.
         """
         app = Adw.Application(
-            application_id=f"org.rayforge.test.material.{uuid.uuid4().hex}"
+            application_id=f"org.rayforge.test.material.a{uuid.uuid4().hex}"
         )
         app.register(None)
         app.activate()
