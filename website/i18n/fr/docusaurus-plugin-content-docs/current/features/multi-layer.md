@@ -78,6 +78,31 @@ ses paramètres, l’activer ou le désactiver, ou le supprimer. Le bouton **+**
 ajoute un workflow avec la couleur suivante de la palette ; la pastille de couleur à côté permet
 d’abord de choisir une couleur personnalisée.
 
+### Structures des workflows
+
+La structure d’un workflow détermine dans quel ordre la machine effectue son travail. **Ordre
+d’exécution** dans les paramètres du workflow en propose quatre :
+
+- **Par étape** — chaque étape s’exécute pour les pièces qu’elle nomme, avant que la suivante ne
+  commence. C’est la valeur par défaut, et elle fonctionne comme avant.
+- **Par pièce** — chaque pièce est terminée avant que la suivante ne commence, en exécutant les
+  étapes qui la nomment.
+- **Par étape, pièces partagées** — une seule liste de pièces pour tout le workflow, et chaque étape
+  s’exécute pour toutes avant que la suivante ne commence.
+- **Par pièce, pièces partagées** — une seule liste de pièces pour tout le workflow, et chaque pièce
+  passe par toutes les étapes avant que la suivante ne commence.
+
+Les deux structures partagées gardent une liste unique de pièces au niveau du workflow, si bien que
+modifier les pièces d’une étape modifie la liste pour toutes les étapes. Les deux autres laissent
+chaque étape nommer ses propres pièces, de sorte qu’une étape peut couvrir trois pièces et la
+suivante une seule. Choisissez la structure qui correspond à votre travail : les pièces d’un même
+dessin qui partagent des opérations conviennent à une liste partagée, tandis que les pièces qui ont
+chacune leurs propres opérations conviennent à des cibles par étape.
+
+Convertir un workflow vers une autre structure conserve ses étapes, ses pièces, sa couleur, sa
+configuration et son identité. La boîte de dialogue avertit lorsque la conversion change ce pour
+quoi une étape s’exécute, et la conversion s’annule en une seule étape.
+
 ### Paramètres du workflow
 
 Sélectionnez un workflow et ouvrez **Paramètres du workflow…** depuis son menu contextuel, ou
@@ -108,6 +133,16 @@ workflow réutilisé conserve sa couleur existante.
 
 **Nouveaux workflows** décide où vont les pièces : activé, chaque calque source reçoit son propre
 workflow ; désactivé, les pièces sont ajoutées aux workflows existants dans l’ordre.
+
+**Workflow** décide où vont les pièces : **Nouveau workflow** donne à chaque calque source un
+workflow propre, et choisir un workflow existant y ajoute toutes les pièces importées.
+
+Tant que **Nouveau workflow** est choisi, **Ordre d'exécution** apparaît à côté : **Étape par
+étape** exécute un calque sur tout le dessin avant le suivant, et **Pièce par pièce** termine chaque
+pièce sur tous ses calques d'abord. Pièce par pièce convient à un fichier qui regroupe les calques
+de chaque pièce, car la machine termine alors une pièce au lieu de découper toutes les pièces d'un
+calque avant d'en graver une. Les groupes que le fichier porte lui-même sont conservés dans les deux
+cas et à nouveau associés au rechargement du fichier.
 
 ## Ordre d’exécution et hooks
 

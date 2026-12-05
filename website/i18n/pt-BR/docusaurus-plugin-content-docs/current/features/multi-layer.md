@@ -78,6 +78,31 @@ configurações, ativá-lo ou desativá-lo, ou excluí-lo. O botão **+** no cab
 um fluxo de trabalho com a próxima cor da paleta; a amostra de cor ao lado permite escolher primeiro
 uma cor personalizada.
 
+### Estruturas dos fluxos de trabalho
+
+A estrutura de um fluxo de trabalho decide em que ordem a máquina faz seu trabalho. A **Ordem de
+execução** nas configurações do fluxo de trabalho escolhe entre quatro:
+
+- **Por passo** — cada passo é executado para as peças que nomeia, antes de o próximo começar. É o
+  padrão e continua funcionando como sempre.
+- **Por peça** — cada peça é concluída antes de a próxima começar, executando os passos que a
+  nomeiam.
+- **Por passo, peças compartilhadas** — uma única lista de peças para todo o fluxo de trabalho, e
+  cada passo é executado para todas elas antes de o próximo começar.
+- **Por peça, peças compartilhadas** — uma única lista de peças para todo o fluxo de trabalho, e
+  cada peça passa por todos os passos antes de a próxima começar.
+
+As duas estruturas compartilhadas mantêm uma única lista de peças no fluxo de trabalho, então editar
+as peças de um passo edita a lista de todos os passos. As outras duas deixam cada passo nomear suas
+próprias peças, de modo que um passo pode cobrir três peças e o próximo apenas uma. Escolha a
+estrutura que combina com o que você está fazendo: peças de um mesmo desenho que compartilham
+operações combinam com uma lista compartilhada, enquanto peças que têm suas próprias operações
+combinam com alvos por passo.
+
+Converter um fluxo de trabalho para outra estrutura mantém seus passos, peças, cor, configuração e
+identidade. O diálogo avisa quando a conversão muda aquilo para que um passo é executado, e a
+conversão é desfeita em um único passo.
+
 ### Configurações do fluxo de trabalho
 
 Selecione um fluxo de trabalho e abra **Configurações do fluxo de trabalho…** no menu de contexto,
@@ -107,6 +132,16 @@ trabalho reutilizado mantém sua cor existente.
 
 **Novos fluxos de trabalho** decide para onde vão as peças: ativado, cada camada de origem recebe
 seu próprio fluxo de trabalho; desativado, as peças são adicionadas aos fluxos existentes em ordem.
+
+**Fluxo de trabalho** decide para onde vão as peças: **Novo fluxo de trabalho** dá a cada camada de
+origem um fluxo próprio, e escolher um fluxo existente adiciona todas as peças importadas a ele.
+
+Enquanto **Novo fluxo de trabalho** está escolhido, **Ordem de execução** aparece ao lado: **Passo a
+passo** executa uma camada em todo o desenho antes da próxima, e **Peça por peça** conclui cada peça
+em todas as suas camadas primeiro. Peça por peça combina com um arquivo que agrupa as camadas de
+cada peça, porque a máquina então conclui uma peça em vez de cortar soltas todas as peças de uma
+camada antes de gravar qualquer uma. Os grupos que o próprio arquivo traz são mantidos nos dois
+casos e correspondidos novamente quando o arquivo é recarregado.
 
 ## Ordem de execução e hooks
 

@@ -97,6 +97,12 @@ Der Dialog sieht für jedes Format gleich aus. Was sich unterscheidet, ist das, 
 ausdrücken kann: Eine Vektordatei bietet ihre Ebenen, ein Bitmap bietet die Trace-Einstellungen, und
 ein Format ohne eigene Wahl blendet die Einstellungsgruppe ganz aus.
 
+Dateien, die eigene Gruppen mitbringen, etwa DXF-Blöcke und LightBurn-Dateien, werden mit dieser
+Struktur importiert: Der Dokumentbaum zeigt die Gruppen so verschachtelt, wie die Datei sie hat, und
+ein Teil steht unter der Gruppe, zu der es gehört. Eine Gruppe zu verschieben oder zu skalieren
+bewegt alles darin. Beim Neuladen nach einer Änderung bleiben die Gruppen erhalten, und jedes Teil
+wird seinem Gegenstück in der neuen Fassung zugeordnet.
+
 ### Methode 1: Dateimenü
 
 1. **Datei Importieren** (oder Strg+I)

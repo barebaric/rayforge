@@ -80,6 +80,31 @@ ajustes, activarlo o desactivarlo, o eliminarlo. El botón **+** de la cabecera 
 un flujo de trabajo con el siguiente color de la paleta; la muestra de color de al lado te permite
 elegir primero un color personalizado.
 
+### Estructuras de los flujos de trabajo
+
+La estructura de un flujo de trabajo decide en qué orden la máquina hace su trabajo. **Orden de
+ejecución** en los ajustes del flujo de trabajo elige entre cuatro:
+
+- **Por paso** — cada paso se ejecuta para las piezas que nombra, antes de que empiece el siguiente.
+  Es la opción predeterminada y sigue funcionando como siempre.
+- **Por pieza** — cada pieza se termina antes de que empiece la siguiente, ejecutando los pasos que
+  la nombran.
+- **Por paso, piezas compartidas** — una sola lista de piezas para todo el flujo de trabajo, y cada
+  paso se ejecuta para todas ellas antes de que empiece el siguiente.
+- **Por pieza, piezas compartidas** — una sola lista de piezas para todo el flujo de trabajo, y cada
+  pieza pasa por todos los pasos antes de que empiece la siguiente.
+
+Las dos estructuras compartidas mantienen una única lista de piezas en el flujo de trabajo, así que
+editar las piezas de un paso edita la lista de todos los pasos. Las otras dos permiten que cada paso
+nombre sus propias piezas, de modo que un paso puede cubrir tres piezas y el siguiente una sola.
+Elige la estructura que se ajuste a lo que estás haciendo: las piezas de un mismo dibujo que
+comparten operaciones encajan con una lista compartida, mientras que las piezas que tienen sus
+propias operaciones encajan con piezas por paso.
+
+Convertir un flujo de trabajo a otra estructura conserva sus pasos, piezas, color, configuración e
+identidad. El diálogo avisa cuando la conversión cambia aquello para lo que se ejecuta un paso, y la
+conversión se deshace en un solo paso.
+
 ### Ajustes del flujo de trabajo
 
 Selecciona un flujo de trabajo y abre **Ajustes del flujo de trabajo…** desde su menú contextual, o
@@ -110,6 +135,16 @@ reutilizado conserva su color existente.
 
 **Nuevos flujos de trabajo** decide adónde van las piezas: activado, cada capa de origen recibe su
 propio flujo de trabajo; desactivado, las piezas se añaden a los flujos existentes por orden.
+
+**Flujo de trabajo** decide adónde van las piezas: **Nuevo flujo de trabajo** da a cada capa de
+origen un flujo propio, y elegir un flujo existente añade todas las piezas importadas a él.
+
+Mientras está elegido **Nuevo flujo de trabajo**, al lado aparece **Orden de ejecución**: **Paso a
+paso** ejecuta una capa en todo el dibujo antes de la siguiente, y **Pieza por pieza** termina cada
+pieza pasando por todas sus capas primero. Pieza por pieza encaja con un archivo que agrupa las
+capas de cada pieza, porque así la máquina completa una pieza en lugar de cortar sueltas todas las
+piezas de una capa antes de grabar ninguna. Los grupos que el propio archivo trae se conservan en
+ambos casos y se vuelven a emparejar al recargar el archivo.
 
 ## Orden de ejecución y hooks
 
