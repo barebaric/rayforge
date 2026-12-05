@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import ClassVar
 
 from raygeo.formats.dxf.reader import (
+    InsertNode,
+    InsertTree,
     ReadOutput,
-    ReadStructure,
-    read_with_inserts,
+    read_with_insert_tree,
 )
 from raygeo.geo import Geometry
 from raygeo.geo.types import Rect
@@ -73,7 +74,7 @@ class DxfImporter(Importer):
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
-        self._read_structure: ReadStructure | None = None
+        self._insert_tree: InsertTree | None = None
         self._read_output: ReadOutput | None = None
         self._geometries_by_layer: dict[str | None, Geometry] = {}
 
@@ -83,7 +84,7 @@ class DxfImporter(Importer):
             return self._read_output
         data_str = self.raw_data.decode("utf-8", errors="replace")
         try:
-            structure = read_with_inserts(data_str)
+            tree = read_with_insert_tree(data_str)
         except ValueError as e:
             logger.warning(f"DXF read failed: {e}")
             self.add_error(_("DXF file is corrupt or invalid: {}").format(e))
@@ -94,8 +95,8 @@ class DxfImporter(Importer):
                 _("Unexpected error while reading DXF: {}").format(e)
             )
             return None
-        self._read_structure = structure
-        self._read_output = structure.output
+        self._insert_tree = tree
+        self._read_output = tree.output
         output = self._read_output
         assert output is not None
         for issue in output.issues:
@@ -270,40 +271,80 @@ class DxfImporter(Importer):
     ) -> tuple[list[GroupGeometry], dict[str | None, Geometry] | None]:
         """Splits block insertions from the content outside blocks.
 
-        Each INSERT becomes one group per layer it contributes to, so
-        that no geometry is duplicated: the layer-level geometry is only
-        used for previews, while assembly takes the group and standalone
+        Each insertion becomes one group per layer it draws on itself,
+        nested in the group of the insertion that placed it, so that no
+        geometry is duplicated: the layer-level geometry is only used
+        for previews, while assembly takes the group and standalone
         pieces. Returns empty groups and None when the importer has no
         structure to report.
         """
-        if self._read_structure is None or not isinstance(
-            spec, PassthroughSpec
-        ):
+        if self._insert_tree is None or not isinstance(spec, PassthroughSpec):
             return [], None
 
         groups: list[GroupGeometry] = []
-        for index, insert in enumerate(self._read_structure.inserts):
-            group_id = f"dxf-insert-{index}"
-            for layer_name, geometry in insert.layers:
-                processed = self._process_piece(geometry, parse_result, spec)
-                if processed is None:
-                    continue
-                groups.append(
-                    GroupGeometry(
-                        group_id=group_id,
-                        name=insert.block_name,
-                        layer_id=layer_name,
-                        geometry=processed,
-                    )
-                )
+        for index, insert in enumerate(self._insert_tree.inserts):
+            self._insert_pieces(
+                insert,
+                f"dxf-insert-{index}",
+                None,
+                parse_result,
+                spec,
+                groups,
+            )
 
         standalone: dict[str | None, Geometry] = {}
-        for layer_name, geometry in self._read_structure.standalone_layers:
+        for layer_name, geometry in self._insert_tree.standalone_layers:
             processed = self._process_piece(geometry, parse_result, spec)
             if processed is not None:
                 standalone[layer_name] = processed
 
         return groups, standalone
+
+    def _insert_pieces(
+        self,
+        node: InsertNode,
+        group_id: str,
+        parent_id: str | None,
+        parse_result: ParsingResult,
+        spec: PassthroughSpec,
+        groups: list[GroupGeometry],
+    ) -> None:
+        """Reports one insertion, then the insertions its block contains."""
+        pieces_before = len(groups)
+        for layer_name, geometry in node.layers:
+            processed = self._process_piece(geometry, parse_result, spec)
+            if processed is None:
+                continue
+            groups.append(
+                GroupGeometry(
+                    group_id=group_id,
+                    name=node.block_name,
+                    layer_id=layer_name,
+                    geometry=processed,
+                    parent_id=parent_id,
+                )
+            )
+        if len(groups) == pieces_before:
+            # The insertion draws nothing itself; it only holds
+            # insertions. It is still a group of the document.
+            groups.append(
+                GroupGeometry(
+                    group_id=group_id,
+                    name=node.block_name,
+                    layer_id=None,
+                    geometry=Geometry(),
+                    parent_id=parent_id,
+                )
+            )
+        for index, child in enumerate(node.children):
+            self._insert_pieces(
+                child,
+                f"{group_id}-{index}",
+                group_id,
+                parse_result,
+                spec,
+                groups,
+            )
 
     def _process_piece(
         self,
