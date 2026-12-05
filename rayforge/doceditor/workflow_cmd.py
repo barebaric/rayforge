@@ -8,10 +8,12 @@ from ..core.color import pick_unused_color
 from ..core.setup import Setup
 from ..core.undo import (
     ChangePropertyCommand,
+    Command,
     DictItemCommand,
 )
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
 from ..core.workflow import Workflow
+from ..core.workflow_registry import workflow_registry
 from ..core.workpiece import WorkPiece
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
@@ -20,6 +22,43 @@ if TYPE_CHECKING:
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
+
+
+class ReplaceWorkflowCommand(Command):
+    """Swaps one workflow for another in its parent, keeping its place.
+
+    The dialog converts a workflow to another structure and the new
+    object takes the old one's position, so the document's run order is
+    unchanged. The new workflow carries the same uid, so anything that
+    referred to the old one refers to this one afterwards.
+    """
+
+    def __init__(
+        self,
+        old: Workflow,
+        new: Workflow,
+        name: str | None = None,
+    ):
+        super().__init__(name)
+        self.old = old
+        self.new = new
+        self.parent = old.parent
+        self.index = (
+            self.parent.children.index(old) if self.parent is not None else 0
+        )
+
+    def _swap(self, old: Workflow, new: Workflow) -> None:
+        if self.parent is None or new not in self.parent.children:
+            return
+        children = list(self.parent.children)
+        children[children.index(new)] = old
+        self.parent.set_children(children)
+
+    def execute(self) -> None:
+        self._swap(self.new, self.old)
+
+    def undo(self) -> None:
+        self._swap(self.old, self.new)
 
 
 class WorkflowCmd:
@@ -66,6 +105,28 @@ class WorkflowCmd:
             if source_layer.color and not step.color:
                 step.set_color(source_layer.color)
         return workflow
+
+    def set_workflow_targets(self, workflow: Workflow, uids: list[str]):
+        """Replaces a workflow's shared target list, undoably.
+
+        Only a structure that owns a target list has one to set; the
+        command refuses otherwise rather than writing somewhere nothing
+        reads.
+        """
+        if not workflow.can_hold_targets():
+            return
+        normalized = list(dict.fromkeys(uids))
+        if workflow.target_uids == normalized:
+            return
+        cmd = ChangePropertyCommand(
+            target=workflow,
+            property_name="target_uids",
+            new_value=normalized,
+            setter_method_name="set_target_uids",
+            name=_("Change workflow targets"),
+            coalesce=False,
+        )
+        self._editor.history_manager.execute(cmd)
 
     def add_workflow(self, setup: Setup, workflow: Workflow):
         """Adds a workflow using *setup* with an undoable command."""
@@ -200,3 +261,22 @@ class WorkflowCmd:
         """Picks a palette color no workflow in the document uses."""
         used = {workflow.color for workflow in self._editor.doc.workflows}
         return pick_unused_color(used)
+
+    def set_workflow_structure(self, workflow: Workflow, structure_name: str):
+        """Gives a workflow another structure, undoably.
+
+        The workflow is converted, not rebuilt: its steps, targets,
+        color, setup and uid carry over, so only the rules for what runs
+        when change. The converted workflow replaces the old one in the
+        document, and the replacement is a single undo step.
+        """
+        structure = workflow_registry.get(structure_name)
+        if structure is None or type(workflow) is structure:
+            return
+        converted = structure.from_workflow(workflow)
+        cmd = ReplaceWorkflowCommand(
+            old=workflow,
+            new=converted,
+            name=_("Change workflow structure"),
+        )
+        self._editor.history_manager.execute(cmd)

@@ -78,6 +78,31 @@ configurações, ativá-lo ou desativá-lo, ou excluí-lo. O botão **+** no cab
 um fluxo de trabalho com a próxima cor da paleta; a amostra de cor ao lado permite escolher primeiro
 uma cor personalizada.
 
+### Estruturas dos fluxos de trabalho
+
+A estrutura de um fluxo de trabalho decide em que ordem a máquina faz seu trabalho. A **Ordem de
+execução** nas configurações do fluxo de trabalho escolhe entre quatro:
+
+- **Por passo** — cada passo é executado para as peças que nomeia, antes de o próximo começar. É o
+  padrão e continua funcionando como sempre.
+- **Por peça** — cada peça é concluída antes de a próxima começar, executando os passos que a
+  nomeiam.
+- **Por passo, peças compartilhadas** — uma única lista de peças para todo o fluxo de trabalho, e
+  cada passo é executado para todas elas antes de o próximo começar.
+- **Por peça, peças compartilhadas** — uma única lista de peças para todo o fluxo de trabalho, e
+  cada peça passa por todos os passos antes de a próxima começar.
+
+As duas estruturas compartilhadas mantêm uma única lista de peças no fluxo de trabalho, então editar
+as peças de um passo edita a lista de todos os passos. As outras duas deixam cada passo nomear suas
+próprias peças, de modo que um passo pode cobrir três peças e o próximo apenas uma. Escolha a
+estrutura que combina com o que você está fazendo: peças de um mesmo desenho que compartilham
+operações combinam com uma lista compartilhada, enquanto peças que têm suas próprias operações
+combinam com alvos por passo.
+
+Converter um fluxo de trabalho para outra estrutura mantém seus passos, peças, cor, configuração e
+identidade. O diálogo avisa quando a conversão muda aquilo para que um passo é executado, e a
+conversão é desfeita em um único passo.
+
 ### Configurações do fluxo de trabalho
 
 Selecione um fluxo de trabalho e abra **Configurações do fluxo de trabalho…** no menu de contexto,
@@ -97,22 +122,38 @@ exato.
 
 ## Mapeamento de importação
 
-Ao importar um arquivo vetorial com camadas nomeadas, o diálogo de importação oferece três formas de
-mapear as camadas de origem para o documento:
+Ao importar um arquivo vetorial com camadas nomeadas, o diálogo de importação oferece quatro formas
+de transformar as camadas de origem em fluxos de trabalho:
 
-- **Mapear para existentes** — mapeia as camadas de origem para fluxos de trabalho existentes por
-  posição. A primeira camada de origem vai para o primeiro fluxo de trabalho, a segunda para o
-  segundo, e assim por diante.
-- **Novos fluxos de trabalho** — cria um fluxo de trabalho para cada camada de origem.
-- **Achatar** — importa tudo para um único fluxo de trabalho.
+- **Um fluxo de trabalho** — cria um único fluxo de trabalho cujos passos são as camadas de origem,
+  um passo por camada, primeiro as camadas de gravação. É o padrão.
+- **Corresponder aos existentes** — corresponde as camadas de origem aos fluxos de trabalho
+  existentes por posição. A primeira camada de origem vai para o primeiro fluxo de trabalho, a
+  segunda para o segundo, e assim por diante.
+- **Um fluxo de trabalho por camada** — cria um fluxo de trabalho para cada camada de origem.
+- **Achatar** — importa tudo para um único fluxo de trabalho com uma única peça.
 
-Com **Mapear para existentes** e **Novos fluxos de trabalho**, o diálogo lista as camadas de origem
-com um interruptor para cada uma. Todas as peças de uma camada de origem permanecem no mesmo fluxo
-de trabalho. Um fluxo de trabalho reutilizado mantém sua cor existente.
+Com **Um fluxo de trabalho**, aparece ao lado uma opção de **Ordem de execução**: **Camada por
+camada** executa uma camada em todo o desenho antes da próxima, e **Peça por peça** conclui cada
+peça em todas as suas camadas primeiro. Peça por peça combina com um arquivo que agrupa as camadas
+de cada peça, porque a máquina então conclui uma peça em vez de cortar soltas todas as peças de uma
+camada antes de gravar qualquer uma.
 
-Ative **Agrupar camadas importadas** no diálogo para manter esses fluxos de trabalho por camada e,
-ao mesmo tempo, reunir todas as peças importadas em um grupo. O grupo pode ser movido, escalado,
-alinhado e invertido como uma unidade; ao desagrupar, cada peça permanece no seu fluxo de trabalho.
+As outras opções listam as camadas de origem com um interruptor para cada uma. Todas as peças de uma
+camada de origem permanecem no mesmo fluxo de trabalho. Um fluxo de trabalho reutilizado mantém sua
+cor existente.
+
+Ative **Agrupar camadas importadas** no diálogo para envolver todas as peças importadas em um grupo.
+O grupo pode ser movido, escalado, alinhado e invertido como uma unidade, e ao desagrupar, cada peça
+permanece no seu fluxo de trabalho. Isso é independente dos grupos que o próprio arquivo traz, que
+são mantidos como grupos aninhados e correspondidos novamente quando o arquivo é recarregado.
+
+## Alterar a estrutura de um fluxo de trabalho
+
+A **Ordem de execução** nas configurações do fluxo de trabalho muda como um fluxo de trabalho
+existente executa seu trabalho. A conversão pergunta primeiro quando muda aquilo para que um passo é
+executado, e um único desfazer traz de volta a estrutura antiga. Consulte
+[Fluxos de trabalho e configurações](#fluxos-de-trabalho) para as quatro estruturas.
 
 ## Ordem de execução e hooks
 

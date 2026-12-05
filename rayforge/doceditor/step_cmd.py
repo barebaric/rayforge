@@ -256,8 +256,19 @@ class StepCmd:
 
         A target is a part or a group of parts. An empty list means the
         step operates on no targets.
+
+        A simple structure keeps one target list on the workflow, so
+        editing any of its steps edits that shared list: the step's own
+        list is not what its run reads, and writing it would silently do
+        nothing.
         """
         uids = list(dict.fromkeys(target_uids))
+        workflow = step.workflow
+        if workflow is not None and workflow.SHARED_TARGET_LIST:
+            if workflow.target_uids == uids:
+                return
+            self._editor.workflow.set_workflow_targets(workflow, uids)
+            return
         if step.target_uids == uids:
             return
         cmd = ChangePropertyCommand(
@@ -325,7 +336,9 @@ class StepCmd:
                 continue
             self.add_default_steps_for_workflow(workflow, workflow.workpieces)
 
-    def add_default_steps_for_workflow(self, workflow, workpieces):
+    def add_default_steps_for_workflow(
+        self, workflow, workpieces, force: bool = False
+    ):
         """
         Adds default steps to one workflow for the given workpieces.
 
@@ -336,11 +349,16 @@ class StepCmd:
           and logs a warning.
         - If the workpieces have fills: add Contour + Engrave steps
         - If the workpieces have only unfilled vectors: add Contour only
+
+        A workflow that already has steps keeps them and gains none:
+        adding default steps is for a workflow that has none. Pass
+        ``force`` when the steps belong to work of their own, as one
+        layer of a one-workflow import does.
         """
         contour_cls = step_registry.get("ContourStep")
         engrave_cls = step_registry.get("EngraveStep")
 
-        if workflow.has_steps():
+        if workflow.has_steps() and not force:
             return
 
         rule_cls = self._step_class_from_color_rule(workflow, workpieces)

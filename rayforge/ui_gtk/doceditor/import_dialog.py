@@ -16,6 +16,7 @@ from ...core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -77,19 +78,36 @@ class ImportDialog(PatchedDialogWindow):
 
         self._layer_import_model = Gtk.StringList.new(
             [
-                _("Map to Existing"),
-                _("New Workflows"),
+                _("One workflow"),
+                _("Match existing workflows"),
+                _("One workflow per layer"),
                 _("Flatten"),
             ]
         )
         self.layer_import_mode_row = Adw.ComboRow(
-            title=_("Layer Import Mode"),
-            subtitle=_("How imported layers are mapped to workflows"),
+            title=_("Workflows"),
+            subtitle=_("How the imported layers become workflows"),
             model=self._layer_import_model,
             selected=0,
         )
         self.layer_import_mode_row.connect(
             "notify::selected", self._on_layer_import_mode_changed
+        )
+
+        self._run_order_model = Gtk.StringList.new(
+            [
+                _("Layer by layer"),
+                _("Part by part"),
+            ]
+        )
+        self.run_order_row = Adw.ComboRow(
+            title=_("Run order"),
+            subtitle=_("Which work this workflow finishes first"),
+            model=self._run_order_model,
+            selected=0,
+        )
+        self.run_order_row.connect(
+            "notify::selected", self._schedule_preview_update
         )
 
         self.group_import_switch = Adw.SwitchRow(
@@ -546,6 +564,7 @@ class ImportDialog(PatchedDialogWindow):
         """Grouping is pointless when flatten merges every layer anyway."""
         is_flatten = self._get_layer_import_mode() == LayerImportMode.FLATTEN
         self.group_import_switch.set_sensitive(not is_flatten)
+        self.run_order_row.set_visible(self._one_workflow())
 
     @staticmethod
     def _color_rules_exist() -> bool:
@@ -642,6 +661,7 @@ class ImportDialog(PatchedDialogWindow):
             self._layer_widgets[switch] = layer_info.id
 
         expander.add_row(self.layer_import_mode_row)
+        expander.add_row(self.run_order_row)
         expander.add_row(self.group_import_switch)
         self._update_group_import_sensitivity()
 
@@ -653,15 +673,29 @@ class ImportDialog(PatchedDialogWindow):
         ]
 
     def _get_layer_import_mode(self) -> LayerImportMode:
+        """The import mode the chosen entry of the Workflows row means."""
         idx = self.layer_import_mode_row.get_selected()
         modes = [
+            LayerImportMode.NEW_WORKFLOWS,
             LayerImportMode.MAP_TO_EXISTING,
             LayerImportMode.NEW_WORKFLOWS,
             LayerImportMode.FLATTEN,
         ]
         return (
-            modes[idx] if idx < len(modes) else LayerImportMode.MAP_TO_EXISTING
+            modes[idx] if idx < len(modes) else LayerImportMode.NEW_WORKFLOWS
         )
+
+    def _one_workflow(self) -> bool:
+        """Whether the chosen entry builds a single workflow."""
+        return self.layer_import_mode_row.get_selected() == 0
+
+    def _get_run_order(self) -> RunOrder | None:
+        """The run order the import asks for, or None for one per layer."""
+        if not self._one_workflow():
+            return None
+        if self.run_order_row.get_selected() == 1:
+            return RunOrder.PART_BY_PART
+        return RunOrder.LAYER_BY_LAYER
 
     def _get_current_spec(self) -> VectorizationSpec:
         """
@@ -684,6 +718,7 @@ class ImportDialog(PatchedDialogWindow):
                     self.group_import_switch.get_active()
                     and mode is not LayerImportMode.FLATTEN
                 ),
+                run_order=self._get_run_order(),
                 ppi=ppi,
             )
         else:
@@ -716,13 +751,18 @@ class ImportDialog(PatchedDialogWindow):
                 if spec.active_layer_ids:
                     for w, lid in self._layer_widgets.items():
                         w.set_active(lid in spec.active_layer_ids)
-                mode_map = {
-                    LayerImportMode.MAP_TO_EXISTING: 0,
-                    LayerImportMode.NEW_WORKFLOWS: 1,
-                    LayerImportMode.FLATTEN: 2,
-                }
-                idx = mode_map.get(spec.layer_import_mode, 0)
+                if spec.run_order is not None:
+                    idx = 0
+                elif spec.layer_import_mode is LayerImportMode.FLATTEN:
+                    idx = 3
+                elif spec.layer_import_mode is LayerImportMode.MAP_TO_EXISTING:
+                    idx = 1
+                else:
+                    idx = 2
                 self.layer_import_mode_row.set_selected(idx)
+                self.run_order_row.set_selected(
+                    1 if spec.run_order is RunOrder.PART_BY_PART else 0
+                )
                 self.group_import_switch.set_active(spec.group_imported_layers)
                 self.flatten_z_switch.set_active(spec.flatten_z)
                 self.repair_switch.set_active(spec.repair_outlines)

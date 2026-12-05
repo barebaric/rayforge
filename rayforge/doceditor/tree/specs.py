@@ -429,11 +429,17 @@ def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
     operates on no parts, contributes nothing. A target is a part or a
     group of parts, which is why this resolves against the document
     rather than against the workflow's flat part list.
+
+    Which uids a step runs for is the workflow's business: a structure
+    that shares one target list keeps it on the workflow, so the step's
+    own list is empty there.
     """
     if not step.needs_workpieces:
         return []
+    workflow = step.workflow
+    uids = workflow.step_target_uids(step) if workflow is not None else []
     targets: list[Group | WorkPiece] = []
-    for uid in step.target_uids:
+    for uid in uids:
         item = doc.find_descendant_by_uid(uid)
         if isinstance(item, (Group, WorkPiece)):
             targets.append(item)
@@ -457,7 +463,7 @@ def target_spec(
         detail = ngettext("{n} part", "{n} parts", members).format(n=members)
         icon = _GROUP_ICON
     else:
-        detail = ""
+        detail = _target_detail(target)
         icon = _WORKPIECE_ICON
     return NodeSpec(
         kind="target",
@@ -474,3 +480,16 @@ def target_spec(
         multi_selectable=True,
         selected=state.selected_uid(target.uid),
     )
+
+
+def _target_detail(target: WorkPiece) -> str:
+    """What tells one part-target row from its siblings.
+
+    The parts of an imported file are named after their layer, so every
+    part in a group can be called CUT. A part inside a group names that
+    group instead, which is the name the user sees in the file.
+    """
+    parent = target.parent
+    if isinstance(parent, Group):
+        return parent.name
+    return ""

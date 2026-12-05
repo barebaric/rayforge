@@ -1,0 +1,251 @@
+"""Tests for the four workflow structures.
+
+A structure answers one question: in what order do the steps run, and for
+which parts. These check that answer for each of the four, and that
+converting between them keeps the work rather than losing it.
+"""
+
+import pytest
+
+from rayforge.core.doc import Doc
+from rayforge.core.group import Group
+from rayforge.core.step import Step
+from rayforge.core.workflow import Workflow
+from rayforge.core.workflow_registry import workflow_registry
+from rayforge.core.workflow_types import (
+    BUILTIN_WORKFLOWS,
+    DEFAULT_WORKFLOW,
+    WorkflowByPart,
+    WorkflowByPartAdvanced,
+    WorkflowByStep,
+    WorkflowByStepAdvanced,
+    default_workflow,
+)
+from rayforge.core.workpiece import WorkPiece
+
+
+class CommandStep(Step):
+    """A step that runs once instead of per part."""
+
+    needs_workpieces = False
+
+    def __init__(self, name: str | None = None):
+        super().__init__(typelabel="Command", name=name)
+
+
+@pytest.fixture
+def doc():
+    """A document with two parts and no workflows of its own."""
+    doc = Doc()
+    doc.set_children([doc.setups[0]])
+    return doc
+
+
+def _workflow(doc, cls, *part_names):
+    """A workflow of *cls* whose parts are the named workpieces."""
+    workflow = cls("W")
+    workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow)
+    for name in part_names:
+        part = WorkPiece(name)
+        doc.add_child(part)
+    return workflow
+
+
+def _plan(workflow) -> list[tuple[str, list[str]]]:
+    return [
+        (step.name, [part.name for part in parts])
+        for step, parts in workflow.execution_plan()
+    ]
+
+
+def test_the_default_is_the_most_expressive_structure():
+    """The default cannot narrow what a user could express before."""
+    assert DEFAULT_WORKFLOW is WorkflowByStepAdvanced
+    assert isinstance(default_workflow("W"), WorkflowByStepAdvanced)
+
+
+def test_every_structure_is_registered():
+    """The chooser reads the registry, so all four must be in it."""
+    assert set(BUILTIN_WORKFLOWS) == {
+        WorkflowByStep,
+        WorkflowByPart,
+        WorkflowByStepAdvanced,
+        WorkflowByPartAdvanced,
+    }
+    for cls in BUILTIN_WORKFLOWS:
+        assert workflow_registry.get(cls.__name__) is cls
+
+
+def test_by_step_runs_each_step_over_all_parts(doc):
+    """Step-major: every part goes through a step before the next."""
+    workflow = _workflow(doc, WorkflowByStep, "A", "B")
+    for name in ("S1", "S2"):
+        workflow.add_step(Step(typelabel="Contour", name=name))
+
+    assert _plan(workflow) == [
+        ("S1", ["A", "B"]),
+        ("S2", ["A", "B"]),
+    ]
+
+
+def test_by_part_runs_all_steps_over_each_part(doc):
+    """Part-major: one part is finished before the next starts."""
+    workflow = _workflow(doc, WorkflowByPart, "A", "B")
+    for name in ("S1", "S2"):
+        workflow.add_step(Step(typelabel="Contour", name=name))
+
+    assert _plan(workflow) == [
+        ("S1", ["A"]),
+        ("S2", ["A"]),
+        ("S1", ["B"]),
+        ("S2", ["B"]),
+    ]
+
+
+def test_advanced_by_step_lets_a_step_name_its_own_parts(doc):
+    """The per-step structure is what scoping a step to a subset needs."""
+    workflow = _workflow(doc, WorkflowByStepAdvanced, "A", "B")
+    first = Step(typelabel="Contour", name="S1")
+    first.set_target_uids([wp.uid for wp in doc.all_workpieces])
+    second = Step(typelabel="Contour", name="S2")
+    second.set_target_uids([doc.all_workpieces[0].uid])
+    workflow.add_step(first)
+    workflow.add_step(second)
+
+    assert _plan(workflow) == [
+        ("S1", ["A", "B"]),
+        ("S2", ["A"]),
+    ]
+
+
+def test_advanced_by_part_runs_a_target_through_its_own_steps(doc):
+    """A target runs the steps naming it, not every step."""
+    workflow = _workflow(doc, WorkflowByPartAdvanced, "A", "B")
+    parts = doc.all_workpieces
+    first = Step(typelabel="Contour", name="S1")
+    second = Step(typelabel="Contour", name="S2")
+    workflow.add_step(first, target_uid=parts[0].uid)
+    workflow.add_step(second, target_uid=parts[1].uid)
+
+    assert _plan(workflow) == [
+        ("S1", ["A"]),
+        ("S2", ["B"]),
+    ]
+
+
+def test_a_simple_structure_shares_one_target_list(doc):
+    """A step cannot run for a different set than its siblings."""
+    workflow = _workflow(doc, WorkflowByStep, "A", "B")
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+
+    assert step.target_uids == []
+    assert workflow.target_uids == [wp.uid for wp in doc.all_workpieces]
+    assert workflow.can_hold_targets() is True
+
+
+def test_a_geometry_less_step_runs_once_in_a_part_major_structure(doc):
+    """A step with no parts has no place among the target runs."""
+    workflow = _workflow(doc, WorkflowByPart, "A")
+    command = CommandStep(name="Home")
+    workflow.add_step(command)
+    workflow.add_step(Step(typelabel="Contour", name="Cut"))
+
+    assert _plan(workflow) == [
+        ("Home", []),
+        ("Cut", ["A"]),
+    ]
+
+
+def test_an_unknown_workflow_type_loads_as_the_default(doc):
+    """A newer file opens; the name is kept so a save keeps it."""
+    data = WorkflowByPart("W").to_dict()
+    data["workflow_type"] = "SomeFutureStructure"
+
+    loaded = Workflow.from_dict(data)
+
+    assert isinstance(loaded, WorkflowByStepAdvanced)
+    assert loaded.extra["workflow_type"] == "SomeFutureStructure"
+
+
+def test_each_structure_round_trips_through_its_own_type(doc):
+    """Saving and loading keeps the structure rather than the base one."""
+    for cls in BUILTIN_WORKFLOWS:
+        loaded = Workflow.from_dict(cls("W").to_dict())
+        assert type(loaded) is cls
+
+
+def test_converting_to_a_simple_structure_keeps_the_work(doc):
+    """Conversion changes the order, not which steps exist."""
+    source = _workflow(doc, WorkflowByStepAdvanced, "A", "B")
+    source.add_step(Step(typelabel="Contour", name="S1"))
+    source.add_step(Step(typelabel="Contour", name="S2"))
+
+    converted = WorkflowByPart.from_workflow(source)
+    converted.setup_uid = doc.setups[0].uid
+    doc.add_child(converted)
+
+    assert [step.name for step in converted.steps] == ["S1", "S2"]
+    assert _plan(converted) == [
+        ("S1", ["A"]),
+        ("S2", ["A"]),
+        ("S1", ["B"]),
+        ("S2", ["B"]),
+    ]
+    assert source.steps, "the source must be left untouched"
+
+
+def test_converting_to_a_part_major_advanced_structure_keeps_subsets(doc):
+    """A step keeps the targets it names, so its parts stay limited."""
+    source = _workflow(doc, WorkflowByStepAdvanced, "A", "B")
+    step = Step(typelabel="Contour", name="S")
+    step.set_target_uids([wp.uid for wp in doc.all_workpieces])
+    source.add_step(step)
+
+    converted = WorkflowByPartAdvanced.from_workflow(source)
+    converted.setup_uid = doc.setups[0].uid
+    doc.add_child(converted)
+
+    assert len(converted.steps) == 1
+    assert converted.steps[0].target_uids == [
+        wp.uid for wp in doc.all_workpieces
+    ]
+    assert _plan(converted) == [
+        ("S", ["A"]),
+        ("S", ["B"]),
+    ]
+
+
+def test_a_step_runs_only_the_current_targets_parts(doc):
+    """A step naming two groups does not drag one part into both runs."""
+    group_a = Group("A")
+    group_b = Group("B")
+    doc.add_child(group_a)
+    doc.add_child(group_b)
+    part_a = WorkPiece("a")
+    part_b = WorkPiece("b")
+    group_a.add_child(part_a)
+    group_b.add_child(part_b)
+
+    workflow = _workflow(doc, WorkflowByPartAdvanced)
+    step = Step(typelabel="Contour", name="S")
+    step.set_target_uids([group_a.uid, group_b.uid])
+    workflow.add_step(step)
+    workflow.set_target_uids([group_a.uid, group_b.uid])
+
+    assert _plan(workflow) == [
+        ("S", ["a"]),
+        ("S", ["b"]),
+    ]
+
+
+def test_a_step_that_names_no_target_of_its_own_runs_for_all(doc):
+    """A step added to an empty part-major workflow covers every target."""
+    workflow = _workflow(doc, WorkflowByPartAdvanced, "A", "B")
+    workflow.add_step(Step(typelabel="Contour", name="S"))
+
+    assert _plan(workflow) == [
+        ("S", ["A"]),
+        ("S", ["B"]),
+    ]

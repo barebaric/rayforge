@@ -78,6 +78,31 @@ ses paramètres, l’activer ou le désactiver, ou le supprimer. Le bouton **+**
 ajoute un workflow avec la couleur suivante de la palette ; la pastille de couleur à côté permet
 d’abord de choisir une couleur personnalisée.
 
+### Structures des workflows
+
+La structure d’un workflow détermine dans quel ordre la machine effectue son travail. **Ordre
+d’exécution** dans les paramètres du workflow en propose quatre :
+
+- **Par étape** — chaque étape s’exécute pour les pièces qu’elle nomme, avant que la suivante ne
+  commence. C’est la valeur par défaut, et elle fonctionne comme avant.
+- **Par pièce** — chaque pièce est terminée avant que la suivante ne commence, en exécutant les
+  étapes qui la nomment.
+- **Par étape, pièces partagées** — une seule liste de pièces pour tout le workflow, et chaque étape
+  s’exécute pour toutes avant que la suivante ne commence.
+- **Par pièce, pièces partagées** — une seule liste de pièces pour tout le workflow, et chaque pièce
+  passe par toutes les étapes avant que la suivante ne commence.
+
+Les deux structures partagées gardent une liste unique de pièces au niveau du workflow, si bien que
+modifier les pièces d’une étape modifie la liste pour toutes les étapes. Les deux autres laissent
+chaque étape nommer ses propres pièces, de sorte qu’une étape peut couvrir trois pièces et la
+suivante une seule. Choisissez la structure qui correspond à votre travail : les pièces d’un même
+dessin qui partagent des opérations conviennent à une liste partagée, tandis que les pièces qui ont
+chacune leurs propres opérations conviennent à des cibles par étape.
+
+Convertir un workflow vers une autre structure conserve ses étapes, ses pièces, sa couleur, sa
+configuration et son identité. La boîte de dialogue avertit lorsque la conversion change ce pour
+quoi une étape s’exécute, et la conversion s’annule en une seule étape.
+
 ### Paramètres du workflow
 
 Sélectionnez un workflow et ouvrez **Paramètres du workflow…** depuis son menu contextuel, ou
@@ -98,22 +123,38 @@ exact.
 
 ## Mappage à l’import
 
-Lors de l’import d’un fichier vectoriel avec des calques nommés, la boîte de dialogue propose trois
-façons d’affecter les calques source au document :
+Lors de l’import d’un fichier vectoriel avec des calques nommés, la boîte de dialogue propose quatre
+façons de transformer les calques source en workflows :
 
-- **Mapper à l’existant** — affecte les calques source aux workflows existants par position. Le
-  premier calque source va au premier workflow, le deuxième au deuxième, et ainsi de suite.
-- **Nouveaux workflows** — crée un workflow pour chaque calque source.
-- **Aplatir** — importe tout dans un seul workflow.
+- **Un seul workflow** — construit un seul workflow dont les étapes sont les calques source, une
+  étape par calque, les calques de gravure en premier. C’est la valeur par défaut.
+- **Associer aux workflows existants** — associe les calques source aux workflows existants par
+  position. Le premier calque source va au premier workflow, le deuxième au deuxième, et ainsi de
+  suite.
+- **Un workflow par calque** — crée un workflow pour chaque calque source.
+- **Aplatir** — importe tout dans un seul workflow avec une seule pièce.
 
-Avec **Mapper à l’existant** et **Nouveaux workflows**, la boîte de dialogue liste les calques
-source avec un interrupteur pour chacun. Toutes les pièces d’un calque source restent dans le même
-workflow. Un workflow réutilisé conserve sa couleur existante.
+Avec **Un seul workflow**, un choix d’**Ordre d’exécution** apparaît à côté : **Calque par calque**
+exécute un calque sur tout le dessin avant le suivant, et **Pièce par pièce** termine chaque pièce
+sur tous ses calques d’abord. Pièce par pièce convient à un fichier qui regroupe les calques de
+chaque pièce, car la machine termine alors une pièce au lieu de découper toutes les pièces d’un
+calque avant d’en graver une.
 
-Active **Grouper les calques importés** dans la boîte de dialogue pour conserver ces workflows par
-calque tout en réunissant toutes les pièces importées dans un groupe. Le groupe peut être déplacé,
-mis à l’échelle, aligné et retourné comme une unité ; après l’avoir dégroupé, chaque pièce reste sur
-son workflow.
+Les autres choix listent les calques source avec un interrupteur pour chacun. Toutes les pièces d’un
+calque source restent dans le même workflow. Un workflow réutilisé conserve sa couleur existante.
+
+Activez **Grouper les calques importés** dans la boîte de dialogue pour réunir toutes les pièces
+importées dans un groupe. Le groupe peut être déplacé, mis à l’échelle, aligné et retourné comme une
+unité ; en le dégroupant, chaque pièce reste sur son workflow. Cela est indépendant des groupes que
+le fichier porte lui-même, qui sont conservés comme groupes imbriqués et à nouveau associés au
+rechargement du fichier.
+
+## Modifier la structure d’un workflow
+
+**Ordre d’exécution** dans les paramètres du workflow change la façon dont un workflow existant
+exécute son travail. La conversion demande d’abord confirmation lorsqu’elle change ce pour quoi une
+étape s’exécute, et un seul annuler rétablit l’ancienne structure. Voir
+[Workflows et configurations](#workflows) pour les quatre structures.
 
 ## Ordre d’exécution et hooks
 

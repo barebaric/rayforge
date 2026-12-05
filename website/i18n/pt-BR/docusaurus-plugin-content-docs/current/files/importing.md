@@ -56,25 +56,40 @@ de configuração para todos os tipos de arquivo suportados. O diálogo permite:
 
 ### Modo de Importação de Camadas
 
-Ao importar arquivos que contêm múltiplas camadas (como arquivos SVG ou PDF com camadas nomeadas), o
-diálogo oferece três formas de mapear as camadas de origem para os fluxos de trabalho:
+Ao importar arquivos que contêm várias camadas (como arquivos SVG, DXF, LightBurn ou PDF com camadas
+nomeadas), o diálogo oferece quatro formas de transformar as camadas de origem em fluxos de
+trabalho:
 
-- **Mapear para Existentes**: Corresponda as camadas importadas aos fluxos de trabalho existentes. A
-  primeira camada de origem é colocada no primeiro fluxo de trabalho do seu projeto, a segunda no
-  segundo e assim por diante. Este é o padrão e funciona bem quando seu documento já tem fluxos de
-  trabalho configurados.
-- **Novos Fluxos de Trabalho**: Cria um novo fluxo de trabalho no documento para cada camada
-  importada. Isso mantém o conteúdo importado separado do trabalho existente.
-- **Achatar**: Mescla todas as camadas importadas em um único fluxo de trabalho. Útil quando você
-  quer tudo em um fluxo de trabalho independentemente da estrutura original.
+- **Um fluxo de trabalho**: Criar um único fluxo de trabalho cujas etapas sejam as camadas de
+  origem, uma etapa por camada. As camadas rodam em ordem, as de gravação primeiro, de modo que a
+  máquina conclui uma operação em todo o desenho antes de começar a próxima. É o padrão e o adequado
+  quando as camadas são etapas de um mesmo trabalho.
+- **Corresponder aos existentes**: Atribuir as camadas importadas aos fluxos de trabalho existentes.
+  A primeira camada de origem vai para o primeiro fluxo de trabalho do seu projeto, a segunda para o
+  segundo, e assim por diante. Funciona bem quando o documento já tem fluxos configurados.
+- **Um fluxo de trabalho por camada**: Criar um novo fluxo de trabalho no documento para cada camada
+  importada. Mantém o conteúdo importado separado do trabalho existente e combina com arquivos cujas
+  camadas são realmente trabalhos distintos.
+- **Achatar**: Juntar todas as camadas importadas em um único fluxo de trabalho com uma única peça.
+  Útil quando você quer tudo em uma peça, qualquer que seja a estrutura original.
 
-**Agrupar camadas importadas** é independente dessa escolha. Quando ativada, todas as peças
-importadas do arquivo são colocadas em um único grupo, para que o gráfico possa ser movido,
-escalado, alinhado e invertido como uma unidade. Cada peça permanece no fluxo de trabalho da sua
-camada de origem e mantém suas próprias etapas e configurações, então um SVG com várias camadas
-ainda pode ser cortado e gravado com fluxos de trabalho diferentes. Selecione o grupo e escolha
-**Desagrupar** quando quiser editar as peças individualmente. A opção fica desativada quando
-**Achatar** mescla as camadas em uma única peça.
+**Ordem de execução** aparece com **Um fluxo de trabalho** e decide se as camadas rodam uma após a
+outra (**Camada por camada**) ou se cada peça é concluída em todas as suas camadas antes de a
+próxima começar (**Peça por peça**). Peça por peça é o adequado quando o arquivo agrupa as camadas
+de cada peça: a máquina conclui uma peça em vez de cortar todas as peças de uma camada antes de
+gravar qualquer uma.
+
+**Agrupar camadas importadas** é independente dessa escolha. Quando ativado, todas as peças
+importadas do arquivo são colocadas em um grupo, de modo que o gráfico pode ser movido, escalado,
+alinhado e invertido como uma unidade. Cada peça permanece no fluxo de trabalho da sua camada de
+origem e mantém suas próprias etapas e ajustes. Selecione o grupo e escolha **Desagrupar** quando
+quiser editar as peças separadamente. A opção fica desativada quando **Achatar** junta as camadas em
+uma única peça.
+
+Arquivos que trazem seus próprios grupos, como blocos DXF e arquivos LightBurn, são importados com
+essa estrutura: a árvore do documento mostra os grupos aninhados como no arquivo, e cada peça
+aparece sob o grupo a que pertence. Mover ou escalar um grupo move tudo dentro dele. Recarregar o
+arquivo após uma edição mantém os grupos e associa cada peça à sua equivalente na nova versão.
 
 ### Método 1: Menu Arquivo
 

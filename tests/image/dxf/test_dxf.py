@@ -806,19 +806,38 @@ class TestDXFBlockGroups:
         assert len(groups) == 1
         assert groups[0].name == "TestBlock"
 
-    def test_nested_block_is_one_group(
+    def test_nested_block_keeps_its_nesting(
         self, nested_block_dxf_importer: DxfImporter
     ):
+        """The insertion inside a block is a group inside the block's."""
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
         result = nested_block_dxf_importer.get_doc_items(spec)
         assert result and result.payload
         items = result.payload.items
 
-        groups = _groups_of(items)
-        assert [group.name for group in groups] == ["OUTER"]
-        assert _world_rect(_workpieces_of(groups[0])[0]) == pytest.approx(
-            (100.0, 5.0, 110.0, 15.0)
-        )
+        (outer,) = _groups_of(items)
+        assert outer.name == "OUTER"
+        assert _workpieces_of(outer) == []
+
+        (inner,) = _groups_of(outer.children)
+        assert inner.name == "INNER"
+        (piece,) = _workpieces_of(inner)
+        assert _source_layer(piece) == "LAYER_A"
+        assert _world_rect(piece) == pytest.approx((100.0, 5.0, 110.0, 15.0))
+
+    def test_flatten_merges_a_nested_block_into_the_outer_one(
+        self, nested_block_dxf_importer: DxfImporter
+    ):
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        result = nested_block_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+        items = result.payload.items
+
+        (outer,) = _groups_of(items)
+        assert outer.name == "OUTER"
+        assert _groups_of(outer.children) == []
+        (piece,) = _workpieces_of(outer)
+        assert _world_rect(piece) == pytest.approx((100.0, 5.0, 110.0, 15.0))
 
     def test_block_with_curves_stays_analytic(
         self, block_arc_dxf_importer: DxfImporter

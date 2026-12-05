@@ -39,6 +39,7 @@ from ..core.vectorization_spec import (
     VectorizationSpec,
 )
 from ..core.workflow import Workflow
+from ..core.workflow_types import default_workflow
 from ..core.workpiece import WorkPiece
 from ..image import (
     Importer,
@@ -69,6 +70,7 @@ from ..image.svg.exporter import (
 )
 from ..pipeline.artifact import JobArtifact
 from ..pipeline.artifact.handle import BaseArtifactHandle
+from .import_plan import ImportPlan, LayerStep, plan_import
 from .layout.align import PositionAtStrategy
 
 if TYPE_CHECKING:
@@ -503,6 +505,7 @@ class FileCmd:
         items: list[DocItem],
         mode: LayerImportMode,
         source_layers: list[SourceLayerInfo] | None = None,
+        vectorization_spec: VectorizationSpec | None = None,
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """
         Resolve each imported workpiece to a (owner, item) pair and
@@ -516,6 +519,10 @@ class FileCmd:
         remaining source layers; FLATTEN assigns all of them to the
         first workflow.
 
+        A spec asking for a run order builds one workflow instead, with
+        one step per source layer: the layers are operations, so they
+        run in the order the plan gives them.
+
         Returns (pairs, dest_workflows): the flat list of
         (destination_owner, item_to_add) tuples and the workflows that
         received imported parts.
@@ -524,6 +531,9 @@ class FileCmd:
         target_setup = doc.setups[0]
         grouped = self._group_by_source_layer(items)
         layers_by_id = {info.layer_id: info for info in (source_layers or [])}
+        plan = self._import_plan(items, source_layers, vectorization_spec)
+        if plan is not None and plan.one_workflow:
+            return self._one_workflow(target_setup, items, plan)
         if mode is LayerImportMode.MAP_TO_EXISTING:
             return self._map_to_existing(
                 target_setup, items, grouped, layers_by_id
@@ -533,6 +543,19 @@ class FileCmd:
                 target_setup, items, grouped, layers_by_id
             )
         return self._flatten(target_setup, items)
+
+    @staticmethod
+    def _import_plan(
+        items: list[DocItem],
+        source_layers: list[SourceLayerInfo] | None,
+        vectorization_spec: VectorizationSpec | None,
+    ):
+        """The plan an import asked for, or None for one per layer."""
+        if not isinstance(vectorization_spec, PassthroughSpec):
+            return None
+        if vectorization_spec.run_order is None or not source_layers:
+            return None
+        return plan_import(items, source_layers, vectorization_spec.run_order)
 
     @staticmethod
     def _iter_workpieces(items: list[DocItem]) -> list[WorkPiece]:
@@ -637,7 +660,9 @@ class FileCmd:
             )
             if workflow is not None:
                 return workflow
-        workflow = Workflow(_("Workflow {number}").format(number=index + 1))
+        workflow = default_workflow(
+            _("Workflow {number}").format(number=index + 1)
+        )
         workflow.setup_uid = target_setup.uid
         self._ensure_step(workflow, None, workpieces)
         self._assign(workflow, workpieces)
@@ -694,7 +719,7 @@ class FileCmd:
         doc = self._editor.doc
         pairs: list[tuple[DocItem, DocItem]] = []
         dest_workflows: list[Workflow] = []
-        reusable, default_workflow = self._scope_existing_workflows(doc)
+        reusable, fallback_workflow = self._scope_existing_workflows(doc)
         for layer_id, workpieces in grouped.items():
             info = layers_by_id.get(layer_id)
             workflow = self._take_reusable_workflow(reusable, info, workpieces)
@@ -704,8 +729,8 @@ class FileCmd:
                 )
                 if workflow is not None:
                     pairs.append((doc, workflow))
-            if workflow is None and default_workflow is not None:
-                workflow = default_workflow
+            if workflow is None and fallback_workflow is not None:
+                workflow = fallback_workflow
                 self._ensure_step(workflow, info, workpieces)
                 self._assign(workflow, workpieces)
             if workflow is not None and workflow not in dest_workflows:
@@ -724,7 +749,7 @@ class FileCmd:
         workflow = doc.workflows[0] if doc.workflows else None
         imported_parts = self._iter_workpieces(items)
         if workflow is None:
-            workflow = Workflow(_("Workflow 1"))
+            workflow = default_workflow(_("Workflow 1"))
             workflow.setup_uid = target_setup.uid
             self._ensure_step(workflow, None, imported_parts)
             pairs.append((doc, workflow))
@@ -732,6 +757,59 @@ class FileCmd:
             self._ensure_step(workflow, None, imported_parts)
         self._assign(workflow, imported_parts)
         return pairs, [workflow]
+
+    def _one_workflow(
+        self,
+        target_setup: Setup,
+        items: list[DocItem],
+        plan: ImportPlan,
+    ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
+        """Builds the single workflow an import plan asks for.
+
+        The workflow holds one step per source layer, in the plan's
+        order. An existing workflow with no steps takes the imported
+        work, so a document that starts with an empty workflow does not
+        gain a second one; otherwise the import creates one named after
+        the imported work.
+        """
+        doc = self._editor.doc
+        pairs: list[tuple[DocItem, DocItem]] = [(doc, item) for item in items]
+        reusable = [
+            workflow for workflow in doc.workflows if not workflow.steps
+        ]
+        workflow = reusable[0] if reusable else None
+        if workflow is None:
+            workflow = default_workflow(_("Workflow 1"))
+            pairs.append((doc, workflow))
+        workflow.setup_uid = target_setup.uid
+        for layer_step in plan.steps:
+            self._add_layer_step(workflow, layer_step)
+        return pairs, [workflow]
+
+    def _add_layer_step(self, workflow: Workflow, layer_step: LayerStep):
+        """Adds one layer's work to the workflow as its own step.
+
+        The step type follows the same rules an import without a plan
+        uses (an image layer engraves, a colour rule decides, otherwise a
+        contour), so a layer's work keeps the operation it would have had
+        on its own workflow. The step names the layer and runs for the
+        layer's parts only.
+        """
+        before = set(workflow.steps)
+        if layer_step.settings:
+            ItemAssembler.apply_settings_to_workflow(
+                workflow, layer_step.name, layer_step.settings
+            )
+        else:
+            self._editor.step.add_default_steps_for_workflow(
+                workflow, layer_step.targets, force=True
+            )
+        uids = [part.uid for part in layer_step.targets]
+        for step in workflow.steps:
+            if step in before:
+                continue
+            step.set_name(layer_step.name)
+            step.set_target_uids(uids)
 
     @staticmethod
     def _layer_import_mode(
@@ -749,6 +827,7 @@ class FileCmd:
         mode: LayerImportMode,
         cmd_name: str,
         source_layers: list[SourceLayerInfo] | None = None,
+        vectorization_spec: VectorizationSpec | None = None,
     ) -> list[Workflow]:
         """
         Adds the imported items to the document model using the history
@@ -758,7 +837,7 @@ class FileCmd:
         Returns the workflows that received items.
         """
         pairs, new_workflows = self._resolve_destinations(
-            items, mode, source_layers
+            items, mode, source_layers, vectorization_spec
         )
 
         with self._editor.history_manager.transaction(cmd_name) as t:
@@ -798,7 +877,9 @@ class FileCmd:
 
         cmd_name = _("Import {filename}").format(filename=filename.name)
         mode = self._layer_import_mode(vectorization_spec)
-        return self._commit_items(items, mode, cmd_name, source_layers)
+        return self._commit_items(
+            items, mode, cmd_name, source_layers, vectorization_spec
+        )
 
     def _finalize_import_on_main_thread(
         self,
