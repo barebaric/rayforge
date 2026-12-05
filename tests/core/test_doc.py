@@ -1035,3 +1035,58 @@ def test_coloring_leaves_a_step_the_user_colored_alone():
 
     assert chosen.color == "#123456"
     assert fresh.color and fresh.color != "#123456"
+
+
+def test_coloring_replaces_duplicate_colors_when_asked():
+    """An import resolves duplicates; a user's colors survive.
+
+    Two source layers may name the same color. The import asks for
+    duplicates to be replaced, because a layer's color describes its
+    operation rather than a choice the user made.
+    """
+    from rayforge.core.step import Step
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = Doc()
+    first = Step(typelabel="Contour", name="First")
+    first.set_color("#123456")
+    second = Step(typelabel="Contour", name="Second")
+    second.set_color("#123456")
+    doc.workflows[0].add_child(first)
+    doc.workflows[0].add_child(second)
+    doc.add_child(WorkPiece("P"))
+
+    doc.color_uncolored_steps(replace_duplicates=True)
+
+    assert first.color == "#123456"
+    assert second.color != "#123456"
+
+
+def test_coloring_reports_the_change_so_rows_repaint():
+    """A silent write leaves the tree showing the color from before.
+
+    The rows read this through signals, so a plain attribute write is
+    invisible to them; the setter is what makes the tree redraw.
+    """
+    from rayforge.core.step import Step
+    from rayforge.core.workpiece import WorkPiece
+
+    doc = Doc()
+    doc.add_child(WorkPiece("P"))
+    step = Step(typelabel="Contour", name="S")
+    # Attached before the document sees it, so nothing colored it yet.
+    doc.workflows[0].add_child(step)
+    step.color = None
+
+    seen = []
+
+    def _record(sender, **kwargs):
+        seen.append(kwargs)
+
+    # weak=False: a lambda here is collected before the signal fires.
+    doc.descendant_updated.connect(_record, weak=False)
+
+    doc.color_uncolored_steps()
+
+    assert step.color
+    assert seen, "coloring must emit an update so the tree refreshes"

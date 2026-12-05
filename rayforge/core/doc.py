@@ -486,26 +486,34 @@ class Doc(DocItem):
         """All steps of all workflows, in run order."""
         return [step for workflow in self.workflows for step in workflow.steps]
 
-    def color_uncolored_steps(self):
-        """Gives every step without a color one, all of them distinct.
+    def color_uncolored_steps(self, *, replace_duplicates: bool = False):
+        """Gives every step a color, telling the steps apart.
 
         Coloring at the document rather than per workflow is what makes
         distinctness possible: an import creates one workflow per source
         layer, so each workflow on its own sees only its single step and
-        would pick the same first color. Steps a user already colored
-        are left alone.
+        would pick the same first color.
+
+        An uncolored step gets one. ``replace_duplicates`` also
+        recolors a step whose color another step already uses, which is
+        what an import wants: the source layer's color describes the
+        operation, so two layers that name the same color are not a
+        choice worth preserving.
         """
-        uncolored = [
-            step
-            for step in self.steps
-            if step.needs_workpieces and not step.color
-        ]
-        if not uncolored:
-            return
-        used = {step.color for step in self.steps if step.color}
-        for step in uncolored:
-            step.color = pick_contrasting_color(used)
-            used.add(step.color)
+        used: set[str] = set()
+        for step in self.steps:
+            if not step.needs_workpieces:
+                continue
+            keep = step.color and (
+                not replace_duplicates or step.color not in used
+            )
+            if not keep:
+                # The setter, not a plain assignment: the tree and the
+                # canvas read this through signals, so a silent write
+                # would leave the rows showing the old color.
+                step.set_color(pick_contrasting_color(used))
+            if step.color:
+                used.add(step.color)
 
     def workflows_in(
         self, setup_uids: Iterable[str] | None = None

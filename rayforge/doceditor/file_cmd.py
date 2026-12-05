@@ -667,11 +667,15 @@ class FileCmd:
             return None
         workflow = reusable.pop(0)
         if info is not None:
-            if info.color:
-                workflow.set_color(info.color)
             workflow.set_steps([])
         self._ensure_step(workflow, info, workpieces)
         self._assign(workflow, workpieces)
+        if info is not None and info.color:
+            # The source layer's color describes the operation, so it
+            # colors the step rather than the workflow.
+            for step in workflow.steps:
+                if step.color is None:
+                    step.set_color(info.color)
         return workflow
 
     def _new_workflows(
@@ -837,7 +841,7 @@ class FileCmd:
         # 4. Color the new steps against the whole document. An import
         #    builds one workflow per source layer, so coloring within a
         #    workflow would give every layer's first step the same color.
-        self._editor.doc.color_uncolored_steps()
+        self._editor.doc.color_uncolored_steps(replace_duplicates=True)
 
     def load_file_from_path(
         self,

@@ -45,8 +45,6 @@ class WorkflowCmd:
             return None
         workflow = Workflow(name=source_layer.name)
         workflow.setup_uid = setup.uid
-        if source_layer.color:
-            workflow.set_color(source_layer.color)
         if source_layer.settings:
             ItemAssembler.apply_settings_to_workflow(
                 workflow, source_layer.name, source_layer.settings
@@ -62,6 +60,11 @@ class WorkflowCmd:
         uids = [wp.uid for wp in workpieces]
         for step in workflow.steps:
             step.set_target_uids(uids)
+            # The source layer's color describes the operation, and the
+            # operation is the step. It becomes the step's color so the
+            # workflow itself stays uncolored, which is the default.
+            if source_layer.color and not step.color:
+                step.set_color(source_layer.color)
         return workflow
 
     def add_workflow(self, setup: Setup, workflow: Workflow):
