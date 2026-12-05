@@ -1042,6 +1042,78 @@ def test_groups_can_be_reordered():
 
 
 @pytest.mark.ui
+def test_a_group_dropped_on_a_step_assigns_it_intact():
+    """A step takes a group as one target rather than flattening it.
+
+    The group keeps its place in the Parts section; the step gains one
+    target uid, so the assignment survives the group being reorganized.
+    """
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("A"))
+    step = Step(typelabel="Contour", name="S")
+    doc.workflows[0].add_step(step)
+    step.set_target_uids([])
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.target_assignment_requested)
+        source = tree.find_row(group.uid)
+        step_row = tree.find_row(step.uid)
+        assert source is not None and step_row is not None
+
+        dropped = _drop(tree, source, step_row, "middle")
+
+        assert dropped is True
+        assert events == [
+            {
+                "workflow": doc.workflows[0],
+                "step": step,
+                "target_uid": group.uid,
+                "before_target_uid": None,
+            }
+        ]
+        # The group stays a document item; only the step's list changed.
+        assert group in doc.content_items
+    finally:
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+def test_a_group_already_on_a_step_offers_no_second_target():
+    """Assigning the same group twice would only duplicate one uid."""
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("A"))
+    step = Step(typelabel="Contour", name="S")
+    doc.workflows[0].add_step(step)
+    step.set_target_uids([group.uid])
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        source = tree.find_row(group.uid)
+        step_row = tree.find_row(step.uid)
+        assert source is not None and step_row is not None
+        tree.drag._dragged = source
+
+        top = step_row.translate_coordinates(tree.tree_widget, 0, 0)
+        assert top is not None
+        zone = tree.drag._resolve(
+            _content_x(step_row, tree),
+            top[1] + step_row.get_height() / 2,
+        )
+        assert source.can_land(zone) is False
+    finally:
+        tree.drag._dragged = None
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
 def test_a_group_offers_no_target_inside_itself():
     """A group dropped on its own row would hang below itself.
 
@@ -1582,4 +1654,209 @@ async def test_a_group_dragged_into_another_group_moves_there(doc_editor):
         assert source.parent is target
         assert target.children == [source, first]
     finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_dropped_on_a_workflow_assigns_it_to_every_step():
+    """A workflow takes a group as one target for all of its steps."""
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("A"))
+    workflow = doc.workflows[0]
+    first = Step(typelabel="Contour", name="One")
+    second = Step(typelabel="Contour", name="Two")
+    workflow.add_step(first)
+    workflow.add_step(second)
+    first.set_target_uids([])
+    second.set_target_uids([])
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.target_assignment_requested)
+        source = tree.find_row(group.uid)
+        workflow_row = tree.find_row(workflow.uid)
+        assert source is not None and workflow_row is not None
+
+        dropped = _drop(tree, source, workflow_row, "middle")
+
+        assert dropped is True
+        assert events == [
+            {
+                "workflow": workflow,
+                "step": None,
+                "target_uid": group.uid,
+                "before_target_uid": None,
+            }
+        ]
+        assert group in doc.content_items
+    finally:
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_target_row_shows_no_expander():
+    """A group target is one row; there is nothing beneath it to open."""
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("A"))
+    group.add_child(WorkPiece("B"))
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+    step.set_target_uids([group.uid])
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        row = tree.find_target_row(group.uid)
+        assert row is not None
+        assert row.spec.has_children is False
+        # The twisty exists for every foldable row kind, but a row
+        # with no children leaves it insensitive and invisible.
+        assert row._twisty is None or row._twisty.get_opacity() == 0
+        assert row._twisty is None or not row._twisty.get_sensitive()
+
+        labels = [r.spec.label for r in tree.rows() if r.spec.kind == "target"]
+        assert labels == ["G"]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_drops_on_a_step_that_already_has_targets():
+    """A step with targets still takes a group as an assignment.
+
+    The step's targets sit in the list a drop resolves against, so a
+    pointer among them names a position rather than the row itself.
+    That position is an assignment, not an insertion: a step holds uids
+    and has no children to insert into.
+    """
+    doc = Doc()
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+    existing = WorkPiece("Existing")
+    doc.add_child(existing)
+    step.set_target_uids([existing.uid])
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("A"))
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.target_assignment_requested)
+        reorders = _captured(tree.content_reorder_requested)
+        source = tree.find_row(group.uid)
+        existing_row = tree.find_target_row(existing.uid)
+        assert source is not None and existing_row is not None
+
+        # Dropped just under the target the step already has, which is
+        # a position inside the step's list rather than the step row.
+        x, y = _point(existing_row, tree, "bottom")
+        dropped = tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+        assert dropped is True
+        assert reorders == []
+        assert events == [
+            {
+                "workflow": workflow,
+                "step": step,
+                "target_uid": group.uid,
+                "before_target_uid": None,
+            }
+        ]
+        assert group in doc.content_items
+    finally:
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_joins_a_step_at_the_position_it_was_dropped():
+    """A drop among a step's targets names where the group goes.
+
+    A step's list is a uid list, so a position in it is meaningful even
+    though the rows are not children of the step. The request carries
+    the anchor, so the group is inserted there rather than appended.
+    """
+    doc = Doc()
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+    first, second, third = (WorkPiece(n) for n in ("A", "B", "C"))
+    for wp in (first, second, third):
+        doc.add_child(wp)
+    step.set_target_uids([first.uid, second.uid, third.uid])
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("X"))
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.target_assignment_requested)
+        source = tree.find_row(group.uid)
+        second_row = tree.find_target_row(second.uid)
+        assert source is not None and second_row is not None
+
+        # The top edge of B means "in front of B".
+        x, y = _point(second_row, tree, "top")
+        dropped = tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+        assert dropped is True
+        assert events == [
+            {
+                "workflow": workflow,
+                "step": step,
+                "target_uid": group.uid,
+                "before_target_uid": second.uid,
+            }
+        ]
+    finally:
+        tree.clear_drop_markers()
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_group_appends_to_a_step_when_nothing_is_below_it():
+    """A drop past the last target carries no anchor, so it appends."""
+    doc = Doc()
+    workflow = doc.workflows[0]
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+    only = WorkPiece("Only")
+    doc.add_child(only)
+    step.set_target_uids([only.uid])
+    group = Group("G")
+    doc.add_child(group)
+    group.add_child(WorkPiece("X"))
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.target_assignment_requested)
+        source = tree.find_row(group.uid)
+        only_row = tree.find_target_row(only.uid)
+        assert source is not None and only_row is not None
+
+        x, y = _point(only_row, tree, "bottom")
+        dropped = tree.drag.on_drop(None, drag_payload(source.spec), x, y)
+
+        assert dropped is True
+        assert events == [
+            {
+                "workflow": workflow,
+                "step": step,
+                "target_uid": group.uid,
+                "before_target_uid": None,
+            }
+        ]
+    finally:
+        tree.clear_drop_markers()
         window.destroy()

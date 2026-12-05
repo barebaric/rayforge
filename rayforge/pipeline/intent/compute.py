@@ -38,7 +38,6 @@ class ComputeStageMixin(BuildContextMixin):
             str, list[tuple[str, int, WorkPiece | None]]
         ] = {}
         for workflow in workflows:
-            workpieces = workflow.workpieces
             for step in workflow.steps:
                 if not step.enabled:
                     continue
@@ -47,11 +46,11 @@ class ComputeStageMixin(BuildContextMixin):
                         step, nodes
                     )
                     continue
-                step_workpieces = step.selected_workpieces(workpieces)
+                step_workpieces = workflow.step_workpieces(step)
                 if not step_workpieces:
                     logger.warning(
-                        "Step %r matches none of its workflow's "
-                        "workpieces (selected uids: %r); skipping it",
+                        "Step %r matches no workpieces (selected uids: "
+                        "%r); skipping it",
                         step.name,
                         step.target_uids,
                     )

@@ -1091,9 +1091,11 @@ class ActionManager:
 
 
 def _has_assigned_step(doc, workpiece: WorkPiece) -> bool:
-    """Whether any step in the document operates on *workpiece*."""
-    for workflow in doc.workflows:
-        for step in workflow.steps:
-            if workpiece.uid in step.target_uids:
-                return True
-    return False
+    """Whether any step in the document operates on *workpiece*.
+
+    A part inside a targeted group counts, so a group assignment is
+    not mistaken for an unassigned part.
+    """
+    return any(
+        workflow.covers_workpiece(workpiece.uid) for workflow in doc.workflows
+    )

@@ -4,6 +4,7 @@ import pytest
 from raygeo.geo import Matrix
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
@@ -331,3 +332,86 @@ def test_bulk_removed_steps_stop_bubbling(workflow):
 
     assert workflow.steps == []
     handler.assert_not_called()
+
+
+def _doc_with_group() -> tuple[Doc, Workflow, Group, WorkPiece]:
+    """A document whose only workflow targets a group."""
+    doc = Doc()
+    workflow = doc.workflows[0]
+    group = Group("Ribs")
+    doc.add_child(group)
+    left = WorkPiece("Rib L")
+    right = WorkPiece("Rib R")
+    group.add_child(left)
+    group.add_child(right)
+    return doc, workflow, group, left
+
+
+def test_a_group_target_expands_to_its_members():
+
+    _doc, workflow, group, left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids([group.uid])
+    workflow.add_child(step)
+
+    assert isinstance(group, Group)
+    assert [wp.name for wp in workflow.step_workpieces(step)] == [
+        "Rib L",
+        "Rib R",
+    ]
+    assert left in workflow.step_workpieces(step)
+
+
+def test_a_group_target_makes_the_workflow_cover_its_members():
+    _doc, workflow, group, _left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids([group.uid])
+    workflow.add_child(step)
+
+    assert workflow.covers_workpiece(workflow.step_workpieces(step)[0].uid)
+    assert workflow.has_runnable_steps() is True
+
+
+def test_the_group_and_its_parts_yield_each_part_once():
+    _doc, workflow, group, left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids([group.uid, left.uid])
+    workflow.add_child(step)
+
+    assert [wp.name for wp in workflow.step_workpieces(step)] == [
+        "Rib L",
+        "Rib R",
+    ]
+
+
+def test_a_deleted_target_uid_resolves_to_nothing():
+    _doc, workflow, group, _left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    step.set_target_uids(["gone", group.uid])
+    workflow.add_child(step)
+
+    assert [wp.name for wp in workflow.step_workpieces(step)] == [
+        "Rib L",
+        "Rib R",
+    ]
+
+
+def test_a_new_step_inherits_the_groups_not_their_parts():
+    """Assigning a group must not decay into a list of individual parts."""
+    _doc, workflow, group, _left = _doc_with_group()
+    first = Step(typelabel="Contour", name="First")
+    first.set_target_uids([group.uid])
+    workflow.add_child(first)
+
+    second = Step(typelabel="Contour", name="Second")
+    workflow.add_step(second)
+
+    assert second.target_uids == [group.uid]
+
+
+def test_the_base_workflow_keeps_targets_on_its_steps():
+    _doc, workflow, _group, _left = _doc_with_group()
+
+    assert workflow.can_hold_targets() is False
+    with pytest.raises(NotImplementedError):
+        workflow.add_target("x")

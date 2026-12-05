@@ -15,6 +15,7 @@ from raygeo.cnc.execution.specs import (
 from raygeo.pipeline.stage import StageSpec
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.setup import Setup
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine_panel import PanelOrientation
@@ -251,3 +252,52 @@ def test_stage_job_node_is_aggregate(isolated_machine):
     nodes = IntentBuilder(machine=isolated_machine).build(doc)
     job_node = next(n for n in nodes if n.key == job_key())
     assert isinstance(job_node.stage, StageSpec.Aggregate)
+
+
+def test_a_group_target_reaches_every_part_inside_it(isolated_machine):
+    """Assigning the group must run the same work as its parts.
+
+    The group uid stands for its members, so a step that targets one
+    builds a compute node per member, not one for the group.
+    """
+    step = _TestStep(name="s1")
+    wp_a = WorkPiece(name="a")
+    wp_a.uid = "wp-a"
+    wp_b = WorkPiece(name="b")
+    wp_b.uid = "wp-b"
+    group = Group("g")
+    group.uid = "group-1"
+    doc = _make_doc(step, wp_a, wp_b)
+    doc.add_child(group)
+    group.add_child(wp_a)
+    group.add_child(wp_b)
+    step.set_target_uids(["group-1"])
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    keys = [n.key for n in nodes]
+
+    assert workpiece_key("wp-a", step.uid) in keys
+    assert workpiece_key("wp-b", step.uid) in keys
+    assert step_key(step.uid) in keys
+
+
+def test_a_group_and_its_parts_do_not_double_the_nodes(isolated_machine):
+    """The same part reached two ways is still computed once."""
+    step = _TestStep(name="s1")
+    wp_a = WorkPiece(name="a")
+    wp_a.uid = "wp-a"
+    wp_b = WorkPiece(name="b")
+    wp_b.uid = "wp-b"
+    group = Group("g")
+    group.uid = "group-1"
+    doc = _make_doc(step, wp_a, wp_b)
+    doc.add_child(group)
+    group.add_child(wp_a)
+    group.add_child(wp_b)
+    step.set_target_uids(["group-1", "wp-a"])
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+    keys = [n.key for n in nodes]
+
+    assert keys.count(workpiece_key("wp-a", step.uid)) == 1
+    assert keys.count(workpiece_key("wp-b", step.uid)) == 1

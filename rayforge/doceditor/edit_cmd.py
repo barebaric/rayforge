@@ -258,17 +258,15 @@ class EditCmd:
         history = self._editor.history_manager
         top_level_items = self._get_top_level_items(items)
 
-        # Every workpiece about to disappear, including those inside a
-        # removed group. Steps reference workpieces by uid, so a stale
-        # reference would otherwise outlive the part in the saved file.
+        # Every item about to disappear, including those inside a
+        # removed group. Steps reference targets by uid, so a stale
+        # reference would otherwise outlive the item in the saved file.
+        # A group is itself a target once it is assigned to a step, so
+        # its own uid counts as well as the uids of its parts.
         removed_target_uids = {
-            workpiece.uid
+            descendant.uid
             for item in top_level_items
-            for workpiece in (
-                [item]
-                if isinstance(item, WorkPiece)
-                else item.get_descendants(of_type=WorkPiece)
-            )
+            for descendant in (item, *item.get_descendants())
         }
 
         with history.transaction(_(transaction_name)) as t:
@@ -293,7 +291,7 @@ class EditCmd:
                 self._drop_step_references(removed_target_uids)
 
     def _drop_step_references(self, removed_uids: set[str]) -> None:
-        """Removes deleted workpieces from every step's target list.
+        """Removes deleted items from every step's target list.
 
         Runs inside the removal transaction so undo restores the step
         assignments together with the parts.

@@ -491,8 +491,16 @@ class Sidebar(Gtk.Box):
         workflow: Workflow,
         step: Step | None,
         target_uid: str,
+        before_target_uid: str | None = None,
     ):
-        """Adds a dragged target to a workflow's step(s), undoably."""
+        """Adds a dragged target to a workflow's step(s), undoably.
+
+        ``before_target_uid`` is the target the drop landed in front
+        of, so a group dropped among a step's targets joins at that
+        position instead of at the end. Only the step that owns the
+        list can honour it; a workflow hands the target to every step,
+        each of which appends.
+        """
         steps = [step] if step is not None else workflow.steps
         missing = [
             item
@@ -510,9 +518,15 @@ class Sidebar(Gtk.Box):
         )
         with self.editor.doc.history_manager.transaction(label):
             for item in missing:
-                self.editor.step.set_step_targets(
-                    item, [*item.target_uids, target_uid]
-                )
+                if item is step:
+                    uids = uids_with_target_at(
+                        list(item.target_uids),
+                        target_uid,
+                        before_target_uid,
+                    )
+                else:
+                    uids = [*item.target_uids, target_uid]
+                self.editor.step.set_step_targets(item, uids)
 
     def _on_workflow_reorder_requested(
         self,

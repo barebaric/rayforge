@@ -23,6 +23,7 @@ from ..machine.models.spindle import SpindleHead
 from ..pipeline.transformer.registry import transformer_registry
 from ..shared.units.formatter import format_value
 from .capability import MachineCapability
+from .group import Group
 from .image_edit import ImageEditStep
 from .item import DocItem, VisibleMixin
 from .step_registry import step_registry
@@ -861,12 +862,48 @@ class Step(DocItem, VisibleMixin):
         """
         The given workpieces this step applies to, in input order.
 
-        The explicit target list selects the workpieces and silently
-        skips uids that are not present. An empty list means the step
-        applies to no workpieces.
+        A target is a part or a group, so a group contributes every
+        workpiece inside it: filtering by the raw uid list would miss
+        the parts a group stands for. A uid that names nothing is
+        skipped. An empty target list means the step applies to no
+        workpieces.
+        """
+        covered = {wp.uid for wp in self.target_workpieces()}
+        if not covered:
+            # A detached step has no document to resolve a group in,
+            # so only the uids it names directly can match.
+            covered = set(self.target_uids)
+        return [wp for wp in workpieces if wp.uid in covered]
+
+    def selected_targets(
+        self, targets: Sequence["DocItem"]
+    ) -> list["DocItem"]:
+        """The given targets this step applies to, in input order.
+
+        A target is a part or a group; both are returned as they are
+        given, because the assignment is the entry in this list rather
+        than the parts it happens to cover.
         """
         uids = set(self.target_uids)
-        return [wp for wp in workpieces if wp.uid in uids]
+        return [item for item in targets if item.uid in uids]
+
+    def target_workpieces(self) -> list["WorkPiece"]:
+        """Every workpiece this step's targets cover, in target order.
+
+        A group contributes the parts inside it, so a group target and
+        the same parts listed individually run identical work.
+        """
+        doc = self.doc
+        if doc is None:
+            return []
+        workpieces: list[WorkPiece] = []
+        for uid in self.target_uids:
+            item = doc.find_descendant_by_uid(uid)
+            if isinstance(item, Group):
+                workpieces.extend(item.all_workpieces)
+            elif isinstance(item, WorkPiece):
+                workpieces.append(item)
+        return list(dict.fromkeys(workpieces))
 
     def set_target_uids(self, uids: list[str]):
         """

@@ -104,6 +104,15 @@ agrupadas juntas. Pressione <kbd>espaço</kbd> enquanto a barra lateral estiver 
 ou mostrar os itens selecionados. Cada etapa armazena sua própria lista de peças; uma etapa sem
 peças não é executada para nenhuma peça. A tela mostra todas as peças e materiais do documento.
 
+O alvo de uma etapa também pode ser um grupo em vez de uma peça isolada. Ao arrastar um grupo sobre
+uma etapa ou um fluxo de trabalho, o grupo é atribuído como um único alvo em vez de ser dividido em
+suas peças, então reorganizá-lo depois mantém a atribuição. O grupo aparece sob a etapa como uma
+única linha com o número de peças que abrange; suas peças não são listadas ali separadamente, porque
+a atribuição é o grupo, e remover a linha remove o grupo inteiro daquela etapa. Uma peça conta como
+coberta quando uma etapa a nomeia diretamente ou quando ela está dentro de um grupo que uma etapa
+tem como alvo; é isso que decide na tela e na pré-visualização 3D qual fluxo de trabalho colore uma
+peça.
+
 ### 5. Propriedades do Item
 
 O painel à direita da tela mostra as propriedades do item selecionado na barra lateral. Quando você

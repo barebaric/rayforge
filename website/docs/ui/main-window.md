@@ -84,20 +84,28 @@ item directly: stock, imported parts, a setup, or a workflow. Double-click a sto
 properties, adding a setup opens its settings dialog, and adding a workflow opens its settings
 dialog as well. A setup that is used by a workflow cannot be deleted; delete that workflow first.
 Empty sections show a short hint instead of child rows. Click a section header to fold or unfold it.
-Workflows and their steps start unfolded, so the parts each step operates on are visible right away;
-click a workflow or step header to fold or unfold it. Drag a part onto a workflow to add it to every
-step in that workflow, or onto a step to add it only there. Dragging a part that already belongs to
-a step moves it: dropped on a part of another step it takes that part's position, and dropped on the
-step header it is appended. Drop a part on another part in the same list to reorder the two, or on a
-group to move it into that group. A line marks where the drop lands, and its indent shows which list
-it joins. Groups and workflows can be dragged to reorder them. Right-click a part to remove it from
-its step or delete it from the document. Click a part to select it, <kbd>shift</kbd>-click another
-row to extend the selection over the rows in between, and <kbd>ctrl</kbd>-click a row to add or
-remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the range to the current selection. The
-selection is mirrored on the canvas and in the properties panel, so several parts can be moved,
-aligned, distributed, or grouped together. Press <kbd>space</kbd> while the sidebar has focus to
-hide or show the selected items. Each step stores its own part list, so a step with no parts runs
-for no parts. The canvas shows all document parts and stock.
+Workflows and their steps start unfolded, so the targets each step operates on are visible right
+away; click a workflow or step header to fold or unfold it. Drag a part onto a workflow to add it to
+every step in that workflow, or onto a step to add it only there. Dragging a part that already
+belongs to a step moves it: dropped on a part of another step it takes that part's position, and
+dropped on the step header it is appended. Drop a part on another part in the same list to reorder
+the two, or on a group to move it into that group. A line marks where the drop lands, and its indent
+shows which list it joins. Groups and workflows can be dragged to reorder them. Right-click a part
+to remove it from its step or delete it from the document. Click a part to select it,
+<kbd>shift</kbd>-click another row to extend the selection over the rows in between, and
+<kbd>ctrl</kbd>-click a row to add or remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the
+range to the current selection. The selection is mirrored on the canvas and in the properties panel,
+so several parts can be moved, aligned, distributed, or grouped together. Press <kbd>space</kbd>
+while the sidebar has focus to hide or show the selected items. Each step stores its own target
+list, so a step with no targets runs for no parts. The canvas shows all document parts and stock.
+
+A step's target may be a group instead of a single part. Dropping a group on a step or a workflow
+assigns the group as one target rather than flattening it into its parts, so reorganizing the group
+later keeps the assignment intact. The group is listed under the step as a single row with the
+number of parts it covers; its parts are not listed there separately, because the assignment is the
+group, and removing the row removes the whole group from that step. A part counts as covered when it
+is either named by a step or inside a group a step targets, which is what the canvas and the 3D
+preview use to decide which workflow colours a part.
 
 ### 5. Item Properties Panel
 

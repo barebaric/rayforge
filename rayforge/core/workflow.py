@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from blinker import Signal
 
 from .color import COLOR_PALETTE
+from .group import Group
 from .item import DocItem, VisibleMixin
 from .step import Step
 from .workpiece import WorkPiece
@@ -160,25 +161,102 @@ class Workflow(DocItem, VisibleMixin):
 
     @property
     def workpieces(self) -> list[WorkPiece]:
-        """The parts used by this workflow's steps, in step order."""
-        doc = self.doc
-        if doc is None:
-            return []
-        by_uid = {wp.uid: wp for wp in doc.all_workpieces}
+        """The parts this workflow's steps cover, in step order.
+
+        A group target contributes every part inside it, so the list is
+        the same whether the user assigned the group or its parts.
+        """
         uids = dict.fromkeys(
             uid for step in self.steps for uid in step.target_uids
         )
-        return [by_uid[uid] for uid in uids if uid in by_uid]
+        return self.expand_targets(uids)
+
+    def expand_targets(self, uids: Iterable[str]) -> list[WorkPiece]:
+        """The parts the given target uids cover, in uid order.
+
+        A uid that names nothing is skipped, which is what a target
+        that a delete left behind looks like. A group standing for the
+        same parts as an individual uid yields each part once.
+        """
+        doc = self.doc
+        if doc is None:
+            return []
+        workpieces: list[WorkPiece] = []
+        for uid in uids:
+            item = doc.find_descendant_by_uid(uid)
+            if isinstance(item, Group):
+                workpieces.extend(item.all_workpieces)
+            elif isinstance(item, WorkPiece):
+                workpieces.append(item)
+        return list(dict.fromkeys(workpieces))
+
+    @property
+    def target_uids(self) -> list[str]:
+        """Every target the workflow's steps name, in step order."""
+        return list(
+            dict.fromkeys(
+                uid for step in self.steps for uid in step.target_uids
+            )
+        )
+
+    def can_hold_targets(self) -> bool:
+        """Whether this structure stores its targets on the workflow.
+
+        A plain workflow keeps targets on its steps, so assigning one
+        here would put it where nothing reads it.
+        """
+        return False
+
+    def set_target_uids(self, uids: list[str]):
+        """The workflow's own target list, when it has one."""
+        raise NotImplementedError(
+            f"{type(self).__name__} keeps targets on its steps"
+        )
+
+    def add_target(self, uid: str):
+        """Appends a target to the workflow's own list."""
+        raise NotImplementedError(
+            f"{type(self).__name__} keeps targets on its steps"
+        )
+
+    def remove_target(self, uid: str):
+        """Removes a target from the workflow's own list."""
+        raise NotImplementedError(
+            f"{type(self).__name__} keeps targets on its steps"
+        )
+
+    def resolve_target(self, uid: str) -> DocItem | None:
+        """The document item a target uid names, if it still exists."""
+        doc = self.doc
+        if doc is None:
+            return None
+        return doc.find_descendant_by_uid(uid)
+
+    def target_workpieces(self, uid: str) -> list[WorkPiece]:
+        """The parts one target covers, a group included."""
+        return self.expand_targets([uid])
+
+    def step_workpieces(self, step: Step) -> list[WorkPiece]:
+        """The parts *step* covers, its group targets expanded."""
+        return self.expand_targets(step.target_uids)
+
+    def covers_workpiece(self, uid: str) -> bool:
+        """Whether any step of this workflow runs the given part.
+
+        A part named individually and a part inside a targeted group
+        are both covered, which a raw ``target_uids`` check would
+        miss for the group case.
+        """
+        return any(
+            uid in {wp.uid for wp in self.step_workpieces(step)}
+            for step in self.steps
+        )
 
     def has_runnable_steps(self) -> bool:
-        """Whether an enabled step targets at least one of its parts."""
-        workpieces = self.workpieces
+        """Whether an enabled step targets at least one part."""
         return any(
             step.enabled
-            and (
-                not step.needs_workpieces
-                or step.selected_workpieces(workpieces)
-            )
+            and (not step.needs_workpieces or self.step_workpieces(step))
             for step in self.steps
         )
 
@@ -246,15 +324,17 @@ class Workflow(DocItem, VisibleMixin):
     def add_step(self, step: Step):
         """Adds a step to the end of the work plan.
 
-        A new step defaults to every part the workflow already runs
-        for. A workflow without steps yet defaults to every part in the
+        A new step defaults to every target the workflow already runs
+        for, groups included: inheriting the parts a group covers would
+        turn one group assignment into a list of individual targets. A
+        workflow without steps yet defaults to every part in the
         document.
         """
         if step.needs_workpieces and not step.target_uids:
-            workpieces = self.workpieces
-            if not workpieces and self.doc is not None:
-                workpieces = self.doc.all_workpieces
-            step.set_target_uids([wp.uid for wp in workpieces])
+            uids = self.target_uids
+            if not uids and self.doc is not None:
+                uids = [wp.uid for wp in self.doc.all_workpieces]
+            step.set_target_uids(uids)
         self.add_child(step)
 
     def remove_step(self, step: Step):

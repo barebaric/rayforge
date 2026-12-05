@@ -71,22 +71,24 @@ class WorkpiecesPage(StepSettingsPage):
         self._refresh()
 
     def _refresh(self):
-        """Rebuild the rows from the step's current filter and document."""
+        """Rebuild the rows from the step's current targets and document."""
         self._clear_rows()
         if self._doc is None:
             return
         workpieces = self._doc.all_workpieces
-        uids = set(self.step.target_uids)
-        if not uids:
+        # A step may target a group, so coverage is what the step's
+        # targets expand to rather than the raw uid list.
+        covered = {wp.uid for wp in self.step.target_workpieces()}
+        if not self.step.target_uids:
             summary = _("No workpieces")
         else:
-            included = sum(1 for wp in workpieces if wp.uid in uids)
+            included = sum(1 for wp in workpieces if wp.uid in covered)
             summary = _("Processes {count} of {total} workpieces").format(
                 count=included, total=len(workpieces)
             )
         self._add_row(Adw.ActionRow(title=summary))
         for wp in workpieces:
-            self._add_row(self._workpiece_row(wp, uids))
+            self._add_row(self._workpiece_row(wp, covered))
 
     def _add_row(self, row: Adw.ActionRow):
         self._rows.append(row)

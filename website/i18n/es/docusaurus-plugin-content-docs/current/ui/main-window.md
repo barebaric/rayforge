@@ -107,7 +107,15 @@ refleja en el lienzo y en el panel de propiedades, por lo que varias piezas se p
 alinear, distribuir o agrupar juntas. Pulsa <kbd>espacio</kbd> mientras la barra lateral tiene el
 foco para mostrar u ocultar los elementos seleccionados. Cada paso guarda su propia lista de piezas;
 un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las piezas y materiales del
-documento.
+
+El objetivo de un paso también puede ser un grupo en lugar de una pieza suelta. Si arrastras un
+grupo sobre un paso o un flujo de trabajo, el grupo se asigna como un solo objetivo en vez de
+descomponerse en sus piezas, así que reorganizarlo más tarde mantiene la asignación. El grupo
+aparece bajo el paso como una sola fila con el número de piezas que abarca; sus piezas no se listan
+allí por separado, porque la asignación es el grupo, y quitar la fila quita el grupo completo de ese
+paso. Una pieza cuenta como cubierta cuando un paso la nombra directamente o cuando está dentro de
+un grupo que un paso tiene como objetivo; eso decide en el lienzo y en la vista previa 3D qué flujo
+de trabajo colorea una pieza. documento.
 
 ### 5. Propiedades del elemento
 
