@@ -886,3 +886,212 @@ class TestApplySettingsDispatch:
         wf = workflow
         assert wf is not None and wf.has_steps()
         assert isinstance(wf.steps[0], engrave_cls)
+
+
+def _group_import(data: bytes, mode: LayerImportMode):
+    """Imports the given project and returns its result."""
+    importer = LightBurnImporter(data, source_file=Path("groups.lbrn2"))
+    spec = PassthroughSpec(layer_import_mode=mode)
+    result = importer.get_doc_items(spec)
+    assert result is not None
+    return result
+
+
+def _groups_of(items) -> list:
+    from rayforge.core.group import Group
+
+    found = []
+    for item in items:
+        if isinstance(item, Group):
+            found.append(item)
+        else:
+            found.extend(_groups_of(getattr(item, "children", [])))
+    return found
+
+
+def _parts_in(item) -> list:
+    """Every WorkPiece inside the given item, groups included."""
+    from rayforge.core.workpiece import WorkPiece
+
+    parts = []
+    for child in getattr(item, "children", []):
+        if isinstance(child, WorkPiece):
+            parts.append(child)
+        else:
+            parts.extend(_parts_in(child))
+    return parts
+
+
+_TWO_LAYER_GROUP_PROJECT = b"""<Project>
+  <CutSetting><index Value="0"/><name Value="CUT"/></CutSetting>
+  <CutSetting><index Value="1"/><name Value="ENGRAVE"/></CutSetting>
+  <Shape Type="Rect" CutIndex="0" W="5" H="5">
+    <XForm>1 0 0 1 0 0</XForm>
+  </Shape>
+  <Shape Type="Group" CutIndex="0">
+    <XForm>1 0 0 1 100 100</XForm>
+    <Children>
+      <Shape Type="Rect" CutIndex="0" W="10" H="10">
+        <XForm>1 0 0 1 0 0</XForm>
+      </Shape>
+      <Shape Type="Rect" CutIndex="1" W="4" H="4">
+        <XForm>1 0 0 1 20 0</XForm>
+      </Shape>
+    </Children>
+  </Shape>
+</Project>"""
+
+
+class TestLightBurnGroups:
+    """A group in the file becomes one group in the document."""
+
+    def test_a_group_becomes_one_group(self):
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.NEW_WORKFLOWS
+        )
+        assert result.payload is not None
+
+        groups = _groups_of(result.payload.items)
+        assert len(groups) == 1
+        assert groups[0].name == "Group"
+        assert len(_parts_in(groups[0])) == 2
+
+    def test_a_group_keeps_one_part_per_layer(self):
+        """Each part keeps the layer, and so the operation, it draws on."""
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.NEW_WORKFLOWS
+        )
+        assert result.payload is not None
+
+        (group,) = _groups_of(result.payload.items)
+        layers = sorted(
+            part.source_segment.layer_id for part in _parts_in(group)
+        )
+        assert layers == ["0", "1"]
+
+    def test_content_outside_a_group_stays_outside(self):
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.NEW_WORKFLOWS
+        )
+        assert result.payload is not None
+
+        from rayforge.core.workpiece import WorkPiece
+
+        loose = [
+            item
+            for item in result.payload.items
+            if isinstance(item, WorkPiece)
+        ]
+        assert len(loose) == 1
+        segment = loose[0].source_segment
+        assert segment is not None
+        assert segment.layer_id == "0"
+
+    def test_a_file_without_groups_reports_no_structure(self):
+        """Assembly then falls back to the layer geometry."""
+        data = b"""<Project>
+          <Shape Type="Rect" CutIndex="0" W="10" H="10">
+            <XForm>1 0 0 1 0 0</XForm>
+          </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.vectorization_result is not None
+
+        assert result.vectorization_result.groups == []
+        assert result.vectorization_result.standalone_by_layer is None
+
+    def test_flatten_keeps_the_group_and_the_loose_content(self):
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.FLATTEN
+        )
+        assert result.payload is not None
+
+        assert len(_groups_of(result.payload.items)) == 1
+        from rayforge.core.workpiece import WorkPiece
+
+        loose = [
+            item
+            for item in result.payload.items
+            if isinstance(item, WorkPiece)
+        ]
+        assert len(loose) == 1
+
+    def test_a_nested_group_stays_inside_its_parent(self):
+        """Nesting is flattened into the outer group, as DXF blocks are."""
+        data = b"""<Project>
+          <CutSetting><index Value="0"/><name Value="C"/></CutSetting>
+          <Shape Type="Group" CutIndex="0">
+            <XForm>1 0 0 1 0 0</XForm>
+            <Children>
+              <Shape Type="Rect" CutIndex="0" W="10" H="10">
+                <XForm>1 0 0 1 0 0</XForm>
+              </Shape>
+              <Shape Type="Group" CutIndex="0">
+                <XForm>1 0 0 1 50 0</XForm>
+                <Children>
+                  <Shape Type="Rect" CutIndex="0" W="4" H="4">
+                    <XForm>1 0 0 1 0 0</XForm>
+                  </Shape>
+                </Children>
+              </Shape>
+            </Children>
+          </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.payload is not None
+
+        groups = _groups_of(result.payload.items)
+        assert len(groups) == 1
+        parts = _parts_in(groups[0])
+        assert len(parts) == 1
+        # The outer rect spans -5..5 and the nested one sits at x=50, so
+        # the part's world bounds cover both: nesting was merged in, not
+        # dropped.
+        geometry = parts[0].boundaries
+        assert geometry is not None
+        world = geometry.copy()
+        world.transform(parts[0].get_world_transform())
+        min_x, _min_y, max_x, _max_y = world.rect()
+        assert min_x == pytest.approx(-5.0)
+        assert max_x == pytest.approx(52.0)
+
+    def test_a_hidden_layer_drops_only_its_group_pieces(self):
+        """A group keeps the layers the import left in."""
+        importer = LightBurnImporter(
+            _TWO_LAYER_GROUP_PROJECT, source_file=Path("groups.lbrn2")
+        )
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+            active_layer_ids=["0"],
+        )
+        result = importer.get_doc_items(spec)
+        assert result is not None and result.payload is not None
+        assert result.vectorization_result is not None
+
+        pieces = result.vectorization_result.groups
+        assert [piece.layer_id for piece in pieces] == ["0"]
+
+    def test_a_group_holding_only_groups_is_not_lost(self):
+        """The outer group still carries what the groups inside draw."""
+        data = b"""<Project>
+          <CutSetting><index Value="0"/><name Value="C"/></CutSetting>
+          <Shape Type="Group" CutIndex="0">
+            <XForm>1 0 0 1 0 0</XForm>
+            <Children>
+              <Shape Type="Group" CutIndex="0">
+                <XForm>1 0 0 1 30 0</XForm>
+                <Children>
+                  <Shape Type="Rect" CutIndex="0" W="4" H="4">
+                    <XForm>1 0 0 1 0 0</XForm>
+                  </Shape>
+                </Children>
+              </Shape>
+            </Children>
+          </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.payload is not None
+
+        groups = _groups_of(result.payload.items)
+        assert len(groups) == 1
+        assert len(_parts_in(groups[0])) == 1

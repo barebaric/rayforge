@@ -34,6 +34,7 @@ from ..base_importer import (
 )
 from ..engine import NormalizationEngine
 from ..structures import (
+    GroupGeometry,
     ImportManifest,
     LayerGeometry,
     LayerInfo,
@@ -416,6 +417,81 @@ def _shape_to_layer_geometries(
     return layer_geometries
 
 
+def _shape_xform(shape_elem: ET.Element) -> Matrix:
+    """The transform a shape places itself with."""
+    xform_el = shape_elem.find("XForm")
+    if xform_el is None or not xform_el.text:
+        return Matrix()
+    return _parse_xform(xform_el.text)
+
+
+def _apply_xforms_to_geo(geo: Geometry, xforms: list[Matrix]) -> Geometry:
+    """Apply transforms to a geometry, innermost first."""
+    for xform in reversed(xforms):
+        geo = _apply_xform_to_geo(geo, xform)
+    return geo
+
+
+def _group_pieces(
+    shape_elem: ET.Element,
+    cut_settings: dict[int, dict[str, Any]],
+    path_cache: PathDataCache,
+    path: tuple[int, ...],
+    xforms: list[Matrix],
+) -> list[GroupGeometry]:
+    """Report one group as a single unit of the document.
+
+    A group is what the user sees as one thing, so it becomes one group
+    in the document rather than being flattened into its layers. It is
+    reported as one piece per cut layer it draws on, so each piece keeps
+    the layer, and therefore the operation, its own shapes belong to.
+
+    Groups nested inside it contribute to this group rather than becoming
+    groups of their own: the document keeps one level, which is what the
+    DXF importer does with nested blocks.
+
+    ``path`` identifies the group by its position in the file.
+    ``xforms`` holds the transforms of the enclosing groups, outermost
+    first; they are applied innermost-first, on top of the transform the
+    shape itself carries, which is the order
+    ``_shape_to_layer_geometries`` uses.
+    """
+    group_id = "lightburn-group-" + "-".join(str(part) for part in path)
+    name = str(shape_elem.get("Name") or shape_elem.get("type") or _("Group"))
+    xforms = xforms + [_shape_xform(shape_elem)]
+
+    pieces_by_layer: dict[str, Geometry] = {}
+    children_elem = shape_elem.find("Children")
+    if children_elem is not None:
+        for index, child in enumerate(children_elem.findall("Shape")):
+            if child.get("Type") == "Group":
+                for nested in _group_pieces(
+                    child,
+                    cut_settings,
+                    path_cache,
+                    path + (index,),
+                    xforms,
+                ):
+                    if nested.layer_id is None:
+                        continue
+                    merged = pieces_by_layer.setdefault(
+                        nested.layer_id, Geometry()
+                    )
+                    merged.extend(nested.geometry)
+                continue
+            result = _shape_to_geometry(child, cut_settings, None, path_cache)
+            if result is None:
+                continue
+            cut_index, geo = result
+            merged = pieces_by_layer.setdefault(str(cut_index), Geometry())
+            merged.extend(_apply_xforms_to_geo(geo, xforms))
+
+    return [
+        GroupGeometry(group_id, name, layer_id, geometry)
+        for layer_id, geometry in pieces_by_layer.items()
+    ]
+
+
 #: LightBurn image modes (``ditherMode``) that map onto a dither
 #: algorithm of the Engrave step.
 _LIGHTBURN_DITHER_ALGORITHMS = {
@@ -504,6 +580,8 @@ class LightBurnImporter(Importer):
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
         self._geometries_by_layer: dict[str, Geometry] = {}
+        self._group_pieces: list[GroupGeometry] = []
+        self._standalone_by_layer: dict[str, Geometry] = {}
         self._cut_settings: dict[int, dict[str, Any]] = {}
         self._cut_setting_kinds: dict[int, str] = {}
         self._project_title: str = ""
@@ -785,7 +863,49 @@ class LightBurnImporter(Importer):
             geometries_by_layer=final_geometries,
             source_parse_result=parse_result,
             layer_settings=layer_settings,
+            groups=self._structured_groups(final_geometries),
+            standalone_by_layer=self._structured_standalone(final_geometries),
         )
+
+    def _structured_groups(
+        self, final_geometries: dict[str | None, Geometry]
+    ) -> list[GroupGeometry]:
+        """The document's groups, limited to the layers the result holds.
+
+        A group's pieces are per layer, so filtering the layers drops the
+        pieces of layers the import left out. Returns nothing when the
+        file has no groups, which is what makes assembly fall back to the
+        layer geometry.
+        """
+        if not self._group_pieces:
+            return []
+        if None in final_geometries:
+            return list(self._group_pieces)
+        return [
+            piece
+            for piece in self._group_pieces
+            if piece.layer_id in final_geometries
+        ]
+
+    def _structured_standalone(
+        self, final_geometries: dict[str | None, Geometry]
+    ) -> dict[str | None, Geometry] | None:
+        """The content outside every group, per layer.
+
+        A flattened result holds one merged geometry, so its loose
+        content keeps every layer: the layout merges the pieces itself,
+        and dropping a layer here would lose that layer's loose shapes.
+        None when there are no groups at all, which is when assembly uses
+        the layer geometry instead.
+        """
+        if not self._group_pieces:
+            return None
+        flattened = None in final_geometries
+        return {
+            layer_id: geometry
+            for layer_id, geometry in self._standalone_by_layer.items()
+            if flattened or layer_id in final_geometries
+        }
 
     def _layer_order_key(self, cut_index: int) -> tuple[int, int]:
         """Sort key placing layers in the file's cut order."""
@@ -809,10 +929,23 @@ class LightBurnImporter(Importer):
         self._bitmaps = []
 
         geometries_by_layer: dict[str, Geometry] = {}
+        standalone_by_layer: dict[str, Geometry] = {}
+        group_pieces: list[GroupGeometry] = []
         shape_count_by_layer: dict[int, int] = {}
         path_cache = PathDataCache()
 
-        for shape_elem in project.findall("Shape"):
+        for index, shape_elem in enumerate(project.findall("Shape")):
+            is_group = shape_elem.get("Type") == "Group"
+            if is_group:
+                group_pieces.extend(
+                    _group_pieces(
+                        shape_elem,
+                        self._cut_settings,
+                        path_cache,
+                        (index,),
+                        [],
+                    )
+                )
             for cut_idx, geo in _shape_to_layer_geometries(
                 shape_elem, self._cut_settings, self._bitmaps, path_cache
             ):
@@ -820,6 +953,11 @@ class LightBurnImporter(Importer):
                 if layer_id not in geometries_by_layer:
                     geometries_by_layer[layer_id] = Geometry()
                 geometries_by_layer[layer_id].extend(geo)
+                if not is_group:
+                    standalone = standalone_by_layer.setdefault(
+                        layer_id, Geometry()
+                    )
+                    standalone.extend(geo)
                 shape_count_by_layer[cut_idx] = (
                     shape_count_by_layer.get(cut_idx, 0) + 1
                 )
@@ -831,6 +969,8 @@ class LightBurnImporter(Importer):
             )
         )
         self._geometries_by_layer = geometries_by_layer
+        self._group_pieces = group_pieces
+        self._standalone_by_layer = standalone_by_layer
 
         for idx, cs in self._cut_settings.items():
             cs["shape_count"] = shape_count_by_layer.get(idx, 0)
