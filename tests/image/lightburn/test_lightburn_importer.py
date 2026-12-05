@@ -1091,3 +1091,42 @@ class TestLightBurnGroups:
         groups = _groups_of(result.payload.items)
         assert len(groups) == 1
         assert len(_parts_in(groups[0])) == 1
+
+    def test_a_group_of_groups_stays_between_them(self):
+        """A group holding only groups keeps each one as its own unit."""
+        data = b"""<Project>
+            <CutSetting type="Cut">
+                <index Value="0"/><name Value="C00"/>
+            </CutSetting>
+            <Shape Type="Group" Name="Assembly">
+                <XForm>1 0 0 1 100 0</XForm>
+                <Children>
+                    <Shape Type="Group" Name="Left">
+                        <XForm>1 0 0 1 0 0</XForm>
+                        <Children>
+                            <Shape Type="Rect" CutIndex="0" W="10" H="10">
+                                <XForm>1 0 0 1 0 0</XForm>
+                            </Shape>
+                        </Children>
+                    </Shape>
+                    <Shape Type="Group" Name="Right">
+                        <XForm>1 0 0 1 20 0</XForm>
+                        <Children>
+                            <Shape Type="Rect" CutIndex="0" W="10" H="10">
+                                <XForm>1 0 0 1 0 0</XForm>
+                            </Shape>
+                        </Children>
+                    </Shape>
+                </Children>
+            </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.payload is not None
+
+        (assembly,) = result.payload.items
+        assert isinstance(assembly, Group)
+        assert assembly.name == "Assembly"
+        assert [child.name for child in assembly.children] == [
+            "Left",
+            "Right",
+        ]
