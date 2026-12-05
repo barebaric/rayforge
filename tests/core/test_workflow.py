@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.color import pick_contrasting_color
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
@@ -451,8 +452,6 @@ def test_a_bulk_load_keeps_colors_the_file_already_had():
 
 def test_the_default_color_is_far_from_the_ones_in_use():
     """Siblings are told apart by hue, not by palette order."""
-    from rayforge.core.color import pick_contrasting_color
-
     used: set[str] = set()
     for _ in range(4):
         used.add(pick_contrasting_color(used))

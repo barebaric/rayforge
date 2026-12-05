@@ -8,8 +8,9 @@ from gi.repository import Adw, GLib, Gtk
 from .....core.undo.property_cmd import ChangePropertyCommand
 from .....core.varset import VarSet
 from .....shared.util.glib import DebounceMixin
-from ....doceditor.color_row import ColorRow
+from ....doceditor.toolpath_color import toolpath_color
 from ....icons import get_icon
+from ....shared.color_row import ColorRow
 from ....shared.pref_rows import SpeedSpinRow
 from ....shared.preferences_page import TrackedPreferencesPage
 from ....varset.adapter import escape_title
@@ -90,6 +91,7 @@ class StepSettingsPage(DebounceMixin, TrackedPreferencesPage):
             subtitle=_("Overrides the workflow color for this step"),
             current=self.step.color,
             on_changed=self._on_color_changed,
+            fallback=toolpath_color,
         )
 
     def _on_color_changed(self, color):

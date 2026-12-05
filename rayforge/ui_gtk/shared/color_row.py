@@ -1,9 +1,9 @@
-"""The color picker row shared by the workflow and step settings.
+"""A color swatch with a clear button.
 
-Both dialogs need the same three things: a swatch, a way to clear the
-color, and something honest to show while nothing is set. The swatch
-falls back to the laser's color, because that is what the toolpath will
-actually be drawn in when neither the step nor its workflow names one.
+Three things a settings row needs for an optional color: a swatch, a way
+to clear it, and something to show while nothing is set. ``fallback``
+supplies the last one, because which color applies when this one is
+cleared is the caller's business, not this widget's.
 
 The clear button matches the recipe applicability page, so a user who has
 cleared a step-type selection there finds the same affordance here.
@@ -16,37 +16,15 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gtk
 
-from ...context import get_context
-from ...core.color import COLOR_PALETTE
-from ...ui_gtk.icons import get_icon
-
-
-def laser_fallback_color() -> str:
-    """The color a toolpath uses when nothing names one.
-
-    A head's cut color is what the renderer falls back to, so showing it
-    in an empty swatch tells a user what clearing the color will give
-    them rather than leaving a meaningless swatch.
-    """
-    context = get_context()
-    if context is None:
-        return COLOR_PALETTE[0]
-    machine = context.machine
-    if machine is None:
-        return COLOR_PALETTE[0]
-    for head in machine.heads:
-        color = getattr(head, "cut_color", None)
-        if color:
-            return color
-    return COLOR_PALETTE[0]
+from ..icons import get_icon
 
 
 class ColorRow(Adw.ActionRow):
     """A color swatch with a clear button.
 
     ``on_changed`` receives the new hex color, or None when cleared.
-    ``current`` is the value the row shows, and ``fallback`` the color a
-    toolpath uses while ``current`` is None.
+    ``current`` is the value the row shows, and ``fallback`` the color to
+    display while ``current`` is None.
     """
 
     def __init__(
@@ -55,7 +33,7 @@ class ColorRow(Adw.ActionRow):
         subtitle: str,
         current: str | None,
         on_changed: Callable[[str | None], object],
-        fallback: Callable[[], str] = laser_fallback_color,
+        fallback: Callable[[], str],
     ):
         super().__init__(title=title, subtitle=subtitle)
         self._on_changed = on_changed

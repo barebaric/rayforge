@@ -28,7 +28,9 @@ class RenderContext:
     margin_px: int
     color_set_dict: dict[str, Any]
     laser_color_sets: dict[str, dict[str, Any]] = field(default_factory=dict)
-    layer_color_sets: dict[str, dict[str, Any]] = field(default_factory=dict)
+    workflow_color_sets: dict[str, dict[str, Any]] = field(
+        default_factory=dict
+    )
     step_color_sets: dict[str, dict[str, Any]] = field(default_factory=dict)
     ops_color_mode: Any = None
 
@@ -72,7 +74,7 @@ class RenderContext:
                 self.laser_color_sets, other.laser_color_sets
             )
             and self._compare_color_sets(
-                self.layer_color_sets, other.layer_color_sets
+                self.workflow_color_sets, other.workflow_color_sets
             )
             and self.ops_color_mode == other.ops_color_mode
         )

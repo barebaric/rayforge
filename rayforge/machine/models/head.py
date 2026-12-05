@@ -111,6 +111,16 @@ class Head(ABC):
         """
         return None
 
+    @property
+    def color(self) -> str | None:
+        """The color this head's work is drawn in, if it has one.
+
+        A head that contributes no visible work has none, which is what
+        lets a caller ask any head what color to show without knowing
+        its type.
+        """
+        return None
+
     def set_name(self, name: str):
         self.name = name
         self.changed.send(self)

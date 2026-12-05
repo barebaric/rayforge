@@ -51,7 +51,7 @@ class ThemeColorService:
         self._dirty = True
         self._color_set: ColorSet | None = None
         self._laser_color_sets: dict[str, ColorSet] = {}
-        self._layer_color_sets: dict[str, ColorSet] = {}
+        self._workflow_color_sets: dict[str, ColorSet] = {}
         self._step_color_sets: dict[str, ColorSet] = {}
         self._lut_provider: ColorLutProvider | None = None
 
@@ -140,7 +140,7 @@ class ThemeColorService:
         return self._laser_color_sets
 
     @property
-    def layer_color_sets(self) -> dict[str, ColorSet]:
+    def workflow_color_sets(self) -> dict[str, ColorSet]:
         """Per-workflow colour sets keyed by workflow UID.
 
         Kept under the historical name: the render contexts and the
@@ -148,7 +148,7 @@ class ThemeColorService:
         is the workflow's.
         """
         self._refresh_if_dirty()
-        return self._layer_color_sets
+        return self._workflow_color_sets
 
     @property
     def step_color_sets(self) -> dict[str, ColorSet]:
@@ -180,7 +180,7 @@ class ThemeColorService:
         resolver = GtkColorResolver(self._widget)
         self._color_set = resolver.resolve(OPS_COLOR_SPEC)
         self._laser_color_sets = self._resolve_laser_color_sets()
-        self._layer_color_sets = self._resolve_layer_color_sets()
+        self._workflow_color_sets = self._resolve_workflow_color_sets()
         self._step_color_sets = self._resolve_step_color_sets()
         self._dirty = False
 
@@ -195,10 +195,10 @@ class ThemeColorService:
             laser_color_sets[laser.uid] = laser_color_set.to_color_set()
         return laser_color_sets
 
-    def _resolve_layer_color_sets(self) -> dict[str, ColorSet]:
+    def _resolve_workflow_color_sets(self) -> dict[str, ColorSet]:
         if self._color_set is None or self._doc is None:
             return {}
-        layer_color_sets: dict[str, ColorSet] = {}
+        workflow_color_sets: dict[str, ColorSet] = {}
         for workflow in self._doc.workflows:
             if not workflow.color:
                 # An uncolored workflow has no set of its own; its steps
@@ -213,8 +213,8 @@ class ThemeColorService:
                 "travel": self._color_set.get_rgba("travel"),
                 "zero_power": self._color_set.get_rgba("zero_power"),
             }
-            layer_color_sets[workflow.uid] = ColorSet(_data=data)
-        return layer_color_sets
+            workflow_color_sets[workflow.uid] = ColorSet(_data=data)
+        return workflow_color_sets
 
     def _resolve_step_color_sets(self) -> dict[str, ColorSet]:
         """Color sets for the steps that name a color of their own.

@@ -2,7 +2,8 @@
 
 import pytest
 
-from rayforge.ui_gtk.doceditor.color_row import ColorRow, laser_fallback_color
+from rayforge.ui_gtk.doceditor.toolpath_color import toolpath_color
+from rayforge.ui_gtk.shared.color_row import ColorRow
 
 
 @pytest.fixture
@@ -74,6 +75,6 @@ def test_setting_the_color_does_not_report_it(row, changes):
 
 
 @pytest.mark.ui
-def test_the_laser_color_is_the_fallback_when_nothing_names_one():
+def test_the_toolpath_color_is_the_fallback_when_nothing_names_one():
     """The swatch must show the color the toolpath will really use."""
-    assert laser_fallback_color().startswith("#")
+    assert toolpath_color().startswith("#")

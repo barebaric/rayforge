@@ -8,9 +8,10 @@ from gi.repository import Adw, Gtk
 
 from ...core.workflow import Workflow
 from ..icons import get_icon
+from ..shared.color_row import ColorRow
 from ..shared.patched_dialog_window import PatchedDialogWindow
 from ..shared.tab_switcher import DialogTabSwitcher
-from .color_row import ColorRow
+from .toolpath_color import toolpath_color
 from .workflow_post_processors import WorkflowPostProcessorGroup
 from .workflow_step_list import WorkflowStepList
 
@@ -119,6 +120,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             ),
             current=self.workflow.color,
             on_changed=self._on_color_changed,
+            fallback=toolpath_color,
         )
         general_group.add(self.color_row)
 

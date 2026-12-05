@@ -1063,8 +1063,9 @@ class WorkSurface(WorldSurface):
             laser_color_sets={
                 uid: cs.to_dict() for uid, cs in theme.laser_color_sets.items()
             },
-            layer_color_sets={
-                uid: cs.to_dict() for uid, cs in theme.layer_color_sets.items()
+            workflow_color_sets={
+                uid: cs.to_dict()
+                for uid, cs in theme.workflow_color_sets.items()
             },
             step_color_sets={
                 uid: cs.to_dict() for uid, cs in theme.step_color_sets.items()

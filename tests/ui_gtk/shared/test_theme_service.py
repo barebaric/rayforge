@@ -44,7 +44,7 @@ def test_unbound_service_returns_no_colors(ui_context_initializer):
     service, _ = ThemeColorService(), MagicMock()
     assert service.color_set is None
     assert service.laser_color_sets == {}
-    assert service.layer_color_sets == {}
+    assert service.workflow_color_sets == {}
 
 
 @pytest.mark.ui

@@ -271,7 +271,7 @@ def _color_context(ops_color_mode, *, step=None, workflow=None, laser=None):
         laser_color_sets={
             uid: _cut_color_set(color) for uid, color in (laser or {}).items()
         },
-        layer_color_sets={
+        workflow_color_sets={
             uid: _cut_color_set(color)
             for uid, color in (workflow or {}).items()
         },

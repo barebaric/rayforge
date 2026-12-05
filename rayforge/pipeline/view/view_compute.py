@@ -41,18 +41,18 @@ def _resolve_color_set(
                 f"_resolve_color_set: using step color for step_uid={step_uid}"
             )
             return ColorSet.from_dict(render_context.step_color_sets[step_uid])
-        if workflow_uid and workflow_uid in render_context.layer_color_sets:
+        if workflow_uid and workflow_uid in render_context.workflow_color_sets:
             logger.debug(
                 f"_resolve_color_set: using workflow color for "
                 f"workflow_uid={workflow_uid}"
             )
             return ColorSet.from_dict(
-                render_context.layer_color_sets[workflow_uid]
+                render_context.workflow_color_sets[workflow_uid]
             )
         if workflow_uid:
             logger.warning(
                 f"_resolve_color_set: workflow_uid={workflow_uid} "
-                f"not in layer_color_sets, falling back"
+                f"not in workflow_color_sets, falling back"
             )
     if laser_uid and laser_uid in render_context.laser_color_sets:
         return ColorSet.from_dict(render_context.laser_color_sets[laser_uid])
