@@ -91,7 +91,7 @@ class EpilogLaserDriver(NativeDriver):
 
     label = _("Epilog")
     subtitle = _("Upload print jobs to an Epilog laser over Ethernet")
-    maturity = DriverMaturity.EXPERIMENTAL
+    maturity = DriverMaturity.STABLE
     supports_settings = False
     reports_granular_progress = False
     # The upload only stages the job in the laser's job list; the
