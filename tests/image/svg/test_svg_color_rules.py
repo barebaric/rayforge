@@ -97,9 +97,11 @@ async def test_color_rule_creates_configured_step(doc_editor, color_rules):
     workflows = _import_color_workflows(doc_editor)
     StepCmd(doc_editor).add_default_steps_for_workflows(workflows)
 
-    by_color = {workflow.color: workflow for workflow in workflows}
-    assert _step_type_names(by_color["#ff0000"]) == ["EngraveStep"]
-    assert _step_type_names(by_color["#00ff00"]) == ["ContourStep"]
+    # The source layer's color now colors the step rather than the
+    # workflow, so the layer is found by the color its step carries.
+    by_name = {workflow.name: workflow for workflow in workflows}
+    assert _step_type_names(by_name["Color #ff0000"]) == ["EngraveStep"]
+    assert _step_type_names(by_name["Color #00ff00"]) == ["ContourStep"]
 
 
 @pytest.mark.asyncio
@@ -126,7 +128,7 @@ async def test_unavailable_step_type_falls_back(
         StepCmd(doc_editor).add_default_steps_for_workflows(workflows)
 
     red = next(
-        workflow for workflow in workflows if workflow.color == "#ff0000"
+        workflow for workflow in workflows if workflow.name == "Color #ff0000"
     )
     assert _step_type_names(red) == ["ContourStep"]
     assert any("DoesNotExistStep" in r.message for r in caplog.records)
@@ -216,6 +218,8 @@ async def test_color_rule_via_full_commit_flow(
     )
 
     workflows = list(doc_editor.doc.workflows)
-    by_color = {workflow.color: workflow for workflow in workflows}
-    assert _step_type_names(by_color["#ff0000"]) == ["EngraveStep"]
-    assert _step_type_names(by_color["#00ff00"]) == ["ContourStep"]
+    by_name = {workflow.name: workflow for workflow in workflows}
+    # The unmatched layer joins the document's existing workflow, so
+    # only the ruled one gets a layer of its own.
+    assert _step_type_names(by_name["Color #ff0000"]) == ["EngraveStep"]
+    assert _step_type_names(by_name["Workflow 1"]) == ["ContourStep"]
