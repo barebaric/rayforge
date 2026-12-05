@@ -16,7 +16,20 @@ from .workflow_post_processors import WorkflowPostProcessorGroup
 from .workflow_step_list import WorkflowStepList
 
 if TYPE_CHECKING:
+    from ...core.workflow import Workflow as WorkflowType
     from ...doceditor.editor import DocEditor
+
+
+def _structure_label(structure: type["WorkflowType"]) -> str:
+    """The short name a structure is listed under.
+
+    The simple structures share their label with the per-step ones, so
+    the words that tell them apart go in the name.
+    """
+    label = structure.TYPELABEL or structure.__name__
+    if structure.SHARED_TARGET_LIST:
+        return _("{label} (shared parts)").format(label=label)
+    return label
 
 
 class WorkflowSettingsDialog(PatchedDialogWindow):
@@ -115,15 +128,14 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
 
         self._structure_model = Gtk.StringList()
         self._structure_names: list[str] = []
+        self._structure_labels: dict[str, str] = {}
         for structure in workflow_registry.all():
-            label = structure.TYPELABEL or structure.__name__
-            description = structure.DESCRIPTION
-            text = f"{label} — {description}" if description else label
-            self._structure_model.append(text)
+            label = _structure_label(structure)
+            self._structure_model.append(label)
+            self._structure_labels[structure.__name__] = label
             self._structure_names.append(structure.__name__)
         self.structure_row = Adw.ComboRow(
             title=_("Run order"),
-            subtitle=_("In what order this workflow runs its work"),
             model=self._structure_model,
         )
         current_name = type(self.workflow).__name__
@@ -131,6 +143,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             self.structure_row.set_selected(
                 self._structure_names.index(current_name)
             )
+        self._update_structure_subtitle()
         self.structure_row.set_sensitive(self.editor is not None)
         self.structure_row.connect(
             "notify::selected", self._on_structure_changed
@@ -305,6 +318,17 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         else:
             self.workflow.set_enabled(enabled)
 
+    def _update_structure_subtitle(self):
+        """Shows what the selected structure does, under its name."""
+        index = self.structure_row.get_selected()
+        if not 0 <= index < len(self._structure_names):
+            return
+        structure = workflow_registry.get(self._structure_names[index])
+        description = structure.DESCRIPTION if structure else ""
+        self.structure_row.set_subtitle(
+            description or _("In what order this workflow runs its work")
+        )
+
     def _on_structure_changed(self, row: Adw.ComboRow, _param):
         """Swaps the workflow for a converted one of another structure.
 
@@ -317,6 +341,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         index = row.get_selected()
         if not 0 <= index < len(self._structure_names):
             return
+        self._update_structure_subtitle()
         structure_name = self._structure_names[index]
         if type(self.workflow).__name__ == structure_name:
             return
@@ -379,4 +404,5 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             self.structure_row.set_selected(
                 self._structure_names.index(current_name)
             )
+        self._update_structure_subtitle()
         self._is_initializing = False

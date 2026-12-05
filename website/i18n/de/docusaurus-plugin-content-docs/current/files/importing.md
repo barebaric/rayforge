@@ -84,6 +84,15 @@ Voreinstellung: Jede Quellebene bekommt einen eigenen Workflow, sodass importier
 übrigen Dokument getrennt bleiben. Wird stattdessen ein vorhandener Workflow gewählt, wandern alle
 importierten Teile dorthin.
 
+**Ausführungsreihenfolge** erscheint, solange **Neuer Workflow** gewählt ist, weil sie den Workflow
+beschreibt, den der Import anlegt; ein vorhandener Workflow läuft bereits in seiner eigenen
+Reihenfolge. Sie legt fest, ob die Ebenen nacheinander laufen (**Schritt für Schritt**) oder ob
+jedes Teil durch alle seine Ebenen fertiggestellt wird, bevor das nächste beginnt (**Teil für
+Teil**). Schritt für Schritt passt zu einer Datei, deren Ebenen Stufen eines Auftrags sind, etwa
+Schneiden und Gravieren derselben Zeichnung. Teil für Teil passt zu einer Datei, deren Gruppen die
+Ebenen der einzelnen Teile zusammenfassen: Die Maschine vollendet dann ein Teil nach dem anderen,
+statt jedes Teil einer Ebene loszuschneiden, bevor irgendetwas graviert ist.
+
 Der Dialog sieht für jedes Format gleich aus. Was sich unterscheidet, ist das, was ein Format
 ausdrücken kann: Eine Vektordatei bietet ihre Ebenen, ein Bitmap bietet die Trace-Einstellungen, und
 ein Format ohne eigene Wahl blendet die Einstellungsgruppe ganz aus.

@@ -81,6 +81,31 @@ umzubenennen, seine Einstellungen zu öffnen, ihn zu aktivieren oder zu deaktivi
 löschen. Die **+**-Schaltfläche im Bereichskopf fügt einen Workflow mit der nächsten Farbe der
 Palette hinzu; das Farbfeld daneben lässt dich zuerst eine eigene Farbe wählen.
 
+### Workflow-Strukturen
+
+Die Struktur eines Workflows bestimmt, in welcher Reihenfolge die Maschine ihre Arbeit erledigt.
+**Ausführungsreihenfolge** in den Workflow-Einstellungen bietet vier Möglichkeiten:
+
+- **Nach Schritt** — jeder Schritt läuft für die Teile, die er nennt, bevor der nächste beginnt. Das
+  ist die Standardeinstellung und funktioniert wie bisher.
+- **Nach Teil** — jedes Teil wird fertiggestellt, bevor das nächste beginnt, indem die Schritte
+  laufen, die es nennen.
+- **Nach Schritt, gemeinsame Teile** — eine Teileliste für den ganzen Workflow, und jeder Schritt
+  läuft für alle Teile, bevor der nächste beginnt.
+- **Nach Teil, gemeinsame Teile** — eine Teileliste für den ganzen Workflow, und jedes Teil läuft
+  durch alle Schritte, bevor das nächste beginnt.
+
+Die beiden gemeinsamen Strukturen halten eine einzige Teileliste am Workflow, sodass das Bearbeiten
+der Teile eines Schritts die Liste für alle Schritte ändert. Die beiden anderen lassen jeden Schritt
+seine eigenen Teile nennen, sodass ein Schritt drei Teile und der nächste ein einziges abdecken
+kann. Wähle die Struktur, die zu deiner Arbeit passt: Teile einer Zeichnung mit gemeinsamen
+Arbeitsgängen passen zu einer gemeinsamen Liste, Teile mit je eigenen Arbeitsgängen zu Teilen pro
+Schritt.
+
+Das Umwandeln eines Workflows in eine andere Struktur behält seine Schritte, Teile, Farbe, Setup und
+Identität. Der Dialog warnt, wenn die Umwandlung ändert, wofür ein Schritt läuft, und die Umwandlung
+lässt sich in einem Schritt rückgängig machen.
+
 ### Workflow-Einstellungen
 
 Wähle einen Workflow und öffne **Workflow-Einstellungen…** im Kontextmenü oder klicke auf die
@@ -101,22 +126,36 @@ genaue Zahl ein.
 
 ## Import-Zuordnung
 
-Beim Importieren einer Vektordatei mit benannten Ebenen bietet der Importdialog drei Möglichkeiten,
-die Quell-Ebenen dem Dokument zuzuordnen:
+Beim Importieren einer Vektordatei mit benannten Ebenen bietet der Import-Dialog vier Wege, die
+Quell-Ebenen in Workflows zu überführen:
 
-- **Vorhandenen zuordnen** — ordnet die Quell-Ebenen vorhandenen Workflows nach Position zu. Die
-  erste Quell-Ebene kommt in den ersten Workflow, die zweite in den zweiten und so weiter.
-- **Neue Workflows** — erstellt für jede Quell-Ebene einen Workflow.
-- **Flach zusammenführen** — importiert alles in einen Workflow.
+- **Ein Workflow** — ein einziger Workflow, dessen Schritte die Quell-Ebenen sind, ein Schritt pro
+  Ebene, Gravur-Ebenen zuerst. Dies ist die Standardeinstellung.
+- **Bestehenden zuordnen** — die Quell-Ebenen nach Position bestehenden Workflows zuordnen. Die
+  erste Quell-Ebene geht in den ersten Workflow, die zweite in den zweiten, und so weiter.
+- **Ein Workflow pro Ebene** — für jede Quell-Ebene einen Workflow erstellen.
+- **Abflachen** — alles in einen Workflow mit einem einzigen Werkstück importieren.
 
-Bei **Vorhandenen zuordnen** und **Neue Workflows** listet der Dialog die Quell-Ebenen mit einem
-Schalter für jede auf. Alle Teile einer Quell-Ebene bleiben im selben Workflow. Ein
-wiederverwendeter Workflow behält seine vorhandene Farbe.
+Bei **Ein Workflow** erscheint daneben die **Ausführungsreihenfolge**: **Ebene für Ebene** läuft
+eine Ebene über die ganze Zeichnung, bevor die nächste beginnt, und **Teil für Teil** stellt jedes
+Teil durch alle seine Ebenen fertig. Teil für Teil passt zu Dateien, die die Ebenen jedes Teils
+zusammengruppieren, weil die Maschine dann ein Teil fertigstellt, statt jedes Teil einer Ebene
+loszuschneiden, bevor irgendetwas graviert wird.
 
-Aktiviere im Dialog **Importierte Ebenen gruppieren**, um die Workflows pro Ebene beizubehalten und
-trotzdem alle importierten Teile in einer Gruppe zusammenzufassen. Die Gruppe lässt sich als Einheit
-verschieben, skalieren, ausrichten und spiegeln; nach dem Aufheben der Gruppierung bleibt jedes Teil
-in seinem Workflow.
+Die anderen Auswahlmöglichkeiten listen die Quell-Ebenen mit je einem Schalter auf. Alle Teile einer
+Quell-Ebene bleiben im selben Workflow. Ein wiederverwendeter Workflow behält seine Farbe.
+
+Aktiviere **Importierte Ebenen gruppieren** im Dialog, um alle importierten Teile in eine Gruppe zu
+packen. Die Gruppe lässt sich als Einheit verschieben, skalieren, ausrichten und spiegeln, und beim
+Aufheben der Gruppierung bleibt jedes Teil auf seinem Workflow. Das ist unabhängig von den Gruppen,
+die eine Datei selbst mitbringt; diese bleiben als verschachtelte Gruppen erhalten und werden beim
+Neuladen der Datei wieder zugeordnet.
+
+## Die Struktur eines Workflows ändern
+
+**Ausführungsreihenfolge** in den Workflow-Einstellungen ändert, wie ein bestehender Workflow seine
+Arbeit ausführt. Die Umwandlung fragt nach, wenn sie ändert, wofür ein Schritt läuft, und ein
+Rückgängig stellt die alte Struktur wieder her.
 
 ## Ausführungsreihenfolge und Hooks
 
