@@ -7,12 +7,14 @@ from typing import Any, cast
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.group import Group
 from rayforge.core.step_registry import step_registry
 from rayforge.core.vectorization_spec import (
     LayerImportMode,
     PassthroughSpec,
 )
 from rayforge.core.workflow import Workflow
+from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
 from rayforge.image.dither import DitherAlgorithm
 from rayforge.image.lightburn.importer import (
@@ -390,9 +392,6 @@ class TestLightBurnImporter:
     @staticmethod
     def _workflows_from_payload(payload) -> list:
         """Builds detached workflows exactly like FileCmd does on import."""
-        from rayforge.core.workflow import Workflow
-        from rayforge.image.assembler import ItemAssembler
-
         workflows = []
         for info in payload.source_layers:
             workflow = Workflow(name=info.name)
@@ -898,8 +897,6 @@ def _group_import(data: bytes, mode: LayerImportMode):
 
 
 def _groups_of(items) -> list:
-    from rayforge.core.group import Group
-
     found = []
     for item in items:
         if isinstance(item, Group):
@@ -911,8 +908,6 @@ def _groups_of(items) -> list:
 
 def _parts_in(item) -> list:
     """Every WorkPiece inside the given item, groups included."""
-    from rayforge.core.workpiece import WorkPiece
-
     parts = []
     for child in getattr(item, "children", []):
         if isinstance(child, WorkPiece):
@@ -975,8 +970,6 @@ class TestLightBurnGroups:
         )
         assert result.payload is not None
 
-        from rayforge.core.workpiece import WorkPiece
-
         loose = [
             item
             for item in result.payload.items
@@ -1007,7 +1000,6 @@ class TestLightBurnGroups:
         assert result.payload is not None
 
         assert len(_groups_of(result.payload.items)) == 1
-        from rayforge.core.workpiece import WorkPiece
 
         loose = [
             item

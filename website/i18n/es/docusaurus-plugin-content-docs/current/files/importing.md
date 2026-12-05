@@ -495,6 +495,19 @@ configuraciones láser ajustables.
 - **Validar trazados** — Confirmar que todos los trazados de corte están presentes y correctamente
   posicionados
 
+### Grupos
+
+Los grupos del proyecto llegan como grupos a Rayforge, de modo que una unidad que organizaste en
+LightBurn se puede mover, escalar o eliminar como un todo. Un grupo se convierte en un grupo del
+documento que contiene una pieza por cada capa sobre la que dibuja; la capa en sí sigue siendo un
+objeto aparte, y cada pieza hace referencia a la capa de la que procede. Cada pieza se asigna al
+flujo de trabajo de su capa, así que un grupo repartido entre varias capas sigue cortando cada capa
+con sus propios ajustes.
+
+Los grupos anidados dentro de otros grupos llegan fusionados con el grupo exterior, de modo que el
+documento mantiene un solo nivel. El contenido fuera de cualquier grupo sigue siendo una pieza de
+trabajo independiente.
+
 ### Limitaciones
 
 - **Importación de solo lectura** — Los archivos LightBurn solo pueden importarse, no exportarse

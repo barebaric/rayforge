@@ -493,6 +493,18 @@ configurações de laser ajustáveis.
 - **Validar caminhos** — Confirmar se todos os caminhos de corte estão presentes e corretamente
   posicionados
 
+### Grupos
+
+Os grupos do projeto chegam como grupos ao Rayforge, então uma unidade organizada no LightBurn pode
+ser movida, redimensionada ou excluída como um todo. Um grupo vira um grupo do documento que contém
+uma peça para cada camada em que ele desenha; a camada em si continua sendo um objeto separado, e
+cada peça referencia a camada de onde veio. Cada peça é atribuída ao fluxo de trabalho da sua
+camada, então um grupo distribuído por várias camadas ainda corta cada camada com as suas próprias
+configurações.
+
+Grupos aninhados dentro de outros grupos chegam mesclados no grupo externo, então o documento mantém
+apenas um nível. O conteúdo fora de qualquer grupo continua sendo uma peça de trabalho separada.
+
 ### Limitações
 
 - **Importação somente leitura** — arquivos LightBurn só podem ser importados, não exportados

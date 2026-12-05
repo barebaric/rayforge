@@ -22,6 +22,8 @@ from raygeo.geo import Matrix
 
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
+    LayerImportMode,
+    PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
 )
@@ -789,11 +791,6 @@ class LightBurnImporter(Importer):
         parse_result: ParsingResult,
         spec: VectorizationSpec,
     ) -> VectorizationResult:
-        from ...core.vectorization_spec import (
-            LayerImportMode,
-            PassthroughSpec,
-        )
-
         if isinstance(spec, TraceSpec):
             traced = self._trace_bitmaps(parse_result, spec)
             merged = Geometry()

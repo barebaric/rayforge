@@ -506,6 +506,19 @@ colorés avec des paramètres laser configurables.
 - **Valider les tracés** — Confirmer que tous les tracés de découpe sont présents et correctement
   positionnés
 
+### Groupes
+
+Les groupes du projet arrivent sous forme de groupes dans Rayforge, de sorte qu'une unité organisée
+dans LightBurn peut être déplacée, redimensionnée ou supprimée en tant qu'ensemble. Un groupe
+devient un groupe du document contenant une pièce par calque sur lequel il dessine ; le calque
+lui-même reste un objet distinct, et chaque pièce référence le calque dont elle provient. Chaque
+pièce est affectée au workflow de son calque, si bien qu'un groupe réparti sur plusieurs calques
+découpe encore chaque calque avec ses propres réglages.
+
+Les groupes imbriqués dans d'autres groupes arrivent fusionnés dans le groupe extérieur, afin que le
+document ne conserve qu'un seul niveau. Le contenu en dehors de tout groupe reste une pièce de
+travail distincte.
+
 ### Limitations
 
 - **Importation en lecture seule** — les fichiers LightBurn ne peuvent être qu'importés, pas

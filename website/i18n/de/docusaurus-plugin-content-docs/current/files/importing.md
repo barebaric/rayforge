@@ -502,9 +502,11 @@ farbcodierten Ebenen mit konfigurierbaren Laser-Einstellungen organisiert ist.
 ### Gruppen
 
 Gruppen aus dem Projekt kommen als Gruppen in Rayforge an, sodass eine in LightBurn angeordnete
-Einheit als Ganzes verschoben, skaliert oder gelöscht werden kann. Jede Gruppe wird zu einem Teil
-pro Ebene, auf der sie zeichnet, und jedes Teil wird dem Workflow dieser Ebene zugeordnet. Eine
-Gruppe über mehrere Ebenen hinweg schneidet daher jede Ebene mit ihren eigenen Einstellungen.
+Einheit als Ganzes verschoben, skaliert oder gelöscht werden kann. Eine Gruppe wird zu einer Gruppe
+im Dokument, die ein Teil für jede Ebene enthält, auf der die Gruppe zeichnet; die Ebene selbst
+bleibt ein eigenes Objekt, und jedes Teil verweist auf die Ebene, aus der es stammt. Jedes Teil wird
+dem Workflow seiner Ebene zugeordnet, sodass eine Gruppe über mehrere Ebenen hinweg jede Ebene mit
+ihren eigenen Einstellungen schneidet.
 
 In andere Gruppen verschachtelte Gruppen kommen mit der äußeren Gruppe zusammengeführt an, sodass
 das Dokument eine Ebene behält. Inhalte außerhalb jeder Gruppe bleiben separate Werkstücke.

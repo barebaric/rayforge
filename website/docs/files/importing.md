@@ -484,9 +484,10 @@ settings.
 ### Groups
 
 Groups in the project arrive as groups in Rayforge, so a unit you arranged in LightBurn can be
-moved, scaled or deleted as one. Each group becomes one part per layer it draws on, and each part is
-assigned to the workflow of that layer, so a group that spans several layers still cuts each layer
-with its own settings.
+moved, scaled or deleted as one. A group becomes a group in the document that holds one part for
+each layer the group draws on; the layer itself stays a separate object, and each part references
+the layer it came from. Each part is assigned to that layer's workflow, so a group spanning several
+layers still cuts each layer with its own settings.
 
 Groups nested inside other groups arrive merged into the outer group, so the document keeps one
 level. Shapes outside any group stay separate workpieces.
