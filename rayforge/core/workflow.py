@@ -10,7 +10,11 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from blinker import Signal
 
-from .color import COLOR_PALETTE, normalize_color, pick_unused_color
+from .color import (
+    COLOR_PALETTE,
+    normalize_color,
+    pick_contrasting_color,
+)
 from .group import Group
 from .item import DocItem, VisibleMixin
 from .step import Step
@@ -325,6 +329,34 @@ class Workflow(DocItem, VisibleMixin):
             )
 
         super().set_children(new_children)
+        self.color_uncolored_steps()
+
+    def color_uncolored_steps(self):
+        """Gives every step without a color one, all distinct.
+
+        Steps are added in bulk by import and by loading a document,
+        which does not go through :meth:`add_step`. Coloring here covers
+        that path, and doing it after the whole list lands means sibling
+        steps are compared against each other rather than against the
+        palette order alone.
+
+        A document that already colors its steps is left alone: a step
+        with a color was chosen, not defaulted.
+        """
+        uncolored = [
+            step
+            for step in self.steps
+            if step.needs_workpieces and not step.color
+        ]
+        if not uncolored:
+            return
+        doc = self.doc
+        used = (
+            {step.color for step in doc.steps if step.color} if doc else set()
+        )
+        for step in uncolored:
+            step.color = pick_contrasting_color(used)
+            used.add(step.color)
 
     def add_step(self, step: Step):
         """Adds a step to the end of the work plan.
@@ -353,8 +385,13 @@ class Workflow(DocItem, VisibleMixin):
         """
         if step.color:
             return
-        used = {other.color for other in self.doc.steps} if self.doc else set()
-        step.set_color(pick_unused_color(used))
+        doc = self.doc
+        used = (
+            {other.color for other in doc.steps if other.color}
+            if doc
+            else set()
+        )
+        step.set_color(pick_contrasting_color(used))
 
     def remove_step(self, step: Step):
         """Removes a step from the work plan."""

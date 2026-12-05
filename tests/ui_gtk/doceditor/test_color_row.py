@@ -1,15 +1,8 @@
 """Tests for the shared color row."""
 
 import pytest
-from gi.repository import Gdk
 
 from rayforge.ui_gtk.doceditor.color_row import ColorRow, laser_fallback_color
-
-
-def _rgba(color: str) -> Gdk.RGBA:
-    rgba = Gdk.RGBA()
-    rgba.parse(color)
-    return rgba
 
 
 @pytest.fixture
@@ -32,46 +25,44 @@ def row(changes):
 @pytest.mark.ui
 def test_an_empty_row_shows_the_fallback(row):
     """A cleared swatch shows what the toolpath will actually be."""
-    rgba = row._button.get_rgba()
-    assert (round(rgba.red * 255), round(rgba.blue * 255)) == (0xFF, 0xFF)
+    assert row.shown_color == "#ff00ff"
 
 
 @pytest.mark.ui
 def test_choosing_a_color_reports_it(row, changes):
-    row._button.set_rgba(_rgba("#abcdef"))
+    row.choose_color("#abcdef")
 
     assert changes == ["#abcdef"]
 
 
 @pytest.mark.ui
 def test_the_clear_button_reports_none(row, changes):
-    row._button.set_rgba(_rgba("#abcdef"))
+    row.choose_color("#abcdef")
     changes.clear()
 
-    row._clear_button.emit("clicked")
+    row.clear()
 
     assert changes == [None]
 
 
 @pytest.mark.ui
 def test_clearing_returns_the_swatch_to_the_fallback(row):
-    row._button.set_rgba(_rgba("#abcdef"))
-    row._clear_button.emit("clicked")
+    row.choose_color("#abcdef")
+    row.clear()
 
-    rgba = row._button.get_rgba()
-    assert (round(rgba.red * 255), round(rgba.blue * 255)) == (0xFF, 0xFF)
+    assert row.shown_color == "#ff00ff"
 
 
 @pytest.mark.ui
 def test_the_clear_button_is_only_live_while_a_color_is_set(row):
     """Clearing nothing is not an action, so it is not offered."""
-    assert not row._clear_button.get_sensitive()
+    assert row.clear_button_is_sensitive() is False
 
-    row._button.set_rgba(_rgba("#abcdef"))
-    assert row._clear_button.get_sensitive()
+    row.choose_color("#abcdef")
+    assert row.clear_button_is_sensitive() is True
 
-    row._clear_button.emit("clicked")
-    assert not row._clear_button.get_sensitive()
+    row.clear()
+    assert row.clear_button_is_sensitive() is False
 
 
 @pytest.mark.ui

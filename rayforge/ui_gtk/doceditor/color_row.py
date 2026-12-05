@@ -64,6 +64,7 @@ class ColorRow(Adw.ActionRow):
         # Setting up the swatch emits ::rgba; that is the row describing
         # itself, not the user choosing a color, so it must not report.
         self._syncing = False
+        self._shown = ""
 
         dialog = Gtk.ColorDialog()
         dialog.set_with_alpha(False)
@@ -86,6 +87,7 @@ class ColorRow(Adw.ActionRow):
         """Points the swatch at the current color, or the fallback."""
         rgba = Gdk.RGBA()
         rgba.parse(self._current or self._fallback())
+        self._shown = self._current or self._fallback()
         self._syncing = True
         try:
             self._button.set_rgba(rgba)
@@ -117,9 +119,37 @@ class ColorRow(Adw.ActionRow):
         self._sync()
         self._on_changed(None)
 
+    @property
+    def color(self) -> str | None:
+        """The color this row holds, or None when it holds none."""
+        return self._current
+
     def set_color(self, color: str | None):
         """Shows *color* without reporting it back to the caller."""
         if self._current == color:
             return
         self._current = color
         self._sync()
+
+    def choose_color(self, color: str):
+        """Acts as if the user picked *color*.
+
+        The same path a click takes, so a caller can exercise the row
+        without reaching into its widgets.
+        """
+        rgba = Gdk.RGBA()
+        rgba.parse(color)
+        self._button.set_rgba(rgba)
+
+    def clear(self):
+        """Acts as if the user pressed the clear button."""
+        self._clear_button.emit("clicked")
+
+    def clear_button_is_sensitive(self) -> bool:
+        """Whether clearing would do anything, as the button shows it."""
+        return self._clear_button.get_sensitive()
+
+    @property
+    def shown_color(self) -> str:
+        """The color the swatch displays, fallback included."""
+        return self._shown

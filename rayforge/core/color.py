@@ -422,6 +422,31 @@ def color_distance(first: str, second: str) -> int:
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
+def pick_contrasting_color(used: set[str]) -> str:
+    """Returns the palette color most distinct from those in *used*.
+
+    Picking the next unused entry would drift through the palette in
+    order, which gives neighbors that look alike. This asks for the
+    color that is farthest from everything already in play, so sibling
+    steps are told apart by hue rather than by position in a list.
+
+    Falls back to the most distant palette entry when every color is
+    already used, because a repeat is better than no color.
+    """
+    normalized = {color.upper() for color in used if color}
+    if not normalized:
+        return COLOR_PALETTE[0]
+    in_use = [color for color in COLOR_PALETTE if color.upper() in normalized]
+    if not in_use:
+        return COLOR_PALETTE[0]
+    return max(
+        COLOR_PALETTE,
+        key=lambda candidate: min(
+            color_distance(candidate, other) for other in in_use
+        ),
+    )
+
+
 def pick_contrasting_colors(
     count: int, exclude: set[str] | None = None
 ) -> tuple[str, ...]:
