@@ -7,6 +7,7 @@ name:
   pt: Compensado
   uk: Фанера
   zh_CN: 胶合板
+  it: Compensato
 description:
   default: Engineered wood product made from layers of wood veneer
   de: Holzwerkstoffprodukt aus Schichten von Furnierholz
@@ -15,6 +16,7 @@ description:
   pt: Produto de madeira processada feito de camadas de lâmina de madeira
   uk: Продукт з інженерної деревини, виготовлений із шарів шпону
   zh_CN: 由木单板层制成的工程木制品
+  it: Prodotto in legno ricomposto formato da strati di impiallacciatura
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.8

@@ -1,0 +1,1129 @@
+# Italian translations for Rayforge.
+# Copyright (C) 2026 The Rayforge Project
+# This file is distributed under the same license as the Rayforge package.
+msgid ""
+msgstr ""
+"Project-Id-Version: Rayforge\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 17:57+0100\n"
+"PO-Revision-Date: 2026-12-04 09:51+0100\n"
+"Last-Translator: \n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "Diode Engrave"
+msgstr "Incisione diodo"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "Diode Cut"
+msgstr "Taglio diodo"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "CO2 Engrave"
+msgstr "Incisione CO2"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "CO2 Cut"
+msgstr "Taglio CO2"
+
+#: laser_essentials/calibration/material_test_grid.py
+#: laser_essentials/steps/material_test.py
+msgid "Material Test Grid"
+msgstr "Griglia di test materiale"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "Presets"
+msgstr "Preimpostazioni"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "Load common test configurations"
+msgstr "Carica configurazioni di test comuni"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "Select"
+msgstr "Seleziona"
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid ""
+"The laser head and the post-processing of the grid stay in the settings of "
+"its operation."
+msgstr ""
+"La testa laser e la post-elaborazione della griglia restano nelle "
+"impostazioni della sua operazione."
+
+#: laser_essentials/calibration/material_test_grid.py
+msgid "A Material Test Grid needs at least 2×2 cells."
+msgstr "Una griglia di test materiale richiede almeno 2×2 celle."
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Z axis steps"
+msgstr "Passi asse Z"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Manual (pause between lines)"
+msgstr "Manuale (pausa tra le linee)"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Ramp (tilted material)"
+msgstr "Rampa (materiale inclinato)"
+
+#: laser_essentials/calibration/focus_test.py
+msgid ""
+"Focus the laser as usual first. The job moves the head to the first offset, "
+"engraves one line per offset and returns the head to the starting height. A "
+"positive offset means more distance between the head and the material."
+msgstr ""
+"Prima metti a fuoco il laser come al solito. Il lavoro porta la testa al "
+"primo offset, incide una linea per ogni offset e riporta la testa all'altezza"
+" iniziale. Un offset positivo indica più distanza tra la testa e il "
+"materiale."
+
+#: laser_essentials/calibration/focus_test.py
+msgid ""
+"Focus the laser as usual first. The labels are engraved at that height. "
+"Before each line the job pauses: set the head to the first offset, then move "
+"it by one step at every following pause, and press Resume. A positive offset "
+"means more distance between the head and the material."
+msgstr ""
+"Prima metti a fuoco il laser come al solito. Le etichette vengono incise a "
+"quell'altezza. Prima di ogni linea il lavoro va in pausa: porta la testa al "
+"primo offset, poi spostala di un passo a ogni pausa successiva e premi "
+"Riprendi. Un offset positivo indica più distanza tra la testa e il materiale."
+
+#: laser_essentials/calibration/focus_test.py
+msgid ""
+"Prop up one end of a flat strip so it rises evenly under the line. The "
+"thinnest part of the line marks the focus; the ticks show the distance along "
+"the line, so the height there follows from the rise."
+msgstr ""
+"Solleva un'estremità di una striscia piana in modo che salga uniformemente "
+"sotto la linea. Il punto più sottile della linea indica il fuoco; le tacche "
+"mostrano la distanza lungo la linea, quindi l'altezza in quel punto si ricava"
+" dalla pendenza."
+
+#: laser_essentials/calibration/focus_test.py
+msgid "A Focus Test needs at least two lines."
+msgstr "Un test di fuoco richiede almeno due linee."
+
+#: laser_essentials/calibration/focus_test.py
+msgid "The focus step must not be zero."
+msgstr "Il passo di fuoco non deve essere zero."
+
+#: laser_essentials/calibration/focus_test.py
+#, python-brace-format
+msgid ""
+"The focus offsets must stay within ±{limit:g} mm of the starting height."
+msgstr ""
+"Gli offset di fuoco devono restare entro ±{limit:g} mm dall'altezza iniziale."
+
+#: laser_essentials/calibration/focus_test.py
+#, python-brace-format
+msgid "Z to {offset} mm"
+msgstr "Z a {offset} mm"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Z back to the starting height"
+msgstr "Z di nuovo all'altezza iniziale"
+
+#: laser_essentials/calibration/focus_test.py
+#, python-brace-format
+msgid "Pause: set the head to {offset} mm from focus"
+msgstr "Pausa: porta la testa a {offset} mm dal fuoco"
+
+#: laser_essentials/calibration/focus_test.py
+#, python-brace-format
+msgid "Pause: move the head by {step} mm"
+msgstr "Pausa: sposta la testa di {step} mm"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Focus Test"
+msgstr "Test di fuoco"
+
+#: laser_essentials/calibration/focus_test.py
+#, python-brace-format
+msgid ""
+"The method {method} is not available on this machine. Choose another method "
+"to rebuild the test."
+msgstr ""
+"Il metodo {method} non è disponibile su questa macchina. Scegli un altro "
+"metodo per ricreare il test."
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Method"
+msgstr "Metodo"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "First Offset"
+msgstr "Primo offset"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Step"
+msgstr "Passo"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Number of Lines"
+msgstr "Numero di linee"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Line Length"
+msgstr "Lunghezza linea"
+
+#: laser_essentials/calibration/focus_test.py
+#: laser_essentials/calibration/interval_test.py
+#: laser_essentials/steps/material_test.py
+msgid "Spacing"
+msgstr "Spaziatura"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Ramp Length"
+msgstr "Lunghezza rampa"
+
+#: laser_essentials/calibration/focus_test.py
+#, python-brace-format
+msgid "This machine does not support the focus test mode {mode}."
+msgstr "Questa macchina non supporta la modalità di test di fuoco {mode}."
+
+#: laser_essentials/calibration/focus_test.py
+#, python-brace-format
+msgid "Focus {offset} mm"
+msgstr "Fuoco {offset} mm"
+
+#: laser_essentials/calibration/focus_test.py
+msgid "Focus ramp"
+msgstr "Rampa di fuoco"
+
+#: laser_essentials/calibration/common.py
+#: laser_essentials/widgets/raster_page.py laser_essentials/steps/laser_step.py
+msgid "Power"
+msgstr "Potenza"
+
+#: laser_essentials/calibration/common.py
+msgid "Speed"
+msgstr "Velocità"
+
+#: laser_essentials/calibration/common.py
+#: laser_essentials/steps/material_test.py
+msgid "Include Labels"
+msgstr "Includi etichette"
+
+#: laser_essentials/calibration/common.py
+msgid "Label Engrave Power (%)"
+msgstr "Potenza incisione etichette (%)"
+
+#: laser_essentials/calibration/common.py
+#: laser_essentials/steps/material_test.py
+msgid "Label Engrave Speed"
+msgstr "Velocità incisione etichette"
+
+#: laser_essentials/calibration/common.py
+msgid "Labels"
+msgstr "Etichette"
+
+#: laser_essentials/calibration/builder.py
+msgid "Machine commands need the Automation addon."
+msgstr "I comandi macchina richiedono l'estensione Automazione."
+
+#: laser_essentials/calibration/interval_test.py
+msgid "An Interval Test needs at least two cells."
+msgstr "Un test di intervallo richiede almeno due celle."
+
+#: laser_essentials/calibration/interval_test.py
+msgid "The minimum line interval must be above zero and below the maximum."
+msgstr ""
+"L'intervallo minimo tra le linee deve essere maggiore di zero e minore del "
+"massimo."
+
+#: laser_essentials/calibration/interval_test.py
+msgid "Interval Test"
+msgstr "Test di intervallo"
+
+#: laser_essentials/calibration/interval_test.py
+msgid "Number of Cells"
+msgstr "Numero di celle"
+
+#: laser_essentials/calibration/interval_test.py
+msgid "Smallest Interval"
+msgstr "Intervallo minimo"
+
+#: laser_essentials/calibration/interval_test.py
+msgid "Largest Interval"
+msgstr "Intervallo massimo"
+
+#: laser_essentials/calibration/interval_test.py
+msgid "Cell Size"
+msgstr "Dimensione cella"
+
+#: laser_essentials/calibration/interval_test.py
+msgid ""
+"Engraves a row of filled squares, each with its own line interval, at the "
+"same power and speed."
+msgstr ""
+"Incide una fila di quadrati pieni, ognuno con il proprio intervallo tra le "
+"linee, alla stessa potenza e velocità."
+
+#: laser_essentials/calibration/interval_test.py
+#, python-brace-format
+msgid "Interval {interval:.2f} mm"
+msgstr "Intervallo {interval:.2f} mm"
+
+#: laser_essentials/calibration/interval_test.py
+#, python-brace-format
+msgid "{lpi:.0f} LPI"
+msgstr "{lpi:.0f} LPI"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Cut"
+msgstr "Taglio"
+
+#: laser_essentials/material_test_helpers.py
+#: laser_essentials/widgets/raster_page.py
+#: laser_essentials/steps/raster_step.py
+msgid "Engrave"
+msgstr "Incisione"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Power vs Speed"
+msgstr "Potenza vs velocità"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Power vs Passes"
+msgstr "Potenza vs passate"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Speed vs Passes"
+msgstr "Velocità vs passate"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Speed vs Offset"
+msgstr "Velocità vs offset"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Columns (Power Steps)"
+msgstr "Colonne (passi di potenza)"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Rows (Speed Steps)"
+msgstr "Righe (passi di velocità)"
+
+#: laser_essentials/material_test_helpers.py
+#: laser_essentials/steps/material_test.py
+msgid "Number of power variations"
+msgstr "Numero di variazioni di potenza"
+
+#: laser_essentials/material_test_helpers.py
+#: laser_essentials/steps/material_test.py
+msgid "Number of speed variations"
+msgstr "Numero di variazioni di velocità"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Rows (Passes Steps)"
+msgstr "Righe (passi di passate)"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Number of passes variations"
+msgstr "Numero di variazioni di passate"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Columns (Speed Steps)"
+msgstr "Colonne (passi di velocità)"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Rows (Offset Steps)"
+msgstr "Righe (passi di offset)"
+
+#: laser_essentials/material_test_helpers.py
+msgid "Number of offset variations"
+msgstr "Numero di variazioni di offset"
+
+#: laser_essentials/widgets/shrinkwrap_page.py
+#: laser_essentials/steps/shrinkwrap_step.py
+msgid "Shrink Wrap"
+msgstr "Involucro aderente"
+
+#: laser_essentials/widgets/shrinkwrap_page.py
+msgid "Fit a hull around the content and trace it."
+msgstr "Adatta un involucro attorno al contenuto e lo traccia."
+
+#: laser_essentials/widgets/wavefront_page.py
+#: laser_essentials/steps/wavefront_step.py
+msgid "Wavefront"
+msgstr "Fronte d'onda"
+
+#: laser_essentials/widgets/wavefront_page.py
+msgid "Clear pockets with a wavefront toolpath."
+msgstr "Svuota le tasche con un percorso a fronte d'onda."
+
+#: laser_essentials/widgets/laser_step_page.py
+msgid "Cut Speed"
+msgstr "Velocità di taglio"
+
+#: laser_essentials/widgets/laser_step_page.py
+#: laser_essentials/steps/laser_step.py
+msgid "Laser power, speed, and head selection for this operation."
+msgstr "Potenza laser, velocità e scelta della testa per questa operazione."
+
+#: laser_essentials/widgets/laser_step_page.py
+msgid "Settings provided by the machine's hardware for this head."
+msgstr "Impostazioni fornite dall'hardware della macchina per questa testa."
+
+#: laser_essentials/widgets/laser_step_page.py
+#: laser_essentials/steps/laser_step.py
+msgid "Laser"
+msgstr "Laser"
+
+#: laser_essentials/widgets/laser_step_page.py
+msgid "Machine"
+msgstr "Macchina"
+
+#: laser_essentials/widgets/laser_step_page.py
+msgid "Change Head"
+msgstr "Cambia testa"
+
+#: laser_essentials/widgets/contour_page.py
+msgid "Contour Settings"
+msgstr "Impostazioni contorno"
+
+#: laser_essentials/widgets/contour_page.py
+msgid "Trace the outline of the selected shapes."
+msgstr "Traccia il contorno delle forme selezionate."
+
+#: laser_essentials/widgets/frame_page.py
+msgid "Geometry"
+msgstr "Geometria"
+
+#: laser_essentials/widgets/frame_page.py
+msgid "Cut a frame around the selected content."
+msgstr "Taglia un riquadro attorno al contenuto selezionato."
+
+#: laser_essentials/widgets/calibration_provider.py
+msgid "Test Settings"
+msgstr "Impostazioni test"
+
+#: laser_essentials/widgets/calibration_provider.py
+msgid ""
+"Changing a setting rebuilds the test. The other settings of its operation "
+"stay."
+msgstr ""
+"La modifica di un'impostazione ricrea il test. Le altre impostazioni della "
+"sua operazione restano invariate."
+
+#: laser_essentials/widgets/calibration_provider.py
+msgid ""
+"Changing a setting rebuilds the test and replaces changes made to its "
+"operations."
+msgstr ""
+"La modifica di un'impostazione ricrea il test e sostituisce le modifiche "
+"fatte alle sue operazioni."
+
+#: laser_essentials/widgets/raster_power_widget.py
+msgid "Min Power (White)"
+msgstr "Potenza min (bianco)"
+
+#: laser_essentials/widgets/raster_power_widget.py
+#: laser_essentials/steps/raster_step.py
+msgid "Power for lightest areas, as a percentage of the step's main power"
+msgstr ""
+"Potenza per le zone più chiare, in percentuale della potenza principale del "
+"passaggio"
+
+#: laser_essentials/widgets/raster_power_widget.py
+msgid "Max Power (Black)"
+msgstr "Potenza max (nero)"
+
+#: laser_essentials/widgets/raster_power_widget.py
+#: laser_essentials/steps/raster_step.py
+msgid "Power for darkest areas, as a percentage of the step's main power"
+msgstr ""
+"Potenza per le zone più scure, in percentuale della potenza principale del "
+"passaggio"
+
+#: laser_essentials/widgets/raster_page.py
+msgid "Engrave Speed"
+msgstr "Velocità di incisione"
+
+#: laser_essentials/widgets/raster_page.py
+msgid "Raster the image onto the material."
+msgstr "Rasterizza l'immagine sul materiale."
+
+#: laser_essentials/widgets/raster_page.py
+msgid "Power modulation and brightness range."
+msgstr "Modulazione della potenza e intervallo di luminosità."
+
+#: laser_essentials/widgets/raster_page.py
+msgid "Change Power Range"
+msgstr "Cambia intervallo di potenza"
+
+#: laser_essentials/widgets/offset_fill_page.py
+#: laser_essentials/steps/offset_fill_step.py
+msgid "Offset Fill"
+msgstr "Riempimento a offset"
+
+#: laser_essentials/widgets/offset_fill_page.py
+msgid "Fill closed shapes with rings that follow the outline."
+msgstr "Riempie le forme chiuse con anelli che seguono il contorno."
+
+#: laser_essentials/widgets/levels_adapter.py
+msgid "Auto-adjusted based on image content"
+msgstr "Regolato automaticamente in base al contenuto dell'immagine"
+
+#: laser_essentials/widgets/levels_adapter.py
+msgid "Drag markers to set black/white points"
+msgstr "Trascina gli indicatori per impostare i punti del nero e del bianco"
+
+#: laser_essentials/steps/laser_step.py
+msgid ""
+"Laser head used for this step; the machine's first head is used when unset"
+msgstr ""
+"Testa laser usata per questo passaggio; se non impostata si usa la prima "
+"testa della macchina"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Laser power as a percentage"
+msgstr "Potenza laser in percentuale"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Power Mode"
+msgstr "Modalità potenza"
+
+#: laser_essentials/steps/laser_step.py
+msgid ""
+"Dynamic power (M4) scales power with head speed; constant power (M3) keeps it"
+" fixed. Use constant power if corners and curves burn too lightly"
+msgstr ""
+"La potenza dinamica (M4) adatta la potenza alla velocità della testa; la "
+"potenza costante (M3) la mantiene fissa. Usa la potenza costante se angoli e "
+"curve risultano bruciati troppo poco"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Dynamic (M4)"
+msgstr "Dinamica (M4)"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Constant (M3)"
+msgstr "Costante (M3)"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Air Assist"
+msgstr "Assistenza aria"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Blow air over the cut to clear debris"
+msgstr "Soffia aria sul taglio per rimuovere i residui"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Tab Power"
+msgstr "Potenza ponticelli"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Laser power at tab positions as a percentage"
+msgstr "Potenza laser in corrispondenza dei ponticelli, in percentuale"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Frequency"
+msgstr "Frequenza"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Laser pulse frequency in Hz (0 = head default)"
+msgstr ""
+"Frequenza degli impulsi laser in Hz (0 = valore predefinito della testa)"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Pulse Width"
+msgstr "Durata impulso"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Laser pulse width in ns (0 = head default)"
+msgstr "Durata dell'impulso laser in ns (0 = valore predefinito della testa)"
+
+#: laser_essentials/steps/laser_step.py
+msgid "Step Settings"
+msgstr "Impostazioni passaggio"
+
+#: laser_essentials/steps/laser_step.py
+#, python-brace-format
+msgid "{power_percent}% power, {speed_str}"
+msgstr "{power_percent}% potenza, {speed_str}"
+
+#: laser_essentials/steps/shrinkwrap_step.py
+msgid "Gravity"
+msgstr "Gravità"
+
+#: laser_essentials/steps/shrinkwrap_step.py
+msgid "Pulls the hull inward. 0.0 is a standard convex hull"
+msgstr ""
+"Tira l'involucro verso l'interno. 0.0 corrisponde a un involucro convesso "
+"standard"
+
+#: laser_essentials/steps/shrinkwrap_step.py
+#: laser_essentials/steps/frame_step.py laser_essentials/steps/contour_step.py
+msgid "Cut Side"
+msgstr "Lato di taglio"
+
+#: laser_essentials/steps/shrinkwrap_step.py
+#: laser_essentials/steps/wavefront_step.py
+#: laser_essentials/steps/frame_step.py
+#: laser_essentials/steps/offset_fill_step.py
+msgid "Offset"
+msgstr "Offset"
+
+#: laser_essentials/steps/shrinkwrap_step.py
+msgid ""
+"Shifts the contour inward/outward per Cut Side (none on Centerline). Defaults"
+" to kerf compensation for the head"
+msgstr ""
+"Sposta il contorno verso l'interno/esterno in base al lato di taglio (nessuno"
+" su linea centrale). Per impostazione predefinita usa la compensazione del "
+"kerf della testa"
+
+#: laser_essentials/steps/wavefront_step.py
+msgid "Step Over"
+msgstr "Passo laterale"
+
+#: laser_essentials/steps/wavefront_step.py
+msgid "Lateral step-over between wavefront passes"
+msgstr "Passo laterale tra le passate a fronte d'onda"
+
+#: laser_essentials/steps/wavefront_step.py
+msgid "Extra offset from walls"
+msgstr "Distanza aggiuntiva dalle pareti"
+
+#: laser_essentials/steps/frame_step.py
+msgid "Frame"
+msgstr "Riquadro"
+
+#: laser_essentials/steps/frame_step.py
+msgid ""
+"Shifts the frame inward/outward per Cut Side (none on Centerline). Defaults "
+"to kerf compensation for the head"
+msgstr ""
+"Sposta il riquadro verso l'interno/esterno in base al lato di taglio (nessuno "
+"su linea centrale). Per impostazione predefinita usa la compensazione del "
+"kerf della testa"
+
+#: laser_essentials/steps/frame_step.py
+msgid "Round Corners"
+msgstr "Arrotonda angoli"
+
+#: laser_essentials/steps/frame_step.py
+msgid "Round the frame's corners instead of cutting right angles"
+msgstr "Arrotonda gli angoli del riquadro invece di tagliare angoli retti"
+
+#: laser_essentials/steps/frame_step.py
+msgid "Corner Radius"
+msgstr "Raggio angolo"
+
+#: laser_essentials/steps/frame_step.py
+msgid "Radius used to round the frame's corners"
+msgstr "Raggio usato per arrotondare gli angoli del riquadro"
+
+#: laser_essentials/steps/offset_fill_step.py
+#: laser_essentials/steps/material_test.py
+msgid "Line Interval"
+msgstr "Intervallo linee"
+
+#: laser_essentials/steps/offset_fill_step.py
+msgid ""
+"Distance between neighbouring fill rings. Defaults to the laser spot size"
+msgstr ""
+"Distanza tra anelli di riempimento adiacenti. Per impostazione predefinita è "
+"la dimensione dello spot laser"
+
+#: laser_essentials/steps/offset_fill_step.py
+msgid "Distance of the first ring inside the outline"
+msgstr "Distanza del primo anello all'interno del contorno"
+
+#: laser_essentials/steps/offset_fill_step.py
+msgid "Fill Direction"
+msgstr "Direzione di riempimento"
+
+#: laser_essentials/steps/offset_fill_step.py
+msgid "Order in which the rings are cut"
+msgstr "Ordine in cui vengono tagliati gli anelli"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Mode"
+msgstr "Modalità"
+
+#: laser_essentials/steps/raster_step.py laser_essentials/steps/contour_step.py
+msgid "Threshold"
+msgstr "Soglia"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Brightness cutoff for black/white (0-255)"
+msgstr "Soglia di luminosità per bianco/nero (0-255)"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Engraving Method"
+msgstr "Metodo di incisione"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Algorithm for converting grayscale to binary"
+msgstr "Algoritmo per convertire la scala di grigi in bianco e nero"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Serpentine"
+msgstr "Serpentina"
+
+#: laser_essentials/steps/raster_step.py
+msgid ""
+"Alternate the dither direction on every row to avoid directional artifacts"
+msgstr ""
+"Alterna la direzione del dithering a ogni riga per evitare artefatti "
+"direzionali"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Min Feature Size"
+msgstr "Dimensione minima dettaglio"
+
+#: laser_essentials/steps/raster_step.py
+msgid ""
+"Smallest dot width in scan-line pixels. The auto value matches the laser spot"
+" size; smaller values allow finer but fainter dots"
+msgstr ""
+"Larghezza minima del punto in pixel della linea di scansione. Il valore "
+"automatico corrisponde alla dimensione dello spot laser; valori più piccoli "
+"permettono punti più fini ma più tenui"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Linear Light"
+msgstr "Luce lineare"
+
+#: laser_essentials/steps/raster_step.py
+msgid ""
+"Diffuse in linear light instead of on the raw sRGB values, which engraves "
+"mid-tones darker"
+msgstr ""
+"Diffonde in luce lineare invece che sui valori sRGB grezzi; i mezzitoni "
+"risultano incisi più scuri"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Halftone Cell Size"
+msgstr "Dimensione cella retinatura"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Distance between halftone dot centers"
+msgstr "Distanza tra i centri dei punti di retinatura"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Halftone Angle"
+msgstr "Angolo retinatura"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Rotation of the halftone dot grid"
+msgstr "Rotazione della griglia dei punti di retinatura"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Cross-Hatch"
+msgstr "Tratteggio incrociato"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Add a second pass at 90 degrees"
+msgstr "Aggiunge una seconda passata a 90 gradi"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Scan Mode"
+msgstr "Modalità di scansione"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Segmented"
+msgstr "Segmentata"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Full Sweep"
+msgstr "Scansione completa"
+
+#: laser_essentials/steps/raster_step.py
+msgid ""
+"Segmented: moves between content regions. Full Sweep: scans full width with "
+"laser toggling"
+msgstr ""
+"Segmentata: si sposta tra le zone con contenuto. Scansione completa: "
+"scansiona tutta la larghezza accendendo e spegnendo il laser"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Line Spacing"
+msgstr "Spaziatura linee"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Distance between scan lines"
+msgstr "Distanza tra le linee di scansione"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Sample Interval"
+msgstr "Intervallo di campionamento"
+
+#: laser_essentials/steps/raster_step.py
+msgid ""
+"Distance between samples along scan line. Lower values improve accuracy, but "
+"increase output size"
+msgstr ""
+"Distanza tra i campioni lungo la linea di scansione. Valori più bassi "
+"migliorano la precisione ma aumentano la dimensione del file"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Dot Width Correction"
+msgstr "Correzione larghezza punto"
+
+#: laser_essentials/steps/raster_step.py
+msgid ""
+"Reduces engrave length at both ends to compensate for physical dot width"
+msgstr ""
+"Riduce la lunghezza incisa a entrambe le estremità per compensare la "
+"larghezza fisica del punto"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Bidirectional Scan Offset"
+msgstr "Offset scansione bidirezionale"
+
+#: laser_essentials/steps/raster_step.py
+msgid ""
+"Corrects X misalignment between left-to-right and right-to-left raster passes"
+msgstr ""
+"Corregge il disallineamento in X tra le passate raster da sinistra a destra e"
+" da destra a sinistra"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Number of Depth Levels"
+msgstr "Numero di livelli di profondità"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Z Step-Down per Level"
+msgstr "Discesa Z per livello"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Rotate Angle Per Pass"
+msgstr "Angolo di rotazione per passata"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Degrees to rotate each successive pass"
+msgstr "Gradi di rotazione per ogni passata successiva"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Auto Levels"
+msgstr "Livelli automatici"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Automatically adjust black/white points"
+msgstr "Regola automaticamente i punti del nero e del bianco"
+
+#: laser_essentials/steps/raster_step.py
+msgid "White Point"
+msgstr "Punto del bianco"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Min Power"
+msgstr "Potenza min"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Max Power"
+msgstr "Potenza max"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Power Levels"
+msgstr "Livelli di potenza"
+
+#: laser_essentials/steps/raster_step.py
+msgid "Number of discrete power steps (lower = fewer moves)"
+msgstr "Numero di livelli discreti di potenza (meno = meno movimenti)"
+
+#: laser_essentials/steps/raster_step.py
+#, python-brace-format
+msgid "The {mode} depth mode is not supported by this machine's driver."
+msgstr ""
+"La modalità di profondità {mode} non è supportata dal driver di questa "
+"macchina."
+
+#: laser_essentials/steps/contour_step.py
+msgid "Contour"
+msgstr "Contorno"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Offset X"
+msgstr "Offset X"
+
+#: laser_essentials/steps/contour_step.py
+msgid ""
+"Shifts the cut along X per Cut Side. Defaults to half the laser spot width"
+msgstr ""
+"Sposta il taglio lungo X in base al lato di taglio. Per impostazione "
+"predefinita è metà della larghezza dello spot laser"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Offset Y"
+msgstr "Offset Y"
+
+#: laser_essentials/steps/contour_step.py
+msgid ""
+"Shifts the cut along Y per Cut Side. Defaults to half the laser spot height"
+msgstr ""
+"Sposta il taglio lungo Y in base al lato di taglio. Per impostazione "
+"predefinita è metà dell'altezza dello spot laser"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Cut Order"
+msgstr "Ordine di taglio"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Processing order for nested paths"
+msgstr "Ordine di lavorazione dei percorsi annidati"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Operates on"
+msgstr "Agisce su"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Contour classes this step traces"
+msgstr "Classi di contorno tracciate da questo passaggio"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Outer contours"
+msgstr "Contorni esterni"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Inner contours"
+msgstr "Contorni interni"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Open paths"
+msgstr "Percorsi aperti"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Overcut"
+msgstr "Sovrataglio"
+
+#: laser_essentials/steps/contour_step.py
+msgid ""
+"Extend closed contours past their start point so the cut overlaps itself"
+msgstr ""
+"Prolunga i contorni chiusi oltre il punto di partenza in modo che il taglio "
+"si sovrapponga"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Rescan Content"
+msgstr "Riscansiona contenuto"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Ignore source geometry and re-trace within the workpiece"
+msgstr "Ignora la geometria di origine e ritraccia all'interno del pezzo"
+
+#: laser_essentials/steps/contour_step.py
+msgid "Brightness level (0.0-1.0) to define edges"
+msgstr "Livello di luminosità (0.0-1.0) per definire i bordi"
+
+#: laser_essentials/steps/contour_step.py
+#, python-brace-format
+msgid "{summary} · {selection}"
+msgstr "{summary} · {selection}"
+
+#: laser_essentials/steps/material_test.py
+msgid "Test Type"
+msgstr "Tipo di test"
+
+#: laser_essentials/steps/material_test.py
+msgid "Cut: outlines; Engrave: fills with raster lines"
+msgstr "Taglio: contorni; Incisione: riempimento con linee raster"
+
+#: laser_essentials/steps/material_test.py
+msgid "Grid Mode"
+msgstr "Modalità griglia"
+
+#: laser_essentials/steps/material_test.py
+msgid "Choose which parameters to vary on axes"
+msgstr "Scegli quali parametri variare sugli assi"
+
+#: laser_essentials/steps/material_test.py
+msgid "Grid Dimensions"
+msgstr "Dimensioni griglia"
+
+#: laser_essentials/steps/material_test.py
+msgid "Columns"
+msgstr "Colonne"
+
+#: laser_essentials/steps/material_test.py
+msgid "Rows"
+msgstr "Righe"
+
+#: laser_essentials/steps/material_test.py
+msgid "Shape Size"
+msgstr "Dimensione forma"
+
+#: laser_essentials/steps/material_test.py
+msgid "Size of each test square"
+msgstr "Dimensione di ogni quadrato di test"
+
+#: laser_essentials/steps/material_test.py
+msgid "Gap between test squares"
+msgstr "Spazio tra i quadrati di test"
+
+#: laser_essentials/steps/material_test.py
+msgid ""
+"Distance between scan lines in machine units (for Engrave mode). Leave at 0 "
+"to use laser spot size"
+msgstr ""
+"Distanza tra le linee di scansione in unità macchina (per la modalità "
+"Incisione). Lascia 0 per usare la dimensione dello spot laser"
+
+#: laser_essentials/steps/material_test.py
+msgid "Add speed/power annotations to the grid"
+msgstr "Aggiunge annotazioni di velocità/potenza alla griglia"
+
+#: laser_essentials/steps/material_test.py
+msgid "Label Engrave Power"
+msgstr "Potenza incisione etichette"
+
+#: laser_essentials/steps/material_test.py
+msgid "Speed for engraving labels"
+msgstr "Velocità per incidere le etichette"
+
+#: laser_essentials/steps/material_test.py
+msgid "Fixed Speed"
+msgstr "Velocità fissa"
+
+#: laser_essentials/steps/material_test.py
+msgid "Constant speed for all cells"
+msgstr "Velocità costante per tutte le celle"
+
+#: laser_essentials/steps/material_test.py
+msgid "Fixed Power (%)"
+msgstr "Potenza fissa (%)"
+
+#: laser_essentials/steps/material_test.py
+msgid "Constant power for all cells"
+msgstr "Potenza costante per tutte le celle"
+
+#: laser_essentials/steps/material_test.py
+msgid "Power Range"
+msgstr "Intervallo di potenza"
+
+#: laser_essentials/steps/material_test.py
+msgid "Minimum Power (%)"
+msgstr "Potenza minima (%)"
+
+#: laser_essentials/steps/material_test.py
+msgid "Maximum Power (%)"
+msgstr "Potenza massima (%)"
+
+#: laser_essentials/steps/material_test.py
+msgid "For first column"
+msgstr "Per la prima colonna"
+
+#: laser_essentials/steps/material_test.py
+msgid "For last column"
+msgstr "Per l'ultima colonna"
+
+#: laser_essentials/steps/material_test.py
+msgid "Speed Range"
+msgstr "Intervallo di velocità"
+
+#: laser_essentials/steps/material_test.py
+msgid "Minimum Speed"
+msgstr "Velocità minima"
+
+#: laser_essentials/steps/material_test.py
+msgid "Maximum Speed"
+msgstr "Velocità massima"
+
+#: laser_essentials/steps/material_test.py
+msgid "Starting speed"
+msgstr "Velocità iniziale"
+
+#: laser_essentials/steps/material_test.py
+msgid "Ending speed"
+msgstr "Velocità finale"
+
+#: laser_essentials/steps/material_test.py
+msgid "Passes Range"
+msgstr "Intervallo di passate"
+
+#: laser_essentials/steps/material_test.py
+msgid "Minimum Passes"
+msgstr "Passate minime"
+
+#: laser_essentials/steps/material_test.py
+msgid "Maximum Passes"
+msgstr "Passate massime"
+
+#: laser_essentials/steps/material_test.py
+msgid "Starting number of passes"
+msgstr "Numero iniziale di passate"
+
+#: laser_essentials/steps/material_test.py
+msgid "Ending number of passes"
+msgstr "Numero finale di passate"
+
+#: laser_essentials/steps/material_test.py
+msgid "Offset Range"
+msgstr "Intervallo di offset"
+
+#: laser_essentials/steps/material_test.py
+msgid "Minimum Offset"
+msgstr "Offset minimo"
+
+#: laser_essentials/steps/material_test.py
+msgid "Maximum Offset"
+msgstr "Offset massimo"
+
+#: laser_essentials/steps/material_test.py
+msgid "Bidir scan X-offset for first row"
+msgstr "Offset X scansione bidirezionale per la prima riga"
+
+#: laser_essentials/steps/material_test.py
+msgid "Bidir scan X-offset for last row"
+msgstr "Offset X scansione bidirezionale per l'ultima riga"
+
+#: laser_essentials/steps/material_test.py
+#, python-brace-format
+msgid "Cut speed ({value}) exceeds the machine's maximum ({max})."
+msgstr ""
+"La velocità di taglio ({value}) supera il massimo della macchina ({max})."
+
+#: laser_essentials/frontend.py
+msgid "Create Material Test Grid"
+msgstr "Crea griglia di test materiale"
+
+#: laser_essentials/frontend.py
+msgid "Create Interval Test"
+msgstr "Crea test di intervallo"
+
+#: laser_essentials/frontend.py
+msgid "Create Focus Test"
+msgstr "Crea test di fuoco"
+
+#: laser_essentials/scan_angle_var.py
+msgid "Angle"
+msgstr "Angolo"
+
+#: laser_essentials/scan_angle_var.py
+msgid "Angle of scan lines in degrees"
+msgstr "Angolo delle linee di scansione in gradi"
+
+#: laser_essentials/levels_range_var.py
+msgid "Brightness Range"
+msgstr "Intervallo di luminosità"
+
+#: laser_essentials/laser_head_var.py
+msgid "Laser Head"
+msgstr "Testa laser"
+
+#: laser_essentials/commands/calibration_cmd.py
+msgid "Select a machine first."
+msgstr "Seleziona prima una macchina."
+
+#: laser_essentials/commands/calibration_cmd.py
+#, python-brace-format
+msgid "Add {test}"
+msgstr "Aggiungi {test}"
+
+#: laser_essentials/commands/calibration_cmd.py
+msgid "The setup of this test no longer exists."
+msgstr "La configurazione di questo test non esiste più."
+
+#: laser_essentials/commands/calibration_cmd.py
+#, python-brace-format
+msgid "Change {test}"
+msgstr "Modifica {test}"

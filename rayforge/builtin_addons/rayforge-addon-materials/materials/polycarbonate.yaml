@@ -7,6 +7,7 @@ name:
   pt: Policarbonato
   uk: Полікарбонат
   zh_CN: 聚碳酸酯
+  it: Policarbonato
 description:
   default: Durable transparent thermoplastic
   de: Langlebiger transparenter Thermoplast
@@ -15,6 +16,7 @@ description:
   pt: Termoplástico transparente durável
   uk: Міцний прозорий термопластик
   zh_CN: 耐用的透明热塑性塑料
+  it: Termoplastico trasparente resistente
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.05

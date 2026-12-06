@@ -7,6 +7,7 @@ name:
   pt: Bordo
   uk: Клен
   zh_CN: 枫木
+  it: Acero
 description:
   default: Light hardwood with fine, even grain
   de: Helles Hartholz mit feiner, gleichmäßiger Maserung
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura clara com grão fino e uniforme
   uk: Світла тверда деревина з дрібним рівномірним візерунком
   zh_CN: 浅色硬木，纹理细腻均匀
+  it: Legno duro chiaro a grana fine e uniforme
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.7

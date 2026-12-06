@@ -7,6 +7,7 @@ name:
   pt: Mármore
   uk: Мармур
   zh_CN: 大理石
+  it: Marmo
 description:
   default: Metamorphic rock with veined patterns
   de: Metamorphes Gestein mit gemusterten Adern
@@ -15,6 +16,7 @@ description:
   pt: Rocha metamórfica com padrões veiados
   uk: Метаморфічна порода з прожилковим візерунком
   zh_CN: 具有纹理图案的变质岩
+  it: Roccia metamorfica con venature
 category:
   default: Stone
   de: Stein
@@ -23,6 +25,7 @@ category:
   pt: Pedra
   uk: Камінь
   zh_CN: 石材
+  it: Pietra
 appearance:
   absorption:
     blue: 0.6

@@ -7,6 +7,7 @@ name:
   pt: Aço Galvanizado
   uk: Оцинкована сталь
   zh_CN: 镀锌钢
+  it: Acciaio zincato
 description:
   default: Steel coated with zinc for corrosion resistance
   de: Mit Zink beschichteter Stahl für Korrosionsschutz
@@ -15,6 +16,7 @@ description:
   pt: Aço revestido de zinco para resistência à corrosão
   uk: Сталь, покрита цинком для захисту від корозії
   zh_CN: 镀锌钢材，耐腐蚀
+  it: Acciaio rivestito di zinco per resistere alla corrosione
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

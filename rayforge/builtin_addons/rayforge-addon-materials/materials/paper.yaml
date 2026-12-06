@@ -7,6 +7,7 @@ name:
   pt: Papel
   uk: Папір
   zh_CN: 纸
+  it: Carta
 description:
   default: Thin flexible sheet material
   de: Dünnes flexibles Blattmaterial
@@ -15,6 +16,7 @@ description:
   pt: Material de folha fina e flexível
   uk: Тонкий гнучкий листовий матеріал
   zh_CN: 薄而柔韧的片状材料
+  it: Materiale in fogli sottile e flessibile
 category:
   default: Paper
   de: Papier
@@ -23,6 +25,7 @@ category:
   pt: Papel
   uk: Папір
   zh_CN: 纸张
+  it: Carta
 appearance:
   absorption:
     blue: 0.9

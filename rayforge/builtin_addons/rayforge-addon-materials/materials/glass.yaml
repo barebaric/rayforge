@@ -7,6 +7,7 @@ name:
   pt: Vidro
   uk: Скло
   zh_CN: 玻璃
+  it: Vetro
 description:
   default: Transparent brittle material
   de: Transparentes sprödes Material
@@ -15,6 +16,7 @@ description:
   pt: Material transparente e frágil
   uk: Прозорий крихкий матеріал
   zh_CN: 透明易碎材料
+  it: Materiale trasparente e fragile
 category:
   default: Glass
   de: Glas
@@ -23,6 +25,7 @@ category:
   pt: Vidro
   uk: Скло
   zh_CN: 玻璃
+  it: Vetro
 appearance:
   absorption:
     blue: 0.05

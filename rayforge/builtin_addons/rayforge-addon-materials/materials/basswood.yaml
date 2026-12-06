@@ -7,6 +7,7 @@ name:
   pt: Tília
   uk: Липа
   zh_CN: 椴木
+  it: Tiglio
 description:
   default: Light, fine-grained hardwood favored for laser cutting and carving
   de: Leichtes, feinkörniges Hartholz, beliebt zum Laserschneiden und Gravieren
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura leve de grão fino, apreciada para corte e gravação a laser
   uk: Легка дрібнозерниста тверда деревина, популярна для лазерного різання та гравіювання
   zh_CN: 轻质细纹硬木，适合激光切割和雕刻
+  it: 'Legno duro leggero a grana fine, apprezzato per il taglio laser e l''intaglio'
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.7
