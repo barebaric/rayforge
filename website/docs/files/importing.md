@@ -481,6 +481,17 @@ settings.
 - **Check laser settings** — Power, speed, and pass settings from LightBurn layers are preserved
 - **Validate paths** — Confirm all cutting paths are present and correctly positioned
 
+### Groups
+
+Groups in the project arrive as groups in Rayforge, so a unit you arranged in LightBurn can be
+moved, scaled or deleted as one. A group becomes a group in the document that holds one part for
+each layer the group draws on; the layer itself stays a separate object, and each part references
+the layer it came from. Each part is assigned to that layer's workflow, so a group spanning several
+layers still cuts each layer with its own settings.
+
+Groups nested inside other groups arrive nested in the same way, so the structure you arranged in
+LightBurn is the structure you edit in Rayforge. Shapes outside any group stay separate workpieces.
+
 ### Limitations
 
 - **Read-only import** — LightBurn files can only be imported, not exported

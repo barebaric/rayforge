@@ -7,12 +7,14 @@ from typing import Any, cast
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.group import Group
 from rayforge.core.step_registry import step_registry
 from rayforge.core.vectorization_spec import (
     LayerImportMode,
     PassthroughSpec,
 )
 from rayforge.core.workflow import Workflow
+from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
 from rayforge.image.dither import DitherAlgorithm
 from rayforge.image.lightburn.importer import (
@@ -390,9 +392,6 @@ class TestLightBurnImporter:
     @staticmethod
     def _workflows_from_payload(payload) -> list:
         """Builds detached workflows exactly like FileCmd does on import."""
-        from rayforge.core.workflow import Workflow
-        from rayforge.image.assembler import ItemAssembler
-
         workflows = []
         for info in payload.source_layers:
             workflow = Workflow(name=info.name)
@@ -886,3 +885,307 @@ class TestApplySettingsDispatch:
         wf = workflow
         assert wf is not None and wf.has_steps()
         assert isinstance(wf.steps[0], engrave_cls)
+
+
+def _group_import(data: bytes, mode: LayerImportMode):
+    """Imports the given project and returns its result."""
+    importer = LightBurnImporter(data, source_file=Path("groups.lbrn2"))
+    spec = PassthroughSpec(layer_import_mode=mode)
+    result = importer.get_doc_items(spec)
+    assert result is not None
+    return result
+
+
+def _groups_of(items) -> list:
+    found = []
+    for item in items:
+        if isinstance(item, Group):
+            found.append(item)
+        else:
+            found.extend(_groups_of(getattr(item, "children", [])))
+    return found
+
+
+def _parts_in(item) -> list:
+    """Every WorkPiece inside the given item, groups included."""
+    parts = []
+    for child in getattr(item, "children", []):
+        if isinstance(child, WorkPiece):
+            parts.append(child)
+        else:
+            parts.extend(_parts_in(child))
+    return parts
+
+
+_TWO_LAYER_GROUP_PROJECT = b"""<Project>
+  <CutSetting><index Value="0"/><name Value="CUT"/></CutSetting>
+  <CutSetting><index Value="1"/><name Value="ENGRAVE"/></CutSetting>
+  <Shape Type="Rect" CutIndex="0" W="5" H="5">
+    <XForm>1 0 0 1 0 0</XForm>
+  </Shape>
+  <Shape Type="Group" Name="Assembly">
+    <XForm>1 0 0 1 100 100</XForm>
+    <Children>
+      <Shape Type="Rect" CutIndex="0" W="10" H="10">
+        <XForm>1 0 0 1 0 0</XForm>
+      </Shape>
+      <Shape Type="Rect" CutIndex="1" W="4" H="4">
+        <XForm>1 0 0 1 20 0</XForm>
+      </Shape>
+    </Children>
+  </Shape>
+</Project>"""
+
+
+class TestLightBurnGroups:
+    """A group in the file becomes one group in the document."""
+
+    def test_a_group_becomes_one_group(self):
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.NEW_WORKFLOWS
+        )
+        assert result.payload is not None
+
+        (group,) = _groups_of(result.payload.items)
+        assert group.name == "Assembly"
+        assert len(group.children) == 2
+
+    def test_a_group_keeps_one_part_per_layer(self):
+        """Each part keeps the layer, and so the operation, it draws on."""
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.NEW_WORKFLOWS
+        )
+        assert result.payload is not None
+
+        (group,) = _groups_of(result.payload.items)
+        layers = sorted(
+            part.source_segment.layer_id for part in _parts_in(group)
+        )
+        assert layers == ["0", "1"]
+
+    def test_content_outside_a_group_stays_outside(self):
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.NEW_WORKFLOWS
+        )
+        assert result.payload is not None
+
+        loose = [
+            item
+            for item in result.payload.items
+            if isinstance(item, WorkPiece)
+        ]
+        assert len(loose) == 1
+        segment = loose[0].source_segment
+        assert segment is not None
+        assert segment.layer_id == "0"
+
+    def test_a_file_without_groups_reports_no_structure(self):
+        """Assembly then falls back to the layer geometry."""
+        data = b"""<Project>
+          <Shape Type="Rect" CutIndex="0" W="10" H="10">
+            <XForm>1 0 0 1 0 0</XForm>
+          </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.vectorization_result is not None
+
+        nodes = result.vectorization_result.nodes
+        assert [type(node).__name__ for node in nodes] == ["Shape"]
+
+    def test_flatten_keeps_the_group_and_the_loose_content(self):
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.FLATTEN
+        )
+        assert result.payload is not None
+
+        (group,) = _groups_of(result.payload.items)
+        assert len(group.children) == 1
+        assert isinstance(group.children[0], WorkPiece)
+
+        loose = [
+            item
+            for item in result.payload.items
+            if isinstance(item, WorkPiece)
+        ]
+        assert len(loose) == 1
+
+    def test_a_nested_group_stays_inside_its_parent(self):
+        """A group inside a group arrives nested, not flattened."""
+        data = b"""<Project>
+          <CutSetting><index Value="0"/><name Value="C"/></CutSetting>
+          <Shape Type="Group" Name="Outer">
+            <XForm>1 0 0 1 0 0</XForm>
+            <Children>
+              <Shape Type="Rect" CutIndex="0" W="10" H="10">
+                <XForm>1 0 0 1 0 0</XForm>
+              </Shape>
+              <Shape Type="Group" Name="Inner">
+                <XForm>1 0 0 1 50 0</XForm>
+                <Children>
+                  <Shape Type="Rect" CutIndex="0" W="4" H="4">
+                    <XForm>1 0 0 1 0 0</XForm>
+                  </Shape>
+                </Children>
+              </Shape>
+            </Children>
+          </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.payload is not None
+
+        (outer,) = _groups_of(result.payload.items)
+        assert outer.name == "Outer"
+        nested = [
+            child for child in outer.children if isinstance(child, Group)
+        ]
+        assert [group.name for group in nested] == ["Inner"]
+        assert len(_parts_in(nested[0])) == 1
+
+        part = _parts_in(nested[0])[0]
+        geometry = part.boundaries
+        assert geometry is not None
+        world = geometry.copy()
+        world.transform(part.get_world_transform())
+        min_x, _min_y, _max_x, _max_y = world.rect()
+        assert min_x == pytest.approx(48.0)
+
+    def test_a_hidden_layer_drops_only_its_shapes(self):
+        """A group keeps the layers the import left in."""
+        importer = LightBurnImporter(
+            _TWO_LAYER_GROUP_PROJECT, source_file=Path("groups.lbrn2")
+        )
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+            active_layer_ids=["0"],
+        )
+        result = importer.get_doc_items(spec)
+        assert result is not None and result.payload is not None
+
+        (group,) = _groups_of(result.payload.items)
+        layers = [part.source_segment.layer_id for part in _parts_in(group)]
+        assert layers == ["0"]
+
+    def test_a_group_holding_only_groups_is_not_lost(self):
+        """The outer group still carries what the groups inside draw."""
+        data = b"""<Project>
+          <CutSetting><index Value="0"/><name Value="C"/></CutSetting>
+          <Shape Type="Group" Name="Outer">
+            <XForm>1 0 0 1 0 0</XForm>
+            <Children>
+              <Shape Type="Group" Name="Inner">
+                <XForm>1 0 0 1 30 0</XForm>
+                <Children>
+                  <Shape Type="Rect" CutIndex="0" W="4" H="4">
+                    <XForm>1 0 0 1 0 0</XForm>
+                  </Shape>
+                </Children>
+              </Shape>
+            </Children>
+          </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.payload is not None
+
+        (outer,) = _groups_of(result.payload.items)
+        assert outer.name == "Outer"
+        assert len(_parts_in(outer)) == 1
+
+    def test_a_group_of_groups_stays_between_them(self):
+        """A group holding only groups keeps each one as its own unit."""
+        data = b"""<Project>
+            <CutSetting type="Cut">
+                <index Value="0"/><name Value="C00"/>
+            </CutSetting>
+            <Shape Type="Group" Name="Assembly">
+                <XForm>1 0 0 1 100 0</XForm>
+                <Children>
+                    <Shape Type="Group" Name="Left">
+                        <XForm>1 0 0 1 0 0</XForm>
+                        <Children>
+                            <Shape Type="Rect" CutIndex="0" W="10" H="10">
+                                <XForm>1 0 0 1 0 0</XForm>
+                            </Shape>
+                        </Children>
+                    </Shape>
+                    <Shape Type="Group" Name="Right">
+                        <XForm>1 0 0 1 20 0</XForm>
+                        <Children>
+                            <Shape Type="Rect" CutIndex="0" W="10" H="10">
+                                <XForm>1 0 0 1 0 0</XForm>
+                            </Shape>
+                        </Children>
+                    </Shape>
+                </Children>
+            </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.payload is not None
+
+        (assembly,) = result.payload.items
+        assert isinstance(assembly, Group)
+        assert assembly.name == "Assembly"
+        assert [child.name for child in assembly.children] == [
+            "Left",
+            "Right",
+        ]
+
+    def test_a_layer_names_only_the_shapes_it_draws(self):
+        """A group on two layers is targeted part by part, not as a group.
+
+        Neither layer covers the whole group, so neither may stand for
+        it; a step targeting the group would run both layers' shapes.
+        """
+        result = _group_import(
+            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.NEW_WORKFLOWS
+        )
+        assert result.payload is not None
+
+        (group,) = _groups_of(result.payload.items)
+        by_uid = {
+            item.uid: item
+            for top in result.payload.items
+            for item in [top] + top.get_descendants()
+        }
+        for info in result.payload.source_layers:
+            assert group.uid not in info.target_uids
+            covered: set[str | None] = set()
+            for uid in info.target_uids:
+                item = by_uid[uid]
+                if isinstance(item, Group):
+                    parts: list[WorkPiece] = item.all_workpieces
+                elif isinstance(item, WorkPiece):
+                    parts = [item]
+                else:
+                    parts = []
+                assert parts
+                for part in parts:
+                    segment = part.source_segment
+                    covered.add(segment.layer_id if segment else None)
+            assert covered == {info.layer_id}
+
+    def test_a_layer_covering_a_whole_group_targets_the_group(self):
+        """One layer holding a whole group names the group once.
+
+        Naming the group instead of each shape inside it says the same
+        thing with one target, which is what the user sees in the tree.
+        """
+        data = b"""<Project>
+          <CutSetting><index Value="0"/><name Value="C"/></CutSetting>
+          <Shape Type="Group" Name="Assembly">
+            <XForm>1 0 0 1 0 0</XForm>
+            <Children>
+              <Shape Type="Rect" CutIndex="0" W="10" H="10">
+                <XForm>1 0 0 1 0 0</XForm>
+              </Shape>
+              <Shape Type="Rect" CutIndex="0" W="4" H="4">
+                <XForm>1 0 0 1 20 0</XForm>
+              </Shape>
+            </Children>
+          </Shape>
+        </Project>"""
+        result = _group_import(data, LayerImportMode.NEW_WORKFLOWS)
+        assert result.payload is not None
+
+        (group,) = _groups_of(result.payload.items)
+        (info,) = result.payload.source_layers
+        assert info.target_uids == [group.uid]
