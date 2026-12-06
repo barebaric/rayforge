@@ -558,3 +558,57 @@ class TestSvgNestedGroups:
         (group,) = payload.items
         (info,) = payload.source_layers
         assert info.target_uids == [group.uid]
+
+
+SVG_TWO_GROUPS_AND_EMPTY = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="layer1" inkscape:label="Image">
+    <g id="g68">
+      <path d="M0 0 L10 0 L10 10 Z" style="fill:#ff0000"/>
+      <path d="M20 0 L30 0 L30 10 Z" style="fill:#00ff00"/>
+    </g>
+    <g id="g55" transform="translate(-10,-10)"/>
+  </g>
+</svg>
+"""
+
+
+class TestSvgGroupShapes:
+    """Each path is its own part, and empty groups are kept."""
+
+    def _import(self, mode=LayerImportMode.NEW_WORKFLOWS):
+        importer = SvgVectorImporter(
+            SVG_TWO_GROUPS_AND_EMPTY, Path("groups.svg")
+        )
+        result = importer.get_doc_items(
+            PassthroughSpec(
+                active_layer_ids=["layer1"],
+                layer_import_mode=mode,
+            )
+        )
+        assert result is not None and result.payload is not None
+        return result.payload
+
+    def test_each_path_becomes_its_own_part(self):
+        """A path is the smallest thing the file draws."""
+        payload = self._import()
+        groups = [i for i in payload.items if isinstance(i, Group)]
+        assert [group.name for group in groups] == ["g68", "g55"]
+        parts = [c for c in groups[0].children if isinstance(c, WorkPiece)]
+        assert len(parts) == 2
+
+    def test_a_group_that_draws_nothing_is_kept(self):
+        """The file states the group, so the document keeps it."""
+        payload = self._import()
+        groups = [i for i in payload.items if isinstance(i, Group)]
+        empty = [group for group in groups if group.name == "g55"]
+        assert len(empty) == 1
+        assert empty[0].children == []
+
+    def test_flattening_merges_everything_into_one_part(self):
+        """Flatten is the user asking for one part, so nothing is split."""
+        payload = self._import(LayerImportMode.FLATTEN)
+        assert len(payload.items) == 1
+        assert isinstance(payload.items[0], WorkPiece)

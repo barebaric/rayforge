@@ -217,9 +217,15 @@ class ItemAssembler:
                     built = build(child)
                     if built is not None:
                         group.add_child(built)
-                if not group.children:
-                    # Flattening merged the content into the group, so it
-                    # holds the single part it became.
+                # A group with no children either merged its content,
+                # which flattening does, or draws nothing at all. Only
+                # the merged case has a part to hold.
+                if (
+                    not group.children
+                    and item.as_group
+                    and geo is not None
+                    and not geo.is_empty()
+                ):
                     group.add_child(wp)
                 group.matrix = item.world_matrix
                 record_target(group, covering)

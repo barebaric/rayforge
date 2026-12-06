@@ -17,6 +17,7 @@ from raygeo.formats.svg.color import ColorAttr
 from raygeo.geo import Geometry
 
 from ...core.vectorization_spec import (
+    LayerImportMode,
     LayerSource,
     PassthroughSpec,
     VectorizationSpec,
@@ -174,6 +175,14 @@ class SvgVectorImporter(SvgImporterBase):
                 if not geo.is_empty():
                     geometries_by_layer[None] = geo
 
+        # Flattening is the user asking for one part, so the file's
+        # shapes are not reported separately: the layer geometry the
+        # vectorize pass already merged is what the document gets.
+        if spec.layer_import_mode == LayerImportMode.FLATTEN:
+            return VectorizationResult(
+                geometries_by_layer=geometries_by_layer,
+                source_parse_result=parse_result,
+            )
         nodes, layer_node_ids = self._read_structure(
             svg_str, spec, parse_result, target_layer_ids, geometries_by_layer
         )
@@ -219,9 +228,15 @@ class SvgVectorImporter(SvgImporterBase):
         layer_ids = {layer.layer_id for layer in parse_result.layers}
         layer_node_ids: dict[str | None, list[str]] = {}
         nodes: list[ShapeGroup | Shape] = []
+        color_keyed = spec.layer_source == LayerSource.COLORS
         for root in roots:
-            if root.id in layer_ids:
-                _append_children(root, nodes, layer_node_ids)
+            if root.id in layer_ids or color_keyed:
+                # A layer is already a layer. When the layers are colors,
+                # no group is a layer, and the colors are what the
+                # document is split by, so the groups are not reported.
+                _append_children(
+                    root, nodes, layer_node_ids, flatten_groups=color_keyed
+                )
                 continue
             if not root.id and not root.label:
                 # An unnamed top-level group is the wrapper a file puts
@@ -346,57 +361,77 @@ def _append_children(
     group: SvgGroup,
     nodes: list[ShapeGroup | Shape],
     layer_node_ids: dict[str | None, list[str]],
+    flatten_groups: bool = False,
 ) -> None:
     """Report what a layer holds, without reporting the layer itself.
 
     The layer's own shapes come first, in the layer's order, then the
-    groups inside it as groups.
+    groups inside it as groups. With ``flatten_groups`` the content of
+    those groups is reported flat instead, which is what a color-keyed
+    import wants: the colors are what the document is split by, so a
+    group is only the box an editor drew around its shapes.
     """
-    for index, (key, geometry) in enumerate(group.buckets):
-        if geometry.is_empty():
-            continue
-        shape_id = f"svg-shape-{group.id}-{index}"
-        nodes.append(Shape(shape_id=shape_id, geometry=geometry))
-        _add_covered(layer_node_ids, _layer_key(key), shape_id)
+    nodes.extend(_shape_nodes(group, layer_node_ids))
+    owner = _layer_key(group.id) if group.id else None
     for child in group.children:
-        built = _group_node(child, layer_node_ids)
+        if flatten_groups:
+            _append_children(child, nodes, layer_node_ids, True)
+            continue
+        built = _group_node(child, layer_node_ids, owner)
         if built is not None:
             nodes.append(built[0])
+
+
+def _shape_nodes(
+    group: SvgGroup,
+    layer_node_ids: dict[str | None, list[str]],
+) -> list[Shape]:
+    """One shape per path a group draws, each on the key it belongs to.
+
+    A path is the smallest thing the file draws, so it becomes its own
+    part rather than being merged with the paths beside it.
+    """
+    shapes: list[Shape] = []
+    for bucket_index, (key, geometries) in enumerate(group.buckets):
+        for path_index, geometry in enumerate(geometries):
+            if geometry.is_empty():
+                continue
+            shape_id = f"svg-shape-{group.id}-{bucket_index}-{path_index}"
+            shapes.append(Shape(shape_id=shape_id, geometry=geometry))
+            _add_covered(layer_node_ids, _layer_key(key), shape_id)
+    return shapes
 
 
 def _group_node(
     group: SvgGroup,
     layer_node_ids: dict[str | None, list[str]],
-) -> tuple[ShapeGroup, list[str | None]] | None:
+    owned_by: str | None = None,
+) -> tuple[ShapeGroup | Shape, list[str | None]] | None:
     """One ``<g>`` of the file, with the groups and shapes inside it.
 
     A group is one unit, so it becomes one ``ShapeGroup`` whose children
-    are its own shapes followed by the groups nested in it. Each bucket
-    is one key's geometry, which is the layer or color the shapes in it
-    belong to, so a group drawing on several keys holds one ``Shape`` per
-    key.
+    are its own shapes followed by the groups nested in it. A group that
+    draws nothing is still reported: the file states it, so the document
+    keeps it.
 
     ``layer_node_ids`` is filled in as the tree is built: a shape is
-    covered by its bucket's key, and a group by every key below it.
+    covered by its bucket's key, and a group by every key below it. A
+    group that draws nothing takes the layer it is nested in, which is
+    ``owned_by``.
     """
-    children: list[ShapeGroup | Shape] = []
-    covering: list[str | None] = []
-    for index, (key, geometry) in enumerate(group.buckets):
-        if geometry.is_empty():
-            continue
-        shape_id = f"{_group_id(group)}-{index}"
-        children.append(Shape(shape_id=shape_id, geometry=geometry))
-        resolved = _layer_key(key)
-        _add_covered(layer_node_ids, resolved, shape_id)
-        covering.append(resolved)
+    shapes = _shape_nodes(group, layer_node_ids)
+    children: list[ShapeGroup | Shape] = list(shapes)
+    covering: list[str | None] = _shapes_covering(shapes, layer_node_ids)
+    if not covering and owned_by is not None:
+        # A group nested in a layer belongs to that layer even when it
+        # draws nothing, so the layer still reaches it.
+        covering = [owned_by]
     for child in group.children:
-        nested = _group_node(child, layer_node_ids)
+        nested = _group_node(child, layer_node_ids, owned_by)
         if nested is None:
             continue
         children.append(nested[0])
         covering.extend(nested[1])
-    if not children:
-        return None
     group_id = _group_id(group)
     for key in dict.fromkeys(covering):
         _add_covered(layer_node_ids, key, group_id)
@@ -405,6 +440,18 @@ def _group_node(
         ShapeGroup(group_id=group_id, name=str(name), children=children),
         list(dict.fromkeys(covering)),
     )
+
+
+def _shapes_covering(
+    shapes: list[Shape],
+    layer_node_ids: dict[str | None, list[str]],
+) -> list[str | None]:
+    """The layers that cover the given shapes, in order."""
+    covering: list[str | None] = []
+    for layer_id, node_ids in layer_node_ids.items():
+        if any(shape.shape_id in node_ids for shape in shapes):
+            covering.append(layer_id)
+    return covering
 
 
 def _group_id(group: SvgGroup) -> str:
