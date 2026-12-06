@@ -415,8 +415,10 @@ class NativeDriver(Driver):
                 f"Job terminated due to device error: {e}. "
                 "Connection remains active."
             )
+            raise
         except Exception:
             self._logger.exception("Job terminated with unexpected error")
+            raise
 
     async def run_raw(self, machine_code: str) -> None:
         session = self._require_session()
@@ -427,10 +429,12 @@ class NativeDriver(Driver):
                 f"Raw G-code terminated due to device error: {e}. "
                 "Connection remains active."
             )
+            raise
         except Exception:
             self._logger.exception(
                 "Raw G-code terminated with unexpected error"
             )
+            raise
 
     async def cancel(self, emergency: bool = False) -> None:
         if self._session is None:
