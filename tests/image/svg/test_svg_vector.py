@@ -531,26 +531,28 @@ class TestSvgNestedGroups:
 
     def test_a_group_inside_a_layer_becomes_a_group(self):
         payload = self._import()
-        (group,) = payload.items
+        (layer,) = payload.items
+        (group,) = layer.children
         assert isinstance(group, Group)
         assert group.name == "Outer"
 
     def test_a_nested_group_stays_inside_its_parent(self):
         payload = self._import()
-        (outer,) = payload.items
-        nested = [c for c in outer.children if isinstance(c, Group)]
-        assert [group.name for group in nested] == ["Inner"]
-        (part,) = nested[0].children
+        (layer,) = payload.items
+        (outer,) = [c for c in layer.children if isinstance(c, Group)]
+        (inner,) = [c for c in outer.children if isinstance(c, Group)]
+        assert inner.name == "Inner"
+        (part,) = inner.children
         assert isinstance(part, WorkPiece)
         segment = part.source_segment
         assert segment is not None
         assert segment.layer_id == "L1"
 
-    def test_a_layer_is_not_a_document_group(self):
-        """A layer is already a layer, so it does not become a group."""
+    def test_a_layer_holding_groups_is_a_document_group(self):
+        """The layer holds groups, so it is a group of the file too."""
         payload = self._import()
-        (group,) = payload.items
-        assert group.name != "Cut"
+        (layer,) = payload.items
+        assert layer.name == "Cut"
 
     def test_the_layer_covers_the_whole_group_once(self):
         """One layer covers the whole tree, so it names the outer group."""
@@ -566,8 +568,8 @@ SVG_TWO_GROUPS_AND_EMPTY = b"""
      xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
   <g inkscape:groupmode="layer" id="layer1" inkscape:label="Image">
     <g id="g68">
-      <path d="M0 0 L10 0 L10 10 Z" style="fill:#ff0000"/>
-      <path d="M20 0 L30 0 L30 10 Z" style="fill:#00ff00"/>
+      <path id="path-a" d="M0 0 L10 0 L10 10 Z" style="fill:#ff0000"/>
+      <path id="path-b" d="M20 0 L30 0 L30 10 Z" style="fill:#00ff00"/>
     </g>
     <g id="g55" transform="translate(-10,-10)"/>
   </g>
@@ -594,7 +596,8 @@ class TestSvgGroupShapes:
     def test_each_path_becomes_its_own_part(self):
         """A path is the smallest thing the file draws."""
         payload = self._import()
-        groups = [i for i in payload.items if isinstance(i, Group)]
+        (layer,) = payload.items
+        groups = [c for c in layer.children if isinstance(c, Group)]
         assert [group.name for group in groups] == ["g68", "g55"]
         parts = [c for c in groups[0].children if isinstance(c, WorkPiece)]
         assert len(parts) == 2
@@ -602,10 +605,18 @@ class TestSvgGroupShapes:
     def test_a_group_that_draws_nothing_is_kept(self):
         """The file states the group, so the document keeps it."""
         payload = self._import()
-        groups = [i for i in payload.items if isinstance(i, Group)]
-        empty = [group for group in groups if group.name == "g55"]
+        (layer,) = payload.items
+        empty = [c for c in layer.children if c.name == "g55"]
         assert len(empty) == 1
         assert empty[0].children == []
+
+    def test_a_part_is_named_after_its_path(self):
+        """The path is what the part is; the layer is not its name."""
+        payload = self._import()
+        (layer,) = payload.items
+        group = next(c for c in layer.children if c.name == "g68")
+        names = [c.name for c in group.children if isinstance(c, WorkPiece)]
+        assert names == ["path-a", "path-b"]
 
     def test_flattening_merges_everything_into_one_part(self):
         """Flatten is the user asking for one part, so nothing is split."""

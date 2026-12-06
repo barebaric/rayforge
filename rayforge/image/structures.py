@@ -207,10 +207,13 @@ class Shape:
     Attributes:
         shape_id: Identifier of this shape in the file.
         geometry: The shape's geometry in Native Coordinates.
+        name: Human-readable name for the resulting WorkPiece, when the
+              file gives the shape one.
     """
 
     shape_id: str
     geometry: Geometry
+    name: str | None = None
 
 
 @dataclass

@@ -451,6 +451,7 @@ class NormalizationEngine:
                 ctx.result,
                 node.geometry,
                 node_id=node.shape_id,
+                node_name=node.name,
                 layer_ids=covering,
             )
         ]

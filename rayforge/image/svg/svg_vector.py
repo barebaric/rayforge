@@ -230,13 +230,24 @@ class SvgVectorImporter(SvgImporterBase):
         nodes: list[ShapeGroup | Shape] = []
         color_keyed = spec.layer_source == LayerSource.COLORS
         for root in roots:
-            if root.id in layer_ids or color_keyed:
-                # A layer is already a layer. When the layers are colors,
-                # no group is a layer, and the colors are what the
-                # document is split by, so the groups are not reported.
+            if color_keyed:
+                # The colors are what the document is split by, so the
+                # groups are only the boxes an editor drew around shapes.
                 _append_children(
-                    root, nodes, layer_node_ids, flatten_groups=color_keyed
+                    root, nodes, layer_node_ids, flatten_groups=True
                 )
+                continue
+            if root.id in layer_ids and root.children:
+                # A layer holding groups is a group of the file too, so it
+                # becomes a group of the document, with the groups inside
+                # it. A layer that only holds shapes stays a flat layer,
+                # because it is then just the layer.
+                built = _group_node(root, layer_node_ids, owned_by=root.id)
+                if built is not None:
+                    nodes.append(built[0])
+                continue
+            if root.id in layer_ids:
+                _append_children(root, nodes, layer_node_ids)
                 continue
             if not root.id and not root.label:
                 # An unnamed top-level group is the wrapper a file puts
@@ -392,12 +403,23 @@ def _shape_nodes(
     part rather than being merged with the paths beside it.
     """
     shapes: list[Shape] = []
-    for bucket_index, (key, geometries) in enumerate(group.buckets):
-        for path_index, geometry in enumerate(geometries):
+    for bucket_index, (key, paths) in enumerate(group.buckets):
+        for path_index, path in enumerate(paths):
+            geometry = path.geometry
             if geometry.is_empty():
                 continue
-            shape_id = f"svg-shape-{group.id}-{bucket_index}-{path_index}"
-            shapes.append(Shape(shape_id=shape_id, geometry=geometry))
+            shape_id = (
+                f"svg-shape-{path.id}"
+                if path.id
+                else f"svg-shape-{group.id}-{bucket_index}-{path_index}"
+            )
+            shapes.append(
+                Shape(
+                    shape_id=shape_id,
+                    geometry=geometry,
+                    name=path.label or None,
+                )
+            )
             _add_covered(layer_node_ids, _layer_key(key), shape_id)
     return shapes
 
