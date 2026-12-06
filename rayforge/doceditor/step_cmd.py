@@ -5,19 +5,19 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color_preset import get_color_preset_mgr
+from ..core.item import IContentItem
 from ..core.step_registry import step_registry
 from ..core.undo import (
     ChangePropertyCommand,
     DictItemCommand,
     ReorderListCommand,
 )
-from ..core.vectorization_spec import LayerSource, PassthroughSpec
+from ..core.workpiece import WorkPiece
 
 if TYPE_CHECKING:
     from ..core.recipe import Recipe
     from ..core.step import Step
     from ..core.workflow import Workflow
-    from ..core.workpiece import WorkPiece
     from .editor import DocEditor
 
 
@@ -325,17 +325,21 @@ class StepCmd:
                 continue
             self.add_default_steps_for_workflow(workflow, workflow.workpieces)
 
-    def add_default_steps_for_workflow(self, workflow, workpieces):
+    def add_default_steps_for_workflow(
+        self, workflow, targets: list[IContentItem]
+    ):
         """
-        Adds default steps to one workflow for the given workpieces.
+        Adds default steps to one workflow for the given targets.
 
-        - If a workpiece was imported from a color source whose color
+        A target is a WorkPiece or a Group.
+
+        - If a target was imported from a color source whose color
           matches a color rule, a step of the rule's step type is
           created. If that step type is not registered (e.g. its addon
           was uninstalled), it falls back to the default behavior below
           and logs a warning.
-        - If the workpieces have fills: add Contour + Engrave steps
-        - If the workpieces have only unfilled vectors: add Contour only
+        - If the targets have fills: add Contour + Engrave steps
+        - If the targets have only unfilled vectors: add Contour only
         """
         contour_cls = step_registry.get("ContourStep")
         engrave_cls = step_registry.get("EngraveStep")
@@ -343,7 +347,7 @@ class StepCmd:
         if workflow.has_steps():
             return
 
-        rule_cls = self._step_class_from_color_rule(workflow, workpieces)
+        rule_cls = self._step_class_from_color_rule(workflow, targets)
         if rule_cls is not None:
             step = rule_cls.create(self._context)
             self.apply_best_recipe_to_step(step)
@@ -363,10 +367,8 @@ class StepCmd:
                 f"workflow '{workflow.name}'."
             )
 
-        has_fills = any(
-            wp.fills is not None and len(wp.fills) > 0 for wp in workpieces
-        )
-        if has_fills and engrave_cls:
+        any_fills = any(target.has_fills for target in targets)
+        if any_fills and engrave_cls:
             step = engrave_cls.create(self._context)
             self.apply_best_recipe_to_step(step)
             workflow.add_step(step)
@@ -376,31 +378,21 @@ class StepCmd:
             )
 
     def _step_class_from_color_rule(
-        self, workflow, workpieces
+        self, workflow, targets: list[IContentItem]
     ) -> type[Step] | None:
         """
         Resolve the step class a color rule maps to for a workflow.
 
-        Inspects each workpiece's source segment: for color-source
-        imports the segment's ``layer_id`` is the resolved SVG color, so
-        the rule applies regardless of which workflow the workpiece was
-        assigned to. Returns the step class of the first matching
-        rule, or ``None`` when no rule applies. If a rule matches but
-        its step type is no longer registered, a warning is logged and
-        ``None`` is returned so the caller falls back to the default
-        behavior.
+        Asks each target for its ``source_color``, which only a
+        color-keyed import sets, so the rule applies regardless of which
+        workflow the part was assigned to. A group reports no color, so
+        it is skipped. Returns the step class of the first matching rule,
+        or ``None`` when no rule applies. If a rule matches but its step
+        type is no longer registered, a warning is logged and ``None`` is
+        returned so the caller falls back to the default behavior.
         """
-        for workpiece in workpieces:
-            segment = workpiece.source_segment
-            if segment is None:
-                continue
-            spec = segment.vectorization_spec
-            if not (
-                isinstance(spec, PassthroughSpec)
-                and spec.layer_source == LayerSource.COLORS
-            ):
-                continue
-            color = segment.layer_id
+        for target in targets:
+            color = target.source_color
             if not color:
                 continue
             preset = get_color_preset_mgr().get_preset(color)

@@ -368,6 +368,7 @@ class Importer(ABC):
         from .structures import (
             ImportPayload,
             ImportResult,
+            SourceLayer,
             VectorizationResult,
         )
 
@@ -423,9 +424,17 @@ class Importer(ABC):
             source_name=self.source_file.stem,
             geometries=vec_result.geometries_by_layer,
             document_bounds=vec_result.source_parse_result.document_bounds,
-            layer_order=[
-                layer.layer_id
-                for layer in vec_result.source_parse_result.layers
+            layers=[
+                SourceLayer(
+                    layer_id=layer.layer_id,
+                    name=layer.name,
+                    color=layer.color,
+                    settings=vec_result.layer_settings.get(layer.layer_id),
+                    order=index,
+                )
+                for index, layer in enumerate(
+                    vec_result.source_parse_result.layers
+                )
             ],
         )
 

@@ -9,7 +9,7 @@ import cairo
 from raygeo.geo import Matrix
 from raygeo.geo.types import Rect
 
-from .item import DocItem, VisibleMixin
+from .item import DocItem, IContentItem, VisibleMixin
 from .workpiece import WorkPiece
 
 logger = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ class GroupingResult:
     child_matrices: dict[str, Matrix]
 
 
-class Group(DocItem, VisibleMixin):
+class Group(DocItem, VisibleMixin, IContentItem):
     """
     A DocItem that acts as a container for other DocItems (WorkPieces or
     other Groups), allowing them to be treated as a single unit for
@@ -34,6 +34,20 @@ class Group(DocItem, VisibleMixin):
         """Initializes a Group instance."""
         super().__init__(name=name)
         self.extra: dict[str, Any] = {}
+
+    @property
+    def has_fills(self) -> bool:
+        """Whether any part inside this group draws fill geometry."""
+        return any(part.has_fills for part in self.all_workpieces)
+
+    @property
+    def source_color(self) -> str | None:
+        """A group has no layer color of its own.
+
+        Color-keyed imports assign steps per part, so a group never
+        matches a color rule.
+        """
+        return None
 
     @property
     def all_workpieces(self) -> list[WorkPiece]:

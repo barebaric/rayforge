@@ -5,6 +5,7 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color import pick_unused_color
+from ..core.item import IContentItem
 from ..core.setup import Setup
 from ..core.undo import (
     ChangePropertyCommand,
@@ -12,7 +13,6 @@ from ..core.undo import (
 )
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
 from ..core.workflow import Workflow
-from ..core.workpiece import WorkPiece
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
 
@@ -32,7 +32,7 @@ class WorkflowCmd:
         self,
         setup: Setup,
         source_layer: Any,
-        workpieces: list[WorkPiece],
+        targets: list[IContentItem],
     ) -> Workflow | None:
         """Builds a workflow for one imported source layer.
 
@@ -50,14 +50,12 @@ class WorkflowCmd:
                 workflow, source_layer.name, source_layer.settings
             )
         else:
-            self._editor.step.add_default_steps_for_workflow(
-                workflow, workpieces
-            )
+            self._editor.step.add_default_steps_for_workflow(workflow, targets)
         if not workflow.steps:
             ItemAssembler.apply_settings_to_workflow(
                 workflow, source_layer.name, {}
             )
-        uids = [wp.uid for wp in workpieces]
+        uids = [target.uid for target in targets]
         for step in workflow.steps:
             step.set_target_uids(uids)
             # The source layer's color describes the operation, and the

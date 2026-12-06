@@ -33,10 +33,10 @@ from .asset_registry import asset_type_registry
 from .geometry_provider import IGeometryProvider
 from .image_cache import new_image_cache
 from .image_edit import ImageEditStep, apply_image_edits
-from .item import DocItem, VisibleMixin
+from .item import DocItem, IContentItem, VisibleMixin
 from .source_asset_segment import SourceAssetSegment
 from .tab import Tab
-from .vectorization_spec import TraceSpec
+from .vectorization_spec import LayerSource, PassthroughSpec, TraceSpec
 
 if TYPE_CHECKING:
     from ..image.base_renderer import Renderer, RenderSpecification
@@ -120,7 +120,7 @@ class WorkpieceFeature:
     count: int
 
 
-class WorkPiece(DocItem, VisibleMixin):
+class WorkPiece(DocItem, VisibleMixin, IContentItem):
     """
     Represents a real-world workpiece. It is a lightweight data container,
     holding its transformation matrix and a link to its source and shape
@@ -696,6 +696,30 @@ class WorkPiece(DocItem, VisibleMixin):
             f"WP {self.uid[:8]}: No pristine geometry available in segment."
         )
         return None
+
+    @property
+    def has_fills(self) -> bool:
+        """Whether this part draws any fill geometry."""
+        return bool(self.fills)
+
+    @property
+    def source_color(self) -> str | None:
+        """The color that identified this part's layer in the source file.
+
+        Only a color-keyed import sets one: its layers are SVG colors, so
+        the segment's ``layer_id`` is the color. A part imported any
+        other way reports ``None``.
+        """
+        segment = self.source_segment
+        if segment is None:
+            return None
+        spec = segment.vectorization_spec
+        if not (
+            isinstance(spec, PassthroughSpec)
+            and spec.layer_source == LayerSource.COLORS
+        ):
+            return None
+        return segment.layer_id or None
 
     @property
     def fills(self) -> list[FillRenderData] | None:
