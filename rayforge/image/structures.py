@@ -361,6 +361,14 @@ class LayoutItem:
                   children have been merged into it, which is what
                   flattening does. The item becomes a Group holding one
                   part rather than a bare part.
+        layer_ids: Every source layer that covers this node. This is a
+                   placement fact, not a property of the node: the layers
+                   point at the node through
+                   ``VectorizationResult.layer_node_ids``, and this is
+                   that relation resolved for this item so the document
+                   stage can build one step per layer over it. A part can
+                   be covered by several layers; a group is covered by
+                   whatever its content is covered by.
     """
 
     layer_id: str | None
@@ -375,26 +383,32 @@ class LayoutItem:
     geometry: Geometry | None = None
     children: list["LayoutItem"] = field(default_factory=list)
     as_group: bool = False
+    layer_ids: list[str | None] = field(default_factory=list)
 
 
 @dataclass
 class SourceLayerInfo:
-    """Metadata of one source-file layer produced by an import.
+    """One source-file layer, and the parts it covers.
 
-    Importers that split their content per source layer hand this to
-    the document so a workflow can be created per source layer.
+    This is the layer-to-node reference carried into the document stage:
+    the layer says which parts it covers, so a part can be covered by
+    several layers and a layer can cover parts from several groups. The
+    document stage builds a step per layer over the parts listed here,
+    which is why a part does not need a single owning layer of its own.
 
     Attributes:
         layer_id: The source file's layer identifier.
         name: Human-readable layer name.
         color: The layer color, if the source defines one.
         settings: Importer settings dict for the layer, if any.
+        workpiece_uids: The imported parts this layer covers.
     """
 
     layer_id: str | None
     name: str
     color: str | None = None
     settings: dict[str, Any] | None = None
+    workpiece_uids: list[str] = field(default_factory=list)
 
 
 @dataclass

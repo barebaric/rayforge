@@ -522,7 +522,7 @@ class FileCmd:
         """
         doc = self._editor.doc
         target_setup = doc.setups[0]
-        grouped = self._group_by_source_layer(items)
+        grouped = self._group_by_source_layer(items, source_layers)
         layers_by_id = {info.layer_id: info for info in (source_layers or [])}
         if mode is LayerImportMode.MAP_TO_EXISTING:
             return self._map_to_existing(
@@ -549,14 +549,31 @@ class FileCmd:
     def _group_by_source_layer(
         cls,
         items: list[DocItem],
+        source_layers: list[SourceLayerInfo] | None = None,
     ) -> dict[str | None, list[WorkPiece]]:
-        """Groups imported workpieces by their source layer id.
+        """Groups imported workpieces by the source layer that covers them.
 
-        A group may hold parts from several source layers, so the parts
-        are assigned individually to the workflow of the layer they
-        came from.
+        The layer names the parts it covers, because a part can be
+        covered by several layers and a layer can cover parts from
+        several groups. A part is therefore listed under every layer that
+        names it, and a layer that names no part does not appear.
+
+        Importers that report no layers fall back to the part's own
+        segment, which is how a single-layer import has always worked.
         """
-        grouped: dict[str | None, list[WorkPiece]] = {}
+        by_uid = {wp.uid: wp for wp in cls._iter_workpieces(items)}
+        if source_layers:
+            grouped: dict[str | None, list[WorkPiece]] = {}
+            for info in source_layers:
+                covered = [
+                    by_uid[uid] for uid in info.workpiece_uids if uid in by_uid
+                ]
+                if covered:
+                    grouped[info.layer_id] = covered
+            if grouped:
+                return grouped
+
+        grouped = {}
         for wp in cls._iter_workpieces(items):
             segment = wp.source_segment
             layer_id = segment.layer_id if segment else None

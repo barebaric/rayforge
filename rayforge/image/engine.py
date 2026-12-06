@@ -80,6 +80,7 @@ class NormalizationEngine:
         geometry: Geometry | None = None,
         children: list["LayoutItem"] | None = None,
         as_group: bool = False,
+        layer_ids: list[str | None] | None = None,
     ) -> LayoutItem:
         """
         Generates the transformation matrices for a specific bounding box.
@@ -190,6 +191,7 @@ class NormalizationEngine:
             geometry=geometry,
             children=children or [],
             as_group=as_group,
+            layer_ids=list(layer_ids or []),
         )
 
     def calculate_layout(
@@ -376,12 +378,13 @@ class NormalizationEngine:
             if isinstance(node, Shape):
                 if node.geometry.is_empty():
                     return []
-                layer_id = self._first_active_layer(
+                covering = self._covering_layers(
                     node.shape_id, layers_of, ordered_layers, is_active
                 )
                 # A shape whose layers were all deselected is not imported.
-                if layer_id is None and layers_of.get(node.shape_id):
+                if layers_of.get(node.shape_id) and not covering:
                     return []
+                layer_id = covering[0] if covering else None
                 return [
                     self._structured_item(
                         result,
@@ -391,6 +394,7 @@ class NormalizationEngine:
                         colors.get(layer_id),
                         vec_result.layer_settings.get(layer_id),
                         node_id=node.shape_id,
+                        layer_ids=covering,
                     )
                 ]
 
@@ -405,13 +409,8 @@ class NormalizationEngine:
             children.sort(
                 key=lambda child: rank.get(child.layer_id, len(rank))
             )
-            layer_id = None
-            if split_layers:
-                layer_id = self._first_active_layer(
-                    node.group_id, layers_of, ordered_layers, is_active
-                )
-                if layer_id is None and layers_of.get(node.group_id):
-                    return []
+            if split_layers and not children:
+                return []
 
             if not split_layers:
                 # Flattened: the group's content is one WorkPiece on one
@@ -433,18 +432,27 @@ class NormalizationEngine:
                     )
                 ]
 
+            # A group is not on a layer. Its content is, and the covering
+            # layers are the union of its children's, so the document
+            # stage can still see every layer the group reaches.
+            covering: list[str | None] = []
+            for child in children:
+                for layer_id in child.layer_ids:
+                    if layer_id not in covering:
+                        covering.append(layer_id)
             geometry = self._items_geometry(children)
             return [
                 self._structured_item(
                     result,
                     geometry,
-                    layer_id,
-                    names.get(layer_id),
-                    colors.get(layer_id),
-                    vec_result.layer_settings.get(layer_id),
+                    None,
+                    None,
+                    None,
+                    None,
                     node_id=node.group_id,
                     group_name=node.name,
                     children=children,
+                    layer_ids=covering,
                 )
             ]
 
@@ -472,15 +480,20 @@ class NormalizationEngine:
             return plan
 
         standalone = vec_result.standalone_by_layer or {}
+        # A node is placed once, at the first layer that covers it, so a
+        # node covered by several layers is not duplicated. It still
+        # records every covering layer, which is what the document stage
+        # turns into one step per layer.
         nodes_by_layer: dict[str | None, list] = {}
         for node in vec_result.nodes:
-            layer_id = self._first_active_layer(
+            covering = self._covering_layers(
                 self._node_id(node),
                 layers_of,
                 ordered_layers,
                 is_active,
             )
-            nodes_by_layer.setdefault(layer_id, []).append(node)
+            placement = covering[0] if covering else None
+            nodes_by_layer.setdefault(placement, []).append(node)
 
         seen_layers: list[str | None] = []
         for layer_id in ordered_layers:
@@ -517,29 +530,35 @@ class NormalizationEngine:
         return node.group_id
 
     @staticmethod
-    def _first_active_layer(
+    def _covering_layers(
         node_id: str,
         layers_of: dict[str, list[str | None]],
         ordered_layers: list[str | None],
         is_active: Callable[[str | None], bool],
-    ) -> str | None:
-        """The layer whose settings a node is placed with.
+    ) -> list[str | None]:
+        """The active layers that cover a node, in layer order.
 
-        A node can be referenced by several layers, but it is one node and
-        becomes one item, so it has to pick one layer for its settings.
-        The first referenced layer in layer order wins, which keeps the
-        choice stable; an unreferenced node is placed with no layer.
+        The layers point at the node, so this is that relation read for
+        one node. It returns every covering layer, not one: a node is one
+        thing and may be covered by several layers, and the document
+        stage builds a step per layer over it. A node no layer names gets
+        no layers, and is still laid out so a reported structure is never
+        silently dropped.
         """
         wanted = layers_of.get(node_id)
         if not wanted:
-            return None
-        for layer_id in ordered_layers:
-            if layer_id in wanted and is_active(layer_id):
-                return layer_id
-        for layer_id in wanted:
-            if is_active(layer_id):
-                return layer_id
-        return None
+            return []
+        found = [
+            layer_id
+            for layer_id in ordered_layers
+            if layer_id in wanted and is_active(layer_id)
+        ]
+        found.extend(
+            layer_id
+            for layer_id in wanted
+            if layer_id not in found and is_active(layer_id)
+        )
+        return found
 
     @staticmethod
     def _items_geometry(items: list[LayoutItem]) -> Geometry:
@@ -580,6 +599,7 @@ class NormalizationEngine:
         group_name: str | None = None,
         children: list[LayoutItem] | None = None,
         as_group: bool = False,
+        layer_ids: list[str | None] | None = None,
     ) -> LayoutItem:
         """A layout item sized to the bounds of one geometry."""
         min_x, min_y, max_x, max_y = geometry.rect()
@@ -596,6 +616,7 @@ class NormalizationEngine:
             geometry=geometry,
             children=children or [],
             as_group=as_group,
+            layer_ids=list(layer_ids or []),
         )
 
     def _calculate_union_rect(self, rects: list[Rect]) -> Rect:

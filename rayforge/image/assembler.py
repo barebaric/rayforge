@@ -62,6 +62,8 @@ class ItemAssembler:
         geometries: dict[str | None, Geometry],
         document_bounds: Rect | None = None,
         layer_order: list[str] | None = None,
+        layer_names: dict[str, str] | None = None,
+        layer_settings: dict[str | None, dict[str, Any]] | None = None,
     ) -> tuple[list[DocItem], list[SourceLayerInfo]]:
         """
         Creates WorkPieces from the layout plan.
@@ -124,8 +126,10 @@ class ItemAssembler:
 
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
-        seen_layer_ids: set[str] = set()
+        layers_by_id: dict[str, SourceLayerInfo] = {}
         colors = self._layer_colors(layout_plan, layer_order)
+        layer_names = layer_names or {}
+        layer_settings = layer_settings or {}
 
         logger.debug(f"ItemAssembler: document_bounds={document_bounds}")
 
@@ -170,27 +174,35 @@ class ItemAssembler:
             wp.natural_width_mm = w_mm
             wp.natural_height_mm = h_mm
 
-            # 4. Track the source layer's metadata so the caller can
-            # create a workflow per source layer. Sketches
-            # (layer_id="__default__") are not source layers.
-            split = bool(
-                item.layer_id
-                and item.layer_id != "__default__"
-                and isinstance(spec, PassthroughSpec)
-                and spec.layer_import_mode != LayerImportMode.FLATTEN
+            # 4. Record every layer that covers this part. The layers
+            # point at the node, so this is that relation written the way
+            # the document stage consumes it: one entry per layer, listing
+            # the parts it covers. A part may appear under several layers.
+            split = isinstance(spec, PassthroughSpec) and (
+                spec.layer_import_mode != LayerImportMode.FLATTEN
             )
-            if split and item.layer_id not in seen_layer_ids:
-                assert item.layer_id is not None
-                seen_layer_ids.add(item.layer_id)
-                color = colors[item.layer_id]
-                source_layers.append(
-                    SourceLayerInfo(
-                        layer_id=item.layer_id,
-                        name=item.layer_name or item.layer_id or source_name,
-                        color=color,
-                        settings=item.settings,
-                    )
+            if split:
+                # An importer that reports no structure says nothing about
+                # which layers cover a part, so the part's own segment is
+                # the only statement of it. That is the single-layer case
+                # every importer has always been able to express.
+                covering = item.layer_ids or (
+                    [item.layer_id] if item.layer_id else []
                 )
+                for layer_id in covering:
+                    if not layer_id or layer_id == "__default__":
+                        continue
+                    info = layers_by_id.get(layer_id)
+                    if info is None:
+                        info = SourceLayerInfo(
+                            layer_id=layer_id,
+                            name=layer_names.get(layer_id) or layer_id,
+                            color=colors.get(layer_id),
+                            settings=layer_settings.get(layer_id),
+                        )
+                        layers_by_id[layer_id] = info
+                        source_layers.append(info)
+                    info.workpiece_uids.append(wp.uid)
 
             # 5. A node with children is a group: its children become the
             # document's children, so nesting is containment rather than

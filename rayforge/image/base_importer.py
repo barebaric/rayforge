@@ -427,6 +427,11 @@ class Importer(ABC):
                 layer.layer_id
                 for layer in vec_result.source_parse_result.layers
             ],
+            layer_names={
+                layer.layer_id: layer.name
+                for layer in vec_result.source_parse_result.layers
+            },
+            layer_settings=vec_result.layer_settings,
         )
 
         payload = ImportPayload(
