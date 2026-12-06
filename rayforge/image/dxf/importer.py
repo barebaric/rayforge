@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import ClassVar
 
 from raygeo.formats.dxf.reader import (
+    InsertNode,
+    InsertTree,
     ReadOutput,
-    ReadStructure,
-    read_with_inserts,
+    read_with_insert_tree,
 )
 from raygeo.geo import Geometry
 from raygeo.geo.types import Rect
@@ -74,7 +75,7 @@ class DxfImporter(Importer):
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
-        self._read_structure: ReadStructure | None = None
+        self._read_tree: InsertTree | None = None
         self._read_output: ReadOutput | None = None
         self._geometries_by_layer: dict[str | None, Geometry] = {}
 
@@ -84,7 +85,7 @@ class DxfImporter(Importer):
             return self._read_output
         data_str = self.raw_data.decode("utf-8", errors="replace")
         try:
-            structure = read_with_inserts(data_str)
+            structure = read_with_insert_tree(data_str)
         except ValueError as e:
             logger.warning(f"DXF read failed: {e}")
             self.add_error(_("DXF file is corrupt or invalid: {}").format(e))
@@ -95,7 +96,7 @@ class DxfImporter(Importer):
                 _("Unexpected error while reading DXF: {}").format(e)
             )
             return None
-        self._read_structure = structure
+        self._read_tree = structure
         self._read_output = structure.output
         output = self._read_output
         assert output is not None
@@ -278,57 +279,106 @@ class DxfImporter(Importer):
     ]:
         """Splits block insertions from the content outside blocks.
 
-        Each INSERT becomes one ShapeGroup. The shapes it contributes on
-        one layer become one Shape inside that group, so a group that
-        draws on several layers holds one Shape per layer and each keeps
-        the layer, and therefore the operation, its shapes belong to.
+        Each INSERT becomes one ShapeGroup, and an INSERT placed inside a
+        block becomes a ShapeGroup nested in the group of the block that
+        places it. The nesting the file defines is the nesting the
+        document gets, so an inner block stays a unit instead of being
+        merged into the outer one.
 
-        The layer-to-node map says which layers cover the group. It
+        The shapes a block contributes on one layer become one Shape
+        inside that group, so a group that draws on several layers holds
+        one Shape per layer and each keeps the layer, and therefore the
+        operation, its shapes belong to. A nested INSERT usually has no
+        geometry of its own; its group then holds only its children.
+
+        The layer-to-node map says which layers cover each node. It
         points from the layer to the node, so the group itself carries no
         layer.
 
         Returns no nodes and no map when the importer has no structure to
         report, which is when assembly uses the layer geometry as before.
         """
-        if self._read_structure is None or not isinstance(
-            spec, PassthroughSpec
-        ):
+        if self._read_tree is None or not isinstance(spec, PassthroughSpec):
             return [], None, {}
 
-        nodes: list[ShapeGroup | Shape] = []
         layer_node_ids: dict[str | None, list[str]] = {}
-        for index, insert in enumerate(self._read_structure.inserts):
-            group_id = f"dxf-insert-{index}"
-            children: list[ShapeGroup | Shape] = []
-            for layer_name, geometry in insert.layers:
-                processed = self._process_piece(geometry, parse_result, spec)
-                if processed is None:
-                    continue
-                shape_id = f"{group_id}-{layer_name or '_'}"
-                children.append(Shape(shape_id=shape_id, geometry=processed))
-                layer_node_ids.setdefault(layer_name, []).append(shape_id)
-            if not children:
-                continue
-            nodes.append(
-                ShapeGroup(
-                    group_id=group_id,
-                    name=insert.block_name,
-                    children=children,
-                )
+        nodes: list[ShapeGroup | Shape] = []
+        for index, insert in enumerate(self._read_tree.inserts):
+            built = self._insert_node(
+                insert,
+                f"dxf-insert-{index}",
+                parse_result,
+                spec,
+                layer_node_ids,
             )
-            # The layer covers the group; the group does not name a layer.
-            for layer_name, _geometry in insert.layers:
-                covered = layer_node_ids.setdefault(layer_name, [])
-                if group_id not in covered:
-                    covered.append(group_id)
+            if built is not None:
+                nodes.append(built[0])
 
         standalone: dict[str | None, Geometry] = {}
-        for layer_name, geometry in self._read_structure.standalone_layers:
+        for layer_name, geometry in self._read_tree.standalone_layers:
             processed = self._process_piece(geometry, parse_result, spec)
             if processed is not None:
                 standalone[layer_name] = processed
 
         return nodes, standalone, layer_node_ids
+
+    def _insert_node(
+        self,
+        insert: InsertNode,
+        group_id: str,
+        parse_result: ParsingResult,
+        spec: PassthroughSpec,
+        layer_node_ids: dict[str | None, list[str]],
+    ) -> tuple[ShapeGroup, list[str | None]] | None:
+        """One INSERT as a group, with the blocks it places inside it.
+
+        Returns the group and the layers it draws on, which is its own
+        layers plus those of everything nested in it. None when the
+        block contributes nothing, so an empty block adds no group.
+        """
+        children: list[ShapeGroup | Shape] = []
+        layers: list[str | None] = []
+        for layer_name, geometry in insert.layers:
+            processed = self._process_piece(geometry, parse_result, spec)
+            if processed is None:
+                continue
+            shape_id = f"{group_id}-{layer_name or '_'}"
+            children.append(Shape(shape_id=shape_id, geometry=processed))
+            self._cover(layer_node_ids, layer_name, shape_id)
+            layers.append(layer_name)
+        for index, child in enumerate(insert.children):
+            nested = self._insert_node(
+                child,
+                f"{group_id}.{index}",
+                parse_result,
+                spec,
+                layer_node_ids,
+            )
+            if nested is None:
+                continue
+            children.append(nested[0])
+            layers.extend(nested[1])
+        if not children:
+            return None
+        for layer_name in dict.fromkeys(layers):
+            self._cover(layer_node_ids, layer_name, group_id)
+        node = ShapeGroup(
+            group_id=group_id,
+            name=insert.block_name,
+            children=children,
+        )
+        return node, layers
+
+    @staticmethod
+    def _cover(
+        covered: dict[str | None, list[str]],
+        layer_name: str | None,
+        node_id: str,
+    ) -> None:
+        """Record that a layer covers a node, once."""
+        node_ids = covered.setdefault(layer_name, [])
+        if node_id not in node_ids:
+            node_ids.append(node_id)
 
     def _process_piece(
         self,

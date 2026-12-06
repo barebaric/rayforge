@@ -873,9 +873,15 @@ class TestDXFBlockGroups:
                     layers_run.add(segment.layer_id if segment else None)
             assert layers_run == {info.layer_id}
 
-    def test_nested_block_is_one_group(
+    def test_nested_block_stays_a_group_inside_its_outer_block(
         self, nested_block_dxf_importer: DxfImporter
     ):
+        """A block placed inside a block imports nested inside it.
+
+        The outer block places the inner one and draws nothing itself,
+        so the document gets two groups and the shape sits in the inner
+        one rather than being merged up into the outer one.
+        """
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
         result = nested_block_dxf_importer.get_doc_items(spec)
         assert result and result.payload
@@ -883,9 +889,31 @@ class TestDXFBlockGroups:
 
         groups = _groups_of(items)
         assert [group.name for group in groups] == ["OUTER"]
-        assert _world_rect(_workpieces_of(groups[0])[0]) == pytest.approx(
+        (inner,) = _groups_of(groups[0].children)
+        assert inner.name == "INNER"
+        assert _world_rect(_workpieces_of(inner)[0]) == pytest.approx(
             (100.0, 5.0, 110.0, 15.0)
         )
+
+    def test_a_nested_block_is_covered_by_the_layers_below_it(
+        self, nested_block_dxf_importer: DxfImporter
+    ):
+        """A block with no geometry of its own is covered by its children.
+
+        The outer block draws nothing and places the inner block, so the
+        only layer that reaches it is the one the shape is on. That layer
+        covers the whole block, so it names the outer block once instead
+        of every node inside it.
+        """
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = nested_block_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+
+        (outer,) = _groups_of(result.payload.items)
+        (inner,) = _groups_of(outer.children)
+        assert _workpieces_of(inner)
+        (info,) = result.payload.source_layers
+        assert info.target_uids == [outer.uid]
 
     def test_block_with_curves_stays_analytic(
         self, block_arc_dxf_importer: DxfImporter
