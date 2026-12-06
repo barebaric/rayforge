@@ -54,29 +54,36 @@ y opciones de configuración para todos los tipos de archivo admitidos. El diál
 
 ![Diálogo de importación](/screenshots/import-dialog-svg.webp)
 
+**Modo de importación** ofrece las formas en que se puede leer un formato, y solo aparece cuando hay
+más de una:
+
+- **Usar vectores originales** importa la geometría guardada en el archivo.
+- **Importar imagen completa** trae la imagen como una sola imagen.
+- **Trazar imagen** convierte un mapa de bits en vectores; los ajustes de trazado aparecen debajo.
+
+Los formatos con una sola forma de lectura ocultan la elección, y el grupo solo contiene los ajustes
+de esa forma.
+
 ### Origen de capas
 
 **Origen de capas** decide en qué divide la importación el archivo, y de ahí salen los flujos de
 trabajo y los pasos. No cambia los grupos ni las piezas: siempre son la estructura que tiene el
 archivo.
 
-Las opciones dependen del formato. Todos ofrecen **Importación plana**, que pone todo en un flujo de
-trabajo. Los formatos que pueden expresar más ofrecen además:
+Todos los formatos ofrecen **Importación plana**, que pone todo en un flujo de trabajo. Los formatos
+que pueden expresar más ofrecen además las capas propias del archivo, y algunos **Colores**, una
+unidad por cada color. Al elegir **Importación plana** se oculta la lista de capas, porque no hay
+nada que seleccionar.
 
-- **Capas**: las capas propias del archivo, para DXF, LightBurn, PDF y SVG.
-- **Colores**: un flujo de trabajo por cada color del archivo. Disponible para SVG, incluso en
-  archivos sin capas propias.
-- **Importación plana**: un flujo de trabajo para todo el archivo, con las piezas aún ordenadas como
-  las tiene el archivo.
+Un archivo con una sola capa la lista igualmente. La última capa restante no se puede desactivar,
+así que una importación siempre trae algo.
 
-Al elegir **Importación plana** se oculta la lista de capas, porque no hay nada que seleccionar.
+### Flujos de trabajo
 
-### Nuevos flujos de trabajo
-
-**Nuevos flujos de trabajo** decide adónde van las piezas importadas. Activado, cada capa de origen
-recibe su propio flujo de trabajo, de modo que el contenido importado queda separado del resto del
-documento. Desactivado, las piezas se añaden a los flujos existentes por orden: la primera capa de
-origen al primer flujo, la segunda al segundo, y así sucesivamente.
+**Flujo de trabajo** decide adónde van las piezas importadas. **Nuevo flujo de trabajo** es el valor
+predeterminado: cada capa de origen recibe uno propio, de modo que el contenido importado queda
+separado del resto del documento. Si se elige un flujo existente, todas las piezas importadas se
+añaden a él.
 
 ### Método 1: Menú Archivo
 

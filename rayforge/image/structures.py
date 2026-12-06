@@ -12,6 +12,10 @@ if TYPE_CHECKING:
     from ..core.item import DocItem
     from ..core.source_asset import SourceAsset
 
+#: The layer a format uses when the file itself names none. It holds the
+#: whole file, so a reader that finds no layers still has one to report.
+DEFAULT_LAYER_ID = "__default__"
+
 
 @dataclass
 class FillRenderData:

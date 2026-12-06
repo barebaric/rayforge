@@ -56,29 +56,36 @@ de :
 
 ![Boîte de dialogue d'importation](/screenshots/import-dialog-svg.webp)
 
+**Mode d'importation** propose les façons de lire un format, et n'apparaît que lorsqu'il y en a
+plusieurs :
+
+- **Utiliser les vecteurs originaux** importe la géométrie stockée dans le fichier.
+- **Importer l'image entière** apporte l'image comme une seule image.
+- **Vectoriser l'image** convertit un bitmap en vecteurs ; les réglages de vectorisation
+  apparaissent en dessous.
+
+Les formats qui n'ont qu'une façon d'être lus masquent le choix, et le groupe ne contient que les
+réglages de cette façon.
+
 ### Source des calques
 
 **Source des calques** décide ce en quoi l'import divise le fichier, et c'est de là que viennent les
-flux de travail et les étapes. Cela ne change ni les groupes ni les pièces : ils sont toujours la
+workflows et les étapes. Cela ne change ni les groupes ni les pièces : ils sont toujours la
 structure que le fichier possède.
 
-Les options dépendent du format. Tous proposent **Import à plat**, qui met tout dans un seul flux de
-travail. Les formats qui peuvent exprimer davantage proposent aussi :
+Tous les formats proposent **Import à plat**, qui met tout dans un seul workflow. Les formats qui
+peuvent exprimer davantage proposent aussi les calques du fichier, et certains **Couleurs**, une
+unité par couleur. Choisir **Import à plat** masque la liste des calques, car il n'y a rien à
+sélectionner.
 
-- **Calques** : les calques du fichier, pour DXF, LightBurn, PDF et SVG.
-- **Couleurs** : un flux de travail par couleur du fichier. Disponible pour SVG, y compris pour les
-  fichiers sans calques propres.
-- **Import à plat** : un flux de travail pour tout le fichier, les pièces restant disposées comme
-  dans le fichier.
+Un fichier avec un seul calque le liste quand même. Le dernier calque restant ne peut pas être
+désactivé, de sorte qu'un import apporte toujours quelque chose.
 
-Choisir **Import à plat** masque la liste des calques, car il n'y a rien à sélectionner.
+### Workflows
 
-### Nouveaux flux de travail
-
-**Nouveaux flux de travail** décide où vont les pièces importées. Activé, chaque calque source
-reçoit son propre flux de travail, de sorte que le contenu importé reste séparé du reste du
-document. Désactivé, les pièces sont ajoutées aux flux existants dans l'ordre : le premier calque
-source dans le premier flux, le second dans le second, et ainsi de suite.
+**Workflow** décide où vont les pièces importées. **Nouveau workflow** est la valeur par défaut :
+chaque calque source reçoit le sien, de sorte que le contenu importé reste séparé du reste du
+document. Choisir un workflow existant y ajoute toutes les pièces importées.
 
 ### Méthode 1 : Menu Fichier
 

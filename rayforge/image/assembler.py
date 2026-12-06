@@ -345,18 +345,34 @@ class ItemAssembler:
         active selection would let a hidden layer free its color and shift
         every layer after it.
         """
-        explicit = ItemAssembler._declared_colors(layout_plan)
+        explicit = ItemAssembler._declared_colors(layout_plan, layers)
         order = ItemAssembler._layer_color_order(layout_plan, layers)
         return ItemAssembler._assign_palette_colors(order, explicit)
 
     @staticmethod
-    def _declared_colors(layout_plan: list[LayoutItem]) -> dict[str, str]:
-        """The colors the source defines, keyed by layer id."""
-        explicit: dict[str, str] = {}
+    def _declared_colors(
+        layout_plan: list[LayoutItem],
+        layers: list[SourceLayer],
+    ) -> dict[str, str]:
+        """The colors the source defines, keyed by layer id.
+
+        A source that names a color per layer is the authority on it: the
+        layer keeps that color, which is what makes a color-keyed import
+        come out in the file's own colors. An item's color only fills in
+        for a layer the source has no color for, since an item that
+        covers several layers cannot say which of them it stands for.
+        """
+        explicit: dict[str, str] = {
+            layer.layer_id: layer.color
+            for layer in layers
+            if layer.layer_id and layer.color
+        }
         for item in _walk_layout(layout_plan):
+            if not item.color:
+                continue
             for layer_id in item.layer_ids:
-                if layer_id and item.color:
-                    explicit.setdefault(layer_id, item.color)
+                if layer_id and layer_id not in explicit:
+                    explicit[layer_id] = item.color
         return explicit
 
     @staticmethod

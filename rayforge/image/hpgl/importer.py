@@ -43,6 +43,7 @@ class HpglImporter(DxfImporter):
     features: ClassVar[set[ImporterFeature]] = {
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.LAYER_SELECTION,
+        ImporterFeature.GEOMETRY_REPAIR,
     }
 
     layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)

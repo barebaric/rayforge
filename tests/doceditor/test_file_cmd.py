@@ -564,8 +564,8 @@ class TestCommitItemsToDocument:
         assert wp in doc.children
         assert wp.uid in _step_uids(doc.workflows[0])
 
-    def test_commit_maps_to_existing_creates_extra_workflow(self, file_cmd):
-        """Source layers beyond the existing workflows get new ones."""
+    def test_commit_maps_every_layer_to_the_picked_workflow(self, file_cmd):
+        """Map to existing means one workflow, named by the user."""
         first, first_info = self._imported_workpiece("first", "one")
         second, second_info = self._imported_workpiece("second", "two")
         spec = PassthroughSpec(
@@ -580,12 +580,10 @@ class TestCommitItemsToDocument:
             source_layers=[first_info, second_info],
         )
 
-        workflows = file_cmd._editor.doc.workflows
-        assert len(workflows) == 2
-        assert dest == workflows
-        assert first.uid in _step_uids(workflows[0])
-        assert second.uid in _step_uids(workflows[1])
-        assert second.uid not in _step_uids(workflows[0])
+        (workflow,) = file_cmd._editor.doc.workflows
+        assert dest == [workflow]
+        assert first.uid in _step_uids(workflow)
+        assert second.uid in _step_uids(workflow)
 
     def test_commit_targets_the_group_a_layer_covers(self, file_cmd):
         """A layer that covers a group targets the group, not its parts.

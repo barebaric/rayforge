@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightBurnProject AppVersion="1.4.03" FormatVersion="1">
+    <CutSetting type="Cut">
+        <index Value="0"/>
+        <name Value="Engrave"/>
+    </CutSetting>
+    <CutSetting type="Cut">
+        <index Value="1"/>
+        <name Value="Cut"/>
+    </CutSetting>
+    <Shape Type="Ellipse" CutIndex="0" Rx="30" Ry="20">
+        <XForm>1 0 0 1 110 60</XForm>
+    </Shape>
+    <Shape Type="Rect" CutIndex="1" W="60" H="45" Cr="8">
+        <XForm>1 0 0 1 40 110</XForm>
+    </Shape>
+</LightBurnProject>

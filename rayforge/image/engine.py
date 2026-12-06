@@ -481,7 +481,9 @@ class NormalizationEngine:
                     ),
                 )
             ]
-        children = _sort_by_layer(children, ctx.ordered_layers)
+        # The children stay in the order the file draws them. A layer
+        # choice decides the steps, never the shape or the order of the
+        # tree: reordering here would restack the parts on the canvas.
         geometry = self._items_geometry(children)
 
         # A group is a unit of the file, so its children stay its
@@ -629,19 +631,6 @@ class _StructuredLayoutContext:
 
     def is_active(self, layer_id: str | None) -> bool:
         return self.active_layers is None or layer_id in self.active_layers
-
-
-def _sort_by_layer(
-    items: list[LayoutItem], ordered_layers: list[str | None]
-) -> list[LayoutItem]:
-    """Order items by their first layer, as per-layer rows used to be."""
-    rank = {layer_id: index for index, layer_id in enumerate(ordered_layers)}
-    return sorted(
-        items,
-        key=lambda item: rank.get(
-            item.layer_ids[0] if item.layer_ids else None, len(rank)
-        ),
-    )
 
 
 def _union_layer_ids(items: list[LayoutItem]) -> list[str | None]:

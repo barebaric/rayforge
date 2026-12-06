@@ -420,6 +420,32 @@ def _shape_to_layer_geometries(
     return layer_geometries
 
 
+def _shape_counts(project: ET.Element) -> dict[int, int]:
+    """How many shapes each cut setting holds, including nested ones.
+
+    The scan phase offers the layers before anything is vectorized, so
+    the count comes from the document tree rather than from geometry.
+    """
+    counts: dict[int, int] = {}
+
+    def visit(shape_elem: ET.Element) -> None:
+        if shape_elem.get("Type") == "Group":
+            children = shape_elem.find("Children")
+            if children is not None:
+                for child in children.findall("Shape"):
+                    visit(child)
+            return
+        try:
+            cut_index = int(shape_elem.get("CutIndex", "0"))
+        except ValueError:
+            return
+        counts[cut_index] = counts.get(cut_index, 0) + 1
+
+    for shape_elem in project.findall("Shape"):
+        visit(shape_elem)
+    return counts
+
+
 def _shape_xform(shape_elem: ET.Element) -> Matrix:
     """The transform a shape places itself with."""
     xform_el = shape_elem.find("XForm")
@@ -645,6 +671,7 @@ class LightBurnImporter(Importer):
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.LAYER_SELECTION,
         ImporterFeature.BITMAP_TRACING,
+        ImporterFeature.GEOMETRY_REPAIR,
     }
 
     layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
@@ -676,6 +703,7 @@ class LightBurnImporter(Importer):
         title = project.get("AppVersion", self.source_file.stem)
         layers: list[LayerInfo] = []
         cut_settings = self._parse_cut_settings(project)
+        counts = _shape_counts(project)
 
         for cs in cut_settings.values():
             name = cs.get("name", f"Layer {cs['index']}")
@@ -683,7 +711,7 @@ class LightBurnImporter(Importer):
                 LayerInfo(
                     id=str(cs["index"]),
                     name=name,
-                    feature_count=cs.get("shape_count", 0),
+                    feature_count=counts.get(cs["index"], 0),
                 )
             )
 

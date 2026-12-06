@@ -1,4 +1,5 @@
 import logging
+from enum import Enum
 from gettext import gettext as _
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -39,6 +40,23 @@ _LAYER_SOURCE_ORDER = (
     LayerSource.COLORS,
     LayerSource.FLAT,
 )
+
+
+class _ImportMode(Enum):
+    """How the dialog turns the file into geometry."""
+
+    VECTOR = "vector"
+    WHOLE_IMAGE = "whole_image"
+    TRACE = "trace"
+
+
+#: How each import mode is named in the dialog.
+_IMPORT_MODE_LABELS = {
+    _ImportMode.VECTOR: _("Use Original Vectors"),
+    _ImportMode.WHOLE_IMAGE: _("Bitmap (Whole Image)"),
+    _ImportMode.TRACE: _("Bitmap (Trace)"),
+}
+
 
 #: How each layer source is named in the dialog.
 _LAYER_SOURCE_LABELS = {
@@ -92,16 +110,22 @@ class ImportDialog(PatchedDialogWindow):
         self._layers_expander: Adw.ExpanderRow | None = None
         self._layer_source_row_filled = False
 
-        self.new_workflows_switch = Adw.SwitchRow(
-            title=_("New Workflows"),
+        #: The workflow the import adds to. The first entry is "New
+        #: Workflow", which gives each source layer one of its own; the
+        #: rest are the document's existing workflows by uid.
+        self._workflow_uids: list[str | None] = [None]
+        self._workflow_model = Gtk.StringList.new([_("New Workflow")])
+        self.workflow_row = Adw.ComboRow(
+            title=_("Workflow"),
             subtitle=_(
-                "Give each imported layer a workflow of its own instead of "
-                "adding its parts to the existing ones"
+                "Add the imported parts to one of this document's "
+                "workflows, or give each source layer a new one"
             ),
-            active=True,
+            model=self._workflow_model,
+            selected=0,
         )
-        self.new_workflows_switch.connect(
-            "notify::active", self._schedule_preview_update
+        self.workflow_row.connect(
+            "notify::selected", self._schedule_preview_update
         )
 
         config = get_context().config
@@ -197,19 +221,25 @@ class ImportDialog(PatchedDialogWindow):
         preferences_page = Adw.PreferencesPage()
         sidebar.append(preferences_page)
 
-        # Import Mode Group (for files with multiple import options)
-        mode_group = Adw.PreferencesGroup(title=_("Import Mode"))
-        preferences_page.add(mode_group)
+        # Import Settings: how the file is turned into geometry, and the
+        # settings of whichever way is chosen. A format with only one way
+        # in hides the choice but keeps its settings.
+        self.import_group = Adw.PreferencesGroup(title=_("Import Settings"))
+        preferences_page.add(self.import_group)
 
-        self.use_vectors_switch = Adw.SwitchRow(
-            title=_("Use Original Vectors"),
-            subtitle=_("Import vector data directly"),
-            active=True,
+        self._import_mode_model = Gtk.StringList.new(
+            [_IMPORT_MODE_LABELS[m] for m in self._import_modes()]
         )
-        self.use_vectors_switch.connect(
-            "notify::active", self._on_import_mode_toggled
+        self.import_mode_row = Adw.ComboRow(
+            title=_("Import Mode"),
+            subtitle=_("How the file is turned into geometry"),
+            model=self._import_mode_model,
+            selected=0,
         )
-        mode_group.add(self.use_vectors_switch)
+        self.import_mode_row.connect(
+            "notify::selected", self._on_import_mode_changed
+        )
+        self.import_group.add(self.import_mode_row)
 
         self.dpi_row = SpinRow(
             _("DPI"),
@@ -225,7 +255,7 @@ class ImportDialog(PatchedDialogWindow):
         )
         self.dpi_row.value_changed.connect(self._on_dpi_changed)
         self.dpi_row.set_visible(False)
-        mode_group.add(self.dpi_row)
+        self.import_group.add(self.dpi_row)
 
         # Flatten Z coordinates (offered only for sources that carry
         # geometry at varying Z heights, e.g. 3D DXF exports). Lives in
@@ -248,12 +278,11 @@ class ImportDialog(PatchedDialogWindow):
         )
         self.z_flatten_group.add(self.flatten_z_switch)
 
-        # Outline repair. Offered only by importers that advertise
-        # GEOMETRY_REPAIR, which today means formats whose exporters
-        # routinely split one outline into many loose segments.
-        self.repair_group = Adw.PreferencesGroup(title=_("Outline Repair"))
-        self.repair_group.set_visible(False)
-        preferences_page.add(self.repair_group)
+        # Outline repair is a setting of how the file is read, so it
+        # lives in the import group like the trace settings. Offered only
+        # by importers that advertise GEOMETRY_REPAIR, which today means
+        # formats whose exporters split one outline into loose segments.
+        self.repair_group = self.import_group
 
         self.repair_switch = Adw.SwitchRow(
             title=_("Repair Open Outlines"),
@@ -287,42 +316,28 @@ class ImportDialog(PatchedDialogWindow):
         self.repair_tolerance_row.set_sensitive(False)
         self.repair_group.add(self.repair_tolerance_row)
 
-        # Show this group if the importer supports both vector and trace,
-        # or if DPI is relevant (detected later from manifest)
-        can_trace = ImporterFeature.BITMAP_TRACING in self.features
-        can_vector = ImporterFeature.DIRECT_VECTOR in self.features
-        self._mode_group = mode_group
-        self._mode_visible = can_trace and can_vector
-        mode_group.set_visible(self._mode_visible)
+        # The mode is a choice only when the importer can do more than
+        # one thing with the file; otherwise its one mode is implied.
+        self._mode_visible = len(self._import_modes()) > 1
+        self.import_mode_row.set_visible(self._mode_visible)
 
-        # Layers Group (Dynamic)
+        # Layers Group (Dynamic): what the import divides the file into,
+        # and which of those parts to import.
         self.layers_group = Adw.PreferencesGroup(title=_("Layers"))
         self.layers_group.set_visible(False)
         preferences_page.add(self.layers_group)
         self.layers_group.add(self.layer_source_row)
 
-        # Where imported parts go is a workflow question, not a layer
-        # question, so it gets a group of its own.
+        # Workflows Group: where the imported parts end up. A separate
+        # group because it is a question about the document rather than
+        # about the file.
         self.workflows_group = Adw.PreferencesGroup(title=_("Workflows"))
         self.workflows_group.set_visible(False)
         preferences_page.add(self.workflows_group)
-        self.workflows_group.add(self.new_workflows_switch)
+        self.workflows_group.add(self.workflow_row)
 
-        # Trace Settings Group
-        self.trace_group = Adw.PreferencesGroup(title=_("Trace Settings"))
-        preferences_page.add(self.trace_group)
-        self.trace_group.set_visible(can_trace)
-
-        # Import Whole Image
-        self.import_whole_image_switch = Adw.SwitchRow(
-            title=_("Import Whole Image"),
-            subtitle=_("Import the entire image without tracing"),
-            active=True,
-        )
-        self.import_whole_image_switch.connect(
-            "notify::active", self._on_import_whole_image_toggled
-        )
-        self.trace_group.add(self.import_whole_image_switch)
+        self._trace_rows: list[Gtk.Widget] = []
+        self.trace_group = self.import_group
 
         # Auto Threshold
         self.auto_threshold_switch = Adw.SwitchRow(
@@ -334,6 +349,7 @@ class ImportDialog(PatchedDialogWindow):
             "notify::active", self._on_auto_threshold_toggled
         )
         self.trace_group.add(self.auto_threshold_switch)
+        self._trace_rows.append(self.auto_threshold_switch)
 
         # Manual Threshold Slider
         self.threshold_adjustment = Gtk.Adjustment.new(
@@ -351,6 +367,7 @@ class ImportDialog(PatchedDialogWindow):
         self.threshold_row.add_suffix(self.threshold_scale)
         self.threshold_row.set_sensitive(False)
         self.trace_group.add(self.threshold_row)
+        self._trace_rows.append(self.threshold_row)
 
         # Invert
         self.invert_switch = Adw.SwitchRow(
@@ -361,6 +378,7 @@ class ImportDialog(PatchedDialogWindow):
             "notify::active", self._schedule_preview_update
         )
         self.trace_group.add(self.invert_switch)
+        self._trace_rows.append(self.invert_switch)
 
         # Preview Area
         preview_frame = Gtk.Frame(
@@ -387,30 +405,91 @@ class ImportDialog(PatchedDialogWindow):
         if initial_spec:
             self._apply_spec_to_widgets(initial_spec)
         else:
-            self._on_import_mode_toggled(self.use_vectors_switch)
-            self._on_import_whole_image_toggled(
-                self.import_whole_image_switch, None
-            )
+            self._on_import_mode_toggled(None)
+
+    def _import_modes(self) -> list[_ImportMode]:
+        """The modes this importer can offer, in display order."""
+        modes: list[_ImportMode] = []
+        if ImporterFeature.DIRECT_VECTOR in self.features:
+            modes.append(_ImportMode.VECTOR)
+        if ImporterFeature.BITMAP_TRACING in self.features:
+            modes.extend([_ImportMode.WHOLE_IMAGE, _ImportMode.TRACE])
+        return modes
+
+    def _get_import_mode(self) -> _ImportMode:
+        """The mode the dialog will import with."""
+        modes = self._import_modes()
+        idx = self.import_mode_row.get_selected()
+        if 0 <= idx < len(modes):
+            return modes[idx]
+        return modes[0] if modes else _ImportMode.VECTOR
+
+    def _set_import_mode(self, mode: _ImportMode) -> None:
+        modes = self._import_modes()
+        if mode in modes:
+            self.import_mode_row.set_selected(modes.index(mode))
+
+    def _on_import_mode_changed(self, row, *args):
+        self._on_import_mode_toggled(None)
 
     def _on_import_mode_toggled(self, switch, *args):
+        mode = self._get_import_mode()
         is_direct_import = (
             ImporterFeature.DIRECT_VECTOR in self.features
-            and switch.get_active()
+            and mode is _ImportMode.VECTOR
         )
-        self.trace_group.set_sensitive(not is_direct_import)
+        # The trace rows live in the same group as the mode, so the mode
+        # itself must stay usable while they grey out. Tracing is what
+        # they configure, so they are shown only for that mode.
+        for row in self._trace_rows:
+            row.set_visible(mode is _ImportMode.TRACE)
+        # Outline repair is offered by the importers that implement it,
+        # and only when the import is going to yield vectors to repair.
+        can_repair = (
+            ImporterFeature.GEOMETRY_REPAIR in self.features
+            and mode is not _ImportMode.WHOLE_IMAGE
+        )
+        self.repair_switch.set_visible(can_repair)
+        self.repair_tolerance_row.set_visible(
+            can_repair and self.repair_switch.get_active()
+        )
+        self._update_import_group_visibility()
+        self._update_trace_sensitivity()
         self.layers_group.set_sensitive(is_direct_import)
         self.flatten_z_switch.set_sensitive(is_direct_import)
-        self.repair_group.set_sensitive(is_direct_import)
+        self.repair_switch.set_sensitive(is_direct_import)
+        self._on_repair_toggled(self.repair_switch, None)
         self._update_z_flatten_banner(is_direct_import)
         self.warning_banner.set_revealed(False)
         self._schedule_preview_update()
+
+    def _update_import_group_visibility(self) -> None:
+        """Hide Import Settings when nothing in it applies.
+
+        The group starts with the DPI and Z rows hidden too, so a format
+        with one mode and no repair would otherwise show an empty
+        heading.
+        """
+        rows = [
+            self.import_mode_row,
+            self.dpi_row,
+            self.z_flatten_group,
+            self.repair_switch,
+            self.repair_tolerance_row,
+            self.auto_threshold_switch,
+            self.threshold_row,
+            self.invert_switch,
+        ]
+        self.import_group.set_visible(any(row.get_visible() for row in rows))
 
     def _on_flatten_z_toggled(self, switch, _pspec):
         self._update_z_flatten_banner()
         self._schedule_preview_update()
 
     def _on_repair_toggled(self, switch, _pspec):
-        self.repair_tolerance_row.set_sensitive(switch.get_active())
+        self.repair_tolerance_row.set_sensitive(
+            switch.get_active() and switch.get_sensitive()
+        )
         self._schedule_preview_update()
 
     def _on_repair_tolerance_changed(self, _row):
@@ -430,7 +509,7 @@ class ImportDialog(PatchedDialogWindow):
         if is_direct_import is None:
             is_direct_import = (
                 ImporterFeature.DIRECT_VECTOR in self.features
-                and self.use_vectors_switch.get_active()
+                and self._get_import_mode() is _ImportMode.VECTOR
             )
         show = (
             self.z_flatten_group.get_visible()
@@ -440,21 +519,21 @@ class ImportDialog(PatchedDialogWindow):
         self.z_flatten_banner.set_revealed(show)
 
     def _on_switch_to_trace_clicked(self, banner):
-        self.use_vectors_switch.set_active(False)
+        self._set_import_mode(_ImportMode.TRACE)
 
     def _on_auto_threshold_toggled(self, switch, _pspec):
         is_auto = switch.get_active()
         self.threshold_row.set_sensitive(not is_auto)
         self._schedule_preview_update()
 
-    def _on_import_whole_image_toggled(self, switch, _pspec):
-        is_whole_image = switch.get_active()
-        self.auto_threshold_switch.set_sensitive(not is_whole_image)
+    def _update_trace_sensitivity(self) -> None:
+        """Whole-image mode has no tracing to configure."""
+        tracing = self._get_import_mode() is _ImportMode.TRACE
+        self.auto_threshold_switch.set_sensitive(tracing)
+        self.invert_switch.set_sensitive(tracing)
         self.threshold_row.set_sensitive(
-            not is_whole_image and not self.auto_threshold_switch.get_active()
+            tracing and not self.auto_threshold_switch.get_active()
         )
-        self.invert_switch.set_sensitive(not is_whole_image)
-        self._schedule_preview_update()
 
     def _on_dpi_changed(self, spin_row):
         if self._in_update:
@@ -494,10 +573,6 @@ class ImportDialog(PatchedDialogWindow):
                 and ImporterFeature.Z_FLATTENING in self.features
             ):
                 self.z_flatten_group.set_visible(True)
-            # Outline repair is independent of the file's contents: the
-            # user decides whether their export is fragmented.
-            if ImporterFeature.GEOMETRY_REPAIR in self.features:
-                self.repair_group.set_visible(True)
             # Default to colors when the user has not picked a layer
             # source yet and the file has distinct colors but no useful
             # layer structure (no layers, or a single generic layer
@@ -527,9 +602,7 @@ class ImportDialog(PatchedDialogWindow):
                 self._populate_layers_ui()
             if self._manifest and self._manifest.is_unitless:
                 self.dpi_row.set_visible(True)
-                if not self._mode_visible:
-                    self._mode_visible = True
-                    self._mode_group.set_visible(True)
+            self._update_import_group_visibility()
         except (AttributeError, KeyError, TypeError):
             logger.exception(f"Failed to read import file {self.file_path}")
             self.close()
@@ -598,25 +671,26 @@ class ImportDialog(PatchedDialogWindow):
             self.layers_group.set_visible(False)
             return
 
-        source = self._get_layer_source()
+        # With more than one layer source, the group stays even when the
+        # current one is flat: it holds the dropdown the user needs to
+        # switch back. A format with no choice at all has nothing to show.
+        self.layers_group.set_visible(len(self._layer_source_choices()) > 1)
         self.workflows_group.set_visible(True)
-        # A flat import has no layers to pick from, so the whole group
-        # would be a heading with nothing under it.
-        if source is LayerSource.FLAT:
-            self.layers_group.set_visible(False)
-            return
+        self._populate_workflow_row()
 
+        source = self._get_layer_source()
         is_color_source = source is LayerSource.COLORS
         layer_infos = (
-            self._manifest.color_layers
-            if is_color_source
-            else self._manifest.layers
+            []
+            if source is LayerSource.FLAT
+            else (
+                self._manifest.color_layers
+                if is_color_source
+                else self._manifest.layers
+            )
         )
         if not layer_infos:
-            self.layers_group.set_visible(self.layer_source_row.get_visible())
             return
-
-        self.layers_group.set_visible(True)
 
         expander = Adw.ExpanderRow(title=_("Select Layers"), expanded=True)
         self.layers_group.add(expander)
@@ -709,23 +783,46 @@ class ImportDialog(PatchedDialogWindow):
         ]
 
     def _get_layer_import_mode(self) -> LayerImportMode:
-        if self.new_workflows_switch.get_active():
+        if self._get_target_workflow_uid() is None:
             return LayerImportMode.NEW_WORKFLOWS
         return LayerImportMode.MAP_TO_EXISTING
+
+    def _get_target_workflow_uid(self) -> str | None:
+        idx = self.workflow_row.get_selected()
+        if 0 <= idx < len(self._workflow_uids):
+            return self._workflow_uids[idx]
+        return None
+
+    def _populate_workflow_row(self) -> None:
+        """Offer "New Workflow" and the document's existing workflows.
+
+        A remembered workflow that a rename or delete has since removed
+        is simply absent, and the import then creates its own.
+        """
+        workflows = self.editor.doc.workflows
+        self._workflow_uids = [None] + [wf.uid for wf in workflows]
+        self._workflow_model.splice(
+            0,
+            self._workflow_model.get_n_items(),
+            [_("New Workflow")] + [wf.name for wf in workflows],
+        )
+        self.workflow_row.set_visible(True)
 
     def _get_current_spec(self) -> VectorizationSpec:
         """
         Constructs a VectorizationSpec from the current UI control values.
         """
         ppi = self.dpi_row.get_value()
+        mode_now = self._get_import_mode()
         if (
             ImporterFeature.DIRECT_VECTOR in self.features
-            and self.use_vectors_switch.get_active()
+            and mode_now is _ImportMode.VECTOR
         ):
             mode = self._get_layer_import_mode()
             return PassthroughSpec(
                 active_layer_ids=self._get_active_layer_ids(),
                 layer_import_mode=mode,
+                target_workflow_uid=self._get_target_workflow_uid(),
                 layer_source=self._get_layer_source(),
                 flatten_z=self.flatten_z_switch.get_active(),
                 repair_outlines=self.repair_switch.get_active(),
@@ -733,7 +830,7 @@ class ImportDialog(PatchedDialogWindow):
                 ppi=ppi,
             )
         else:
-            if self.import_whole_image_switch.get_active():
+            if mode_now is _ImportMode.WHOLE_IMAGE:
                 return TraceSpec(
                     threshold=1.0,
                     auto_threshold=False,
@@ -754,7 +851,7 @@ class ImportDialog(PatchedDialogWindow):
 
             if isinstance(spec, PassthroughSpec):
                 if can_vector:
-                    self.use_vectors_switch.set_active(True)
+                    self._set_import_mode(_ImportMode.VECTOR)
                 choices = self._layer_source_choices()
                 if spec.layer_source in choices:
                     self.layer_source_row.set_selected(
@@ -763,9 +860,12 @@ class ImportDialog(PatchedDialogWindow):
                 if spec.active_layer_ids:
                     for w, lid in self._layer_widgets.items():
                         w.set_active(lid in spec.active_layer_ids)
-                self.new_workflows_switch.set_active(
-                    spec.layer_import_mode is LayerImportMode.NEW_WORKFLOWS
-                )
+                uids = self._workflow_uids
+                target = spec.target_workflow_uid
+                if target in uids:
+                    self.workflow_row.set_selected(uids.index(target))
+                else:
+                    self.workflow_row.set_selected(0)
                 self.flatten_z_switch.set_active(spec.flatten_z)
                 self.repair_switch.set_active(spec.repair_outlines)
                 if spec.repair_tolerance_mm is not None:
@@ -774,12 +874,11 @@ class ImportDialog(PatchedDialogWindow):
                     )
                 self.repair_tolerance_row.set_sensitive(spec.repair_outlines)
             elif isinstance(spec, TraceSpec):
-                if can_vector:
-                    self.use_vectors_switch.set_active(False)
-                if spec.threshold >= 1.0 and not spec.auto_threshold:
-                    self.import_whole_image_switch.set_active(True)
-                else:
-                    self.import_whole_image_switch.set_active(False)
+                whole = spec.threshold >= 1.0 and not spec.auto_threshold
+                self._set_import_mode(
+                    _ImportMode.WHOLE_IMAGE if whole else _ImportMode.TRACE
+                )
+                if not whole:
                     self.auto_threshold_switch.set_active(spec.auto_threshold)
                     self.threshold_adjustment.set_value(spec.threshold)
                 self.invert_switch.set_active(spec.invert)
@@ -788,10 +887,7 @@ class ImportDialog(PatchedDialogWindow):
         finally:
             self._in_update = False
 
-        self._on_import_mode_toggled(self.use_vectors_switch)
-        self._on_import_whole_image_toggled(
-            self.import_whole_image_switch, None
-        )
+        self._on_import_mode_toggled(None)
         self._schedule_preview_update()
 
     def _schedule_preview_update(self, *args):
@@ -849,7 +945,7 @@ class ImportDialog(PatchedDialogWindow):
         # Handle warnings/errors
         is_direct_vector = (
             ImporterFeature.DIRECT_VECTOR in self.features
-            and self.use_vectors_switch.get_active()
+            and self._get_import_mode() is _ImportMode.VECTOR
         )
         failed_generation = (
             self._preview_result is None

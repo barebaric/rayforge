@@ -28,6 +28,7 @@ from ...core.vectorization_spec import (
 from ..assembler import ItemAssembler
 from ..base_importer import Importer, ImporterFeature
 from ..structures import (
+    DEFAULT_LAYER_ID,
     ImportManifest,
     ImportPayload,
     ImportResult,
@@ -65,6 +66,7 @@ class PdfVectorImporter(Importer):
     features: ClassVar[set[ImporterFeature]] = {
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.LAYER_SELECTION,
+        ImporterFeature.GEOMETRY_REPAIR,
     }
 
     #: What each notice says, in the language of the user. A notice
@@ -121,14 +123,7 @@ class PdfVectorImporter(Importer):
             layers = read_layers(self.raw_data)
             return ImportManifest(
                 title=info.title or self.source_file.name,
-                layers=[
-                    LayerInfo(
-                        id=layer.name,
-                        name=layer.name,
-                        default_active=layer.default_active,
-                    )
-                    for layer in layers
-                ],
+                layers=self._layer_infos(layers),
                 natural_size_mm=(
                     info.width_pt * PT_TO_MM,
                     info.height_pt * PT_TO_MM,
@@ -143,6 +138,24 @@ class PdfVectorImporter(Importer):
                 title=self.source_file.name,
                 errors=self._errors,
             )
+
+    def _layer_infos(self, layers) -> list[LayerInfo]:
+        """The layers the dialog should offer.
+
+        A PDF without optional-content groups still holds its content in
+        one layer; the vectorizer puts that content under the default
+        layer id. Reporting it here is what lets the dialog list it.
+        """
+        if not layers:
+            return [LayerInfo(id=DEFAULT_LAYER_ID, name=_("Page"))]
+        return [
+            LayerInfo(
+                id=layer.name,
+                name=layer.name,
+                default_active=layer.default_active,
+            )
+            for layer in layers
+        ]
 
     def parse(self) -> ParsingResult | None:
         result = self._run_import(PassthroughSpec())

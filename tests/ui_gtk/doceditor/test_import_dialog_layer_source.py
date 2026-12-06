@@ -11,7 +11,11 @@ import yaml
 from gi.repository import Gtk
 
 from rayforge import config as config_module
-from rayforge.core.vectorization_spec import LayerSource, PassthroughSpec
+from rayforge.core.vectorization_spec import (
+    LayerImportMode,
+    LayerSource,
+    PassthroughSpec,
+)
 from rayforge.doceditor.editor import DocEditor
 from rayforge.image.svg.importer import SvgImporter
 from rayforge.ui_gtk.doceditor.import_dialog import ImportDialog
@@ -180,4 +184,30 @@ def test_the_last_layer_cannot_be_switched_off(editor, tmp_path):
     assert [s.get_active() for s in switches].count(True) == 1
     active = dialog._get_active_layer_ids()
     assert active is not None and len(active) == 1
+    dialog.destroy()
+
+
+@pytest.mark.ui
+def test_the_workflow_row_has_a_group_of_its_own(editor, tmp_path):
+    """Where parts go is a document question, not a layer one."""
+    dialog = _make_dialog(editor, tmp_path)
+
+    # A PreferencesGroup parents through an internal ListBox, so the
+    # owning group is found by walking back up.
+    parent = dialog.workflow_row.get_parent()
+    while parent is not None and parent is not dialog.workflows_group:
+        assert parent is not dialog.layers_group
+        parent = parent.get_parent()
+    assert parent is dialog.workflows_group
+    dialog.destroy()
+
+
+@pytest.mark.ui
+def test_new_workflow_is_the_default(editor, tmp_path):
+    dialog = _make_dialog(editor, tmp_path)
+
+    spec = dialog._get_current_spec()
+    assert isinstance(spec, PassthroughSpec)
+    assert spec.target_workflow_uid is None
+    assert spec.layer_import_mode == LayerImportMode.NEW_WORKFLOWS
     dialog.destroy()

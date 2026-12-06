@@ -46,6 +46,7 @@ class TestCorelDrawImporterContract:
         assert CorelDrawImporter.features == {
             ImporterFeature.DIRECT_VECTOR,
             ImporterFeature.LAYER_SELECTION,
+            ImporterFeature.GEOMETRY_REPAIR,
         }
 
     def test_scan_returns_manifest(self, importer: CorelDrawImporter):

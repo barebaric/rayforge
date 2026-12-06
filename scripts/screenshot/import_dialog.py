@@ -9,7 +9,6 @@ the layer list holds.
 """
 
 import logging
-import tempfile
 import time
 from pathlib import Path
 
@@ -22,6 +21,7 @@ from utils import (
     wait_for_settled,
 )
 
+from rayforge.context import get_context
 from rayforge.core.vectorization_spec import LayerSource
 from rayforge.uiscript import app, win
 
@@ -32,84 +32,45 @@ TESTS = ROOT / "tests"
 
 TARGET = get_target("import-dialog:svg")
 
-#: A nested box, so every format shows more than one layer's worth of
-#: geometry and the preview is recognisable.
-BOXES = [(10, 10, 90, 90), (25, 25, 75, 75), (40, 40, 60, 60)]
-
-
-def _draw(context) -> None:
-    context.set_source_rgb(0, 0, 0)
-    context.set_line_width(1.5)
-    for x1, y1, x2, y2 in BOXES:
-        context.rectangle(x1, y1, x2 - x1, y2 - y1)
-    context.stroke()
-
-
-def _make_pdf(_tmp: Path) -> Path:
-    import cairo
-
-    path = Path(tempfile.mkdtemp(prefix="rayforge-pdf-")) / "drawing.pdf"
-    surface = cairo.PDFSurface(str(path), 100, 100)
-    _draw(cairo.Context(surface))
-    surface.finish()
-    return path
-
-
-def _make_eps(_tmp: Path) -> Path:
-    import cairo
-
-    path = Path(tempfile.mkdtemp(prefix="rayforge-eps-")) / "drawing.eps"
-    surface = cairo.PSSurface(str(path), 100, 100)
-    _draw(cairo.Context(surface))
-    surface.finish()
-    return path
-
-
-def _svg(_tmp: Path) -> Path:
-    return TESTS / "image" / "svg" / "cnc-pocket.svg"
-
-
-def _dxf(_tmp: Path) -> Path:
-    return TESTS / "image" / "dxf" / "multi_layer.dxf"
-
-
-def _lightburn(_tmp: Path) -> Path:
-    return TESTS / "image" / "lightburn" / "assets" / "multi_layer.lbrn2"
-
-
-def _png(_tmp: Path) -> Path:
-    return TESTS / "image" / "png" / "color.png"
-
-
-def _jpg(_tmp: Path) -> Path:
-    return TESTS / "image" / "jpg" / "color.jpg"
-
-
-def _bmp(_tmp: Path) -> Path:
-    return TESTS / "image" / "bmp" / "img-24-bit-gray.bmp"
-
-
-def _gcode(_tmp: Path) -> Path:
-    return (
-        TESTS
-        / "doceditor"
-        / "data"
-        / "calibration_tests"
-        / "focus_manual.gcode"
-    )
-
-
 #: Each target's file, and the MIME type it imports as.
 SOURCES = {
-    "svg": (_svg, "image/svg+xml"),
-    "dxf": (_dxf, "image/vnd.dxf"),
-    "lightburn": (_lightburn, "application/x-lightburn"),
-    "pdf": (_make_pdf, "application/pdf"),
-    "eps": (_make_eps, "application/postscript"),
-    "png": (_png, "image/png"),
-    "jpg": (_jpg, "image/jpeg"),
-    "bmp": (_bmp, "image/bmp"),
-    "gcode": (_gcode, "text/x-gcode"),
+    "svg": (TESTS / "image" / "svg" / "butterfly.svg", "image/svg+xml"),
+    "svg-layers": (
+        TESTS / "image" / "svg" / "twolayer.svg",
+        "image/svg+xml",
+    ),
+    "dxf": (TESTS / "image" / "dxf" / "nested_boxes.dxf", "image/vnd.dxf"),
+    "lightburn": (
+        TESTS / "image" / "lightburn" / "assets" / "two_layer_part.lbrn2",
+        "application/x-lightburn",
+    ),
+    "pdf": (
+        TESTS / "image" / "pdf" / "assets" / "two_layers.pdf",
+        "application/pdf",
+    ),
+    "eps": (
+        TESTS / "image" / "eps" / "assets" / "nested_boxes.eps",
+        "application/postscript",
+    ),
+    "png": (TESTS / "image" / "png" / "color.png", "image/png"),
+    "jpg": (TESTS / "image" / "jpg" / "color.jpg", "image/jpeg"),
+    "bmp": (TESTS / "image" / "bmp" / "color.bmp", "image/bmp"),
+    "gcode": (TESTS / "image" / "gcode" / "part.gcode", "text/x-gcode"),
+    "hpgl": (
+        TESTS / "image" / "hpgl" / "assets" / "two-pens.hpgl",
+        "application/vnd.hp-hpgl",
+    ),
+    "coreldraw": (
+        TESTS / "image" / "coreldraw" / "assets" / "drawing.cdr",
+        "application/vnd.corel-draw",
+    ),
+}
+
+#: The layer source a target opens with, where the default is not the
+#: one worth showing. A remembered choice wins over the dialog's own
+#: heuristics, so setting it before the dialog opens picks it.
+LAYER_SOURCES = {
+    "svg-layers": LayerSource.LAYERS,
 }
 
 
@@ -124,9 +85,12 @@ def main():
         return
 
     fmt = TARGET.split(":", 1)[1]
-    maker, mime_type = SOURCES[fmt]
-    file_path = maker(Path(tempfile.mkdtemp(prefix="rayforge-shot-")))
+    file_path, mime_type = SOURCES[fmt]
     logger.info(f"Importing {file_path} as {mime_type}")
+
+    layer_source = LAYER_SOURCES.get(fmt)
+    if layer_source is not None:
+        get_context().config.set_import_layer_source(layer_source)
 
     from rayforge.ui_gtk.doceditor.import_dialog import ImportDialog
 

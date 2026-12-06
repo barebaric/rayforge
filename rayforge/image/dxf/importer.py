@@ -1,7 +1,5 @@
 import logging
 import math
-from collections.abc import Iterable
-from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 from typing import ClassVar
@@ -194,81 +192,15 @@ class DxfImporter(Importer):
         This method is "spec-aware" and handles the merging of geometries
         if requested.
         """
-        split_layers = False
-        active_layers_set = None
-        if isinstance(spec, PassthroughSpec):
-            split_layers = spec.layer_source is not LayerSource.FLAT
-            if spec.active_layer_ids:
-                active_layers_set = set(spec.active_layer_ids)
-
-        # Filter geometries based on the active layers in the spec
-        geometries_to_process: dict[str | None, Geometry]
-        if active_layers_set:
-            geometries_to_process = {
-                layer_id: geo
-                for layer_id, geo in self._geometries_by_layer.items()
-                if layer_id in active_layers_set
-            }
-        else:
-            geometries_to_process = self._geometries_by_layer
-
-        final_geometries: dict[str | None, Geometry]
-        if split_layers:
-            # For a "split" strategy, return the dictionary of individual
-            # layer geometries.
-            final_geometries = geometries_to_process
-        else:
-            # For a "merge" strategy, combine all active geometries into a
-            # single Geometry object under the `None` key.
-            merged_geo = Geometry()
-            for geo in geometries_to_process.values():
-                merged_geo.extend(geo)
-            final_geometries = {None: merged_geo}
-
-        if isinstance(spec, PassthroughSpec) and spec.flatten_z:
-            final_geometries = {
-                layer_id: self._flatten_z(geo)
-                for layer_id, geo in final_geometries.items()
-            }
-
-        if isinstance(spec, PassthroughSpec) and spec.repair_outlines:
-            final_geometries = {
-                layer_id: self._repair(geo, spec.repair_tolerance_mm)
-                for layer_id, geo in final_geometries.items()
-            }
-
-        # Hack: Updating the parsing result bounds if layers were filtered
-        # is a violation of the pipelines sequential nature. Ideally this
-        # updated window would be communicated back to the layout engine in a
-        # cleaner way. However, for now this ensures that the preview renderer
-        # and layout engine remain in sync when layers are filtered out.
-
-        # If we have filtered layers, we must recalculate the bounds in the
-        # parsing result. Otherwise, the preview renderer (which renders based
-        # on the filtered geometry) and the layout engine (which uses the
-        # original whole-doc parsing result for the background image) will
-        # disagree, causing the vector overlay to drift from the image.
-        final_parse_result = parse_result
-        if active_layers_set:
-            union_bounds = self._calculate_geometry_union(
-                final_geometries.values()
-            )
-            if union_bounds:
-                final_parse_result = self._update_parse_result_bounds(
-                    parse_result, union_bounds
-                )
+        final = self.vectorize_layers(parse_result, spec)
 
         nodes, standalone, layer_node_ids = self._structured_geometry(
             parse_result, spec
         )
-
-        return VectorizationResult(
-            geometries_by_layer=final_geometries,
-            source_parse_result=final_parse_result,
-            nodes=nodes,
-            layer_node_ids=layer_node_ids,
-            standalone_by_layer=standalone,
-        )
+        final.nodes = nodes
+        final.layer_node_ids = layer_node_ids
+        final.standalone_by_layer = standalone
+        return final
 
     def _structured_geometry(
         self,
@@ -392,71 +324,7 @@ class DxfImporter(Importer):
         joined = self._join_geometry(geometry, parse_result.document_bounds)
         if spec.flatten_z:
             joined = self._flatten_z(joined)
-        if spec.repair_outlines:
-            joined = self._repair(joined, spec.repair_tolerance_mm)
         return None if joined.is_empty() else joined
-
-    def _calculate_geometry_union(
-        self, geometries: Iterable[Geometry]
-    ) -> Rect | None:
-        """Calculates the bounding box of a collection of geometries."""
-        min_x, min_y, max_x, max_y = (
-            float("inf"),
-            float("inf"),
-            float("-inf"),
-            float("-inf"),
-        )
-        has_content = False
-
-        for geo in geometries:
-            if not geo or geo.is_empty():
-                continue
-            gx1, gy1, gx2, gy2 = geo.rect()
-            min_x = min(min_x, gx1)
-            min_y = min(min_y, gy1)
-            max_x = max(max_x, gx2)
-            max_y = max(max_y, gy2)
-            has_content = True
-
-        if not has_content:
-            return None
-
-        return (min_x, min_y, max_x - min_x, max_y - min_y)
-
-    def _update_parse_result_bounds(
-        self,
-        original: ParsingResult,
-        new_bounds: Rect,
-    ) -> ParsingResult:
-        """
-        Creates a new ParsingResult with updated bounds and transform matrices
-        to reflect a subset of the original document.
-        """
-        x, y, w, h = new_bounds
-        scale = original.native_unit_to_mm
-
-        # Recalculate world frame of reference (mm)
-        new_world_frame = (x * scale, y * scale, w * scale, h * scale)
-
-        # Create a temp result to allow the Engine to calculate the matrix
-        # mapping the new bounds to the new world frame.
-        # Note: We must preserve is_y_down=False for DXF (Y-Up).
-        temp_result = replace(
-            original,
-            document_bounds=new_bounds,
-            world_frame_of_reference=new_world_frame,
-        )
-
-        bg_item = NormalizationEngine.calculate_layout_item(
-            new_bounds, temp_result
-        )
-
-        return replace(
-            original,
-            document_bounds=new_bounds,
-            world_frame_of_reference=new_world_frame,
-            background_world_transform=bg_item.world_matrix,
-        )
 
     def parse(self) -> ParsingResult | None:
         output = self._read_document()
@@ -562,63 +430,7 @@ class DxfImporter(Importer):
         closed, _ = joined.close_open_contours(tolerance)
         return closed
 
-    @staticmethod
-    def _flatten_z(geo: Geometry) -> Geometry:
-        """Returns a copy of *geo* with every point projected onto the
-        Z=0 plane, transformed in Rust via a projection matrix.
-        """
-        if geo is None or geo.is_empty():
-            return geo
-        flat = geo.copy()
-        flat.transform(PROJECT_ONTO_Z0)
-        return flat
-
-    def _repair(self, geo: Geometry, tolerance_mm: float | None) -> Geometry:
-        """Joins and closes fragmented outlines in native units.
-
-        The tolerance is chosen in millimetres, because that is what the
-        user thinks in and what the import dialog shows. It is converted
-        back to native units using the drawing's own scale.
-        """
-        if geo is None or geo.is_empty():
-            return geo
-        if tolerance_mm is None:
-            tolerance_mm = self._adaptive_repair_tolerance_mm(geo)
-        native = tolerance_mm / self._native_unit_to_mm()
-        repaired, report = geo.repair_outlines(native)
-        if report.joins or report.closed or report.duplicates_removed:
-            self.add_warning(
-                _(
-                    "Repaired {joins} gap(s), closed {closed} outline(s) "
-                    "and removed {duplicates} duplicate(s)."
-                ).format(
-                    joins=report.joins,
-                    closed=report.closed,
-                    duplicates=report.duplicates_removed,
-                )
-            )
-        if report.open_remaining:
-            self.add_warning(
-                _(
-                    "{count} outline(s) are still open after repair; "
-                    "raising the tolerance may close them."
-                ).format(count=report.open_remaining)
-            )
-        return repaired
-
     def _native_unit_to_mm(self) -> float:
         if self._read_output is None:
             return 1.0
         return self._read_output.units_to_mm or 1.0
-
-    @staticmethod
-    def _adaptive_repair_tolerance_mm(geo: Geometry) -> float:
-        """A tolerance that suits the drawing's own size.
-
-        A fixed default would be too small for a large panel and too
-        large for a tiny engraving. Scaling with the diagonal keeps the
-        repair proportional to the work.
-        """
-        min_x, min_y, max_x, max_y = geo.rect()
-        diagonal = math.hypot(max_x - min_x, max_y - min_y)
-        return max(0.05, diagonal / 5000.0)

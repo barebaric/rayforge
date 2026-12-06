@@ -54,29 +54,35 @@ Konfigurationsoptionen für alle unterstützten Dateitypen bietet. Der Dialog er
 
 ![Import-Dialog](/screenshots/import-dialog-svg.webp)
 
+**Importmodus** bietet die Wege, auf denen ein Format gelesen werden kann, und erscheint nur, wenn
+es mehr als einen gibt:
+
+- **Originalvektoren verwenden** importiert die im Datei gespeicherte Geometrie.
+- **Ganzes Bild importieren** übernimmt das Bild als ein Bild.
+- **Bild tracen** wandelt ein Bitmap in Vektoren um; die Trace-Einstellungen stehen darunter.
+
+Formate mit nur einem Weg blenden die Auswahl aus, und die Gruppe enthält nur die Einstellungen
+dieses Weges.
+
 ### Ebenenquelle
 
 **Ebenenquelle** legt fest, worin der Import die Datei unterteilt, und daraus ergeben sich die
 Workflows und Schritte. Die Gruppen und Teile ändert das nicht: Sie sind immer die Struktur, die die
 Datei selbst hat.
 
-Die Optionen hängen vom Format ab. Jedes Format bietet **Flacher Import**, bei dem alles in einen
-Workflow wandert. Formate, die mehr ausdrücken können, bieten zusätzlich:
+Jedes Format bietet **Flacher Import**, bei dem alles in einen Workflow wandert. Formate, die mehr
+ausdrücken können, bieten zusätzlich die Ebenen der Datei, und manche **Farben**, also eine Einheit
+je Farbe. Bei **Flacher Import** wird die Ebenenliste ausgeblendet, weil es nichts auszuwählen gibt.
 
-- **Ebenen**: die Ebenen der Datei, für DXF, LightBurn, PDF und SVG.
-- **Farben**: ein Workflow je Farbe in der Datei. Verfügbar für SVG, auch für Dateien ohne eigene
-  Ebenen.
-- **Flacher Import**: ein Workflow für die ganze Datei, wobei die Teile so angeordnet bleiben, wie
-  die Datei sie hat.
+Eine Datei mit nur einer Ebene listet diese trotzdem. Die letzte verbleibende Ebene lässt sich nicht
+abschalten, sodass ein Import immer etwas hereimbringt.
 
-Bei **Flacher Import** wird die Ebenenliste ausgeblendet, weil es nichts auszuwählen gibt.
+### Workflows
 
-### Neue Workflows
-
-**Neue Workflows** legt fest, wohin die importierten Teile wandern. Aktiviert bekommt jede
-Quellebene einen eigenen Workflow, sodass importierte Inhalte vom übrigen Dokument getrennt bleiben.
-Deaktiviert werden die Teile der Reihe nach den vorhandenen Workflows zugeordnet: die erste
-Quellebene dem ersten Workflow, die zweite dem zweiten und so weiter.
+**Workflow** legt fest, wohin die importierten Teile wandern. **Neuer Workflow** ist die
+Voreinstellung: Jede Quellebene bekommt einen eigenen Workflow, sodass importierte Inhalte vom
+übrigen Dokument getrennt bleiben. Wird stattdessen ein vorhandener Workflow gewählt, wandern alle
+importierten Teile dorthin.
 
 ### Methode 1: Dateimenü
 

@@ -60,25 +60,33 @@ all supported file types. The dialog allows you to:
 
 ![Import Dialog](/screenshots/import-dialog-svg.webp)
 
+### Import Settings
+
+**Import Mode** offers the ways a format can be read, and only appears when there is more than one:
+
+- **Use Original Vectors** imports the geometry stored in the file.
+- **Import Whole Image** brings the image in as one picture.
+- **Trace Image** converts a bitmap into vectors, with the trace settings shown below it.
+
+Formats with only one way to be read hide the choice and the group simply holds that way's settings.
+
 ### Layer Source
 
 **Layer Source** decides what the import divides the file into, which in turn decides the workflows
-and steps it creates. It does not change the groups and parts: those are always the structure the
-file itself has.
+and steps. It does not change the groups and parts: those are always the structure the file has.
 
-The options depend on the format. Every format offers **Flat import**, which puts everything on one
-workflow. Formats that can express more offer:
+Every format offers **Flat import**, which puts everything on one workflow. Formats that can express
+more also offer the file's own layers, and some offer **Colors**, one unit per colour in the file.
+Choosing **Flat import** hides the layer list, because there is nothing to select.
 
-- **Layers**: the file's own layers, for DXF, LightBurn, PDF and SVG.
-- **Colors**: one workflow per colour in the file. Available for SVG, including files that have no
-  layers of their own.
-- **Flat import**: one workflow for the whole file, with the parts still arranged as the file has
-  them.
+A file with a single layer still lists it. The last remaining layer cannot be switched off, so an
+import always brings something in.
 
-Choosing Choosing **Flat import** hides the layer list, because there is nothing to select.
+### Workflows
 
-What the dialog offers depends on the format. A file with a single layer still lists it, and the
-last remaining layer cannot be switched off, so an import always brings something in.
+**Workflow** decides where the imported parts go. **New Workflow** is the default: each source layer
+gets a workflow of its own, so imported content stays separate from what is already in the document.
+Choosing an existing workflow instead adds every imported part to it.
 
 ![Import dialog for SVG](/screenshots/import-dialog-svg.webp)
 
@@ -88,14 +96,11 @@ last remaining layer cannot be switched off, so an import always brings somethin
 
 ![Import dialog for PDF](/screenshots/import-dialog-pdf.webp)
 
+![Import dialog for HPGL](/screenshots/import-dialog-hpgl.webp)
+
+![Import dialog for CorelDRAW](/screenshots/import-dialog-coreldraw.webp)
+
 ![Import dialog for a bitmap](/screenshots/import-dialog-png.webp)
-
-### New Workflows
-
-**New Workflows** decides where the imported parts go. When enabled, each source layer gets a
-workflow of its own, so imported content stays separate from what is already in the document. When
-disabled, the parts are added to the document's existing workflows in order: the first source layer
-goes into the first workflow, the second into the second, and so on.
 
 ### Method 1: File Menu
 

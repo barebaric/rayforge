@@ -44,39 +44,47 @@ operações a laser. A qualidade depende da configuração da vetorização.
 
 ### O diálogo de importação
 
-O Rayforge possui um diálogo de importação unificado que oferece visualização em tempo real e opções
-de configuração para todos os tipos de arquivo suportados. O diálogo permite:
+O Rayforge oferece um diálogo de importação unificado com pré-visualização ao vivo e opções de
+configuração para todos os tipos de arquivo suportados. O diálogo permite:
 
-- **Visualizar a importação** antes de adicioná-la ao documento
-- **Configurar as definições de vetorização** para imagens raster
-- **Escolher o método de importação** para arquivos SVG (vetores diretos ou vetorização)
-- **Ajustar parâmetros** como limiar, inverter e limiar automático
+- **Pré-visualizar a importação** antes de adicioná-la ao documento
+- **Configurar o traçado** para imagens raster
+- **Escolher o método de importação** para arquivos SVG (vetores diretos ou traçado)
+- **Ajustar parâmetros** como limite, inverter e limite automático
 
 ![Diálogo de importação](/screenshots/import-dialog-svg.webp)
 
+### Configurações de importação
+
+**Modo de importação** oferece as formas de ler um formato e só aparece quando há mais de uma:
+
+- **Usar vetores originais** importa a geometria armazenada no arquivo.
+- **Importar imagem inteira** traz a imagem como uma única figura.
+- **Traçar imagem** converte um bitmap em vetores, com as configurações de traçado logo abaixo.
+
+Formatos com uma única forma de leitura escondem a escolha, e o grupo passa a conter apenas as
+configurações dessa forma.
+
 ### Origem das camadas
 
-**Origem das camadas** decide em que a importação divide o arquivo, e é daí que vêm os fluxos de
-trabalho e as etapas. Isso não muda os grupos nem as peças: eles são sempre a estrutura que o
-arquivo tem.
+**Origem das camadas** decide em que a importação divide o arquivo, o que por sua vez decide os
+fluxos de trabalho e as etapas. Ela não altera os grupos e as peças: esses são sempre a estrutura
+que o arquivo tem.
 
-As opções dependem do formato. Todos oferecem **Importação plana**, que coloca tudo em um fluxo de
-trabalho. Formatos que conseguem expressar mais oferecem também:
+Todo formato oferece **Importação plana**, que coloca tudo em um fluxo de trabalho. Formatos que
+conseguem expressar mais também oferecem as camadas do próprio arquivo, e alguns oferecem **Cores**,
+uma unidade por cor do arquivo. Escolher **Importação plana** esconde a lista de camadas, porque não
+há nada a selecionar.
 
-- **Camadas**: as camadas do próprio arquivo, para DXF, LightBurn, PDF e SVG.
-- **Cores**: um fluxo de trabalho por cor do arquivo. Disponível para SVG, inclusive em arquivos sem
-  camadas próprias.
-- **Importação plana**: um fluxo de trabalho para o arquivo inteiro, com as peças ainda dispostas
-  como o arquivo as tem.
+Um arquivo com uma única camada ainda a lista. A última camada restante não pode ser desligada, de
+modo que uma importação sempre traz algo.
 
-Escolher **Importação plana** oculta a lista de camadas, porque não há nada a selecionar.
+### Fluxos de trabalho
 
-### Novos fluxos de trabalho
-
-**Novos fluxos de trabalho** decide para onde vão as peças importadas. Ativado, cada camada de
-origem recebe seu próprio fluxo de trabalho, de modo que o conteúdo importado fica separado do resto
-do documento. Desativado, as peças são adicionadas aos fluxos existentes em ordem: a primeira camada
-de origem no primeiro fluxo, a segunda no segundo, e assim por diante.
+**Fluxo de trabalho** decide para onde vão as peças importadas. **Novo fluxo de trabalho** é o
+padrão: cada camada de origem ganha um fluxo próprio, de modo que o conteúdo importado fica separado
+do que já existe no documento. Escolher um fluxo existente em vez disso adiciona todas as peças
+importadas a ele.
 
 ### Método 1: Menu Arquivo
 

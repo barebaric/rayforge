@@ -7,15 +7,16 @@ from raygeo.formats.gcode import GcodeParseResult, parse_gcode
 from raygeo.geo import Geometry
 
 from ...core.source_asset import SourceAsset
-from ...core.vectorization_spec import LayerSource
-from ..base_importer import ImporterFeature
-from ..dxf.importer import DxfImporter
+from ...core.vectorization_spec import LayerSource, VectorizationSpec
+from ..base_importer import Importer, ImporterFeature
 from ..engine import NormalizationEngine
+from ..geo_renderer import render_geometry_to_png
 from ..structures import (
     ImportManifest,
     LayerGeometry,
     LayerInfo,
     ParsingResult,
+    VectorizationResult,
 )
 from .renderer import GCODE_RENDERER
 
@@ -24,13 +25,12 @@ logger = logging.getLogger(__name__)
 LAYER_ID = "__default__"
 
 
-class GcodeImporter(DxfImporter):
+class GcodeImporter(Importer):
     """
     Imports G-code programs as plain cutting geometry. Rapid moves and
     feed moves at spindle speed zero are treated as travel and excluded.
-    Unsupported instructions are reported as warnings. Layer filtering
-    and splitting are inherited from the DXF importer, which works on
-    the same Y-up, millimetre geometry.
+    Unsupported instructions are reported as warnings. A program is one
+    stream of moves, so the import divides it no further.
     """
 
     label = "G-code files"
@@ -41,12 +41,12 @@ class GcodeImporter(DxfImporter):
     native_mime_type = "text/x.gcode"
     features: ClassVar[set[ImporterFeature]] = {
         ImporterFeature.DIRECT_VECTOR,
+        ImporterFeature.GEOMETRY_REPAIR,
     }
 
-    #: G-code has one implicit layer, which the importer names after the
-    #: file. Reporting it keeps the dialog's layer list consistent with
-    #: every other format rather than hiding it for this one.
-    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
+    #: A G-code program is one stream of moves with no layers, so the
+    #: dialog offers no division for it.
+    layer_sources: ClassVar[tuple[LayerSource, ...]] = ()
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
@@ -86,10 +86,10 @@ class GcodeImporter(DxfImporter):
         return self.source_file.stem or _("G-code")
 
     def _bounds(self) -> tuple[float, float, float, float] | None:
-        merged = self._merged_geometry()
-        if merged is None:
+        geometry = self._get_geometry()
+        if geometry.is_empty():
             return None
-        min_x, min_y, max_x, max_y = merged.rect()
+        min_x, min_y, max_x, max_y = geometry.rect()
         return min_x, min_y, max_x - min_x, max_y - min_y
 
     def scan(self) -> ImportManifest:
@@ -154,4 +154,19 @@ class GcodeImporter(DxfImporter):
             thumbnail_data=self._render_thumbnail(),
             width_mm=w,
             height_mm=h,
+        )
+
+    def vectorize(
+        self,
+        parse_result: ParsingResult,
+        spec: VectorizationSpec,
+    ) -> VectorizationResult:
+        return self.vectorize_layers(parse_result, spec)
+
+    def _render_thumbnail(self, size: int = 256) -> bytes | None:
+        geometry = self._get_geometry()
+        if geometry.is_empty():
+            return None
+        return render_geometry_to_png(
+            geometry, size, line_width=2.0, color=(0.2, 0.2, 0.2, 1.0)
         )

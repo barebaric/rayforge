@@ -16,7 +16,10 @@ class LayerImportMode(Enum):
     depend on this choice.
     """
 
+    #: Add the parts to one existing workflow, named by
+    #: ``PassthroughSpec.target_workflow_uid``.
     MAP_TO_EXISTING = "map_to_existing"
+    #: Give each source layer a workflow of its own.
     NEW_WORKFLOWS = "new_workflows"
 
 
@@ -97,6 +100,10 @@ class PassthroughSpec(VectorizationSpec):
 
     active_layer_ids: list[str] | None = None
     layer_import_mode: LayerImportMode = LayerImportMode.MAP_TO_EXISTING
+    #: The workflow to add to when ``layer_import_mode`` is
+    #: ``MAP_TO_EXISTING``. None means the document has no workflow to
+    #: add to, so one is created.
+    target_workflow_uid: str | None = None
     layer_source: LayerSource = LayerSource.LAYERS
     color_attr: ColorAttr = ColorAttr.ANY
     trim_padding: float = 0.01
@@ -109,6 +116,7 @@ class PassthroughSpec(VectorizationSpec):
             "type": "PassthroughSpec",
             "active_layer_ids": self.active_layer_ids,
             "layer_import_mode": self.layer_import_mode.value,
+            "target_workflow_uid": self.target_workflow_uid,
             "layer_source": self.layer_source.value,
             "color_attr": self.color_attr.value,
             "trim_padding": self.trim_padding,
@@ -129,6 +137,7 @@ class PassthroughSpec(VectorizationSpec):
         return cls(
             active_layer_ids=data.get("active_layer_ids"),
             layer_import_mode=mode,
+            target_workflow_uid=data.get("target_workflow_uid"),
             layer_source=layer_source,
             color_attr=color_attr_from_value(data.get("color_attr")),
             trim_padding=data.get("trim_padding", 0.01),
