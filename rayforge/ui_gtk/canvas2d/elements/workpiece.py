@@ -1433,13 +1433,14 @@ class WorkPieceElement(CanvasElement):
         """Draws the dashed frame while the part is hovered.
 
         The tree outlines the part whose row the pointer is over, and
-        the canvas uses the same frame for a group. Nothing is drawn
-        while the part is selected, being dragged, hidden, or edited,
-        because each of those already marks it another way.
+        the canvas uses the same frame for a group. A selected part keeps
+        its frame: the hover frame then sits just outside the selection
+        frame instead of hiding. Nothing is drawn while the part is
+        hidden, being dragged, or edited, because each of those already
+        marks it another way or moves it out from under the frame.
         """
         if (
             not self.hovered
-            or self.selected
             or not self.visible
             or not self.canvas
             or self._is_under_interactive_transform
@@ -1450,15 +1451,7 @@ class WorkPieceElement(CanvasElement):
         transform_to_screen = (
             self.canvas.view_transform @ self.get_world_transform()
         )
-        if transform_to_screen.has_zero_scale():
-            return
-
-        # The element's local coordinate system is a unit square.
-        local_corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
-        screen_corners = [
-            transform_to_screen.transform_point(p) for p in local_corners
-        ]
-        render_hover_frame(ctx, screen_corners)
+        render_hover_frame(ctx, transform_to_screen, self.selected)
 
     def on_travel_visibility_changed(self):
         """Handles changes in travel move visibility."""

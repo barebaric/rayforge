@@ -169,33 +169,19 @@ class ShrinkWrapGroup(CanvasElement):
     def draw(self, ctx: cairo.Context):
         """
         Draws a crisp, dashed bounding box while the group is hovered, but
-        only when it is NOT selected and NOT being interactively updated
-        via a child.
+        only when it is NOT being interactively updated via a child.
+
+        A selected group keeps its frame: the hover frame then sits just
+        outside the selection frame instead of hiding.
         """
         is_interacting = any(
             c._is_under_interactive_transform for c in self.children
         )
 
-        if (
-            not self.hovered
-            or self.selected
-            or not self.canvas
-            or is_interacting
-        ):
+        if not self.hovered or not self.canvas or is_interacting:
             return
 
-        # 1. Calculate the final screen coordinates of the group's corners.
         transform_to_screen = (
             self.canvas.view_transform @ self.get_world_transform()
         )
-        if transform_to_screen.has_zero_scale():
-            return
-
-        # The group's local coordinate system is a unit square.
-        local_corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
-        screen_corners = [
-            transform_to_screen.transform_point(p) for p in local_corners
-        ]
-
-        # 2. Draw the frame with pixel-perfect dimensions.
-        render_hover_frame(ctx, screen_corners)
+        render_hover_frame(ctx, transform_to_screen, self.selected)

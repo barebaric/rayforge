@@ -85,7 +85,7 @@ class TestGroupOutlineVisibility:
 
         ctx.stroke.assert_not_called()
 
-    def test_selected_group_hides_outline_when_hovered(self):
+    def test_selected_group_keeps_its_hover_outline(self):
         group, _canvas = _make_group()
         group.selected = True
         group.set_hovered(True, HoverSource.CANVAS)
@@ -93,7 +93,7 @@ class TestGroupOutlineVisibility:
 
         group.draw(ctx)
 
-        ctx.stroke.assert_not_called()
+        ctx.stroke.assert_called_once()
 
 
 class TestPartOutlineVisibility:
@@ -132,7 +132,7 @@ class TestPartOutlineVisibility:
 
         ctx.stroke.assert_not_called()
 
-    def test_selected_part_hides_outline_when_hovered(self):
+    def test_selected_part_keeps_its_hover_outline(self):
         element, _canvas = _make_part()
         element.selected = True
         element.set_hovered(True, HoverSource.EXTERNAL)
@@ -140,7 +140,7 @@ class TestPartOutlineVisibility:
 
         element.draw_overlay(ctx)
 
-        ctx.stroke.assert_not_called()
+        ctx.stroke.assert_called_once()
 
     def test_hidden_part_hides_outline_when_hovered(self):
         element, _canvas = _make_part()
@@ -151,6 +151,40 @@ class TestPartOutlineVisibility:
         element.draw_overlay(ctx)
 
         ctx.stroke.assert_not_called()
+
+
+def _frame_bounds(ctx: MagicMock) -> tuple[float, float, float, float]:
+    """The bounding box of the path a mocked context was asked to stroke."""
+    xs: list[float] = []
+    ys: list[float] = []
+    for call in ctx.method_calls:
+        name, args, _kwargs = call
+        if name in ("move_to", "line_to"):
+            xs.append(args[0])
+            ys.append(args[1])
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+class TestSelectedHoverFrame:
+    def test_selected_frame_sits_outside_the_item_bounds(self):
+        element, _canvas = _make_part()
+        element.selected = False
+        hovered_ctx = MagicMock()
+        element.set_hovered(True, HoverSource.EXTERNAL)
+        element.draw_overlay(hovered_ctx)
+        loose = _frame_bounds(hovered_ctx)
+
+        element.selected = True
+        selected_ctx = MagicMock()
+        element.draw_overlay(selected_ctx)
+        tight = _frame_bounds(selected_ctx)
+
+        # The local unit square maps to a 1x1 screen rect here, so the
+        # selected frame has to be wider on every side.
+        assert tight[0] < loose[0]
+        assert tight[1] < loose[1]
+        assert tight[2] > loose[2]
+        assert tight[3] > loose[3]
 
 
 class TestCanvasGroupHover:

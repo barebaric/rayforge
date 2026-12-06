@@ -32,6 +32,10 @@ _DEFAULT_HANDLE_COLOR_HOVER: ColorRGBA = (0.3, 0.6, 0.9, 1.0)
 _HOVER_FRAME_COLOR: ColorRGBA = (0.5, 0.7, 1.0, 0.9)
 _HOVER_FRAME_DASH: tuple[float, float] = (4.0, 2.0)
 
+#: How far outside its bounds a selected item's hover frame is drawn, so
+#: the frame stays visible beside the selection frame at the bounds.
+_HOVER_FRAME_SELECTED_OUTSET_PX = 3.0
+
 _move_gizmo_pixbuf = None
 
 
@@ -315,20 +319,40 @@ HANDLE_DRAW_INFO.update(
 
 def render_hover_frame(
     ctx: cairo.Context,
-    screen_corners: list[tuple[float, float]],
+    transform_to_screen: Matrix,
+    selected: bool = False,
 ) -> None:
     """
     Draws the dashed frame that marks a hovered canvas item.
 
-    The callers hand in the item's corners already transformed to screen
-    space, so the frame keeps a constant one-pixel width at any zoom.
+    The frame is drawn in screen space, so it keeps a constant
+    one-pixel width at any zoom. A selected item already carries its own
+    selection frame at its bounds, so its hover frame is drawn just
+    outside that frame rather than landing on top of it.
 
     Args:
         ctx: The cairo context. It may be transformed; the frame is
             drawn in screen space regardless.
-        screen_corners: The item's four corners in screen space, in
-            order around the outline.
+        transform_to_screen: Transforms the item's local unit square to
+            screen space.
+        selected: Whether the item is selected, which moves the frame
+            outside its bounds.
     """
+    if transform_to_screen.has_zero_scale():
+        return
+
+    # Expanding the local square before transforming keeps the frame the
+    # same distance outside the item however the item is rotated.
+    outset = _HOVER_FRAME_SELECTED_OUTSET_PX if selected else 0.0
+    abs_scale_x, abs_scale_y = transform_to_screen.get_abs_scale()
+    avg_scale = max((abs_scale_x + abs_scale_y) / 2.0, 1e-9)
+    low = -outset / avg_scale
+    high = 1.0 + outset / avg_scale
+    local_corners = [(low, low), (high, low), (high, high), (low, high)]
+    screen_corners = [
+        transform_to_screen.transform_point(p) for p in local_corners
+    ]
+
     ctx.save()
     ctx.identity_matrix()
     ctx.set_source_rgba(*_HOVER_FRAME_COLOR)
