@@ -440,16 +440,16 @@ the vector paths are clean and well-organized.
 
 Text is imported as glyph outlines, so it cuts and engraves like the rest of the drawing. Rayforge
 uses the font embedded in the PDF when there is one; otherwise it substitutes the closest system
-font. Type3 fonts, vertical writing and fonts that use a non-Identity CMap are skipped. When a
-glyph of an embedded font cannot be used, Rayforge says so in the import warnings and draws the
-system substitute instead.
+font. Type3 fonts, vertical writing and fonts that use a non-Identity CMap are skipped. When a glyph
+of an embedded font cannot be used, Rayforge says so in the import warnings and draws the system
+substitute instead.
 
 ### Fallback: Render and Trace
 
 For PDFs that do not contain usable vector data — scanned documents or embedded photos — Rayforge
 can fall back to rendering the PDF to an image and tracing it. This works the same way as raster
-image import. Password-protected PDFs always take this route, because the vector reader cannot
-open them.
+image import. Password-protected PDFs always take this route, because the vector reader cannot open
+them.
 
 ### PDF Import Tips
 

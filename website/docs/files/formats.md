@@ -248,8 +248,8 @@ and tracing.
 - ✓ **Direct vector import** for vector-based PDFs
 - ✓ **Text converted to outlines** with the embedded font or a system substitute
 - ✓ **Layer detection and selection** — pick which layers to import
-- ✓ Pages are read as displayed: crop box and rotation are applied, and content outside
-  the page is not imported
+- ✓ Pages are read as displayed: crop box and rotation are applied, and content outside the page is
+  not imported
 - ✓ Fallback render-and-trace for raster content
 
 **Limitations:**

@@ -456,6 +456,15 @@ boîte de dialogue d'importation avant d'importer.
 Ceci est particulièrement utile pour les PDF exportés depuis des logiciels de conception comme
 Illustrator ou Inkscape, où les tracés vectoriels sont propres et bien organisés.
 
+### Texte
+
+Le texte est importé sous forme de contours de glyphes, il se découpe et se grave donc comme le
+reste du dessin. Rayforge utilise la police intégrée au PDF lorsqu'elle existe ; sinon il la
+remplace par la police système la plus proche. Les polices Type3, l'écriture verticale et les
+polices utilisant un CMap autre qu'Identity sont ignorées. Lorsqu'un glyphe d'une police intégrée ne
+peut pas être utilisé, Rayforge le signale dans les avertissements d'importation et dessine le
+substitut système.
+
 ### Repli : Rendu et vectorisation
 
 Pour les PDF qui ne contiennent pas de données vectorielles exploitables — documents numérisés,

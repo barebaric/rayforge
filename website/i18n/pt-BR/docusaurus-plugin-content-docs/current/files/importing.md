@@ -443,6 +443,14 @@ antes de importar.
 Isso é especialmente útil para PDFs exportados de softwares de design como Illustrator ou Inkscape,
 onde os caminhos vetoriais estão limpos e bem organizados.
 
+### Texto
+
+O texto é importado como contornos de glifos, então é cortado e gravado como o resto do desenho. O
+Rayforge usa a fonte incorporada no PDF quando existe; caso contrário, substitui pela fonte do
+sistema mais próxima. Fontes Type3, escrita vertical e fontes que usam um CMap diferente de Identity
+são ignoradas. Quando um glifo de uma fonte incorporada não pode ser usado, o Rayforge avisa nas
+advertências de importação e desenha o substituto do sistema.
+
 ### Fallback: Renderizar e vetorizar
 
 Para PDFs que não contêm dados vetoriais utilizáveis — documentos digitalizados, fotos incorporadas,

@@ -9,6 +9,7 @@ from typing import Any, ClassVar
 from raygeo.formats.pdf.info import read_info, read_layers
 from raygeo.importing import (
     ImportMode,
+    ImportNoticeCode,
     ImportSpec,
     LayerImportMode,
     import_pdf,
@@ -65,41 +66,49 @@ class PdfVectorImporter(Importer):
         ImporterFeature.LAYER_SELECTION,
     }
 
-    #: English notice texts of the reader that have a translation here.
-    #: Anything without an entry is shown untranslated.
-    NOTICE_TRANSLATIONS: ClassVar[dict[str, str]] = {
-        "content_damaged": _(
+    #: What each notice says, in the language of the user. A notice
+    #: without an entry is shown in the reader's English.
+    NOTICE_MESSAGES: ClassVar[dict[ImportNoticeCode, str]] = {
+        ImportNoticeCode.CONTENT_DAMAGED: _(
             "Unreadable tokens were skipped in the page content."
         ),
-        "page_too_complex": _(
+        ImportNoticeCode.PAGE_TOO_COMPLEX: _(
             "The page is too complex; part of it was not read."
         ),
-        "form_recursion": _("A form XObject invokes itself and was skipped."),
-        "graphics_state_depth": _("The graphics state is nested too deeply."),
-        "dotted_lines": _(
+        ImportNoticeCode.FORM_RECURSION: _(
+            "A form XObject invokes itself and was skipped."
+        ),
+        ImportNoticeCode.GRAPHICS_STATE_DEPTH: _(
+            "The graphics state is nested too deeply."
+        ),
+        ImportNoticeCode.DOTTED_LINES: _(
             "Dotted lines (zero-length dashes) are not imported."
         ),
-        "inline_images": _("Images are not imported."),
-        "page_box_defaulted": _(
+        ImportNoticeCode.INLINE_IMAGES: _("Images are not imported."),
+        ImportNoticeCode.PAGE_BOX_DEFAULTED: _(
             "The page has no usable MediaBox; a default size was assumed."
         ),
-        "font_not_embedded": _(
+        ImportNoticeCode.FONT_NOT_EMBEDDED: _(
             "Font {detail} is not embedded; using a system font."
         ),
-        "font_unsupported": _(
+        ImportNoticeCode.FONT_UNSUPPORTED: _(
             "The font program of {detail} could not be read; using a "
             "system font."
         ),
-        "text_unsupported": _("Text could not be imported: {detail}."),
-        "glyph_missing": _(
+        ImportNoticeCode.TEXT_UNSUPPORTED: _(
+            "Text could not be imported: {detail}."
+        ),
+        ImportNoticeCode.GLYPH_MISSING: _(
             "Some glyphs of {detail} are not available in the embedded "
             "font; a system font was used."
         ),
-        "no_vector_geometry": _("PDF contains no vector geometry."),
-        "no_pages": _("PDF file contains no pages."),
-        "encrypted": _("Could not read PDF: it is encrypted."),
-        "import_failed": _("Could not read PDF: {detail}"),
-        "trace_unsupported": _(
+        ImportNoticeCode.NO_VECTOR_GEOMETRY: _(
+            "PDF contains no vector geometry."
+        ),
+        ImportNoticeCode.NO_PAGES: _("PDF file contains no pages."),
+        ImportNoticeCode.ENCRYPTED: _("Could not read PDF: it is encrypted."),
+        ImportNoticeCode.IMPORT_FAILED: _("Could not read PDF: {detail}"),
+        ImportNoticeCode.MODE_UNSUPPORTED: _(
             "PDF trace vectorization is not part of the format reader."
         ),
     }
@@ -264,7 +273,7 @@ class PdfVectorImporter(Importer):
 
     @classmethod
     def _translate_notice(cls, notice) -> str:
-        template = cls.NOTICE_TRANSLATIONS.get(notice.code)
+        template = cls.NOTICE_MESSAGES.get(notice.code)
         if template is None:
             return notice.message
         if "{detail}" in template:

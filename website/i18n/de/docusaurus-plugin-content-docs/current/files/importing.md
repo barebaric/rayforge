@@ -451,6 +451,15 @@ Import-Dialog vor dem Importieren.
 Dies ist besonders nützlich für PDFs, die aus Design-Software wie Illustrator oder Inkscape
 exportiert wurden, wo die Vektorpfade sauber und gut organisiert sind.
 
+### Text
+
+Text wird als Glyphenkonturen importiert und schneidet und graviert daher wie der Rest der
+Zeichnung. Rayforge verwendet die im PDF eingebettete Schrift, sofern vorhanden; andernfalls ersetzt
+es sie durch die nächstliegende Systemschrift. Type3-Schriften, vertikale Schreibweise und Schriften
+mit einem Nicht-Identity-CMap werden übersprungen. Lässt sich ein Glyph einer eingebetteten Schrift
+nicht verwenden, weist Rayforge in den Importwarnungen darauf hin und zeichnet stattdessen den
+Systemersatz.
+
 ### Fallback: Rendern und Tracen
 
 Für PDFs, die keine verwendbaren Vektordaten enthalten – gescannte Dokumente, eingebettete Fotos
