@@ -7,6 +7,7 @@ name:
   pt: Ardósia Azul
   uk: Блакитний сланець
   zh_CN: 蓝板岩
+  it: Ardesia blu
 description:
   default: Blue-colored fine-grained metamorphic rock
   de: Blauer feinkörniger metamorpher Fels
@@ -15,6 +16,7 @@ description:
   pt: Rocha metamórfica de grão fino de cor azul
   uk: Блакитний дрібнозернистий метаморфічний камінь
   zh_CN: 蓝色细粒变质岩
+  it: Roccia metamorfica a grana fine di colore blu
 category:
   default: Stone
   de: Stein
@@ -23,6 +25,7 @@ category:
   pt: Pedra
   uk: Камінь
   zh_CN: 石材
+  it: Pietra
 appearance:
   absorption:
     blue: 0.6

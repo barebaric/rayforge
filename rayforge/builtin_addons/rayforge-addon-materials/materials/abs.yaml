@@ -7,6 +7,7 @@ name:
   pt: ABS
   uk: ABS
   zh_CN: ABS
+  it: ABS
 description:
   default: Acrylonitrile butadiene styrene thermoplastic
   de: Acrylnitril-Butadien-Styrol-Thermoplast
@@ -15,6 +16,7 @@ description:
   pt: Termoplástico de acrilonitrila butadieno estireno
   uk: Термопластик акрилонітрилбутадієнстирол
   zh_CN: 丙烯腈-丁二烯-苯乙烯热塑性塑料
+  it: Termoplastico acrilonitrile butadiene stirene
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.3

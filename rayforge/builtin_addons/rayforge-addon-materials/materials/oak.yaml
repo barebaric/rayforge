@@ -7,6 +7,7 @@ name:
   pt: Carvalho
   uk: Дуб
   zh_CN: 橡木
+  it: Rovere
 description:
   default: Hardwood with distinctive grain pattern
   de: Hartholz mit ausgeprägter Maserung
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura com padrão de grão distinto
   uk: Тверда деревина з характерним візерунком
   zh_CN: 具有独特纹理的硬木
+  it: Legno duro con venatura caratteristica
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   pattern: wood_grain
   texture: oak.webp

@@ -7,6 +7,7 @@ name:
   pt: Lona
   uk: Парусина
   zh_CN: 帆布
+  it: Tela
 description:
   default: Heavy-duty plain-woven fabric
   de: Robuster, glatt gewebter Stoff
@@ -15,6 +16,7 @@ description:
   pt: Tecido resistente tecido plano
   uk: Міцна гладкоткана тканина
   zh_CN: 重型平纹织物
+  it: Tessuto robusto a trama semplice
 category:
   default: Organic
   de: Organisch
@@ -23,6 +25,7 @@ category:
   pt: Orgânico
   uk: Органічний
   zh_CN: 有机材料
+  it: Organico
 appearance:
   absorption:
     blue: 0.8

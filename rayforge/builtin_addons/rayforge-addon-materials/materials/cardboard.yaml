@@ -7,6 +7,7 @@ name:
   pt: Papelão
   uk: Картон
   zh_CN: 纸板
+  it: Cartone
 description:
   default: Thick paper-based material
   de: Dickes papierbasiertes Material
@@ -15,6 +16,7 @@ description:
   pt: Material espesso à base de papel
   uk: Щільний паперовий матеріал
   zh_CN: 厚纸基材料
+  it: Materiale spesso a base di carta
 category:
   default: Paper
   de: Papier
@@ -23,6 +25,7 @@ category:
   pt: Papel
   uk: Папір
   zh_CN: 纸张
+  it: Carta
 appearance:
   absorption:
     blue: 0.9

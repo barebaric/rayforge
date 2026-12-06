@@ -1,0 +1,219 @@
+# Italian translations for Rayforge.
+# Copyright (C) 2026 The Rayforge Project
+# This file is distributed under the same license as the Rayforge package.
+msgid ""
+msgstr ""
+"Project-Id-Version: Rayforge\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-29 21:46+0200\n"
+"PO-Revision-Date: 2026-12-04 09:51+0100\n"
+"Last-Translator: \n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: print_and_cut/frontend.py
+msgid "Align to Physical Position"
+msgstr "Allinea alla posizione fisica"
+
+#: print_and_cut/wizard.py
+msgid "Print & Cut"
+msgstr "Stampa e taglia"
+
+#: print_and_cut/wizard.py
+msgid "Back"
+msgstr "Indietro"
+
+#: print_and_cut/wizard.py
+msgid "Reset"
+msgstr "Ripristina"
+
+#: print_and_cut/wizard.py
+msgid "Cancel"
+msgstr "Annulla"
+
+#: print_and_cut/wizard.py
+msgid "Next"
+msgstr "Avanti"
+
+#: print_and_cut/wizard.py
+msgid "Apply"
+msgstr "Applica"
+
+#: print_and_cut/wizard.py
+msgid "Instructions"
+msgstr "Istruzioni"
+
+#: print_and_cut/wizard.py
+msgid ""
+"Click on two alignment points on the design. These will be matched to "
+"physical locations in the next step."
+msgstr ""
+"Fai clic su due punti di allineamento nel disegno. Nel passo successivo "
+"verranno associati alle posizioni fisiche."
+
+#: print_and_cut/wizard.py
+msgid "Picked Points"
+msgstr "Punti scelti"
+
+#: print_and_cut/wizard.py
+msgid "Point 1"
+msgstr "Punto 1"
+
+#: print_and_cut/wizard.py
+msgid "No point picked"
+msgstr "Nessun punto scelto"
+
+#: print_and_cut/wizard.py
+msgid "Point 2"
+msgstr "Punto 2"
+
+#: print_and_cut/wizard.py
+msgid "Status"
+msgstr "Stato"
+
+#: print_and_cut/wizard.py
+msgid "Click on the first alignment point on the design."
+msgstr "Fai clic sul primo punto di allineamento nel disegno."
+
+#: print_and_cut/wizard.py
+msgid ""
+"Jog the laser to the physical location of each point, then record the "
+"position."
+msgstr ""
+"Sposta il laser con il jog sulla posizione fisica di ogni punto, poi registra"
+" la posizione."
+
+#: print_and_cut/wizard.py
+msgid "Jog Distance"
+msgstr "Distanza jog"
+
+#: print_and_cut/wizard.py
+msgid "Distance"
+msgstr "Distanza"
+
+#: print_and_cut/wizard.py
+msgid "Distance Presets"
+msgstr "Distanze preimpostate"
+
+#: print_and_cut/wizard.py
+msgid "Toggle focus laser"
+msgstr "Attiva/disattiva laser di puntamento"
+
+#: print_and_cut/wizard.py
+msgid "Focus Laser"
+msgstr "Laser di puntamento"
+
+#: print_and_cut/wizard.py
+msgid "Pointer Alignment"
+msgstr "Allineamento puntatore"
+
+#: print_and_cut/wizard.py
+msgid "Positions"
+msgstr "Posizioni"
+
+#: print_and_cut/wizard.py
+msgid "Record"
+msgstr "Registra"
+
+#: print_and_cut/wizard.py
+msgid "Go to recorded position"
+msgstr "Vai alla posizione registrata"
+
+#: print_and_cut/wizard.py
+msgid "Position 1"
+msgstr "Posizione 1"
+
+#: print_and_cut/wizard.py
+msgid "Not recorded"
+msgstr "Non registrata"
+
+#: print_and_cut/wizard.py
+msgid "Position 2"
+msgstr "Posizione 2"
+
+#: print_and_cut/wizard.py
+msgid "Laser Position"
+msgstr "Posizione laser"
+
+#: print_and_cut/wizard.py
+msgid "X: --- Y: ---"
+msgstr "X: --- Y: ---"
+
+#: print_and_cut/wizard.py
+msgid "Transform Preview"
+msgstr "Anteprima trasformazione"
+
+#: print_and_cut/wizard.py
+msgid "Review the computed alignment transform before applying it."
+msgstr ""
+"Controlla la trasformazione di allineamento calcolata prima di applicarla."
+
+#: print_and_cut/wizard.py
+msgid "Transform"
+msgstr "Trasformazione"
+
+#: print_and_cut/wizard.py
+msgid "Translation"
+msgstr "Traslazione"
+
+#: print_and_cut/wizard.py
+msgid "Rotation"
+msgstr "Rotazione"
+
+#: print_and_cut/wizard.py
+msgid "Allow scaling"
+msgstr "Consenti scalatura"
+
+#: print_and_cut/wizard.py
+msgid "Scale"
+msgstr "Scala"
+
+#: print_and_cut/wizard.py
+msgid "Point picked"
+msgstr "Punto scelto"
+
+#: print_and_cut/wizard.py
+msgid "Click on the second alignment point on the design."
+msgstr "Fai clic sul secondo punto di allineamento nel disegno."
+
+#: print_and_cut/wizard.py
+msgid "Both points selected. Click Next to continue."
+msgstr "Entrambi i punti selezionati. Fai clic su Avanti per continuare."
+
+#: print_and_cut/wizard.py
+msgid "Points are too close. Pick points further apart."
+msgstr "I punti sono troppo vicini. Scegli punti più distanti."
+
+#: print_and_cut/wizard.py
+msgid "Turn on laser at focus power to locate position"
+msgstr ""
+"Accende il laser alla potenza di puntamento per individuare la posizione"
+
+#: print_and_cut/wizard.py
+msgid "Set a focus power in laser preferences to enable"
+msgstr ""
+"Imposta una potenza di puntamento nelle preferenze del laser per attivarlo"
+
+#: print_and_cut/wizard.py
+msgid "Record positions at the pointer dot instead of the beam"
+msgstr "Registra le posizioni sul punto del puntatore invece che sul raggio"
+
+#: print_and_cut/wizard.py
+msgid "Requires a pointer offset on the laser head"
+msgstr "Richiede un offset del puntatore sulla testa laser"
+
+#: print_and_cut/wizard.py
+msgid ""
+"Note: Scale is locked. Point 2 may not align exactly if the physical distance"
+" differs from the design distance."
+msgstr ""
+"Nota: la scala è bloccata. Il punto 2 potrebbe non allinearsi esattamente se "
+"la distanza fisica è diversa da quella del disegno."
+
+#: print_and_cut/wizard.py
+msgid "Alignment applied"
+msgstr "Allineamento applicato"

@@ -7,6 +7,7 @@ name:
   pt: Polipropileno
   uk: Поліпропілен
   zh_CN: 聚丙烯
+  it: Polipropilene
 description:
   default: Semi-crystalline thermoplastic polymer
   de: Halbkristalliner thermoplastischer Kunststoff
@@ -15,6 +16,7 @@ description:
   pt: Polímero termoplástico semicristalino
   uk: Напівкристалічний термопластичний полімер
   zh_CN: 半结晶热塑性聚合物
+  it: Polimero termoplastico semicristallino
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.3

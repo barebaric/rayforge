@@ -7,6 +7,7 @@ name:
   pt: Nogueira
   uk: Горіх
   zh_CN: 胡桃木
+  it: Noce
 description:
   default: Dark hardwood with rich brown tones
   de: Dunkles Hartholz mit reichen brauntönen
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura escura com tons marrons ricos
   uk: Темна тверда деревина з багатими коричневими відтінками
   zh_CN: 深色硬木，具有丰富的棕色调
+  it: Legno duro scuro con intense tonalità marroni
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.95

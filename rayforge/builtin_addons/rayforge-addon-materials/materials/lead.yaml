@@ -7,6 +7,7 @@ name:
   pt: Chumbo
   uk: Свинець
   zh_CN: 铅
+  it: Piombo
 description:
   default: Dense, soft, bluish-gray metal
   de: Dichtes, weiches, bläulich-graues Metall
@@ -15,6 +16,7 @@ description:
   pt: Metal denso, macio, de cor cinza azulado
   uk: Густина, м'який, блакитно-сірий метал
   zh_CN: 致密、柔软的蓝灰色金属
+  it: Metallo denso, tenero, grigio-azzurro
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

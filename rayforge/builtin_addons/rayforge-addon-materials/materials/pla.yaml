@@ -7,6 +7,7 @@ name:
   pt: PLA
   uk: PLA
   zh_CN: PLA
+  it: PLA
 description:
   default: Polylactic acid biodegradable thermoplastic
   de: Polymilchsäure biologisch abbaubarer Thermoplast
@@ -15,6 +16,7 @@ description:
   pt: Ácido polilático termoplástico biodegradável
   uk: Полімолочна кислота біорозкладний термопластик
   zh_CN: 聚乳酸生物可降解热塑性塑料
+  it: Termoplastico biodegradabile in acido polilattico
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.3

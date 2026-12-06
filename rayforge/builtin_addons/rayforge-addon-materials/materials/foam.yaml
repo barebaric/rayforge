@@ -7,6 +7,7 @@ name:
   pt: Espuma
   uk: Піна
   zh_CN: 泡沫
+  it: Schiuma
 description:
   default: Lightweight cellular material
   de: Leichtes zellulares Material
@@ -15,6 +16,7 @@ description:
   pt: Material celular leve
   uk: Легкий клітинний матеріал
   zh_CN: 轻质多孔材料
+  it: Materiale cellulare leggero
 category:
   default: Organic
   de: Organisch
@@ -23,6 +25,7 @@ category:
   pt: Orgânico
   uk: Органічний
   zh_CN: 有机材料
+  it: Organico
 appearance:
   absorption:
     blue: 0.85

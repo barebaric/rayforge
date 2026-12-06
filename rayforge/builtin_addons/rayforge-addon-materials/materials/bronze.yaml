@@ -7,6 +7,7 @@ name:
   pt: Bronze
   uk: Бронза
   zh_CN: 青铜
+  it: Bronzo
 description:
   default: Copper-tin alloy with brownish color
   de: Kupfer-Zinn-Legierung mit bräunlicher Farbe
@@ -15,6 +16,7 @@ description:
   pt: Liga de cobre e estanho de cor marrom
   uk: Сплав міді та олова коричневого кольору
   zh_CN: 铜锡合金，呈棕色
+  it: Lega di rame e stagno di colore brunastro
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

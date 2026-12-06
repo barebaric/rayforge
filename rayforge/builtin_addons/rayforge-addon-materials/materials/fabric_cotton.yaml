@@ -7,6 +7,7 @@ name:
   pt: Tecido de Algodão
   uk: Бавовняна тканина
   zh_CN: 棉织物
+  it: Tessuto di cotone
 description:
   default: Natural fiber woven fabric
   de: Gewebter Stoff aus Naturfasern
@@ -15,6 +16,7 @@ description:
   pt: Tecido tecido de fibra natural
   uk: Тканина з натуральних волокон
   zh_CN: 天然纤维编织织物
+  it: Tessuto in fibra naturale
 category:
   default: Organic
   de: Organisch
@@ -23,6 +25,7 @@ category:
   pt: Orgânico
   uk: Органічний
   zh_CN: 有机材料
+  it: Organico
 appearance:
   absorption:
     blue: 0.8
