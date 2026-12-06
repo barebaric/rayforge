@@ -195,27 +195,47 @@ class ParsingResult:
 
 
 @dataclass
-class GroupGeometry:
-    """
-    Geometry that belongs to one logical group, such as a DXF block
-    insertion.
+class Shape:
+    """One shape of the source file: a leaf of the import tree.
 
-    A group is assembled from all its pieces. When layers are kept
-    separate, each piece becomes a WorkPiece on its own layer; otherwise
-    the pieces are merged into a single WorkPiece.
+    A shape becomes a WorkPiece. It carries no layer of its own: which
+    layers cover it is said by those layers, through
+    ``VectorizationResult.layer_node_ids``, which lists the nodes each
+    layer covers. Pointing the reference this way is what lets one node
+    be covered by several layers.
 
     Attributes:
-        group_id: Identifier shared by all pieces of one group occurrence.
-        name: Human-readable name for the resulting group.
-        layer_id: Layer the piece belongs to, or None for flattened
-                  content.
-        geometry: The piece's geometry in Native Coordinates.
+        shape_id: Identifier of this shape in the file.
+        geometry: The shape's geometry in Native Coordinates.
+    """
+
+    shape_id: str
+    geometry: Geometry
+
+
+@dataclass
+class ShapeGroup:
+    """One group of the source file, with the nodes inside it.
+
+    This is the file's own nesting, kept as it is: a group holds the
+    shapes it draws and the groups inside it, in file order. It becomes
+    one Group in the document, and its children become that Group's
+    children, so nothing here is split or regrouped on the way.
+
+    A group has no layer of its own. A layer says what it covers by
+    referring to the nodes it covers, so several layers can cover one
+    group, and a layer can cover a group together with some of its
+    children.
+
+    Attributes:
+        group_id: Identifier of this group in the file.
+        name: Human-readable name for the resulting Group.
+        children: The shapes and groups inside this one, in file order.
     """
 
     group_id: str
     name: str
-    layer_id: str | None
-    geometry: Geometry
+    children: list["ShapeGroup | Shape"] = field(default_factory=list)
 
 
 @dataclass
@@ -241,23 +261,30 @@ class VectorizationResult:
     Attributes:
         geometries_by_layer: Final vector geometry for each layer. Keys are
                              layer IDs (None for single-layer content).
+                             This is every layer's geometry, groups
+                             included, and it is what renders the
+                             preview.
         source_parse_result: Reference to original ParsingResult for context
                              (e.g., page bounds, coordinate system info).
         fills_by_layer: Optional fill geometry per layer, primarily used by
                         the Sketch importer.
         layer_settings: Per-layer settings (e.g. power, speed) produced by
                         the importer during vectorization. Layer IDs match
-                        keys in geometries_by_layer. The assembler applies
-                        these when creating Layer objects.
-        groups: Pieces that assemble into groups instead of being merged
-                into their layer. Empty when the importer does not report
-                a structure. A piece is still part of geometries_by_layer
-                for previews; assembly uses it instead of the layer
-                geometry to avoid duplicating it.
-        standalone_by_layer: Geometry that does not belong to any group,
-                             per layer. None when the importer does not
-                             report a structure, in which case assembly
-                             uses geometries_by_layer as before.
+                        keys in geometries_by_layer.
+        nodes: The file's structure as a tree, in file order. A group
+               holds its shapes and its nested groups. Empty when the
+               importer reports no structure, in which case assembly
+               uses geometries_by_layer as before.
+        layer_node_ids: The nodes each layer covers, by node id. This is
+                        the layer-to-node reference: the layer says what
+                        it covers, so a group can be covered by several
+                        layers. A node id that is not listed here belongs
+                        to no layer and is only laid out when the layers
+                        are flattened.
+        standalone_by_layer: The geometry a layer holds outside every
+                             node. None when the importer reports no
+                             structure, in which case assembly uses
+                             geometries_by_layer as before.
 
     Error Handling:
     ---------------
@@ -273,7 +300,8 @@ class VectorizationResult:
     layer_settings: dict[str | None, dict[str, Any]] = field(
         default_factory=dict
     )
-    groups: list[GroupGeometry] = field(default_factory=list)
+    nodes: list["ShapeGroup | Shape"] = field(default_factory=list)
+    layer_node_ids: dict[str | None, list[str]] = field(default_factory=dict)
     standalone_by_layer: dict[str | None, Geometry] | None = None
 
 
@@ -318,11 +346,21 @@ class LayoutItem:
                              Square (0-1, Y-Up).
         crop_window: Subset of original file (x, y, w, h) in Native Coords.
                      Used for cropping images or limiting vector scope.
-        group_id: Identifier of the group this item belongs to, or None
-                  when the item stands alone.
-        group_name: Human-readable name of that group.
+        node_id: Identifier of the group or shape this item stands for,
+                 or None for an item the importer produced outside the
+                 tree (a flattened layer, for instance).
+        group_name: Human-readable name of that group, when this item
+                    stands for one.
         geometry: Explicit geometry for this item, or None to take the
                   geometry registered for ``layer_id``.
+        children: The items inside this one. A group holds its parts and
+                  the groups inside it; a shape has none. Nesting is
+                  carried as containment, so nothing downstream has to
+                  rebuild it from ids.
+        as_group: True when this item stands for a group even though its
+                  children have been merged into it, which is what
+                  flattening does. The item becomes a Group holding one
+                  part rather than a bare part.
     """
 
     layer_id: str | None
@@ -332,9 +370,11 @@ class LayoutItem:
     crop_window: Rect
     settings: dict[str, Any] | None = None
     color: str | None = None
-    group_id: str | None = None
+    node_id: str | None = None
     group_name: str | None = None
     geometry: Geometry | None = None
+    children: list["LayoutItem"] = field(default_factory=list)
+    as_group: bool = False
 
 
 @dataclass

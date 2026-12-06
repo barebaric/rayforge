@@ -12,10 +12,11 @@ from ..core.vectorization_spec import (
     VectorizationSpec,
 )
 from .structures import (
-    GroupGeometry,
     LayerGeometry,
     LayoutItem,
     ParsingResult,
+    Shape,
+    ShapeGroup,
     VectorizationResult,
 )
 
@@ -74,9 +75,11 @@ class NormalizationEngine:
         layer_name: str | None = None,
         settings: dict[str, Any] | None = None,
         color: str | None = None,
-        group_id: str | None = None,
+        node_id: str | None = None,
         group_name: str | None = None,
         geometry: Geometry | None = None,
+        children: list["LayoutItem"] | None = None,
+        as_group: bool = False,
     ) -> LayoutItem:
         """
         Generates the transformation matrices for a specific bounding box.
@@ -91,7 +94,8 @@ class NormalizationEngine:
             parse_result: ParsingResult containing coordinate system metadata.
             layer_id: Optional layer identifier for this item.
             layer_name: Optional human-readable layer name.
-            group_id: Optional identifier of the group this item joins.
+            node_id: Optional identifier of the group or shape this item
+                    stands for.
             group_name: Optional human-readable group name.
             geometry: Optional explicit geometry for this item.
 
@@ -181,9 +185,11 @@ class NormalizationEngine:
             crop_window=(bx, by, bw, bh),
             settings=settings,
             color=color,
-            group_id=group_id,
+            node_id=node_id,
             group_name=group_name,
             geometry=geometry,
+            children=children or [],
+            as_group=as_group,
         )
 
     def calculate_layout(
@@ -271,7 +277,7 @@ class NormalizationEngine:
 
         # Importers that report groups (such as DXF blocks) lay out each
         # group from its own geometry instead of using whole-layer bounds.
-        if vec_result.groups or vec_result.standalone_by_layer is not None:
+        if vec_result.nodes or vec_result.standalone_by_layer is not None:
             return self._calculate_structured_layout(
                 vec_result, split_layers, active_layers
             )
@@ -338,12 +344,18 @@ class NormalizationEngine:
         split_layers: bool,
         active_layers: set[str] | None,
     ) -> list[LayoutItem]:
-        """Lays out grouped and standalone geometry.
+        """Lays out the file's node tree.
 
         Each group is sized to its own content, so a block keeps its
-        bounds instead of being stretched to its layer's. When layers are
-        kept apart, a group that contributes to several layers produces
-        one item per layer; otherwise its pieces merge into one item.
+        bounds instead of being stretched to its layer's. The tree is
+        walked once and a node's children land in that node's
+        ``children``, so the layout has the same shape as the tree.
+
+        A node becomes exactly one item, however many layers reference it:
+        a layer points at nodes, it does not own or copy them. With layers
+        kept apart, an item is placed on the first layer that references
+        it, which is what gives it its settings; the remaining layers are
+        still recorded on the node, for whoever needs them later.
         """
         result = vec_result.source_parse_result
         names: dict[str | None, str] = {
@@ -352,154 +364,209 @@ class NormalizationEngine:
         colors: dict[str | None, str | None] = {
             layer.layer_id: layer.color for layer in result.layers
         }
-        standalone = vec_result.standalone_by_layer or {}
+        layers_of = self._layers_by_node(vec_result.layer_node_ids)
+        ordered_layers: list[str | None] = [
+            layer.layer_id for layer in result.layers
+        ]
 
         def is_active(layer_id: str | None) -> bool:
             return active_layers is None or layer_id in active_layers
 
-        if not split_layers:
-            return self._flattened_group_layout(
-                vec_result, standalone, is_active
+        def layout_node(node: "ShapeGroup | Shape") -> list[LayoutItem]:
+            if isinstance(node, Shape):
+                if node.geometry.is_empty():
+                    return []
+                layer_id = self._first_active_layer(
+                    node.shape_id, layers_of, ordered_layers, is_active
+                )
+                # A shape whose layers were all deselected is not imported.
+                if layer_id is None and layers_of.get(node.shape_id):
+                    return []
+                return [
+                    self._structured_item(
+                        result,
+                        node.geometry,
+                        layer_id,
+                        names.get(layer_id),
+                        colors.get(layer_id),
+                        vec_result.layer_settings.get(layer_id),
+                        node_id=node.shape_id,
+                    )
+                ]
+
+            children: list[LayoutItem] = []
+            for child in node.children:
+                children.extend(layout_node(child))
+            if not children:
+                return []
+            # A group's children follow layer order, which is the order
+            # they were laid out in when a group was one row per layer.
+            rank = {layer_id: i for i, layer_id in enumerate(ordered_layers)}
+            children.sort(
+                key=lambda child: rank.get(child.layer_id, len(rank))
             )
+            layer_id = None
+            if split_layers:
+                layer_id = self._first_active_layer(
+                    node.group_id, layers_of, ordered_layers, is_active
+                )
+                if layer_id is None and layers_of.get(node.group_id):
+                    return []
 
-        pieces_by_layer: dict[str | None, list[GroupGeometry]] = {}
-        for piece in vec_result.groups:
-            if piece.geometry.is_empty() or not is_active(piece.layer_id):
-                continue
-            pieces_by_layer.setdefault(piece.layer_id, []).append(piece)
+            if not split_layers:
+                # Flattened: the group's content is one WorkPiece on one
+                # layer, so the children collapse into a single item
+                # rather than being kept apart.
+                geometry = self._items_geometry(children)
+                return [
+                    self._structured_item(
+                        result,
+                        geometry,
+                        None,
+                        None,
+                        None,
+                        None,
+                        node_id=node.group_id,
+                        group_name=node.name,
+                        children=None,
+                        as_group=True,
+                    )
+                ]
 
+            geometry = self._items_geometry(children)
+            return [
+                self._structured_item(
+                    result,
+                    geometry,
+                    layer_id,
+                    names.get(layer_id),
+                    colors.get(layer_id),
+                    vec_result.layer_settings.get(layer_id),
+                    node_id=node.group_id,
+                    group_name=node.name,
+                    children=children,
+                )
+            ]
+
+        # Layers are walked in layer order, and each layer contributes its
+        # own geometry followed by the nodes that layer references. That
+        # is the order the importer has always produced, so a plan stays
+        # stable as the group model changes underneath it.
         plan: list[LayoutItem] = []
-        ordered = [layer.layer_id for layer in result.layers]
-        for layer_id in ordered:
+        if not split_layers:
+            # Flattened: one layer's worth of content. The nodes come
+            # first, then the loose geometry, which is the order a
+            # flattened import has always produced.
+            for node in vec_result.nodes:
+                plan.extend(layout_node(node))
+            loose = Geometry()
+            for geometry in (vec_result.standalone_by_layer or {}).values():
+                if not geometry.is_empty():
+                    loose.extend(geometry)
+            if not loose.is_empty():
+                plan.append(
+                    self._structured_item(
+                        result, loose, None, None, None, None
+                    )
+                )
+            return plan
+
+        standalone = vec_result.standalone_by_layer or {}
+        nodes_by_layer: dict[str | None, list] = {}
+        for node in vec_result.nodes:
+            layer_id = self._first_active_layer(
+                self._node_id(node),
+                layers_of,
+                ordered_layers,
+                is_active,
+            )
+            nodes_by_layer.setdefault(layer_id, []).append(node)
+
+        seen_layers: list[str | None] = []
+        for layer_id in ordered_layers:
+            if layer_id not in seen_layers:
+                seen_layers.append(layer_id)
+        for layer_id in list(standalone) + list(nodes_by_layer):
+            if layer_id not in seen_layers:
+                seen_layers.append(layer_id)
+
+        for layer_id in seen_layers:
             if not is_active(layer_id):
                 continue
-            plan.extend(
-                self._layer_structured_items(
-                    result,
-                    layer_id,
-                    names.get(layer_id),
-                    colors.get(layer_id),
-                    vec_result.layer_settings.get(layer_id),
-                    standalone.get(layer_id),
-                    pieces_by_layer.pop(layer_id, []),
+            geometry = standalone.get(layer_id)
+            if geometry is not None and not geometry.is_empty():
+                plan.append(
+                    self._structured_item(
+                        result,
+                        geometry,
+                        layer_id,
+                        names.get(layer_id),
+                        colors.get(layer_id),
+                        vec_result.layer_settings.get(layer_id),
+                    )
                 )
-            )
-        for layer_id, pieces in pieces_by_layer.items():
-            plan.extend(
-                self._layer_structured_items(
-                    result,
-                    layer_id,
-                    names.get(layer_id),
-                    colors.get(layer_id),
-                    vec_result.layer_settings.get(layer_id),
-                    standalone.get(layer_id),
-                    pieces,
-                )
-            )
-        for layer_id, geometry in standalone.items():
-            if layer_id in ordered:
-                continue
-            plan.extend(
-                self._layer_structured_items(
-                    result,
-                    layer_id,
-                    names.get(layer_id),
-                    colors.get(layer_id),
-                    vec_result.layer_settings.get(layer_id),
-                    geometry,
-                    [],
-                )
-            )
+            for node in nodes_by_layer.get(layer_id, []):
+                plan.extend(layout_node(node))
         return plan
 
-    def _layer_structured_items(
-        self,
-        parse_result: ParsingResult,
-        layer_id: str | None,
-        layer_name: str | None,
-        color: str | None,
-        settings: dict[str, Any] | None,
-        loose: Geometry | None,
-        pieces: list[GroupGeometry],
-    ) -> list[LayoutItem]:
-        """One layer's standalone item followed by its group items."""
-        items = []
-        if loose is not None and not loose.is_empty():
-            items.append(
-                self._structured_item(
-                    parse_result,
-                    loose,
-                    layer_id,
-                    layer_name,
-                    color,
-                    settings,
-                )
-            )
-        for piece in pieces:
-            items.append(
-                self._structured_item(
-                    parse_result,
-                    piece.geometry,
-                    layer_id,
-                    layer_name,
-                    color,
-                    settings,
-                    group_id=piece.group_id,
-                    group_name=piece.name,
-                )
-            )
-        return items
+    @staticmethod
+    def _node_id(node: "ShapeGroup | Shape") -> str:
+        """The identifier of a node, whichever kind it is."""
+        if isinstance(node, Shape):
+            return node.shape_id
+        return node.group_id
 
-    def _flattened_group_layout(
-        self,
-        vec_result: VectorizationResult,
-        standalone: dict[str | None, Geometry],
+    @staticmethod
+    def _first_active_layer(
+        node_id: str,
+        layers_of: dict[str, list[str | None]],
+        ordered_layers: list[str | None],
         is_active: Callable[[str | None], bool],
-    ) -> list[LayoutItem]:
-        """Merges each group and the loose content into one item each."""
-        result = vec_result.source_parse_result
-        merged: dict[str, Geometry] = {}
-        order: list[str] = []
-        names: dict[str, str] = {}
-        for piece in vec_result.groups:
-            if not is_active(piece.layer_id):
-                continue
-            if piece.geometry.is_empty():
-                continue
-            if piece.group_id not in merged:
-                merged[piece.group_id] = Geometry()
-                order.append(piece.group_id)
-                names[piece.group_id] = piece.name
-            merged[piece.group_id].extend(piece.geometry)
+    ) -> str | None:
+        """The layer whose settings a node is placed with.
 
-        plan = []
-        for group_id in order:
-            geometry = merged[group_id]
-            if geometry.is_empty():
-                continue
-            plan.append(
-                self._structured_item(
-                    result,
-                    geometry,
-                    None,
-                    None,
-                    None,
-                    None,
-                    group_id=group_id,
-                    group_name=names[group_id],
-                )
-            )
+        A node can be referenced by several layers, but it is one node and
+        becomes one item, so it has to pick one layer for its settings.
+        The first referenced layer in layer order wins, which keeps the
+        choice stable; an unreferenced node is placed with no layer.
+        """
+        wanted = layers_of.get(node_id)
+        if not wanted:
+            return None
+        for layer_id in ordered_layers:
+            if layer_id in wanted and is_active(layer_id):
+                return layer_id
+        for layer_id in wanted:
+            if is_active(layer_id):
+                return layer_id
+        return None
 
-        loose = Geometry()
-        for layer_id, geometry in standalone.items():
-            if not is_active(layer_id) or geometry.is_empty():
-                continue
-            loose.extend(geometry)
-        if not loose.is_empty():
-            plan.append(
-                self._structured_item(result, loose, None, None, None, None)
-            )
-        return plan
+    @staticmethod
+    def _items_geometry(items: list[LayoutItem]) -> Geometry:
+        """The geometry of every leaf item, merged, for sizing a group."""
+        merged = Geometry()
+        for item in items:
+            for leaf in item.children or [item]:
+                if leaf.geometry is not None:
+                    merged.extend(leaf.geometry)
+        return merged
+
+    @staticmethod
+    def _layers_by_node(
+        layer_node_ids: dict[str | None, list[str]],
+    ) -> dict[str, list[str | None]]:
+        """Invert the layer-to-node map into node-to-layers.
+
+        The reference points from the layer to the node, which is what
+        lets one node be covered by several layers. The layout needs the
+        other direction to ask "which layers does this shape appear on",
+        so it inverts the map rather than the map being stored both ways.
+        """
+        inverted: dict[str, list[str | None]] = {}
+        for layer_id, node_ids in layer_node_ids.items():
+            for node_id in node_ids:
+                inverted.setdefault(node_id, []).append(layer_id)
+        return inverted
 
     def _structured_item(
         self,
@@ -509,10 +576,12 @@ class NormalizationEngine:
         layer_name: str | None,
         color: str | None,
         settings: dict[str, Any] | None,
-        group_id: str | None = None,
+        node_id: str | None = None,
         group_name: str | None = None,
+        children: list[LayoutItem] | None = None,
+        as_group: bool = False,
     ) -> LayoutItem:
-        """A layout item sized to the bounds of one piece of geometry."""
+        """A layout item sized to the bounds of one geometry."""
         min_x, min_y, max_x, max_y = geometry.rect()
         bounds = (min_x, min_y, max_x - min_x, max_y - min_y)
         return self.calculate_layout_item(
@@ -522,9 +591,11 @@ class NormalizationEngine:
             layer_name=layer_name,
             settings=settings,
             color=color,
-            group_id=group_id,
+            node_id=node_id,
             group_name=group_name,
             geometry=geometry,
+            children=children or [],
+            as_group=as_group,
         )
 
     def _calculate_union_rect(self, rects: list[Rect]) -> Rect:

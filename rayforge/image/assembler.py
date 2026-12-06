@@ -125,12 +125,12 @@ class ItemAssembler:
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
         seen_layer_ids: set[str] = set()
-        groups_by_key: dict[str, Group] = {}
         colors = self._layer_colors(layout_plan, layer_order)
 
         logger.debug(f"ItemAssembler: document_bounds={document_bounds}")
 
-        for item in layout_plan:
+        def build(item: LayoutItem) -> DocItem | None:
+            """One DocItem for one layout item, children included."""
             # 1. Create the Segment
             # This links the WorkPiece to the specific subset of the source
             # file
@@ -138,14 +138,6 @@ class ItemAssembler:
             if geo is None:
                 geo = self._lookup_geometry(item, geometries)
 
-            # The `item.crop_window` is in absolute native coordinates.
-            # For rendering trimmed vector files (like SVG), the renderer
-            # needs an absolute viewBox to render the correct portion of the
-            # source file. We pass this through directly.
-            # NOTE: For raster sources, this field contains pixel coordinates.
-            # For vector sources (SVG), it contains native user-units.
-            # The respective WorkPiece/Renderer logic must handle this
-            # distinction.
             logger.debug(
                 f"ItemAssembler: item.crop_window={item.crop_window}, "
                 f"layer_id={item.layer_id}"
@@ -167,7 +159,7 @@ class ItemAssembler:
             segment.cropped_height_mm = h_mm
 
             # 2. Create the WorkPiece. The group carries the block's name,
-            # so the piece is named after the source layer it came from.
+            # so the part is named after the source layer it came from.
             name = item.layer_name or (
                 item.layer_id if item.layer_id else source_name
             )
@@ -200,23 +192,37 @@ class ItemAssembler:
                     )
                 )
 
-            # 5. Attach the WorkPiece, grouping it when the importer asked
-            # for that. A block insertion stays one group even when its
-            # content comes from several source layers, because the
-            # caller assigns each part to a workflow on its own.
-            if item.group_id:
-                group = groups_by_key.get(item.group_id)
-                if group is None:
-                    group = Group(name=item.group_name or _("Group"))
-                    groups_by_key[item.group_id] = group
-                    items.append(group)
-                group.add_child(wp)
-            else:
-                items.append(wp)
+            # 5. A node with children is a group: its children become the
+            # document's children, so nesting is containment rather than
+            # an identifier to be matched up later. A flattened group has
+            # no children left, because its content merged into it, but
+            # it is still a group.
+            if item.children or item.as_group:
+                group = Group(name=item.group_name or _("Group"))
+                for child in item.children:
+                    built = build(child)
+                    if built is not None:
+                        group.add_child(built)
+                if not group.children:
+                    # Flattening merged the content into the group, so it
+                    # holds the single part it became.
+                    group.add_child(wp)
+                group.matrix = item.world_matrix
+                return group
+
+            # A part: the piece itself.
+            return wp
+
+        for item in layout_plan:
+            built = build(item)
+            if built is not None:
+                items.append(built)
 
         # Groups are positioned on the document's unit square like every
         # other DocItem, so their children become relative to that square.
-        for group in groups_by_key.values():
+        # The innermost groups are fitted first, so that a nested group
+        # is already positioned when its parent measures it.
+        for group in _groups_innermost_first(items):
             self._fit_group_to_children(group)
 
         # 6. Wrap the imported content in one group when the spec asks
@@ -250,13 +256,24 @@ class ItemAssembler:
         the palette from the active selection instead would let a hidden
         layer free its color and shift every layer after it.
         """
+        # A layer can appear only on a group's children, so the whole
+        # tree has to be visited, not just the top level.
+        every_item: list[LayoutItem] = []
+
+        def collect(items: list[LayoutItem]) -> None:
+            for item in items:
+                every_item.append(item)
+                collect(item.children)
+
+        collect(layout_plan)
+
         explicit: dict[str, str] = {}
-        for item in layout_plan:
+        for item in every_item:
             if item.layer_id and item.color:
                 explicit.setdefault(item.layer_id, item.color)
 
         order = list(layer_order or [])
-        for item in layout_plan:
+        for item in every_item:
             if item.layer_id and item.layer_id not in order:
                 order.append(item.layer_id)
 
@@ -401,3 +418,23 @@ class ItemAssembler:
             if geo and not geo.is_empty():
                 merged_geo.extend(geo)
         return merged_geo if not merged_geo.is_empty() else None
+
+
+def _groups_innermost_first(items: list[DocItem]) -> list[Group]:
+    """Every Group in the tree, deepest first.
+
+    Fitting a group rebases its children onto it, so a nested group has
+    to be fitted before its parent measures it.
+    """
+    found: list[tuple[int, Group]] = []
+
+    def walk(item: DocItem, depth: int) -> None:
+        if isinstance(item, Group):
+            found.append((depth, item))
+        for child in getattr(item, "children", []):
+            walk(child, depth + 1)
+
+    for item in items:
+        walk(item, 0)
+    found.sort(key=lambda pair: pair[0], reverse=True)
+    return [group for _depth, group in found]

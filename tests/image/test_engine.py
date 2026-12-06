@@ -5,9 +5,10 @@ from raygeo.geo.types import Rect
 from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
 from rayforge.image.engine import NormalizationEngine
 from rayforge.image.structures import (
-    GroupGeometry,
     LayerGeometry,
     ParsingResult,
+    Shape,
+    ShapeGroup,
     VectorizationResult,
 )
 
@@ -259,8 +260,12 @@ def _line_geometry(x1, y1, x2, y2) -> Geometry:
     return geometry
 
 
-def test_group_layout_uses_each_group_bounds(engine):
-    """A group is sized to its own content, not to its layer's bounds."""
+def test_group_layout_keeps_the_tree_and_one_item_per_node(engine):
+    """A group is one item, sized to its content, holding its children.
+
+    The layers reference the nodes; they do not copy them. A group
+    covered by two layers is still one group.
+    """
     vec_result = create_vec_result(
         document_bounds=(0, 0, 100, 100),
         layers=[
@@ -272,10 +277,20 @@ def test_group_layout_uses_each_group_bounds(engine):
     loose = _line_geometry(0, 0, 5, 5)
     piece_a = _line_geometry(10, 10, 20, 20)
     piece_b = _line_geometry(60, 60, 70, 70)
-    vec_result.groups = [
-        GroupGeometry("block-0", "Block", "A", piece_a),
-        GroupGeometry("block-0", "Block", "B", piece_b),
+    vec_result.nodes = [
+        ShapeGroup(
+            "block-0",
+            "Block",
+            children=[
+                Shape("s-a", piece_a),
+                Shape("s-b", piece_b),
+            ],
+        )
     ]
+    vec_result.layer_node_ids = {
+        "A": ["s-a", "block-0"],
+        "B": ["s-b", "block-0"],
+    }
     vec_result.standalone_by_layer = {"A": loose}
 
     plan = engine.calculate_layout(
@@ -283,16 +298,44 @@ def test_group_layout_uses_each_group_bounds(engine):
         PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS),
     )
 
-    assert [item.group_id for item in plan] == [None, "block-0", "block-0"]
+    # The loose geometry first, then the one group.
+    assert [item.node_id for item in plan] == [None, "block-0"]
     assert plan[0].crop_window == pytest.approx((0, 0, 5, 5))
-    assert plan[1].crop_window == pytest.approx((10, 10, 10, 10))
-    assert plan[1].group_name == "Block"
-    assert plan[1].geometry is piece_a
-    assert plan[2].crop_window == pytest.approx((60, 60, 10, 10))
-    assert plan[2].layer_id == "B"
+
+    group = plan[1]
+    assert group.group_name == "Block"
+    assert group.crop_window == pytest.approx((10, 10, 60, 60))
+    # One child per shape, not one per layer.
+    assert [child.node_id for child in group.children] == ["s-a", "s-b"]
+    assert group.children[0].layer_id == "A"
+    assert group.children[1].layer_id == "B"
 
 
-def test_group_layout_merges_group_pieces_when_flattened(engine):
+def test_a_node_referenced_by_two_layers_is_not_duplicated(engine):
+    """Layers point at a node; they never copy it.
+
+    This is the guard for the model's central rule: splitting a node per
+    layer makes "one group, two layers" impossible and duplicates the
+    document object.
+    """
+    vec_result = create_vec_result(
+        document_bounds=(0, 0, 100, 100),
+        layers=[("A", (0, 0, 20, 20)), ("B", (50, 50, 20, 20))],
+        is_y_down=False,
+    )
+    vec_result.nodes = [Shape("s-a", _line_geometry(10, 10, 20, 20))]
+    vec_result.layer_node_ids = {"A": ["s-a"], "B": ["s-a"]}
+
+    plan = engine.calculate_layout(
+        vec_result,
+        PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS),
+    )
+
+    assert len(plan) == 1
+    assert plan[0].node_id == "s-a"
+
+
+def test_group_layout_merges_group_content_when_flattened(engine):
     vec_result = create_vec_result(
         document_bounds=(0, 0, 100, 100),
         layers=[
@@ -301,25 +344,34 @@ def test_group_layout_merges_group_pieces_when_flattened(engine):
         ],
         is_y_down=False,
     )
-    vec_result.groups = [
-        GroupGeometry("block-0", "Block", "A", _line_geometry(10, 10, 20, 20)),
-        GroupGeometry("block-0", "Block", "B", _line_geometry(60, 60, 70, 70)),
+    vec_result.nodes = [
+        ShapeGroup(
+            "block-0",
+            "Block",
+            children=[
+                Shape("s-a", _line_geometry(10, 10, 20, 20)),
+                Shape("s-b", _line_geometry(60, 60, 70, 70)),
+            ],
+        )
     ]
-    vec_result.standalone_by_layer = {
-        "A": _line_geometry(0, 0, 5, 5),
-    }
+    vec_result.layer_node_ids = {"A": ["s-a"], "B": ["s-b"]}
+    vec_result.standalone_by_layer = {"A": _line_geometry(0, 0, 5, 5)}
 
     plan = engine.calculate_layout(
         vec_result,
         PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN),
     )
 
+    # One item for the loose content, one for the group; the group's
+    # children have merged into it.
     assert len(plan) == 2
-    assert plan[0].group_id == "block-0"
-    assert plan[0].layer_id is None
-    assert plan[0].crop_window == pytest.approx((10, 10, 60, 60))
-    assert plan[1].group_id is None
-    assert plan[1].crop_window == pytest.approx((0, 0, 5, 5))
+    loose = next(item for item in plan if item.node_id is None)
+    assert loose.crop_window == pytest.approx((0, 0, 5, 5))
+
+    group = next(item for item in plan if item.node_id == "block-0")
+    assert group.as_group
+    assert group.children == []
+    assert group.crop_window == pytest.approx((10, 10, 60, 60))
 
 
 def test_group_layout_respects_layer_selection(engine):
@@ -331,10 +383,20 @@ def test_group_layout_respects_layer_selection(engine):
         ],
         is_y_down=False,
     )
-    vec_result.groups = [
-        GroupGeometry("block-0", "Block", "A", _line_geometry(10, 10, 20, 20)),
-        GroupGeometry("block-0", "Block", "B", _line_geometry(60, 60, 70, 70)),
+    vec_result.nodes = [
+        ShapeGroup(
+            "block-0",
+            "Block",
+            children=[
+                Shape("s-a", _line_geometry(10, 10, 20, 20)),
+                Shape("s-b", _line_geometry(60, 60, 70, 70)),
+            ],
+        )
     ]
+    vec_result.layer_node_ids = {
+        "A": ["s-a", "block-0"],
+        "B": ["s-b", "block-0"],
+    }
     vec_result.standalone_by_layer = {
         "A": _line_geometry(0, 0, 5, 5),
         "B": _line_geometry(50, 50, 55, 55),
@@ -348,5 +410,7 @@ def test_group_layout_respects_layer_selection(engine):
         ),
     )
 
-    assert all(item.layer_id == "B" for item in plan)
-    assert [item.group_id for item in plan] == [None, "block-0"]
+    assert [item.node_id for item in plan] == [None, "block-0"]
+    # Only the shape on the selected layer survives inside the group.
+    assert [child.node_id for child in plan[1].children] == ["s-b"]
+    assert plan[1].children[0].layer_id == "B"

@@ -27,11 +27,12 @@ from ..base_importer import (
 )
 from ..engine import NormalizationEngine
 from ..structures import (
-    GroupGeometry,
     ImportManifest,
     LayerGeometry,
     LayerInfo,
     ParsingResult,
+    Shape,
+    ShapeGroup,
     VectorizationResult,
 )
 from .renderer import DXF_RENDERER
@@ -254,12 +255,15 @@ class DxfImporter(Importer):
                     parse_result, union_bounds
                 )
 
-        groups, standalone = self._structured_geometry(parse_result, spec)
+        nodes, standalone, layer_node_ids = self._structured_geometry(
+            parse_result, spec
+        )
 
         return VectorizationResult(
             geometries_by_layer=final_geometries,
             source_parse_result=final_parse_result,
-            groups=groups,
+            nodes=nodes,
+            layer_node_ids=layer_node_ids,
             standalone_by_layer=standalone,
         )
 
@@ -267,35 +271,56 @@ class DxfImporter(Importer):
         self,
         parse_result: ParsingResult,
         spec: VectorizationSpec,
-    ) -> tuple[list[GroupGeometry], dict[str | None, Geometry] | None]:
+    ) -> tuple[
+        list[ShapeGroup | Shape],
+        dict[str | None, Geometry] | None,
+        dict[str | None, list[str]],
+    ]:
         """Splits block insertions from the content outside blocks.
 
-        Each INSERT becomes one group per layer it contributes to, so
-        that no geometry is duplicated: the layer-level geometry is only
-        used for previews, while assembly takes the group and standalone
-        pieces. Returns empty groups and None when the importer has no
-        structure to report.
+        Each INSERT becomes one ShapeGroup. The shapes it contributes on
+        one layer become one Shape inside that group, so a group that
+        draws on several layers holds one Shape per layer and each keeps
+        the layer, and therefore the operation, its shapes belong to.
+
+        The layer-to-node map says which layers cover the group. It
+        points from the layer to the node, so the group itself carries no
+        layer.
+
+        Returns no nodes and no map when the importer has no structure to
+        report, which is when assembly uses the layer geometry as before.
         """
         if self._read_structure is None or not isinstance(
             spec, PassthroughSpec
         ):
-            return [], None
+            return [], None, {}
 
-        groups: list[GroupGeometry] = []
+        nodes: list[ShapeGroup | Shape] = []
+        layer_node_ids: dict[str | None, list[str]] = {}
         for index, insert in enumerate(self._read_structure.inserts):
             group_id = f"dxf-insert-{index}"
+            children: list[ShapeGroup | Shape] = []
             for layer_name, geometry in insert.layers:
                 processed = self._process_piece(geometry, parse_result, spec)
                 if processed is None:
                     continue
-                groups.append(
-                    GroupGeometry(
-                        group_id=group_id,
-                        name=insert.block_name,
-                        layer_id=layer_name,
-                        geometry=processed,
-                    )
+                shape_id = f"{group_id}-{layer_name or '_'}"
+                children.append(Shape(shape_id=shape_id, geometry=processed))
+                layer_node_ids.setdefault(layer_name, []).append(shape_id)
+            if not children:
+                continue
+            nodes.append(
+                ShapeGroup(
+                    group_id=group_id,
+                    name=insert.block_name,
+                    children=children,
                 )
+            )
+            # The layer covers the group; the group does not name a layer.
+            for layer_name, _geometry in insert.layers:
+                covered = layer_node_ids.setdefault(layer_name, [])
+                if group_id not in covered:
+                    covered.append(group_id)
 
         standalone: dict[str | None, Geometry] = {}
         for layer_name, geometry in self._read_structure.standalone_layers:
@@ -303,7 +328,7 @@ class DxfImporter(Importer):
             if processed is not None:
                 standalone[layer_name] = processed
 
-        return groups, standalone
+        return nodes, standalone, layer_node_ids
 
     def _process_piece(
         self,
