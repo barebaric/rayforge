@@ -289,6 +289,30 @@ class TestJobs:
             pred=lambda p: p["state"].status.name == "IDLE",
         )
 
+    async def test_run_reports_a_job_the_machine_never_starts(
+        self, connected_driver
+    ):
+        """A job the machine accepts but never starts must fail loudly.
+
+        The xTool API acknowledges /read even when the firmware
+        ignores the file, so a missing WORKING_* event is the only
+        sign of failure. Swallowing it made the UI report success.
+        """
+        drv, emulator, _ = connected_driver
+        emulator.fail_next_start = True
+        encoded = EncodedOutput(text="M5\n", op_map=MachineCodeOpMap())
+        with pytest.raises(Exception, match="job start"):
+            await drv.run(encoded, None, Ops())
+
+    async def test_run_raw_reports_a_job_that_never_starts(
+        self, connected_driver
+    ):
+        """Raw G-code (framing, macros) must surface the same failure."""
+        drv, emulator, _ = connected_driver
+        emulator.fail_next_start = True
+        with pytest.raises(Exception, match="job start"):
+            await drv.run_raw("M5\n")
+
     async def test_cancel_stops_the_job(self, connected_driver):
         drv, emulator, recorder = connected_driver
         emulator.job_duration = 5.0
