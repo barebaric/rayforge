@@ -363,10 +363,19 @@ class StepCmd:
                 f"workflow '{workflow.name}'."
             )
 
-        has_fills = any(
-            wp.fills is not None and len(wp.fills) > 0 for wp in workpieces
-        )
-        if has_fills and engrave_cls:
+        # A target can be a Group, which has no fills of its own; the
+        # fills of the parts inside it are what that group draws.
+        def has_fills(target) -> bool:
+            fills = getattr(target, "fills", None)
+            if fills:
+                return True
+            children = getattr(target, "all_workpieces", None)
+            return bool(children) and any(
+                part.fills for part in children if part.fills
+            )
+
+        any_fills = any(has_fills(wp) for wp in workpieces)
+        if any_fills and engrave_cls:
             step = engrave_cls.create(self._context)
             self.apply_best_recipe_to_step(step)
             workflow.add_step(step)
@@ -391,7 +400,9 @@ class StepCmd:
         behavior.
         """
         for workpiece in workpieces:
-            segment = workpiece.source_segment
+            # A target can be a Group, which carries no segment. A group
+            # does not name a colour, so there is nothing to resolve.
+            segment = getattr(workpiece, "source_segment", None)
             if segment is None:
                 continue
             spec = segment.vectorization_spec

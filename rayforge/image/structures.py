@@ -336,8 +336,6 @@ class LayoutItem:
     - normalization_matrix handles the coordinate system conversion
 
     Attributes:
-        layer_id: Optional ID of the layer(s) this item represents.
-        layer_name: Optional human-readable name for the layer(s).
         color: Optional hex color string (e.g. "#ff0000") for the resulting
                document layer.
         world_matrix: Matrix transforming normalized (0-1) geometry to final
@@ -349,10 +347,10 @@ class LayoutItem:
         node_id: Identifier of the group or shape this item stands for,
                  or None for an item the importer produced outside the
                  tree (a flattened layer, for instance).
-        group_name: Human-readable name of that group, when this item
-                    stands for one.
-        geometry: Explicit geometry for this item, or None to take the
-                  geometry registered for ``layer_id``.
+        node_name: Human-readable name of the node, when this item
+                   stands for a named node such as a group.
+        geometry: Explicit geometry for this item, or None to resolve it
+                  from the item's place in the file.
         children: The items inside this one. A group holds its parts and
                   the groups inside it; a shape has none. Nesting is
                   carried as containment, so nothing downstream has to
@@ -371,15 +369,13 @@ class LayoutItem:
                    whatever its content is covered by.
     """
 
-    layer_id: str | None
-    layer_name: str | None
     world_matrix: Matrix
     normalization_matrix: Matrix
     crop_window: Rect
     settings: dict[str, Any] | None = None
     color: str | None = None
     node_id: str | None = None
-    group_name: str | None = None
+    node_name: str | None = None
     geometry: Geometry | None = None
     children: list["LayoutItem"] = field(default_factory=list)
     as_group: bool = False
@@ -401,14 +397,17 @@ class SourceLayerInfo:
         name: Human-readable layer name.
         color: The layer color, if the source defines one.
         settings: Importer settings dict for the layer, if any.
-        workpiece_uids: The imported parts this layer covers.
+        target_uids: The imported targets this layer covers. A target is a
+                     WorkPiece or a Group, so a layer can cover a whole
+                     group and the document stage targets that group
+                     rather than every part inside it.
     """
 
     layer_id: str | None
     name: str
     color: str | None = None
     settings: dict[str, Any] | None = None
-    workpiece_uids: list[str] = field(default_factory=list)
+    target_uids: list[str] = field(default_factory=list)
 
 
 @dataclass

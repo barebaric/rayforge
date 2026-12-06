@@ -806,6 +806,27 @@ class TestDXFBlockGroups:
         assert len(groups) == 1
         assert groups[0].name == "TestBlock"
 
+    def test_every_layer_covering_a_block_lists_it_as_its_target(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        """A block on two layers is a target of both layers' workflows.
+
+        A layer names the targets it covers, and a block is one target,
+        so the document stage can build a step for the block in each layer's
+        workflow rather than one step per part inside it.
+        """
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+
+        (group,) = _groups_of(result.payload.items)
+        by_layer = {
+            info.layer_id: info for info in result.payload.source_layers
+        }
+        assert set(by_layer) == {"LAYER_A", "LAYER_B"}
+        for info in by_layer.values():
+            assert group.uid in info.target_uids
+
     def test_nested_block_is_one_group(
         self, nested_block_dxf_importer: DxfImporter
     ):

@@ -12,7 +12,6 @@ from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step_registry import step_registry
 from ..core.vectorization_spec import (
-    LayerImportMode,
     PassthroughSpec,
     VectorizationSpec,
 )
@@ -133,6 +132,29 @@ class ItemAssembler:
 
         logger.debug(f"ItemAssembler: document_bounds={document_bounds}")
 
+        def record_target(target: DocItem, covering: list[str | None]) -> None:
+            """List a built target under every layer that covers it.
+
+            A layer names the targets it covers, and a target can be
+            covered by several layers, so it is listed under each. A group
+            is recorded as the target itself, not as its parts, which is
+            what lets a step target the group.
+            """
+            for layer_id in covering:
+                if not layer_id or layer_id == "__default__":
+                    continue
+                info = layers_by_id.get(layer_id)
+                if info is None:
+                    info = SourceLayerInfo(
+                        layer_id=layer_id,
+                        name=layer_names.get(layer_id) or layer_id,
+                        color=colors.get(layer_id),
+                        settings=layer_settings.get(layer_id),
+                    )
+                    layers_by_id[layer_id] = info
+                    source_layers.append(info)
+                info.target_uids.append(target.uid)
+
         def build(item: LayoutItem) -> DocItem | None:
             """One DocItem for one layout item, children included."""
             # 1. Create the Segment
@@ -142,15 +164,28 @@ class ItemAssembler:
             if geo is None:
                 geo = self._lookup_geometry(item, geometries)
 
+            # The `item.crop_window` is in absolute native coordinates.
+            # For rendering trimmed vector files (like SVG), the renderer
+            # needs an absolute viewBox to render the correct portion of the
+            # source file. We pass this through directly.
+            # NOTE: For raster sources, this field contains pixel coordinates.
+            # For vector sources (SVG), it contains native user-units.
+            # The respective WorkPiece/Renderer logic must handle this
+            # distinction.
+            # An importer that reports no layers leaves layer_ids empty;
+            # then the item itself is the only statement of which layer it
+            # belongs to, which is the single-layer case.
+            covering = list(item.layer_ids)
+            placement_layer = covering[0] if covering else None
             logger.debug(
                 f"ItemAssembler: item.crop_window={item.crop_window}, "
-                f"layer_id={item.layer_id}"
+                f"layer_ids={covering}"
             )
 
             segment = SourceAssetSegment(
                 source_asset_uid=source_asset.uid,
                 vectorization_spec=spec,
-                layer_id=item.layer_id,
+                layer_id=placement_layer,
                 pristine_geometry=geo,
                 normalization_matrix=item.normalization_matrix,
                 crop_window_px=item.crop_window,
@@ -162,11 +197,9 @@ class ItemAssembler:
             segment.cropped_width_mm = w_mm
             segment.cropped_height_mm = h_mm
 
-            # 2. Create the WorkPiece. The group carries the block's name,
-            # so the part is named after the source layer it came from.
-            name = item.layer_name or (
-                item.layer_id if item.layer_id else source_name
-            )
+            # 2. Create the WorkPiece. A node carries its own name; an
+            # item with none is named after the layer it was placed on.
+            name = item.node_name or placement_layer or source_name
             wp = WorkPiece(name=name, source_segment=segment)
 
             # 3. Apply Physical Transforms
@@ -174,43 +207,13 @@ class ItemAssembler:
             wp.natural_width_mm = w_mm
             wp.natural_height_mm = h_mm
 
-            # 4. Record every layer that covers this part. The layers
-            # point at the node, so this is that relation written the way
-            # the document stage consumes it: one entry per layer, listing
-            # the parts it covers. A part may appear under several layers.
-            split = isinstance(spec, PassthroughSpec) and (
-                spec.layer_import_mode != LayerImportMode.FLATTEN
-            )
-            if split:
-                # An importer that reports no structure says nothing about
-                # which layers cover a part, so the part's own segment is
-                # the only statement of it. That is the single-layer case
-                # every importer has always been able to express.
-                covering = item.layer_ids or (
-                    [item.layer_id] if item.layer_id else []
-                )
-                for layer_id in covering:
-                    if not layer_id or layer_id == "__default__":
-                        continue
-                    info = layers_by_id.get(layer_id)
-                    if info is None:
-                        info = SourceLayerInfo(
-                            layer_id=layer_id,
-                            name=layer_names.get(layer_id) or layer_id,
-                            color=colors.get(layer_id),
-                            settings=layer_settings.get(layer_id),
-                        )
-                        layers_by_id[layer_id] = info
-                        source_layers.append(info)
-                    info.workpiece_uids.append(wp.uid)
-
-            # 5. A node with children is a group: its children become the
+            # 4. A node with children is a group: its children become the
             # document's children, so nesting is containment rather than
             # an identifier to be matched up later. A flattened group has
             # no children left, because its content merged into it, but
             # it is still a group.
             if item.children or item.as_group:
-                group = Group(name=item.group_name or _("Group"))
+                group = Group(name=item.node_name or _("Group"))
                 for child in item.children:
                     built = build(child)
                     if built is not None:
@@ -220,9 +223,11 @@ class ItemAssembler:
                     # holds the single part it became.
                     group.add_child(wp)
                 group.matrix = item.world_matrix
+                record_target(group, covering)
                 return group
 
             # A part: the piece itself.
+            record_target(wp, covering)
             return wp
 
         for item in layout_plan:
@@ -281,13 +286,15 @@ class ItemAssembler:
 
         explicit: dict[str, str] = {}
         for item in every_item:
-            if item.layer_id and item.color:
-                explicit.setdefault(item.layer_id, item.color)
+            for layer_id in item.layer_ids:
+                if layer_id and item.color:
+                    explicit.setdefault(layer_id, item.color)
 
         order = list(layer_order or [])
         for item in every_item:
-            if item.layer_id and item.layer_id not in order:
-                order.append(item.layer_id)
+            for layer_id in item.layer_ids:
+                if layer_id and layer_id not in order:
+                    order.append(layer_id)
 
         assigned: dict[str, str] = dict(explicit)
         used = set(explicit.values())
@@ -419,9 +426,9 @@ class ItemAssembler:
         geometries: dict[str | None, Geometry],
     ) -> Geometry | None:
         """The geometry a layout item refers to when it carries none."""
-        if item.layer_id is not None:
+        if item.layer_ids:
             # Split strategy: get geometry for the specific layer
-            return geometries.get(item.layer_id)
+            return geometries.get(item.layer_ids[0])
         # Merge strategy: combine all available geometries
         if not geometries:
             return None

@@ -71,12 +71,10 @@ class NormalizationEngine:
     def calculate_layout_item(
         bounds: Rect,
         parse_result: ParsingResult,
-        layer_id: str | None = None,
-        layer_name: str | None = None,
         settings: dict[str, Any] | None = None,
         color: str | None = None,
         node_id: str | None = None,
-        group_name: str | None = None,
+        node_name: str | None = None,
         geometry: Geometry | None = None,
         children: list["LayoutItem"] | None = None,
         as_group: bool = False,
@@ -93,8 +91,6 @@ class NormalizationEngine:
                     These are absolute coordinates within the document's native
                     coordinate system.
             parse_result: ParsingResult containing coordinate system metadata.
-            layer_id: Optional layer identifier for this item.
-            layer_name: Optional human-readable layer name.
             node_id: Optional identifier of the group or shape this item
                     stands for.
             group_name: Optional human-readable group name.
@@ -179,15 +175,13 @@ class NormalizationEngine:
         )
 
         return LayoutItem(
-            layer_id=layer_id,
-            layer_name=layer_name,
             world_matrix=world_matrix,
             normalization_matrix=norm_matrix,
             crop_window=(bx, by, bw, bh),
             settings=settings,
             color=color,
             node_id=node_id,
-            group_name=group_name,
+            node_name=node_name,
             geometry=geometry,
             children=children or [],
             as_group=as_group,
@@ -262,11 +256,7 @@ class NormalizationEngine:
                     return []
                 bounds_to_use = self._calculate_union_rect(all_rects)
 
-            return [
-                self.calculate_layout_item(
-                    bounds_to_use, result, layer_id=None, layer_name=None
-                )
-            ]
+            return [self.calculate_layout_item(bounds_to_use, result)]
 
         # For direct vector imports (PassthroughSpec), bounds from parse phase
         # are authoritative.
@@ -301,8 +291,6 @@ class NormalizationEngine:
                 self.calculate_layout_item(
                     result.document_bounds,
                     result,
-                    layer_id=None,
-                    layer_name=None,
                 )
             ]
 
@@ -316,10 +304,10 @@ class NormalizationEngine:
                     self.calculate_layout_item(
                         layer.content_bounds,
                         result,
-                        layer_id=layer.layer_id,
-                        layer_name=layer.name,
                         settings=settings,
                         color=layer.color,
+                        node_name=layer.name,
+                        layer_ids=[layer.layer_id],
                     )
                 )
             return plan
@@ -334,11 +322,7 @@ class NormalizationEngine:
             if union_rect[2] <= 0 or union_rect[3] <= 0:
                 union_rect = result.document_bounds
 
-            return [
-                self.calculate_layout_item(
-                    union_rect, result, layer_id=None, layer_name=None
-                )
-            ]
+            return [self.calculate_layout_item(union_rect, result)]
 
     def _calculate_structured_layout(
         self,
@@ -360,9 +344,6 @@ class NormalizationEngine:
         still recorded on the node, for whoever needs them later.
         """
         result = vec_result.source_parse_result
-        names: dict[str | None, str] = {
-            layer.layer_id: layer.name for layer in result.layers
-        }
         colors: dict[str | None, str | None] = {
             layer.layer_id: layer.color for layer in result.layers
         }
@@ -384,15 +365,17 @@ class NormalizationEngine:
                 # A shape whose layers were all deselected is not imported.
                 if layers_of.get(node.shape_id) and not covering:
                     return []
-                layer_id = covering[0] if covering else None
+                # The settings and colour come from the first covering
+                # layer, which is the one whose operation this part is.
+                # Every covering layer still travels on the item, so the
+                # document stage can build a step per layer over it.
+                first = covering[0] if covering else None
                 return [
                     self._structured_item(
                         result,
                         node.geometry,
-                        layer_id,
-                        names.get(layer_id),
-                        colors.get(layer_id),
-                        vec_result.layer_settings.get(layer_id),
+                        colors.get(first),
+                        vec_result.layer_settings.get(first),
                         node_id=node.shape_id,
                         layer_ids=covering,
                     )
@@ -407,7 +390,10 @@ class NormalizationEngine:
             # they were laid out in when a group was one row per layer.
             rank = {layer_id: i for i, layer_id in enumerate(ordered_layers)}
             children.sort(
-                key=lambda child: rank.get(child.layer_id, len(rank))
+                key=lambda child: rank.get(
+                    child.layer_ids[0] if child.layer_ids else None,
+                    len(rank),
+                )
             )
             if split_layers and not children:
                 return []
@@ -421,12 +407,8 @@ class NormalizationEngine:
                     self._structured_item(
                         result,
                         geometry,
-                        None,
-                        None,
-                        None,
-                        None,
                         node_id=node.group_id,
-                        group_name=node.name,
+                        node_name=node.name,
                         children=None,
                         as_group=True,
                     )
@@ -445,12 +427,8 @@ class NormalizationEngine:
                 self._structured_item(
                     result,
                     geometry,
-                    None,
-                    None,
-                    None,
-                    None,
                     node_id=node.group_id,
-                    group_name=node.name,
+                    node_name=node.name,
                     children=children,
                     layer_ids=covering,
                 )
@@ -472,11 +450,7 @@ class NormalizationEngine:
                 if not geometry.is_empty():
                     loose.extend(geometry)
             if not loose.is_empty():
-                plan.append(
-                    self._structured_item(
-                        result, loose, None, None, None, None
-                    )
-                )
+                plan.append(self._structured_item(result, loose))
             return plan
 
         standalone = vec_result.standalone_by_layer or {}
@@ -512,10 +486,9 @@ class NormalizationEngine:
                     self._structured_item(
                         result,
                         geometry,
-                        layer_id,
-                        names.get(layer_id),
                         colors.get(layer_id),
                         vec_result.layer_settings.get(layer_id),
+                        layer_ids=[layer_id],
                     )
                 )
             for node in nodes_by_layer.get(layer_id, []):
@@ -591,12 +564,10 @@ class NormalizationEngine:
         self,
         parse_result: ParsingResult,
         geometry: Geometry,
-        layer_id: str | None,
-        layer_name: str | None,
-        color: str | None,
-        settings: dict[str, Any] | None,
+        color: str | None = None,
+        settings: dict[str, Any] | None = None,
         node_id: str | None = None,
-        group_name: str | None = None,
+        node_name: str | None = None,
         children: list[LayoutItem] | None = None,
         as_group: bool = False,
         layer_ids: list[str | None] | None = None,
@@ -607,12 +578,10 @@ class NormalizationEngine:
         return self.calculate_layout_item(
             bounds,
             parse_result,
-            layer_id=layer_id,
-            layer_name=layer_name,
             settings=settings,
             color=color,
             node_id=node_id,
-            group_name=group_name,
+            node_name=node_name,
             geometry=geometry,
             children=children or [],
             as_group=as_group,

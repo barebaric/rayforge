@@ -42,8 +42,6 @@ def test_single_item_creation(assembler, source, spec, mock_geo):
     """
     plan = [
         LayoutItem(
-            layer_id=None,
-            layer_name=None,
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 100, 100),
@@ -78,15 +76,13 @@ def test_split_layers_creation(assembler, source, mock_geo):
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
     plan = [
         LayoutItem(
-            layer_id="LayerA",
-            layer_name="LayerA",
+            layer_ids=["LayerA"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 10, 10),
         ),
         LayoutItem(
-            layer_id="LayerB",
-            layer_name="LayerB",
+            layer_ids=["LayerB"],
             world_matrix=Matrix.translation(10, 10),
             normalization_matrix=Matrix.identity(),
             crop_window=(20, 20, 10, 10),
@@ -134,26 +130,22 @@ def test_grouped_items_stay_in_one_group(assembler, source):
     piece_b.line_to(70, 70)
     plan = [
         LayoutItem(
-            layer_id="A",
-            layer_name="A",
+            layer_ids=["A"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 20, 20),
             geometry=loose,
         ),
         LayoutItem(
-            layer_id=None,
-            layer_name=None,
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(10, 10, 60, 60),
             node_id="block-0",
-            group_name="Block",
+            node_name="Block",
             geometry=piece_a,
             children=[
                 LayoutItem(
-                    layer_id="A",
-                    layer_name="A",
+                    layer_ids=["A"],
                     world_matrix=Matrix.identity(),
                     normalization_matrix=Matrix.identity(),
                     crop_window=(10, 10, 10, 10),
@@ -161,8 +153,7 @@ def test_grouped_items_stay_in_one_group(assembler, source):
                     geometry=piece_a,
                 ),
                 LayoutItem(
-                    layer_id="B",
-                    layer_name="B",
+                    layer_ids=["B"],
                     world_matrix=Matrix.identity(),
                     normalization_matrix=Matrix.identity(),
                     crop_window=(60, 60, 10, 10),
@@ -206,19 +197,15 @@ def test_flattened_groups_stay_at_the_top_level(assembler, source):
     loose.line_to(5, 5)
     plan = [
         LayoutItem(
-            layer_id=None,
-            layer_name=None,
             world_matrix=Matrix.translation(10, 10) @ Matrix.scale(10, 10),
             normalization_matrix=Matrix.identity(),
             crop_window=(10, 10, 10, 10),
             node_id="block-0",
-            group_name="Block",
+            node_name="Block",
             geometry=block,
             as_group=True,
         ),
         LayoutItem(
-            layer_id=None,
-            layer_name=None,
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 5, 5),
@@ -249,15 +236,13 @@ def test_group_imported_layers_wraps_all_parts(assembler, source):
     geo_b = MagicMock(spec=Geometry)
     plan = [
         LayoutItem(
-            layer_id="A",
-            layer_name="A",
+            layer_ids=["A"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 10, 10),
         ),
         LayoutItem(
-            layer_id="B",
-            layer_name="B",
+            layer_ids=["B"],
             world_matrix=Matrix.translation(10, 10),
             normalization_matrix=Matrix.identity(),
             crop_window=(10, 10, 10, 10),
@@ -289,8 +274,7 @@ def test_group_imported_layers_needs_multiple_parts(assembler, source):
     spec = PassthroughSpec(group_imported_layers=True)
     plan = [
         LayoutItem(
-            layer_id="A",
-            layer_name="A",
+            layer_ids=["A"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 10, 10),
@@ -307,8 +291,7 @@ def test_group_imported_layers_needs_multiple_parts(assembler, source):
 
 def _layer_item(layer_id: str) -> LayoutItem:
     return LayoutItem(
-        layer_id=layer_id,
-        layer_name=layer_id,
+        layer_ids=[layer_id],
         world_matrix=Matrix.identity(),
         normalization_matrix=Matrix.identity(),
         crop_window=(0, 0, 10, 10),
@@ -365,8 +348,7 @@ def test_an_explicit_layer_color_wins(assembler, source):
     """A color the source file defines is not replaced by the palette."""
     plan = [
         LayoutItem(
-            layer_id="A",
-            layer_name="A",
+            layer_ids=["A"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 10, 10),

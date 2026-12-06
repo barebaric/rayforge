@@ -535,55 +535,70 @@ class FileCmd:
         return self._flatten(target_setup, items)
 
     @staticmethod
-    def _iter_workpieces(items: list[DocItem]) -> list[WorkPiece]:
-        """The workpieces contained in the given top-level items."""
-        workpieces: list[WorkPiece] = []
+    def _iter_workpieces(items: list[DocItem]) -> list[DocItem]:
+        """The workpieces contained in the given top-level items.
+
+        A target can be a part or a group, so the list is typed as items;
+        a group is returned as itself rather than being flattened into its
+        parts, which is what lets a step target the group.
+        """
+        targets: list[DocItem] = []
         for item in items:
-            if isinstance(item, WorkPiece):
-                workpieces.append(item)
-            elif isinstance(item, Group):
-                workpieces.extend(item.all_workpieces)
-        return workpieces
+            if isinstance(item, (WorkPiece, Group)):
+                targets.append(item)
+        return targets
 
     @classmethod
     def _group_by_source_layer(
         cls,
         items: list[DocItem],
         source_layers: list[SourceLayerInfo] | None = None,
-    ) -> dict[str | None, list[WorkPiece]]:
-        """Groups imported workpieces by the source layer that covers them.
+    ) -> dict[str | None, list[DocItem]]:
+        """Groups imported targets by the source layer that covers them.
 
-        The layer names the parts it covers, because a part can be
-        covered by several layers and a layer can cover parts from
-        several groups. A part is therefore listed under every layer that
-        names it, and a layer that names no part does not appear.
+        The assembler already resolved which targets each layer covers,
+        and a target may be covered by several layers, so a target is
+        listed under every layer that names it. A target is a WorkPiece
+        or a Group; a group is listed as itself, so a step targets the
+        group rather than each part inside it.
 
         Importers that report no layers fall back to the part's own
         segment, which is how a single-layer import has always worked.
         """
-        by_uid = {wp.uid: wp for wp in cls._iter_workpieces(items)}
+        by_uid: dict[str, DocItem] = {}
+
+        def collect(items_to_walk: list[DocItem]) -> None:
+            for item in items_to_walk:
+                by_uid[item.uid] = item
+                collect(getattr(item, "children", []))
+
+        collect(items)
         if source_layers:
-            grouped: dict[str | None, list[WorkPiece]] = {}
+            grouped: dict[str | None, list[DocItem]] = {}
             for info in source_layers:
                 covered = [
-                    by_uid[uid] for uid in info.workpiece_uids if uid in by_uid
+                    by_uid[uid] for uid in info.target_uids if uid in by_uid
                 ]
                 if covered:
                     grouped[info.layer_id] = covered
             if grouped:
                 return grouped
 
-        grouped = {}
-        for wp in cls._iter_workpieces(items):
-            segment = wp.source_segment
+        # No layer listing: the only statement of membership is a part's
+        # own segment, which is the single-layer case.
+        grouped: dict[str | None, list[DocItem]] = {}
+        for target in cls._iter_workpieces(items):
+            if not isinstance(target, WorkPiece):
+                continue
+            segment = target.source_segment
             layer_id = segment.layer_id if segment else None
-            grouped.setdefault(layer_id, []).append(wp)
+            grouped.setdefault(layer_id, []).append(target)
         return grouped
 
     @staticmethod
-    def _assign(workflow: Workflow, workpieces: list[WorkPiece]) -> None:
-        """Extends every step's target selection with imported parts."""
-        uids = [wp.uid for wp in workpieces]
+    def _assign(workflow: Workflow, targets: list[DocItem]) -> None:
+        """Extends every step's target selection with imported targets."""
+        uids = [target.uid for target in targets]
         for step in workflow.steps:
             step.set_target_uids(list(step.target_uids) + uids)
 
@@ -591,7 +606,7 @@ class FileCmd:
         self,
         workflow: Workflow,
         info: SourceLayerInfo | None,
-        workpieces: list[WorkPiece],
+        workpieces: list[DocItem],
     ) -> None:
         """Creates a default step when a workflow has none to attach parts."""
         if workflow.steps:
@@ -611,7 +626,7 @@ class FileCmd:
         self,
         target_setup: Setup,
         items: list[DocItem],
-        grouped: dict[str | None, list[WorkPiece]],
+        grouped: dict[str | None, list[DocItem]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """Assigns imported parts to the document's workflows by index.
@@ -644,7 +659,7 @@ class FileCmd:
         self,
         target_setup: Setup,
         info: SourceLayerInfo | None,
-        workpieces: list[WorkPiece],
+        workpieces: list[DocItem],
         index: int,
     ) -> Workflow:
         """Builds a new workflow for a source layer without a match."""
@@ -677,7 +692,7 @@ class FileCmd:
         self,
         reusable: list[Workflow],
         info: SourceLayerInfo | None,
-        workpieces: list[WorkPiece],
+        workpieces: list[DocItem],
     ) -> Workflow | None:
         """Takes the next reusable workflow and assigns a source layer."""
         if not reusable:
@@ -699,7 +714,7 @@ class FileCmd:
         self,
         target_setup: Setup,
         items: list[DocItem],
-        grouped: dict[str | None, list[WorkPiece]],
+        grouped: dict[str | None, list[DocItem]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """Creates one workflow per imported source layer.

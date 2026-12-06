@@ -181,8 +181,8 @@ def test_split_layers_alignment(engine):
     assert len(plan) == 2
 
     # Identify items
-    item_top = next(i for i in plan if i.layer_id == "Top")
-    item_bottom = next(i for i in plan if i.layer_id == "Bottom")
+    item_top = next(i for i in plan if i.layer_ids == ["Top"])
+    item_bottom = next(i for i in plan if i.layer_ids == ["Bottom"])
 
     _, y_top = item_top.world_matrix.get_translation()
     _, y_bottom = item_bottom.world_matrix.get_translation()
@@ -303,12 +303,12 @@ def test_group_layout_keeps_the_tree_and_one_item_per_node(engine):
     assert plan[0].crop_window == pytest.approx((0, 0, 5, 5))
 
     group = plan[1]
-    assert group.group_name == "Block"
+    assert group.node_name == "Block"
     assert group.crop_window == pytest.approx((10, 10, 60, 60))
     # One child per shape, not one per layer.
     assert [child.node_id for child in group.children] == ["s-a", "s-b"]
-    assert group.children[0].layer_id == "A"
-    assert group.children[1].layer_id == "B"
+    assert group.children[0].layer_ids == ["A"]
+    assert group.children[1].layer_ids == ["B"]
 
 
 def test_a_node_referenced_by_two_layers_is_not_duplicated(engine):
@@ -413,4 +413,4 @@ def test_group_layout_respects_layer_selection(engine):
     assert [item.node_id for item in plan] == [None, "block-0"]
     # Only the shape on the selected layer survives inside the group.
     assert [child.node_id for child in plan[1].children] == ["s-b"]
-    assert plan[1].children[0].layer_id == "B"
+    assert plan[1].children[0].layer_ids == ["B"]

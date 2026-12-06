@@ -5,6 +5,7 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color import pick_unused_color
+from ..core.item import DocItem
 from ..core.setup import Setup
 from ..core.undo import (
     ChangePropertyCommand,
@@ -12,7 +13,6 @@ from ..core.undo import (
 )
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
 from ..core.workflow import Workflow
-from ..core.workpiece import WorkPiece
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
 
@@ -32,7 +32,7 @@ class WorkflowCmd:
         self,
         setup: Setup,
         source_layer: Any,
-        workpieces: list[WorkPiece],
+        workpieces: list[DocItem],
     ) -> Workflow | None:
         """Builds a workflow for one imported source layer.
 
