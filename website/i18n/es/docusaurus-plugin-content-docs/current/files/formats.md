@@ -233,8 +233,10 @@ soporte de capas) o renderizar y trazar **Exportación:** No compatible
 **¿Qué es la importación PDF?**
 
 Los archivos PDF pueden contener trazados vectoriales reales, y Rayforge los importa directamente
-cuando están disponibles — proporcionando la misma geometría limpia que obtendría de un SVG. Si el
-PDF tiene capas, cada capa puede importarse como un flujo de trabajo separado con sus piezas.
+cuando están disponibles — proporcionando la misma geometría limpia que obtendría de un SVG. El
+texto se convierte en los contornos de sus glifos, usando las fuentes incrustadas en el PDF cuando
+existen. Si PDF tiene capas, cada capa puede importarse como un flujo de trabajo separado con sus
+piezas.
 
 Para PDFs sin contenido vectorial utilizable (documentos escaneados, fotos), Rayforge recurre al
 renderizado y trazado.
@@ -242,8 +244,11 @@ renderizado y trazado.
 **Capacidades:**
 
 - ✓ **Importación vectorial directa** para PDFs basados en vectores
+- ✓ **Texto convertido en contornos** con la fuente incrustada o un sustituto del sistema
 - ✓ **Detección y selección de capas** — elija qué capas importar
 - ✓ Renderizado y trazado alternativo para contenido ráster
+- ✓ Las páginas se leen tal como se muestran: se aplican el recuadro de recorte y la rotación, y el
+  contenido fuera de la página no se importa
 
 **Limitaciones:**
 

@@ -234,8 +234,9 @@ camadas) ou renderizar e traçar **Exportar:** Não suportado
 **O que é a importação de PDF?**
 
 Arquivos PDF podem conter caminhos vetoriais reais, e o Rayforge os importa diretamente quando
-disponíveis — fornecendo a mesma geometria limpa que você obteria de um SVG. Se o PDF tiver camadas,
-cada camada pode ser importada como um fluxo de trabalho separado com suas peças.
+disponíveis — fornecendo a mesma geometria limpa que você obteria de um SVG. O texto é convertido
+nos contornos dos seus glifos, usando as fontes incorporadas no PDF quando existem. Se o PDF tiver
+camadas, cada camada pode ser importada como um fluxo de trabalho separado com suas peças.
 
 Para PDFs sem conteúdo vetorial utilizável (documentos digitalizados, fotos), o Rayforge recorre à
 renderização e ao traçado.
@@ -243,8 +244,11 @@ renderização e ao traçado.
 **Capacidades:**
 
 - ✓ **Importação vetorial direta** para PDFs baseados em vetores
+- ✓ **Texto convertido em contornos** com a fonte incorporada ou um substituto do sistema
 - ✓ **Detecção e seleção de camadas** — escolha quais camadas importar
 - ✓ Renderização e traçado alternativos para conteúdo raster
+- ✓ As páginas são lidas como exibidas: a caixa de corte e a rotação são aplicadas, e o conteúdo
+  fora da página não é importado
 
 **Limitações:**
 

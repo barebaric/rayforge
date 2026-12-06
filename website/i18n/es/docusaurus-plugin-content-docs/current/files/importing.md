@@ -445,6 +445,14 @@ importación antes de importar.
 Esto es especialmente útil para PDF exportados desde software de diseño como Illustrator o Inkscape,
 donde los trazados vectoriales son limpios y están bien organizados.
 
+### Texto
+
+El texto se importa como contornos de glifos, por lo que se corta y graba como el resto del dibujo.
+Rayforge usa la fuente incrustada en el PDF cuando existe; de lo contrario sustituye la fuente del
+sistema más cercana. Se omiten las fuentes Type3, la escritura vertical y las fuentes que usan un
+CMap distinto de Identity. Cuando no se puede usar un glifo de una fuente incrustada, Rayforge lo
+indica en las advertencias de importación y dibuja el sustituto del sistema.
+
 ### Alternativa: Renderizar y trazar
 
 Para PDF que no contienen datos vectoriales utilizables — documentos escaneados, fotos incrustadas,
