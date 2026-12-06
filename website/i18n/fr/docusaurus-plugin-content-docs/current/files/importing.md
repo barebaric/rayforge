@@ -305,6 +305,17 @@ La boîte de dialogue d'importation affiche un aperçu en direct de l'importatio
 - Images matricielles intégrées (exporter séparément)
 - Texte (convertir en tracés au préalable)
 
+### Groupes
+
+Les groupes du dessin arrivent sous forme de groupes dans Rayforge, de sorte qu'une unité que vous
+avez organisée dans votre éditeur peut être déplacée, mise à l'échelle ou supprimée comme un tout.
+Les groupes imbriqués dans d'autres groupes arrivent imbriqués de la même manière, de sorte que la
+structure que vous avez organisée est celle que vous modifiez.
+
+Un calque n'est pas un groupe : il reste un calque, et les groupes qu'il contient deviennent des
+groupes du document. Les formes en dehors de tout groupe restent des pièces distinctes, ou
+rejoignent le calque **Non groupé** lorsqu'elles sont hors de tout calque nommé.
+
 ---
 
 ## Importation DXF

@@ -500,3 +500,61 @@ def test_orphan_geometry_deselected_stays_out():
     payload = import_result.payload
     assert payload is not None
     assert [item.name for item in payload.items] == ["g1"]
+
+
+SVG_NESTED = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="L1" inkscape:label="Cut">
+    <g id="outer" inkscape:label="Outer">
+      <rect x="0" y="0" width="10" height="10"/>
+      <g id="inner" inkscape:label="Inner">
+        <rect x="20" y="0" width="5" height="5"/>
+      </g>
+    </g>
+  </g>
+</svg>
+"""
+
+
+class TestSvgNestedGroups:
+    """A <g> that is not a layer becomes a group in the document."""
+
+    @staticmethod
+    def _import():
+        importer = SvgVectorImporter(SVG_NESTED, Path("nested.svg"))
+        spec = PassthroughSpec(active_layer_ids=["L1"])
+        result = importer.get_doc_items(spec)
+        assert result is not None and result.payload is not None
+        return result.payload
+
+    def test_a_group_inside_a_layer_becomes_a_group(self):
+        payload = self._import()
+        (group,) = payload.items
+        assert isinstance(group, Group)
+        assert group.name == "Outer"
+
+    def test_a_nested_group_stays_inside_its_parent(self):
+        payload = self._import()
+        (outer,) = payload.items
+        nested = [c for c in outer.children if isinstance(c, Group)]
+        assert [group.name for group in nested] == ["Inner"]
+        (part,) = nested[0].children
+        assert isinstance(part, WorkPiece)
+        segment = part.source_segment
+        assert segment is not None
+        assert segment.layer_id == "L1"
+
+    def test_a_layer_is_not_a_document_group(self):
+        """A layer is already a layer, so it does not become a group."""
+        payload = self._import()
+        (group,) = payload.items
+        assert group.name != "Cut"
+
+    def test_the_layer_covers_the_whole_group_once(self):
+        """One layer covers the whole tree, so it names the outer group."""
+        payload = self._import()
+        (group,) = payload.items
+        (info,) = payload.source_layers
+        assert info.target_uids == [group.uid]

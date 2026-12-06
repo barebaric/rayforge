@@ -295,6 +295,17 @@ O diálogo de importação mostra uma visualização em tempo real de como seu S
 - Imagens raster incorporadas (exportar separadamente)
 - Texto (converter em caminhos primeiro)
 
+### Grupos
+
+Os grupos do desenho chegam como grupos no Rayforge, de modo que uma unidade organizada no seu
+editor pode ser movida, dimensionada ou excluída como um todo. Grupos aninhados dentro de outros
+grupos chegam aninhados da mesma forma, então a estrutura que você organizou é a estrutura que você
+edita.
+
+Uma camada não é um grupo: ela continua sendo uma camada, e os grupos dentro dela se tornam grupos
+no documento. Formas fora de qualquer grupo permanecem peças separadas, ou vão para a camada **Não
+agrupado** quando estão fora de toda camada nomeada.
+
 ---
 
 ## Importação DXF
