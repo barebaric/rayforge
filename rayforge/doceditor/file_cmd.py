@@ -101,6 +101,22 @@ def _unsupported_coolant_labels(
     return [_COOLANT_MODE_LABELS[m] for m in ordered]
 
 
+def _targets_by_uid(items: list[DocItem]) -> dict[str, IContentItem]:
+    """The targets in the given tree, keyed by uid.
+
+    A target is a WorkPiece or a Group, whether it sits at the top level
+    or deep inside a group.
+    """
+    by_uid: dict[str, IContentItem] = {}
+    stack = list(items)
+    while stack:
+        item = stack.pop()
+        if isinstance(item, (WorkPiece, Group)):
+            by_uid[item.uid] = item
+        stack.extend(item.children)
+    return by_uid
+
+
 @dataclass
 class PreviewResult:
     """
@@ -579,16 +595,7 @@ class FileCmd:
         A uid a layer names that no longer exists is skipped, which is
         what a target that a delete removed looks like.
         """
-        by_uid: dict[str, IContentItem] = {}
-
-        def collect(items_to_walk: list[DocItem]) -> None:
-            for item in items_to_walk:
-                if isinstance(item, (WorkPiece, Group)):
-                    by_uid[item.uid] = item
-                collect(item.children)
-
-        collect(items)
-
+        by_uid = _targets_by_uid(items)
         by_layer: dict[str | None, list[IContentItem]] = {}
         for info in source_layers:
             targets = [
