@@ -7,6 +7,7 @@ name:
   pt: Pedra
   uk: Камінь
   zh_CN: 石材
+  it: Pietra
 description:
   default: Natural hard mineral material
   de: Natürliches hartes Mineralmaterial
@@ -15,6 +16,7 @@ description:
   pt: Material mineral duro natural
   uk: Природна тверда мінеральна речовина
   zh_CN: 天然硬质矿物材料
+  it: Materiale minerale naturale duro
 category:
   default: Stone
   de: Stein
@@ -23,6 +25,7 @@ category:
   pt: Pedra
   uk: Камінь
   zh_CN: 石材
+  it: Pietra
 appearance:
   absorption:
     blue: 0.6

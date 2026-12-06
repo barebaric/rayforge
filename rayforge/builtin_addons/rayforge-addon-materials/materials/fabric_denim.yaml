@@ -7,6 +7,7 @@ name:
   pt: Denim
   uk: Денім
   zh_CN: 丹宁布
+  it: Denim
 description:
   default: Durable cotton twill fabric
   de: Langlebiger Baumwoll-Satin-Stoff
@@ -15,6 +16,7 @@ description:
   pt: Tecido de algodão sarja durável
   uk: Міцна бавовняна саржева тканина
   zh_CN: 耐用的棉斜纹织物
+  it: Tessuto di cotone diagonale resistente
 category:
   default: Organic
   de: Organisch
@@ -23,6 +25,7 @@ category:
   pt: Orgânico
   uk: Органічний
   zh_CN: 有机材料
+  it: Organico
 appearance:
   absorption:
     blue: 0.8

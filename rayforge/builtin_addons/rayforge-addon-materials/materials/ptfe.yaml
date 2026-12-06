@@ -7,6 +7,7 @@ name:
   pt: PTFE
   uk: ПТФЕ
   zh_CN: PTFE
+  it: PTFE
 description:
   default: Polytetrafluoroethylene, known as Teflon
   de: Polytetrafluorethylen, bekannt als Teflon
@@ -15,6 +16,7 @@ description:
   pt: Politetrafluoretileno, conhecido como Teflon
   uk: Політетрафторетилен, відомий як тефлон
   zh_CN: 聚四氟乙烯，即特氟龙
+  it: Politetrafluoroetilene, noto come Teflon
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.3

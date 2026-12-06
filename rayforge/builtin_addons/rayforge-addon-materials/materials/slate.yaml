@@ -7,6 +7,7 @@ name:
   pt: Ardósia
   uk: Сланець
   zh_CN: 板岩
+  it: Ardesia
 description:
   default: Fine-grained metamorphic rock
   de: Feinkörniges metamorphes Gestein
@@ -15,6 +16,7 @@ description:
   pt: Rocha metamórfica de grão fino
   uk: Дрібнозерниста метаморфічна порода
   zh_CN: 细粒变质岩
+  it: Roccia metamorfica a grana fine
 category:
   default: Stone
   de: Stein
@@ -23,6 +25,7 @@ category:
   pt: Pedra
   uk: Камінь
   zh_CN: 石材
+  it: Pietra
 appearance:
   absorption:
     blue: 0.6

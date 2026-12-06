@@ -7,6 +7,7 @@ name:
   pt: Latão
   uk: Латунь
   zh_CN: 黄铜
+  it: Ottone
 description:
   default: Copper-zinc alloy with golden appearance
   de: Kupfer-Zink-Legierung mit goldenem Aussehen
@@ -15,6 +16,7 @@ description:
   pt: Liga de cobre e zinco com aparência dourada
   uk: Сплав міді та цинку з золотистим виглядом
   zh_CN: 具有金色外观的铜锌合金
+  it: 'Lega di rame e zinco dall''aspetto dorato'
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

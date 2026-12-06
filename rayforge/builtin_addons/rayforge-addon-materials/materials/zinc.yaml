@@ -7,6 +7,7 @@ name:
   pt: Zinco
   uk: Цинк
   zh_CN: 锌
+  it: Zinco
 description:
   default: Bluish-white metal used for galvanizing
   de: Bläulich-weißes Metall für die Verzinkung
@@ -15,6 +16,7 @@ description:
   pt: Metal branco azulado usado para galvanização
   uk: Блакитно-білий метал для оцинковування
   zh_CN: 蓝白色金属，用于镀锌
+  it: Metallo bianco-azzurro usato per la zincatura
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

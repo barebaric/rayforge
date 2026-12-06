@@ -7,6 +7,7 @@ name:
   pt: Nogueira Americana
   uk: Гікорі
   zh_CN: 山核桃木
+  it: Hickory
 description:
   default: Tough hard hardwood
   de: Zähes hartes Hartholz
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura e resistente
   uk: Міцна тверда деревина
   zh_CN: 坚韧的硬木
+  it: Legno duro tenace e compatto
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.7

@@ -1,0 +1,434 @@
+# Italian translations for Rayforge.
+# Copyright (C) 2026 The Rayforge Project
+# This file is distributed under the same license as the Rayforge package.
+msgid ""
+msgstr ""
+"Project-Id-Version: Rayforge\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-22 16:56+0100\n"
+"PO-Revision-Date: 2026-12-04 09:51+0100\n"
+"Last-Translator: \n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Allow Flipping"
+msgstr "Consenti inversione"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Allow reversing path direction for shorter travel"
+msgstr ""
+"Consente di invertire la direzione del percorso per ridurre gli spostamenti"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Preserve First Workpiece"
+msgstr "Mantieni primo pezzo"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Keep the first workpiece at its original position"
+msgstr "Mantiene il primo pezzo nella sua posizione originale"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Choose Best Start Point"
+msgstr "Scegli punto di partenza migliore"
+
+#: post_processors/widgets/optimize_group.py
+msgid ""
+"Start closed paths at the vertex nearest the laser head to shorten travel "
+"moves."
+msgstr ""
+"Fa iniziare i percorsi chiusi dal vertice più vicino alla testa laser per "
+"ridurre gli spostamenti a vuoto."
+
+#: post_processors/widgets/optimize_group.py
+msgid "Prefer Corners"
+msgstr "Preferisci gli angoli"
+
+#: post_processors/widgets/optimize_group.py
+msgid ""
+"Start closed paths at a sharp corner where the path has one, which makes the "
+"seam less visible."
+msgstr ""
+"Fa iniziare i percorsi chiusi da uno spigolo vivo, se presente, così la "
+"giunzione è meno visibile."
+
+#: post_processors/widgets/optimize_group.py
+msgid "Merge Scanlines"
+msgstr "Unisci linee di scansione"
+
+#: post_processors/widgets/optimize_group.py
+msgid ""
+"Merges nearby parallel cut lines into longer scanlines when this is faster "
+"for the machine's acceleration."
+msgstr ""
+"Unisce linee di taglio parallele vicine in linee di scansione più lunghe "
+"quando è più veloce per l'accelerazione della macchina."
+
+#: post_processors/widgets/optimize_group.py
+msgid "Max gap"
+msgstr "Spazio massimo"
+
+#: post_processors/widgets/optimize_group.py
+msgid ""
+"Maximum gap to bridge at zero power; 0 decides automatically from the "
+"machine's acceleration"
+msgstr ""
+"Spazio massimo da colmare a potenza zero; con 0 viene deciso automaticamente "
+"in base all'accelerazione della macchina"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Reorder Scan Lines"
+msgstr "Riordina linee di scansione"
+
+#: post_processors/widgets/optimize_group.py
+msgid ""
+"Reorder raster scan lines for shorter travel. Raster rows normally keep their"
+" order: reordering makes the machine hop its Y axis between rows, which can "
+"cause banding."
+msgstr ""
+"Riordina le linee di scansione raster per ridurre gli spostamenti. Di norma "
+"le righe raster mantengono il loro ordine: il riordino fa saltare l'asse Y "
+"tra le righe e può causare striature."
+
+#: post_processors/widgets/optimize_group.py
+msgid "Toggle Flipping"
+msgstr "Attiva/disattiva inversione"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Toggle Preserve First Workpiece"
+msgstr "Attiva/disattiva mantenimento primo pezzo"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Toggle Choose Best Start Point"
+msgstr "Attiva/disattiva scelta del punto di partenza migliore"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Toggle Prefer Corners"
+msgstr "Attiva/disattiva preferenza per gli angoli"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Change maximum bridged gap"
+msgstr "Modifica spazio massimo colmato"
+
+#: post_processors/widgets/optimize_group.py
+msgid "Toggle Reorder Scan Lines"
+msgstr "Attiva/disattiva riordino linee di scansione"
+
+#: post_processors/widgets/overscan_group.py
+msgid "This machine adds overscan automatically; the setting has no effect."
+msgstr ""
+"Questa macchina aggiunge l'overscan automaticamente; l'impostazione non ha "
+"effetto."
+
+#: post_processors/widgets/overscan_group.py
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Automatic Distance"
+msgstr "Distanza automatica"
+
+#: post_processors/widgets/overscan_group.py
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Calculate distance based on speed and acceleration with safety factor"
+msgstr ""
+"Calcola la distanza in base a velocità e accelerazione con fattore di "
+"sicurezza"
+
+#: post_processors/widgets/overscan_group.py
+msgid "Overscan Distance"
+msgstr "Distanza di overscan"
+
+#: post_processors/widgets/overscan_group.py
+msgid "Manual distance setting"
+msgstr "Impostazione manuale della distanza"
+
+#: post_processors/widgets/overscan_group.py
+msgid "Toggle Auto Overscan"
+msgstr "Attiva/disattiva overscan automatico"
+
+#: post_processors/widgets/overscan_group.py
+msgid "Auto Calculate Overscan Distance"
+msgstr "Calcola automaticamente la distanza di overscan"
+
+#: post_processors/widgets/overscan_group.py
+msgid "Disable Auto Overscan"
+msgstr "Disattiva overscan automatico"
+
+#: post_processors/widgets/overscan_group.py
+msgid "Change Overscan Distance"
+msgstr "Modifica distanza di overscan"
+
+#: post_processors/widgets/smooth_group.py
+msgid "Smoothness"
+msgstr "Morbidezza"
+
+#: post_processors/widgets/smooth_group.py
+msgid "Higher values produce smoother curves"
+msgstr "Valori più alti producono curve più morbide"
+
+#: post_processors/widgets/smooth_group.py
+msgid "Corner Angle Threshold"
+msgstr "Soglia angolo spigolo"
+
+#: post_processors/widgets/smooth_group.py
+msgid "Angles sharper than this are kept as corners (degrees)"
+msgstr ""
+"Gli angoli più acuti di questo valore vengono mantenuti come spigoli (gradi)"
+
+#: post_processors/widgets/smooth_group.py
+msgid "Change smoothness"
+msgstr "Modifica morbidezza"
+
+#: post_processors/widgets/smooth_group.py
+msgid "Change corner angle"
+msgstr "Modifica angolo spigolo"
+
+#: post_processors/widgets/crop_group.py
+msgid "Offset"
+msgstr "Offset"
+
+#: post_processors/widgets/crop_group.py
+msgid "Grow/shrink stock boundary before cropping"
+msgstr "Ingrandisce/riduce il bordo del materiale prima del ritaglio"
+
+#: post_processors/widgets/crop_group.py
+msgid "Change Crop Offset"
+msgstr "Modifica offset di ritaglio"
+
+#: post_processors/widgets/multipass_group.py
+msgid "Number of Passes"
+msgstr "Numero di passate"
+
+#: post_processors/widgets/multipass_group.py
+msgid "How often to repeat the entire step"
+msgstr "Quante volte ripetere l'intero passaggio"
+
+#: post_processors/widgets/multipass_group.py
+msgid "Z Step-Down per Pass"
+msgstr "Discesa Z per passata"
+
+#: post_processors/widgets/multipass_group.py
+msgid "Distance to lower Z-axis for each subsequent pass"
+msgstr "Distanza di abbassamento dell'asse Z per ogni passata successiva"
+
+#: post_processors/widgets/multipass_group.py
+msgid "Change number of passes"
+msgstr "Modifica numero di passate"
+
+#: post_processors/widgets/multipass_group.py
+msgid "Change Z Step-Down"
+msgstr "Modifica discesa Z"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Lead-In Distance"
+msgstr "Distanza di attacco"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Distance of zero-power move before cut starts"
+msgstr "Distanza del movimento a potenza zero prima dell'inizio del taglio"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Lead-Out Distance"
+msgstr "Distanza di uscita"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Distance of zero-power move after cut ends"
+msgstr "Distanza del movimento a potenza zero dopo la fine del taglio"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Toggle Auto Lead-In/Out"
+msgstr "Attiva/disattiva attacco/uscita automatici"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Auto Calculate Lead-In/Out Distance"
+msgstr "Calcola automaticamente la distanza di attacco/uscita"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Disable Auto Lead-In/Out"
+msgstr "Disattiva attacco/uscita automatici"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Change Lead-In Distance"
+msgstr "Modifica distanza di attacco"
+
+#: post_processors/widgets/lead_in_out_group.py
+msgid "Change Lead-Out Distance"
+msgstr "Modifica distanza di uscita"
+
+#: post_processors/widgets/perforation_group.py
+msgid "Cut Length"
+msgstr "Lunghezza taglio"
+
+#: post_processors/widgets/perforation_group.py
+msgid "Distance the laser fires before each gap"
+msgstr "Distanza in cui il laser è acceso prima di ogni interruzione"
+
+#: post_processors/widgets/perforation_group.py
+msgid "Skip Length"
+msgstr "Lunghezza salto"
+
+#: post_processors/widgets/perforation_group.py
+msgid "Distance travelled with the laser off between cuts"
+msgstr "Distanza percorsa con il laser spento tra un taglio e l'altro"
+
+#: post_processors/widgets/perforation_group.py
+msgid "Change perforation cut length"
+msgstr "Modifica lunghezza di taglio della perforazione"
+
+#: post_processors/widgets/perforation_group.py
+msgid "Change perforation skip length"
+msgstr "Modifica lunghezza di salto della perforazione"
+
+#: post_processors/widgets/merge_lines_group.py
+msgid "Tolerance"
+msgstr "Tolleranza"
+
+#: post_processors/widgets/merge_lines_group.py
+msgid "Maximum distance for lines to be considered overlapping"
+msgstr "Distanza massima perché le linee siano considerate sovrapposte"
+
+#: post_processors/widgets/merge_lines_group.py
+msgid "Change merge tolerance"
+msgstr "Modifica tolleranza di unione"
+
+#: post_processors/widgets/mesh_correction_group.py
+msgid "Focus Offset"
+msgstr "Offset di fuoco"
+
+#: post_processors/widgets/mesh_correction_group.py
+msgid "Distance above the probed surface for the focus point"
+msgstr "Distanza del punto di fuoco sopra la superficie tastata"
+
+#: post_processors/widgets/mesh_correction_group.py
+msgid "Subdivide at Grid Lines"
+msgstr "Suddividi sulle linee della griglia"
+
+#: post_processors/widgets/mesh_correction_group.py
+msgid ""
+"Split straight cuts at the mesh grid lines so Z follows the bed between probe"
+" points. This increases the number of commands, most noticeably for raster "
+"engraving."
+msgstr ""
+"Divide i tagli rettilinei sulle linee della griglia della mappa, così la Z "
+"segue il piano tra i punti tastati. Aumenta il numero di comandi, soprattutto"
+" nell'incisione raster."
+
+#: post_processors/widgets/mesh_correction_group.py
+msgid ""
+"No bed mesh has been probed yet. Probe one on the Bed Mesh page in the "
+"machine settings."
+msgstr ""
+"Non è ancora stata tastata nessuna mappa del piano. Tastala nella pagina "
+"Mappa del piano delle impostazioni macchina."
+
+#: post_processors/widgets/mesh_correction_group.py
+msgid "Change Bed Mesh Focus Offset"
+msgstr "Modifica offset di fuoco della mappa del piano"
+
+#: post_processors/widgets/mesh_correction_group.py
+msgid "Toggle Mesh Subdivision"
+msgstr "Attiva/disattiva suddivisione della mappa"
+
+#: post_processors/transformers/lead_in_out_transformer.py
+msgid "Lead-In/Out"
+msgstr "Attacco/uscita"
+
+#: post_processors/transformers/lead_in_out_transformer.py
+msgid "Adds zero-power lead-in and lead-out moves to vector contours."
+msgstr ""
+"Aggiunge movimenti di attacco e di uscita a potenza zero ai contorni "
+"vettoriali."
+
+#: post_processors/transformers/optimize_transformer.py
+msgid "Optimize Path"
+msgstr "Ottimizza percorso"
+
+#: post_processors/transformers/optimize_transformer.py
+msgid "Minimizes travel distance by reordering segments."
+msgstr "Riduce la distanza degli spostamenti riordinando i segmenti."
+
+#: post_processors/transformers/bidir_scan_offset_transformer.py
+msgid "Bidirectional Scan Offset"
+msgstr "Offset scansione bidirezionale"
+
+#: post_processors/transformers/bidir_scan_offset_transformer.py
+msgid ""
+"Shifts right-to-left raster passes along X to correct scan-direction skew."
+msgstr ""
+"Sposta lungo X le passate raster da destra a sinistra per correggere lo "
+"sfasamento dovuto alla direzione di scansione."
+
+#: post_processors/transformers/smooth_transformer.py
+msgid "Smooth Path"
+msgstr "Leviga percorso"
+
+#: post_processors/transformers/smooth_transformer.py
+msgid "Smooths the path by applying a Gaussian filter."
+msgstr "Leviga il percorso applicando un filtro gaussiano."
+
+#: post_processors/transformers/merge_lines_transformer.py
+msgid "Merge Lines"
+msgstr "Unisci linee"
+
+#: post_processors/transformers/merge_lines_transformer.py
+msgid "Merges overlapping lines to avoid double passing."
+msgstr "Unisce le linee sovrapposte per evitare doppi passaggi."
+
+#: post_processors/transformers/perforation_transformer.py
+msgid "Perforation"
+msgstr "Perforazione"
+
+#: post_processors/transformers/perforation_transformer.py
+msgid ""
+"Cuts in dashes: the laser fires for the cut length and skips the skip length"
+msgstr ""
+"Taglia a tratti: il laser è acceso per la lunghezza di taglio e salta per la "
+"lunghezza di salto"
+
+#: post_processors/transformers/overscan_transformer.py
+msgid "Overscan"
+msgstr "Overscan"
+
+#: post_processors/transformers/overscan_transformer.py
+msgid "Extends raster lines to ensure constant engraving speed."
+msgstr ""
+"Prolunga le linee raster per garantire una velocità di incisione costante."
+
+#: post_processors/transformers/crop_transformer.py
+msgid "Crop to Stock"
+msgstr "Ritaglia al materiale"
+
+#: post_processors/transformers/crop_transformer.py
+msgid "Crops cutting lines to stock boundary."
+msgstr "Ritaglia le linee di taglio al bordo del materiale."
+
+#: post_processors/transformers/mesh_correction_transformer.py
+msgid "Bed Mesh Correction"
+msgstr "Correzione mappa del piano"
+
+#: post_processors/transformers/mesh_correction_transformer.py
+msgid ""
+"Compensates an uneven work surface using the machine's probed bed height map."
+msgstr ""
+"Compensa una superficie di lavoro irregolare usando la mappa delle altezze "
+"del piano tastata dalla macchina."
+
+#: post_processors/transformers/multipass_transformer.py
+msgid "Multi-Pass"
+msgstr "Multi-passata"
+
+#: post_processors/transformers/multipass_transformer.py
+msgid "Repeats the path multiple times, optionally stepping down in Z."
+msgstr "Ripete il percorso più volte, con eventuale discesa in Z."
+
+#: post_processors/transformers/tabs_transformer.py
+msgid "Tabs"
+msgstr "Ponticelli"
+
+#: post_processors/transformers/tabs_transformer.py
+msgid "Creates holding tabs by adding gaps or reducing power on cut paths"
+msgstr ""
+"Crea ponticelli di tenuta aggiungendo interruzioni o riducendo la potenza sui"
+" percorsi di taglio"

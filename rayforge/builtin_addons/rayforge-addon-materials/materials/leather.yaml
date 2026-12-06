@@ -7,6 +7,7 @@ name:
   pt: Couro
   uk: Шкіра
   zh_CN: 皮革
+  it: Cuoio
 description:
   default: Durable flexible material from animal hide
   de: Langlebiges flexibles Material aus Tierhaut
@@ -15,6 +16,7 @@ description:
   pt: Material flexível e durável de pele animal
   uk: Міцний гнучкий матеріал зі шкіри тварин
   zh_CN: 源自动物皮的耐用柔韧材料
+  it: Materiale flessibile e resistente ricavato da pelle animale
 category:
   default: Organic
   de: Organisch
@@ -23,6 +25,7 @@ category:
   pt: Orgânico
   uk: Органічний
   zh_CN: 有机材料
+  it: Organico
 appearance:
   absorption:
     blue: 0.85

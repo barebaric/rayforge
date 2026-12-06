@@ -7,6 +7,7 @@ name:
   pt: Cobre
   uk: Мідь
   zh_CN: 铜
+  it: Rame
 description:
   default: Reddish-orange conductive metal
   de: Rötlich-oranges leitfähiges Metall
@@ -15,6 +16,7 @@ description:
   pt: Metal condutor de cor laranja avermelhado
   uk: Червонувато-помаранчевий провідний метал
   zh_CN: 红橙色的导电金属
+  it: Metallo conduttore rosso-arancio
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4
