@@ -49,7 +49,7 @@ Rayforge 提供统一的导入对话框，为所有支持的文件类型提供�
 - 为 SVG 文件**选择导入方式**（直接矢量或描摹）
 - **调整参数**，如阈值、反转和自动阈值
 
-![导入对话框](/screenshots/import-dialog.webp)
+![导入对话框](/screenshots/import-dialog-svg.webp)
 
 ### 图层来源
 

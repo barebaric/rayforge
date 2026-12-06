@@ -43,7 +43,10 @@ class GcodeImporter(DxfImporter):
         ImporterFeature.DIRECT_VECTOR,
     }
 
-    layer_sources = (LayerSource.FLAT,)
+    #: G-code has one implicit layer, which the importer names after the
+    #: file. Reporting it keeps the dialog's layer list consistent with
+    #: every other format rather than hiding it for this one.
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)

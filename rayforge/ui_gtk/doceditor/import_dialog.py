@@ -301,6 +301,13 @@ class ImportDialog(PatchedDialogWindow):
         preferences_page.add(self.layers_group)
         self.layers_group.add(self.layer_source_row)
 
+        # Where imported parts go is a workflow question, not a layer
+        # question, so it gets a group of its own.
+        self.workflows_group = Adw.PreferencesGroup(title=_("Workflows"))
+        self.workflows_group.set_visible(False)
+        preferences_page.add(self.workflows_group)
+        self.workflows_group.add(self.new_workflows_switch)
+
         # Trace Settings Group
         self.trace_group = Adw.PreferencesGroup(title=_("Trace Settings"))
         preferences_page.add(self.trace_group)
@@ -588,15 +595,15 @@ class ImportDialog(PatchedDialogWindow):
 
         self._layer_widgets.clear()
         if not self._manifest:
-            return
-        if not self._layer_source_choices():
             self.layers_group.set_visible(False)
             return
 
-        self.layers_group.set_visible(True)
         source = self._get_layer_source()
+        self.workflows_group.set_visible(True)
+        # A flat import has no layers to pick from, so the whole group
+        # would be a heading with nothing under it.
         if source is LayerSource.FLAT:
-            # Nothing to select: the import is not divided by anything.
+            self.layers_group.set_visible(False)
             return
 
         is_color_source = source is LayerSource.COLORS
@@ -606,7 +613,10 @@ class ImportDialog(PatchedDialogWindow):
             else self._manifest.layers
         )
         if not layer_infos:
+            self.layers_group.set_visible(self.layer_source_row.get_visible())
             return
+
+        self.layers_group.set_visible(True)
 
         expander = Adw.ExpanderRow(title=_("Select Layers"), expanded=True)
         self.layers_group.add(expander)
@@ -633,15 +643,15 @@ class ImportDialog(PatchedDialogWindow):
                 valign=Gtk.Align.CENTER,
             )
             switch.set_sensitive(not is_empty)
-            switch.connect("notify::active", self._schedule_preview_update)
+            switch.connect(
+                "notify::active", self._on_layer_switch_toggled, switch
+            )
 
             row.add_suffix(switch)
             row.set_activatable_widget(switch)
             expander.add_row(row)
 
             self._layer_widgets[switch] = layer_info.id
-
-        expander.add_row(self.new_workflows_switch)
 
     def _populate_layer_source_row(self):
         """Offer exactly the layer sources this importer supports.
@@ -675,6 +685,21 @@ class ImportDialog(PatchedDialogWindow):
             self.layer_source_row.set_selected(selected)
         finally:
             self._in_update = was_updating
+
+    def _on_layer_switch_toggled(self, switch, *args):
+        """Keep at least one layer on, so an import is never empty.
+
+        Switching the last selected layer off would import nothing at
+        all, which is never what the user wants from the Import button.
+        """
+        if not switch.get_active() and not self._get_active_layer_ids():
+            switch.handler_block_by_func(self._on_layer_switch_toggled)
+            try:
+                switch.set_active(True)
+            finally:
+                switch.handler_unblock_by_func(self._on_layer_switch_toggled)
+            return
+        self._schedule_preview_update()
 
     def _get_active_layer_ids(self) -> list[str] | None:
         if not self._layer_widgets:

@@ -58,7 +58,7 @@ all supported file types. The dialog allows you to:
 - **Choose import method** for SVG files (direct vectors or trace)
 - **Adjust parameters** like threshold, invert, and auto-threshold
 
-![Import Dialog](/screenshots/import-dialog.webp)
+![Import Dialog](/screenshots/import-dialog-svg.webp)
 
 ### Layer Source
 
@@ -75,7 +75,20 @@ workflow. Formats that can express more offer:
 - **Flat import**: one workflow for the whole file, with the parts still arranged as the file has
   them.
 
-Choosing **Flat import** hides the layer list, because there is nothing to select.
+Choosing Choosing **Flat import** hides the layer list, because there is nothing to select.
+
+What the dialog offers depends on the format. A file with a single layer still lists it, and the
+last remaining layer cannot be switched off, so an import always brings something in.
+
+![Import dialog for SVG](/screenshots/import-dialog-svg.webp)
+
+![Import dialog for DXF](/screenshots/import-dialog-dxf.webp)
+
+![Import dialog for LightBurn](/screenshots/import-dialog-lightburn.webp)
+
+![Import dialog for PDF](/screenshots/import-dialog-pdf.webp)
+
+![Import dialog for a bitmap](/screenshots/import-dialog-png.webp)
 
 ### New Workflows
 

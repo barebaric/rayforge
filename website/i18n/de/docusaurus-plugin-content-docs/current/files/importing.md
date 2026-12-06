@@ -52,7 +52,7 @@ Konfigurationsoptionen für alle unterstützten Dateitypen bietet. Der Dialog er
 - **Importmethode wählen** für SVG-Dateien (direkte Vektoren oder Tracing)
 - **Parameter anpassen** wie Schwellenwert, Invertieren und Auto-Schwellenwert
 
-![Import-Dialog](/screenshots/import-dialog.webp)
+![Import-Dialog](/screenshots/import-dialog-svg.webp)
 
 ### Ebenenquelle
 

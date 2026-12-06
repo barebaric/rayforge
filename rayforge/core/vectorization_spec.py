@@ -20,13 +20,6 @@ class LayerImportMode(Enum):
     NEW_WORKFLOWS = "new_workflows"
 
 
-#: Values written by older documents, mapped to their replacements.
-_LEGACY_IMPORT_MODES = {
-    "new_layers": LayerImportMode.NEW_WORKFLOWS.value,
-    "flatten": LayerImportMode.NEW_WORKFLOWS.value,
-}
-
-
 class LayerSource(Enum):
     """Determines how the content of a vector source file is divided.
 
@@ -39,10 +32,6 @@ class LayerSource(Enum):
     LAYERS = "layers"
     COLORS = "colors"
     FLAT = "flat"
-
-
-#: Layer source values written by older versions.
-_LEGACY_LAYER_SOURCES = {"svg_layers": LayerSource.LAYERS.value}
 
 
 @dataclass
@@ -131,26 +120,12 @@ class PassthroughSpec(VectorizationSpec):
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PassthroughSpec:
-        source_str = data.get("layer_source")
-        if source_str:
-            source_str = _LEGACY_LAYER_SOURCES.get(source_str, source_str)
-        else:
-            source_str = LayerSource.LAYERS.value
+        source_str = data.get("layer_source") or LayerSource.LAYERS.value
         layer_source = LayerSource(source_str)
-
-        mode_str = data.get("layer_import_mode")
-        if mode_str:
-            mode = LayerImportMode(
-                _LEGACY_IMPORT_MODES.get(mode_str, mode_str)
-            )
-        elif "create_new_layers" in data:
-            if data["create_new_layers"]:
-                mode = LayerImportMode.NEW_WORKFLOWS
-            else:
-                layer_source = LayerSource.FLAT
-                mode = LayerImportMode.NEW_WORKFLOWS
-        else:
-            mode = LayerImportMode.MAP_TO_EXISTING
+        mode = LayerImportMode(
+            data.get("layer_import_mode")
+            or LayerImportMode.MAP_TO_EXISTING.value
+        )
         return cls(
             active_layer_ids=data.get("active_layer_ids"),
             layer_import_mode=mode,

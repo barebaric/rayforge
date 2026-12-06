@@ -54,7 +54,7 @@ de :
 - **Choisir la méthode d'importation** pour les fichiers SVG (vecteurs directs ou vectorisation)
 - **Ajuster les paramètres** comme le seuil, l'inversion et le seuil automatique
 
-![Boîte de dialogue d'importation](/screenshots/import-dialog.webp)
+![Boîte de dialogue d'importation](/screenshots/import-dialog-svg.webp)
 
 ### Source des calques
 

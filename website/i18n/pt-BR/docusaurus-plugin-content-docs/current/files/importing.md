@@ -52,7 +52,7 @@ de configuração para todos os tipos de arquivo suportados. O diálogo permite:
 - **Escolher o método de importação** para arquivos SVG (vetores diretos ou vetorização)
 - **Ajustar parâmetros** como limiar, inverter e limiar automático
 
-![Diálogo de importação](/screenshots/import-dialog.webp)
+![Diálogo de importação](/screenshots/import-dialog-svg.webp)
 
 ### Origem das camadas
 

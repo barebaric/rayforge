@@ -4,6 +4,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
+from pathlib import Path
+
 import pytest
 import yaml
 from gi.repository import Gtk
@@ -125,4 +127,57 @@ def test_reimport_spec_does_not_change_remembered_choice(
 
     assert _selected_source(dialog) == LayerSource.LAYERS
     assert ui_context_initializer.config.import_layer_source is None
+    dialog.destroy()
+
+
+def _make_dialog_for(editor, tmp_path, name, data, mime, cls):
+    path = tmp_path / name
+    path.write_bytes(data)
+    return ImportDialog(
+        Gtk.Window(),
+        editor,
+        path,
+        mime,
+        cls.features,
+        layer_sources=cls.layer_sources,
+    )
+
+
+@pytest.mark.ui
+def test_a_single_layer_is_still_listed(editor, tmp_path):
+    """One layer is a layer: it is shown like any other, not hidden."""
+    from rayforge.image.dxf.importer import DxfImporter
+
+    data = (
+        Path(__file__).parent.parent.parent / "image" / "dxf" / "circle.dxf"
+    ).read_bytes()
+    dialog = _make_dialog_for(
+        editor,
+        tmp_path,
+        "circle.dxf",
+        data,
+        "image/vnd.dxf",
+        DxfImporter,
+    )
+
+    assert dialog.layers_group.get_visible()
+    assert len(dialog._layer_widgets) == 1
+    dialog.destroy()
+
+
+@pytest.mark.ui
+def test_the_last_layer_cannot_be_switched_off(editor, tmp_path):
+    """An import with no layers selected would import nothing."""
+    dialog = _make_dialog(editor, tmp_path)
+
+    switches = list(dialog._layer_widgets)
+    assert len(switches) >= 2
+
+    # Turn them all off; the last one is refused and stays on.
+    for switch in switches:
+        switch.set_active(False)
+
+    assert [s.get_active() for s in switches].count(True) == 1
+    active = dialog._get_active_layer_ids()
+    assert active is not None and len(active) == 1
     dialog.destroy()

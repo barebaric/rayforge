@@ -52,7 +52,7 @@ y opciones de configuración para todos los tipos de archivo admitidos. El diál
 - **Elegir el método de importación** para archivos SVG (vectores directos o trazo)
 - **Ajustar parámetros** como umbral, invertir y umbral automático
 
-![Diálogo de importación](/screenshots/import-dialog.webp)
+![Diálogo de importación](/screenshots/import-dialog-svg.webp)
 
 ### Origen de capas
 

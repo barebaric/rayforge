@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 4
+CURRENT_DOC_SCHEMA_VERSION = 5
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -559,11 +559,47 @@ def _migrate_v3_to_v4(data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _migrate_v4_to_v5(data: dict[str, Any]) -> dict[str, Any]:
+    """Rewrites the old import options into a layer source.
+
+    ``LayerImportMode`` used to carry a third state, ``flatten``, and the
+    spec carried a ``group_imported_layers`` flag. Both described what the
+    import divided a file into, which ``layer_source`` states directly now,
+    so they are consumed here rather than in ``PassthroughSpec.from_dict``:
+    the model only ever sees the current shape.
+    """
+    result = copy.deepcopy(data)
+
+    def _rewrite(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            segment = item.get("source_segment")
+            if isinstance(segment, dict):
+                spec = segment.get("vectorization_spec")
+                if isinstance(spec, dict):
+                    spec = dict(spec)
+                    spec.pop("group_imported_layers", None)
+                    if spec.get("layer_source") == "svg_layers":
+                        spec["layer_source"] = "layers"
+                    if spec.get("layer_import_mode") == "flatten":
+                        spec["layer_import_mode"] = "new_workflows"
+                        spec["layer_source"] = "flat"
+                    if spec.get("layer_import_mode") == "new_layers":
+                        spec["layer_import_mode"] = "new_workflows"
+                    segment = dict(segment)
+                    segment["vectorization_spec"] = spec
+                    item["source_segment"] = segment
+            _rewrite(item.get("children") or [])
+
+    _rewrite(result.get("children") or [])
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
     4: _migrate_v3_to_v4,
+    5: _migrate_v4_to_v5,
 }
 
 
