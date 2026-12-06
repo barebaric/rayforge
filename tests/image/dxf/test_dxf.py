@@ -806,26 +806,72 @@ class TestDXFBlockGroups:
         assert len(groups) == 1
         assert groups[0].name == "TestBlock"
 
-    def test_every_layer_covering_a_block_lists_it_as_its_target(
+    def test_a_block_on_two_layers_names_each_layers_own_parts(
         self, block_layer_dxf_importer: DxfImporter
     ):
-        """A block on two layers is a target of both layers' workflows.
+        """A block no layer fully covers is named part by part.
 
-        A layer names the targets it covers, and a block is one target,
-        so the document stage can build a step for the block in each layer's
-        workflow rather than one step per part inside it.
+        The block draws on two layers, so neither layer covers the whole
+        block and neither may stand for it. Each layer names the parts it
+        draws, which is what keeps a layer's steps to its own parts.
         """
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
         result = block_layer_dxf_importer.get_doc_items(spec)
         assert result and result.payload
 
         (group,) = _groups_of(result.payload.items)
+        by_uid = {
+            item.uid: item
+            for top in result.payload.items
+            for item in [top] + top.get_descendants()
+        }
         by_layer = {
             info.layer_id: info for info in result.payload.source_layers
         }
         assert set(by_layer) == {"LAYER_A", "LAYER_B"}
-        for info in by_layer.values():
-            assert group.uid in info.target_uids
+        for layer_id, info in by_layer.items():
+            assert group.uid not in info.target_uids
+            assert info.target_uids
+            for uid in info.target_uids:
+                part = by_uid[uid]
+                assert isinstance(part, WorkPiece)
+                segment = part.source_segment
+                assert segment is not None
+                assert segment.layer_id == layer_id
+
+    def test_a_layers_step_runs_only_its_own_parts(
+        self, block_layer_dxf_importer: DxfImporter
+    ):
+        """A layer's targets must not pull in another layer's parts.
+
+        A block spanning two layers cannot be a target of either layer,
+        because a step that targets the group would run both parts and
+        both layers' operations would apply to all of them.
+        """
+        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+
+        by_uid = {
+            item.uid: item
+            for top in result.payload.items
+            for item in [top] + top.get_descendants()
+        }
+        for info in result.payload.source_layers:
+            layers_run: set[str | None] = set()
+            for uid in info.target_uids:
+                item = by_uid[uid]
+                if isinstance(item, Group):
+                    parts: list[WorkPiece] = item.all_workpieces
+                elif isinstance(item, WorkPiece):
+                    parts = [item]
+                else:
+                    parts = []
+                assert parts
+                for part in parts:
+                    segment = part.source_segment
+                    layers_run.add(segment.layer_id if segment else None)
+            assert layers_run == {info.layer_id}
 
     def test_nested_block_is_one_group(
         self, nested_block_dxf_importer: DxfImporter

@@ -123,37 +123,31 @@ class ItemAssembler:
 
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
-        built_layers: dict[str, SourceLayerInfo] = {}
         layers = layers or []
         source_layers_by_id = {layer.layer_id: layer for layer in layers}
         colors = self._layer_colors(layout_plan, layers)
 
         logger.debug(f"ItemAssembler: document_bounds={document_bounds}")
 
-        def record_target(target: DocItem, covering: list[str | None]) -> None:
-            """List a built target under every layer that covers it.
+        part_layers: dict[str, list[str | None]] = {}
+        layer_order: list[str] = []
 
-            A layer names the targets it covers, and a target can be
-            covered by several layers, so it is listed under each. A group
-            is recorded as the target itself, not as its parts, which is
-            what lets a step target the group.
+        def record_target(target: DocItem, covering: list[str | None]) -> None:
+            """Remember which layers cover a built part.
+
+            A part can be covered by several layers, so it is listed
+            under each. The document's targets are decided once the whole
+            tree is built, because a target is only worth naming when it
+            cannot be replaced by a group around it.
             """
+            if not isinstance(target, WorkPiece):
+                return
+            part_layers[target.uid] = list(covering)
             for layer_id in covering:
                 if not layer_id or layer_id == "__default__":
                     continue
-                info = built_layers.get(layer_id)
-                if info is None:
-                    info = SourceLayerInfo(
-                        layer_id=layer_id,
-                        name=_layer_name(source_layers_by_id, layer_id),
-                        color=colors.get(layer_id),
-                        settings=_layer_settings(
-                            source_layers_by_id, layer_id
-                        ),
-                    )
-                    built_layers[layer_id] = info
-                    source_layers.append(info)
-                info.target_uids.append(target.uid)
+                if layer_id not in layer_order:
+                    layer_order.append(layer_id)
 
         def build(item: LayoutItem) -> DocItem | None:
             """One DocItem for one layout item, children included."""
@@ -256,7 +250,89 @@ class ItemAssembler:
             self._fit_group_to_children(imported_group)
             items = [imported_group]
 
+        source_layers = self._layer_targets(
+            items,
+            part_layers,
+            layer_order,
+            source_layers_by_id,
+            colors,
+        )
         return items, source_layers
+
+    @classmethod
+    def _layer_targets(
+        cls,
+        items: list[DocItem],
+        part_layers: dict[str, list[str | None]],
+        layer_order: list[str],
+        source_layers_by_id: dict[str | None, SourceLayer],
+        colors: dict[str, str],
+    ) -> list[SourceLayerInfo]:
+        """The targets of each layer, with no target naming a larger one.
+
+        A layer names the content it covers. Naming every part would be
+        correct but redundant, so a group stands for its parts whenever
+        the layer covers all of them. A group the layer only partly
+        covers cannot stand for it, and that layer names the parts it
+        does cover instead, so each layer's steps run its own parts and
+        nothing else.
+        """
+        infos: list[SourceLayerInfo] = []
+        for layer_id in layer_order:
+            info = SourceLayerInfo(
+                layer_id=layer_id,
+                name=_layer_name(source_layers_by_id, layer_id),
+                color=colors.get(layer_id),
+                settings=_layer_settings(source_layers_by_id, layer_id),
+            )
+            for item in items:
+                cls._add_targets(item, layer_id, part_layers, info)
+            infos.append(info)
+        return infos
+
+    @classmethod
+    def _add_targets(
+        cls,
+        item: DocItem,
+        layer_id: str,
+        part_layers: dict[str, list[str | None]],
+        info: SourceLayerInfo,
+    ) -> None:
+        """Name the biggest item of this subtree that *layer_id* covers.
+
+        A group fully covered by the layer stands for all of it, so the
+        walk stops there. A group only partly covered is entered, and the
+        parts of it the layer covers are named instead.
+        """
+        covers = cls._covers_everything(item, layer_id, part_layers)
+        if covers:
+            info.target_uids.append(item.uid)
+            return
+        if isinstance(item, Group):
+            for child in item.children:
+                cls._add_targets(child, layer_id, part_layers, info)
+
+    @staticmethod
+    def _covers_everything(
+        item: DocItem,
+        layer_id: str,
+        part_layers: dict[str, list[str | None]],
+    ) -> bool:
+        """Whether *layer_id* covers every part of an item.
+
+        A part is covered by the layers it was placed for. A group is
+        covered only when the layer covers all of its parts, which is
+        what lets the group stand in for them.
+        """
+        if isinstance(item, WorkPiece):
+            parts: list[WorkPiece] = [item]
+        elif isinstance(item, Group):
+            parts = item.all_workpieces
+        else:
+            return False
+        if not parts:
+            return False
+        return all(layer_id in part_layers.get(part.uid, []) for part in parts)
 
     @staticmethod
     def _layer_colors(
