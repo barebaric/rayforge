@@ -901,8 +901,9 @@ class TestDXFBlockGroups:
         """A block with no geometry of its own is covered by its children.
 
         The outer block draws nothing and places the inner block, so the
-        only layer that reaches it is the one the shape is on. A layer
-        covering a node is what turns into a step over it.
+        only layer that reaches it is the one the shape is on. That layer
+        covers the whole block, so it names the outer block once instead
+        of every node inside it.
         """
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
         result = nested_block_dxf_importer.get_doc_items(spec)
@@ -910,9 +911,9 @@ class TestDXFBlockGroups:
 
         (outer,) = _groups_of(result.payload.items)
         (inner,) = _groups_of(outer.children)
-        (part,) = _workpieces_of(inner)
+        assert _workpieces_of(inner)
         (info,) = result.payload.source_layers
-        assert set(info.target_uids) == {outer.uid, inner.uid, part.uid}
+        assert info.target_uids == [outer.uid]
 
     def test_block_with_curves_stays_analytic(
         self, block_arc_dxf_importer: DxfImporter
