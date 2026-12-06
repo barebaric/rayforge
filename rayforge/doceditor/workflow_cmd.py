@@ -5,7 +5,7 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color import pick_unused_color
-from ..core.item import DocItem
+from ..core.item import IContentItem
 from ..core.setup import Setup
 from ..core.undo import (
     ChangePropertyCommand,
@@ -32,7 +32,7 @@ class WorkflowCmd:
         self,
         setup: Setup,
         source_layer: Any,
-        targets: list[DocItem],
+        targets: list[IContentItem],
     ) -> Workflow | None:
         """Builds a workflow for one imported source layer.
 

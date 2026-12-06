@@ -5,8 +5,7 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color_preset import get_color_preset_mgr
-from ..core.group import Group
-from ..core.item import DocItem
+from ..core.item import IContentItem
 from ..core.step_registry import step_registry
 from ..core.undo import (
     ChangePropertyCommand,
@@ -327,7 +326,9 @@ class StepCmd:
                 continue
             self.add_default_steps_for_workflow(workflow, workflow.workpieces)
 
-    def add_default_steps_for_workflow(self, workflow, targets: list[DocItem]):
+    def add_default_steps_for_workflow(
+        self, workflow, targets: list[IContentItem]
+    ):
         """
         Adds default steps to one workflow for the given targets.
 
@@ -367,16 +368,7 @@ class StepCmd:
                 f"workflow '{workflow.name}'."
             )
 
-        # A target is a WorkPiece or a Group. A group has no fills of its
-        # own, so what it draws is asked of the parts inside it.
-        def has_fills(target: DocItem) -> bool:
-            if isinstance(target, Group):
-                return any(part.fills for part in target.all_workpieces)
-            if isinstance(target, WorkPiece):
-                return bool(target.fills)
-            return False
-
-        any_fills = any(has_fills(target) for target in targets)
+        any_fills = any(target.has_fills for target in targets)
         if any_fills and engrave_cls:
             step = engrave_cls.create(self._context)
             self.apply_best_recipe_to_step(step)
@@ -387,7 +379,7 @@ class StepCmd:
             )
 
     def _step_class_from_color_rule(
-        self, workflow, targets: list[DocItem]
+        self, workflow, targets: list[IContentItem]
     ) -> type[Step] | None:
         """
         Resolve the step class a color rule maps to for a workflow.

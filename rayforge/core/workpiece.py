@@ -33,7 +33,7 @@ from .asset_registry import asset_type_registry
 from .geometry_provider import IGeometryProvider
 from .image_cache import new_image_cache
 from .image_edit import ImageEditStep, apply_image_edits
-from .item import DocItem, VisibleMixin
+from .item import DocItem, IContentItem, VisibleMixin
 from .source_asset_segment import SourceAssetSegment
 from .tab import Tab
 from .vectorization_spec import TraceSpec
@@ -120,7 +120,7 @@ class WorkpieceFeature:
     count: int
 
 
-class WorkPiece(DocItem, VisibleMixin):
+class WorkPiece(DocItem, VisibleMixin, IContentItem):
     """
     Represents a real-world workpiece. It is a lightweight data container,
     holding its transformation matrix and a link to its source and shape
@@ -696,6 +696,11 @@ class WorkPiece(DocItem, VisibleMixin):
             f"WP {self.uid[:8]}: No pristine geometry available in segment."
         )
         return None
+
+    @property
+    def has_fills(self) -> bool:
+        """Whether this part draws any fill geometry."""
+        return bool(self.fills)
 
     @property
     def fills(self) -> list[FillRenderData] | None:

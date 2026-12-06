@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from raygeo.geo import Geometry, Matrix
@@ -338,150 +339,159 @@ class NormalizationEngine:
         ``children``, so the layout has the same shape as the tree.
 
         A node becomes exactly one item, however many layers reference it:
-        a layer points at nodes, it does not own or copy them. With layers
-        kept apart, an item is placed on the first layer that references
-        it, which is what gives it its settings; the remaining layers are
-        still recorded on the node, for whoever needs them later.
+        a layer points at nodes, it does not own or copy them.
         """
-        result = vec_result.source_parse_result
-        layers_of = self._layers_by_node(vec_result.layer_node_ids)
-        ordered_layers: list[str | None] = [
-            layer.layer_id for layer in result.layers
-        ]
-
-        def is_active(layer_id: str | None) -> bool:
-            return active_layers is None or layer_id in active_layers
-
-        def layout_node(node: "ShapeGroup | Shape") -> list[LayoutItem]:
-            if isinstance(node, Shape):
-                if node.geometry.is_empty():
-                    return []
-                covering = self._covering_layers(
-                    node.shape_id, layers_of, ordered_layers, is_active
-                )
-                # A shape whose layers were all deselected is not imported.
-                if layers_of.get(node.shape_id) and not covering:
-                    return []
-                return [
-                    self._structured_item(
-                        result,
-                        node.geometry,
-                        node_id=node.shape_id,
-                        layer_ids=covering,
-                    )
-                ]
-
-            children: list[LayoutItem] = []
-            for child in node.children:
-                children.extend(layout_node(child))
-            if not children:
-                return []
-            # A group's children follow layer order, which is the order
-            # they were laid out in when a group was one row per layer.
-            rank = {layer_id: i for i, layer_id in enumerate(ordered_layers)}
-            children.sort(
-                key=lambda child: rank.get(
-                    child.layer_ids[0] if child.layer_ids else None,
-                    len(rank),
-                )
-            )
-            if split_layers and not children:
-                return []
-
-            if not split_layers:
-                # Flattened: the group's content is one WorkPiece on one
-                # layer, so the children collapse into a single item
-                # rather than being kept apart.
-                geometry = self._items_geometry(children)
-                return [
-                    self._structured_item(
-                        result,
-                        geometry,
-                        node_id=node.group_id,
-                        node_name=node.name,
-                        children=None,
-                        as_group=True,
-                    )
-                ]
-
-            # A group is not on a layer. Its content is, and the covering
-            # layers are the union of its children's, so the document
-            # stage can still see every layer the group reaches.
-            covering: list[str | None] = []
-            for child in children:
-                for layer_id in child.layer_ids:
-                    if layer_id not in covering:
-                        covering.append(layer_id)
-            geometry = self._items_geometry(children)
-            return [
-                self._structured_item(
-                    result,
-                    geometry,
-                    node_id=node.group_id,
-                    node_name=node.name,
-                    children=children,
-                    layer_ids=covering,
-                )
-            ]
-
-        # Layers are walked in layer order, and each layer contributes its
-        # own geometry followed by the nodes that layer references. That
-        # is the order the importer has always produced, so a plan stays
-        # stable as the group model changes underneath it.
-        plan: list[LayoutItem] = []
+        ctx = _StructuredLayoutContext(
+            result=vec_result.source_parse_result,
+            layers_of=self._layers_by_node(vec_result.layer_node_ids),
+            ordered_layers=[
+                layer.layer_id
+                for layer in vec_result.source_parse_result.layers
+            ],
+            active_layers=active_layers,
+            split_layers=split_layers,
+        )
         if not split_layers:
-            # Flattened: one layer's worth of content. The nodes come
-            # first, then the loose geometry, which is the order a
-            # flattened import has always produced.
-            for node in vec_result.nodes:
-                plan.extend(layout_node(node))
-            loose = Geometry()
-            for geometry in (vec_result.standalone_by_layer or {}).values():
-                if not geometry.is_empty():
-                    loose.extend(geometry)
-            if not loose.is_empty():
-                plan.append(self._structured_item(result, loose))
-            return plan
+            return self._flattened_plan(vec_result, ctx)
+        return self._layer_ordered_plan(vec_result, ctx)
 
+    def _flattened_plan(
+        self,
+        vec_result: VectorizationResult,
+        ctx: "_StructuredLayoutContext",
+    ) -> list[LayoutItem]:
+        """One item per node, then the loose geometry, all on no layer."""
+        plan: list[LayoutItem] = []
+        for node in vec_result.nodes:
+            plan.extend(self._layout_node(node, ctx))
+        loose = Geometry()
+        for geometry in (vec_result.standalone_by_layer or {}).values():
+            if not geometry.is_empty():
+                loose.extend(geometry)
+        if not loose.is_empty():
+            plan.append(self._structured_item(ctx.result, loose))
+        return plan
+
+    def _layer_ordered_plan(
+        self,
+        vec_result: VectorizationResult,
+        ctx: "_StructuredLayoutContext",
+    ) -> list[LayoutItem]:
+        """Each layer's own geometry, then the nodes it references.
+
+        A node is placed once, at the first layer that covers it, so a
+        node covered by several layers is not duplicated. It still records
+        every covering layer, which is what the document stage turns into
+        one step per layer.
+        """
         standalone = vec_result.standalone_by_layer or {}
-        # A node is placed once, at the first layer that covers it, so a
-        # node covered by several layers is not duplicated. It still
-        # records every covering layer, which is what the document stage
-        # turns into one step per layer.
         nodes_by_layer: dict[str | None, list] = {}
         for node in vec_result.nodes:
             covering = self._covering_layers(
                 self._node_id(node),
-                layers_of,
-                ordered_layers,
-                is_active,
+                ctx.layers_of,
+                ctx.ordered_layers,
+                ctx.is_active,
             )
             placement = covering[0] if covering else None
             nodes_by_layer.setdefault(placement, []).append(node)
 
-        seen_layers: list[str | None] = []
-        for layer_id in ordered_layers:
-            if layer_id not in seen_layers:
-                seen_layers.append(layer_id)
-        for layer_id in list(standalone) + list(nodes_by_layer):
-            if layer_id not in seen_layers:
-                seen_layers.append(layer_id)
-
-        for layer_id in seen_layers:
-            if not is_active(layer_id):
+        plan: list[LayoutItem] = []
+        for layer_id in self._layers_to_visit(standalone, nodes_by_layer, ctx):
+            if not ctx.is_active(layer_id):
                 continue
             geometry = standalone.get(layer_id)
             if geometry is not None and not geometry.is_empty():
                 plan.append(
                     self._structured_item(
-                        result,
-                        geometry,
-                        layer_ids=[layer_id],
+                        ctx.result, geometry, layer_ids=[layer_id]
                     )
                 )
             for node in nodes_by_layer.get(layer_id, []):
-                plan.extend(layout_node(node))
+                plan.extend(self._layout_node(node, ctx))
         return plan
+
+    @staticmethod
+    def _layers_to_visit(
+        standalone: dict[str | None, Geometry],
+        nodes_by_layer: dict[str | None, list],
+        ctx: "_StructuredLayoutContext",
+    ) -> list[str | None]:
+        """The file's layers in order, then any only the plan names."""
+        seen: list[str | None] = []
+        for layer_id in ctx.ordered_layers:
+            if layer_id not in seen:
+                seen.append(layer_id)
+        for layer_id in list(standalone) + list(nodes_by_layer):
+            if layer_id not in seen:
+                seen.append(layer_id)
+        return seen
+
+    def _layout_node(
+        self, node: "ShapeGroup | Shape", ctx: "_StructuredLayoutContext"
+    ) -> list[LayoutItem]:
+        """The items for one node, and for the nodes inside it."""
+        if isinstance(node, Shape):
+            return self._layout_shape(node, ctx)
+        return self._layout_group(node, ctx)
+
+    def _layout_shape(
+        self, node: Shape, ctx: "_StructuredLayoutContext"
+    ) -> list[LayoutItem]:
+        if node.geometry.is_empty():
+            return []
+        covering = self._covering_layers(
+            node.shape_id, ctx.layers_of, ctx.ordered_layers, ctx.is_active
+        )
+        # A shape whose layers were all deselected is not imported.
+        if ctx.layers_of.get(node.shape_id) and not covering:
+            return []
+        return [
+            self._structured_item(
+                ctx.result,
+                node.geometry,
+                node_id=node.shape_id,
+                layer_ids=covering,
+            )
+        ]
+
+    def _layout_group(
+        self, node: ShapeGroup, ctx: "_StructuredLayoutContext"
+    ) -> list[LayoutItem]:
+        children: list[LayoutItem] = []
+        for child in node.children:
+            children.extend(self._layout_node(child, ctx))
+        if not children:
+            return []
+        children = _sort_by_layer(children, ctx.ordered_layers)
+        geometry = self._items_geometry(children)
+
+        if not ctx.split_layers:
+            # Flattened: the group's content is one WorkPiece, so the
+            # children collapse into a single item.
+            return [
+                self._structured_item(
+                    ctx.result,
+                    geometry,
+                    node_id=node.group_id,
+                    node_name=node.name,
+                    children=None,
+                    as_group=True,
+                )
+            ]
+
+        # A group is not on a layer. Its content is, and the covering
+        # layers are the union of its children's.
+        return [
+            self._structured_item(
+                ctx.result,
+                geometry,
+                node_id=node.group_id,
+                node_name=node.name,
+                children=children,
+                layer_ids=_union_layer_ids(children),
+            )
+        ]
 
     @staticmethod
     def _node_id(node: "ShapeGroup | Shape") -> str:
@@ -588,3 +598,40 @@ class NormalizationEngine:
             max_y = max(max_y, y + h)
 
         return (min_x, min_y, max_x - min_x, max_y - min_y)
+
+
+@dataclass
+class _StructuredLayoutContext:
+    """What every node of one structured layout needs to be placed."""
+
+    result: ParsingResult
+    layers_of: dict[str, list[str | None]]
+    ordered_layers: list[str | None]
+    active_layers: set[str] | None
+    split_layers: bool
+
+    def is_active(self, layer_id: str | None) -> bool:
+        return self.active_layers is None or layer_id in self.active_layers
+
+
+def _sort_by_layer(
+    items: list[LayoutItem], ordered_layers: list[str | None]
+) -> list[LayoutItem]:
+    """Order items by their first layer, as per-layer rows used to be."""
+    rank = {layer_id: index for index, layer_id in enumerate(ordered_layers)}
+    return sorted(
+        items,
+        key=lambda item: rank.get(
+            item.layer_ids[0] if item.layer_ids else None, len(rank)
+        ),
+    )
+
+
+def _union_layer_ids(items: list[LayoutItem]) -> list[str | None]:
+    """Every layer the given items cover, in first-seen order."""
+    union: list[str | None] = []
+    for item in items:
+        for layer_id in item.layer_ids:
+            if layer_id not in union:
+                union.append(layer_id)
+    return union

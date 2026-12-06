@@ -8,7 +8,7 @@ from rayforge.core.source_asset import SourceAsset
 from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
-from rayforge.image.structures import LayoutItem
+from rayforge.image.structures import LayoutItem, SourceLayer
 
 
 @pytest.fixture
@@ -311,7 +311,15 @@ def _colors_by_layer(
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
     _, source_layers = assembler.create_items(
-        source, plan, spec, "TestFile", geometries, layer_order=layer_order
+        source,
+        plan,
+        spec,
+        "TestFile",
+        geometries,
+        layers=[
+            SourceLayer(layer_id=layer_id, order=index)
+            for index, layer_id in enumerate(layer_order)
+        ],
     )
     return {info.layer_id: info.color for info in source_layers}
 
@@ -365,7 +373,7 @@ def test_an_explicit_layer_color_wins(assembler, source):
         spec,
         "TestFile",
         geometries,
-        layer_order=["A", "B"],
+        layers=[SourceLayer(layer_id="A"), SourceLayer(layer_id="B")],
     )
 
     colors = {info.layer_id: info.color for info in source_layers}

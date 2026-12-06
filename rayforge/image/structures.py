@@ -383,6 +383,31 @@ class LayoutItem:
 
 
 @dataclass
+class SourceLayer:
+    """What an import knows about one source-file layer.
+
+    This is the input the assembler needs to build a layer's
+    ``SourceLayerInfo``: its place in the file's layer order, its name,
+    and the settings the file gives it. Keeping them together means the
+    assembler takes one argument per layer rather than three parallel
+    lists that have to stay in step.
+
+    Attributes:
+        layer_id: The source file's layer identifier.
+        name: Human-readable layer name.
+        color: The layer color, if the source defines one.
+        settings: Importer settings dict for the layer, if any.
+        order: The layer's position in the file, for assigning colors.
+    """
+
+    layer_id: str | None
+    name: str | None = None
+    color: str | None = None
+    settings: dict[str, Any] | None = None
+    order: int = 0
+
+
+@dataclass
 class SourceLayerInfo:
     """One source-file layer, and the parts it covers.
 

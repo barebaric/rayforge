@@ -28,7 +28,7 @@ from ..context import get_context
 from ..core.doc import Doc
 from ..core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
 from ..core.group import Group
-from ..core.item import DocItem
+from ..core.item import DocItem, IContentItem
 from ..core.setup import Setup
 from ..core.source_asset import SourceAsset
 from ..core.undo import ListItemCommand
@@ -533,14 +533,14 @@ class FileCmd:
         return self._flatten(target_setup, items)
 
     @staticmethod
-    def _iter_targets(items: list[DocItem]) -> list[DocItem]:
+    def _iter_targets(items: list[DocItem]) -> list[IContentItem]:
         """The targets contained in the given top-level items.
 
         A target is a WorkPiece or a Group, and a group is returned as
         itself rather than being flattened into its parts, which is what
         lets a step target the group.
         """
-        targets: list[DocItem] = []
+        targets: list[IContentItem] = []
         for item in items:
             if isinstance(item, (WorkPiece, Group)):
                 targets.append(item)
@@ -551,7 +551,7 @@ class FileCmd:
         cls,
         items: list[DocItem],
         source_layers: list[SourceLayerInfo] | None = None,
-    ) -> dict[str | None, list[DocItem]]:
+    ) -> dict[str | None, list[IContentItem]]:
         """Groups imported targets by the source layer that covers them.
 
         The assembler already resolved which targets each layer covers,
@@ -563,38 +563,63 @@ class FileCmd:
         Importers that report no layers fall back to the part's own
         segment, which is how a single-layer import has always worked.
         """
-        by_uid: dict[str, DocItem] = {}
+        if source_layers:
+            by_layer = cls._targets_by_declared_layer(items, source_layers)
+            if by_layer:
+                return by_layer
+        return cls._targets_by_segment(items)
+
+    @staticmethod
+    def _targets_by_declared_layer(
+        items: list[DocItem],
+        source_layers: list[SourceLayerInfo],
+    ) -> dict[str | None, list[IContentItem]]:
+        """What each source layer says it covers, resolved to items.
+
+        A uid a layer names that no longer exists is skipped, which is
+        what a target that a delete removed looks like.
+        """
+        by_uid: dict[str, IContentItem] = {}
 
         def collect(items_to_walk: list[DocItem]) -> None:
             for item in items_to_walk:
-                by_uid[item.uid] = item
+                if isinstance(item, (WorkPiece, Group)):
+                    by_uid[item.uid] = item
                 collect(item.children)
 
         collect(items)
-        if source_layers:
-            grouped: dict[str | None, list[DocItem]] = {}
-            for info in source_layers:
-                covered = [
-                    by_uid[uid] for uid in info.target_uids if uid in by_uid
-                ]
-                if covered:
-                    grouped[info.layer_id] = covered
-            if grouped:
-                return grouped
 
-        # No layer listing: the only statement of membership is a part's
-        # own segment, which is the single-layer case.
-        grouped: dict[str | None, list[DocItem]] = {}
+        by_layer: dict[str | None, list[IContentItem]] = {}
+        for info in source_layers:
+            targets = [
+                by_uid[uid] for uid in info.target_uids if uid in by_uid
+            ]
+            if targets:
+                by_layer[info.layer_id] = targets
+        return by_layer
+
+    @classmethod
+    def _targets_by_segment(
+        cls, items: list[DocItem]
+    ) -> dict[str | None, list[IContentItem]]:
+        """Membership from a part's own segment, for importers without
+        layers.
+
+        A part's segment names the layer it was imported from, which is
+        the single-layer case every importer has always been able to
+        express.
+        """
+        by_layer: dict[str | None, list[IContentItem]] = {}
         for target in cls._iter_targets(items):
             if not isinstance(target, WorkPiece):
                 continue
             segment = target.source_segment
             layer_id = segment.layer_id if segment else None
-            grouped.setdefault(layer_id, []).append(target)
-        return grouped
+            by_layer.setdefault(layer_id, []).append(target)
+        return by_layer
 
     @staticmethod
-    def _assign(workflow: Workflow, targets: list[DocItem]) -> None:
+    def _assign(workflow: Workflow, targets: list[IContentItem]) -> None:
         """Extends every step's target selection with imported targets."""
         uids = [target.uid for target in targets]
         for step in workflow.steps:
@@ -604,9 +629,9 @@ class FileCmd:
         self,
         workflow: Workflow,
         info: SourceLayerInfo | None,
-        targets: list[DocItem],
+        targets: list[IContentItem],
     ) -> None:
-        """Creates a default step when a workflow has none to attach parts."""
+        """Creates a default step when a workflow has no steps yet."""
         if workflow.steps:
             return
         if info is not None and info.settings:
@@ -624,7 +649,7 @@ class FileCmd:
         self,
         target_setup: Setup,
         items: list[DocItem],
-        grouped: dict[str | None, list[DocItem]],
+        grouped: dict[str | None, list[IContentItem]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """Assigns imported parts to the document's workflows by index.
@@ -657,7 +682,7 @@ class FileCmd:
         self,
         target_setup: Setup,
         info: SourceLayerInfo | None,
-        targets: list[DocItem],
+        targets: list[IContentItem],
         index: int,
     ) -> Workflow:
         """Builds a new workflow for a source layer without a match."""
@@ -690,7 +715,7 @@ class FileCmd:
         self,
         reusable: list[Workflow],
         info: SourceLayerInfo | None,
-        targets: list[DocItem],
+        targets: list[IContentItem],
     ) -> Workflow | None:
         """Takes the next reusable workflow and assigns a source layer."""
         if not reusable:
@@ -712,7 +737,7 @@ class FileCmd:
         self,
         target_setup: Setup,
         items: list[DocItem],
-        grouped: dict[str | None, list[DocItem]],
+        grouped: dict[str | None, list[IContentItem]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """Creates one workflow per imported source layer.

@@ -16,7 +16,7 @@ from ..core.vectorization_spec import (
     VectorizationSpec,
 )
 from ..core.workpiece import WorkPiece
-from .structures import LayoutItem, SourceLayerInfo
+from .structures import LayoutItem, SourceLayer, SourceLayerInfo
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +60,7 @@ class ItemAssembler:
         source_name: str,
         geometries: dict[str | None, Geometry],
         document_bounds: Rect | None = None,
-        layer_order: list[str] | None = None,
-        layer_names: dict[str, str] | None = None,
-        layer_settings: dict[str | None, dict[str, Any]] | None = None,
+        layers: list[SourceLayer] | None = None,
     ) -> tuple[list[DocItem], list[SourceLayerInfo]]:
         """
         Creates WorkPieces from the layout plan.
@@ -125,10 +123,10 @@ class ItemAssembler:
 
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
-        layers_by_id: dict[str, SourceLayerInfo] = {}
-        colors = self._layer_colors(layout_plan, layer_order)
-        layer_names = layer_names or {}
-        layer_settings = layer_settings or {}
+        built_layers: dict[str, SourceLayerInfo] = {}
+        layers = layers or []
+        source_layers_by_id = {layer.layer_id: layer for layer in layers}
+        colors = self._layer_colors(layout_plan, layers)
 
         logger.debug(f"ItemAssembler: document_bounds={document_bounds}")
 
@@ -143,15 +141,17 @@ class ItemAssembler:
             for layer_id in covering:
                 if not layer_id or layer_id == "__default__":
                     continue
-                info = layers_by_id.get(layer_id)
+                info = built_layers.get(layer_id)
                 if info is None:
                     info = SourceLayerInfo(
                         layer_id=layer_id,
-                        name=layer_names.get(layer_id) or layer_id,
+                        name=_layer_name(source_layers_by_id, layer_id),
                         color=colors.get(layer_id),
-                        settings=layer_settings.get(layer_id),
+                        settings=_layer_settings(
+                            source_layers_by_id, layer_id
+                        ),
                     )
-                    layers_by_id[layer_id] = info
+                    built_layers[layer_id] = info
                     source_layers.append(info)
                 info.target_uids.append(target.uid)
 
@@ -261,41 +261,50 @@ class ItemAssembler:
     @staticmethod
     def _layer_colors(
         layout_plan: list[LayoutItem],
-        layer_order: list[str] | None,
+        layers: list[SourceLayer],
     ) -> dict[str, str]:
         """The color each source layer contributes to the document.
 
         A layer the source colors itself keeps that color. Every other
-        layer takes the next unused palette color, assigned in
-        ``layer_order`` — which lists all of the file's layers, not only
-        the active ones. Assigning over the full order is what keeps a
-        layer's color stable while the user toggles other layers: seeding
-        the palette from the active selection instead would let a hidden
-        layer free its color and shift every layer after it.
+        layer takes the next unused palette color, assigned over
+        ``layers`` — all of the file's layers, not only the active ones.
+        Assigning over the full order is what keeps a layer's color stable
+        while the user toggles other layers: seeding the palette from the
+        active selection would let a hidden layer free its color and shift
+        every layer after it.
         """
-        # A layer can appear only on a group's children, so the whole
-        # tree has to be visited, not just the top level.
-        every_item: list[LayoutItem] = []
+        explicit = ItemAssembler._declared_colors(layout_plan)
+        order = ItemAssembler._layer_color_order(layout_plan, layers)
+        return ItemAssembler._assign_palette_colors(order, explicit)
 
-        def collect(items: list[LayoutItem]) -> None:
-            for item in items:
-                every_item.append(item)
-                collect(item.children)
-
-        collect(layout_plan)
-
+    @staticmethod
+    def _declared_colors(layout_plan: list[LayoutItem]) -> dict[str, str]:
+        """The colors the source defines, keyed by layer id."""
         explicit: dict[str, str] = {}
-        for item in every_item:
+        for item in _walk_layout(layout_plan):
             for layer_id in item.layer_ids:
                 if layer_id and item.color:
                     explicit.setdefault(layer_id, item.color)
+        return explicit
 
-        order = list(layer_order or [])
-        for item in every_item:
+    @staticmethod
+    def _layer_color_order(
+        layout_plan: list[LayoutItem],
+        layers: list[SourceLayer],
+    ) -> list[str]:
+        """Every layer in file order, then any the plan names beyond it."""
+        order = [layer.layer_id for layer in layers if layer.layer_id]
+        for item in _walk_layout(layout_plan):
             for layer_id in item.layer_ids:
                 if layer_id and layer_id not in order:
                     order.append(layer_id)
+        return order
 
+    @staticmethod
+    def _assign_palette_colors(
+        order: list[str], explicit: dict[str, str]
+    ) -> dict[str, str]:
+        """Give every layer without a declared color the next free one."""
         assigned: dict[str, str] = dict(explicit)
         used = set(explicit.values())
         for layer_id in order:
@@ -457,3 +466,28 @@ def _groups_innermost_first(items: list[DocItem]) -> list[Group]:
         walk(item, 0)
     found.sort(key=lambda pair: pair[0], reverse=True)
     return [group for _depth, group in found]
+
+
+def _walk_layout(items: list[LayoutItem]):
+    """Every layout item, depth first."""
+    for item in items:
+        yield item
+        yield from _walk_layout(item.children)
+
+
+def _layer_name(
+    layers_by_id: dict[str | None, SourceLayer], layer_id: str | None
+) -> str:
+    """A layer's name, falling back to its id."""
+    layer = layers_by_id.get(layer_id)
+    if layer is not None and layer.name:
+        return layer.name
+    return layer_id or ""
+
+
+def _layer_settings(
+    layers_by_id: dict[str | None, SourceLayer], layer_id: str | None
+) -> dict[str, Any] | None:
+    """The settings the source file gives a layer."""
+    layer = layers_by_id.get(layer_id)
+    return layer.settings if layer is not None else None
