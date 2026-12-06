@@ -5,6 +5,8 @@ from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color_preset import get_color_preset_mgr
+from ..core.group import Group
+from ..core.item import DocItem
 from ..core.step_registry import step_registry
 from ..core.undo import (
     ChangePropertyCommand,
@@ -12,12 +14,12 @@ from ..core.undo import (
     ReorderListCommand,
 )
 from ..core.vectorization_spec import LayerSource, PassthroughSpec
+from ..core.workpiece import WorkPiece
 
 if TYPE_CHECKING:
     from ..core.recipe import Recipe
     from ..core.step import Step
     from ..core.workflow import Workflow
-    from ..core.workpiece import WorkPiece
     from .editor import DocEditor
 
 
@@ -325,17 +327,19 @@ class StepCmd:
                 continue
             self.add_default_steps_for_workflow(workflow, workflow.workpieces)
 
-    def add_default_steps_for_workflow(self, workflow, workpieces):
+    def add_default_steps_for_workflow(self, workflow, targets: list[DocItem]):
         """
-        Adds default steps to one workflow for the given workpieces.
+        Adds default steps to one workflow for the given targets.
 
-        - If a workpiece was imported from a color source whose color
+        A target is a WorkPiece or a Group.
+
+        - If a target was imported from a color source whose color
           matches a color rule, a step of the rule's step type is
           created. If that step type is not registered (e.g. its addon
           was uninstalled), it falls back to the default behavior below
           and logs a warning.
-        - If the workpieces have fills: add Contour + Engrave steps
-        - If the workpieces have only unfilled vectors: add Contour only
+        - If the targets have fills: add Contour + Engrave steps
+        - If the targets have only unfilled vectors: add Contour only
         """
         contour_cls = step_registry.get("ContourStep")
         engrave_cls = step_registry.get("EngraveStep")
@@ -343,7 +347,7 @@ class StepCmd:
         if workflow.has_steps():
             return
 
-        rule_cls = self._step_class_from_color_rule(workflow, workpieces)
+        rule_cls = self._step_class_from_color_rule(workflow, targets)
         if rule_cls is not None:
             step = rule_cls.create(self._context)
             self.apply_best_recipe_to_step(step)
@@ -363,18 +367,16 @@ class StepCmd:
                 f"workflow '{workflow.name}'."
             )
 
-        # A target can be a Group, which has no fills of its own; the
-        # fills of the parts inside it are what that group draws.
-        def has_fills(target) -> bool:
-            fills = getattr(target, "fills", None)
-            if fills:
-                return True
-            children = getattr(target, "all_workpieces", None)
-            return bool(children) and any(
-                part.fills for part in children if part.fills
-            )
+        # A target is a WorkPiece or a Group. A group has no fills of its
+        # own, so what it draws is asked of the parts inside it.
+        def has_fills(target: DocItem) -> bool:
+            if isinstance(target, Group):
+                return any(part.fills for part in target.all_workpieces)
+            if isinstance(target, WorkPiece):
+                return bool(target.fills)
+            return False
 
-        any_fills = any(has_fills(wp) for wp in workpieces)
+        any_fills = any(has_fills(target) for target in targets)
         if any_fills and engrave_cls:
             step = engrave_cls.create(self._context)
             self.apply_best_recipe_to_step(step)
@@ -385,24 +387,24 @@ class StepCmd:
             )
 
     def _step_class_from_color_rule(
-        self, workflow, workpieces
+        self, workflow, targets: list[DocItem]
     ) -> type[Step] | None:
         """
         Resolve the step class a color rule maps to for a workflow.
 
-        Inspects each workpiece's source segment: for color-source
-        imports the segment's ``layer_id`` is the resolved SVG color, so
-        the rule applies regardless of which workflow the workpiece was
-        assigned to. Returns the step class of the first matching
-        rule, or ``None`` when no rule applies. If a rule matches but
-        its step type is no longer registered, a warning is logged and
-        ``None`` is returned so the caller falls back to the default
-        behavior.
+        Inspects each part's source segment: for color-source imports the
+        segment's ``layer_id`` is the resolved SVG color, so the rule
+        applies regardless of which workflow the part was assigned to.
+        Only parts take part in colour rules, so a group target is
+        skipped. Returns the step class of the first matching rule, or
+        ``None`` when no rule applies. If a rule matches but its step
+        type is no longer registered, a warning is logged and ``None`` is
+        returned so the caller falls back to the default behavior.
         """
-        for workpiece in workpieces:
-            # A target can be a Group, which carries no segment. A group
-            # does not name a colour, so there is nothing to resolve.
-            segment = getattr(workpiece, "source_segment", None)
+        for target in targets:
+            if not isinstance(target, WorkPiece):
+                continue
+            segment = target.source_segment
             if segment is None:
                 continue
             spec = segment.vectorization_spec

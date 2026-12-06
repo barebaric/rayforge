@@ -32,7 +32,7 @@ class WorkflowCmd:
         self,
         setup: Setup,
         source_layer: Any,
-        workpieces: list[DocItem],
+        targets: list[DocItem],
     ) -> Workflow | None:
         """Builds a workflow for one imported source layer.
 
@@ -50,14 +50,12 @@ class WorkflowCmd:
                 workflow, source_layer.name, source_layer.settings
             )
         else:
-            self._editor.step.add_default_steps_for_workflow(
-                workflow, workpieces
-            )
+            self._editor.step.add_default_steps_for_workflow(workflow, targets)
         if not workflow.steps:
             ItemAssembler.apply_settings_to_workflow(
                 workflow, source_layer.name, {}
             )
-        uids = [wp.uid for wp in workpieces]
+        uids = [target.uid for target in targets]
         for step in workflow.steps:
             step.set_target_uids(uids)
             # The source layer's color describes the operation, and the

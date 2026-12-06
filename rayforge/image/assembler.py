@@ -450,7 +450,7 @@ def _groups_innermost_first(items: list[DocItem]) -> list[Group]:
     def walk(item: DocItem, depth: int) -> None:
         if isinstance(item, Group):
             found.append((depth, item))
-        for child in getattr(item, "children", []):
+        for child in item.children:
             walk(child, depth + 1)
 
     for item in items:
