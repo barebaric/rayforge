@@ -48,6 +48,15 @@ class IContentItem(Protocol):
         """Whether this item draws any fill geometry."""
         ...
 
+    @property
+    def source_color(self) -> str | None:
+        """The color the source file gives this item's layer.
+
+        Only items whose source identifies layers by color report one. A
+        group has no color of its own, so it reports ``None``.
+        """
+        ...
+
 
 class _RevisionSignal(Signal):
     """

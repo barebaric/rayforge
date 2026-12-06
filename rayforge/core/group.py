@@ -41,6 +41,15 @@ class Group(DocItem, VisibleMixin, IContentItem):
         return any(part.has_fills for part in self.all_workpieces)
 
     @property
+    def source_color(self) -> str | None:
+        """A group has no layer color of its own.
+
+        Color-keyed imports assign steps per part, so a group never
+        matches a color rule.
+        """
+        return None
+
+    @property
     def all_workpieces(self) -> list[WorkPiece]:
         """
         Recursively finds and returns a flattened list of all WorkPiece

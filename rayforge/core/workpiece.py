@@ -36,7 +36,7 @@ from .image_edit import ImageEditStep, apply_image_edits
 from .item import DocItem, IContentItem, VisibleMixin
 from .source_asset_segment import SourceAssetSegment
 from .tab import Tab
-from .vectorization_spec import TraceSpec
+from .vectorization_spec import LayerSource, PassthroughSpec, TraceSpec
 
 if TYPE_CHECKING:
     from ..image.base_renderer import Renderer, RenderSpecification
@@ -701,6 +701,25 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
     def has_fills(self) -> bool:
         """Whether this part draws any fill geometry."""
         return bool(self.fills)
+
+    @property
+    def source_color(self) -> str | None:
+        """The color that identified this part's layer in the source file.
+
+        Only a color-keyed import sets one: its layers are SVG colors, so
+        the segment's ``layer_id`` is the color. A part imported any
+        other way reports ``None``.
+        """
+        segment = self.source_segment
+        if segment is None:
+            return None
+        spec = segment.vectorization_spec
+        if not (
+            isinstance(spec, PassthroughSpec)
+            and spec.layer_source == LayerSource.COLORS
+        ):
+            return None
+        return segment.layer_id or None
 
     @property
     def fills(self) -> list[FillRenderData] | None:

@@ -12,7 +12,6 @@ from ..core.undo import (
     DictItemCommand,
     ReorderListCommand,
 )
-from ..core.vectorization_spec import LayerSource, PassthroughSpec
 from ..core.workpiece import WorkPiece
 
 if TYPE_CHECKING:
@@ -384,28 +383,16 @@ class StepCmd:
         """
         Resolve the step class a color rule maps to for a workflow.
 
-        Inspects each part's source segment: for color-source imports the
-        segment's ``layer_id`` is the resolved SVG color, so the rule
-        applies regardless of which workflow the part was assigned to.
-        Only parts take part in colour rules, so a group target is
-        skipped. Returns the step class of the first matching rule, or
-        ``None`` when no rule applies. If a rule matches but its step
+        Asks each target for its ``source_color``, which only a
+        color-keyed import sets, so the rule applies regardless of which
+        workflow the part was assigned to. A group reports no color, so
+        it is skipped. Returns the step class of the first matching rule,
+        or ``None`` when no rule applies. If a rule matches but its step
         type is no longer registered, a warning is logged and ``None`` is
         returned so the caller falls back to the default behavior.
         """
         for target in targets:
-            if not isinstance(target, WorkPiece):
-                continue
-            segment = target.source_segment
-            if segment is None:
-                continue
-            spec = segment.vectorization_spec
-            if not (
-                isinstance(spec, PassthroughSpec)
-                and spec.layer_source == LayerSource.COLORS
-            ):
-                continue
-            color = segment.layer_id
+            color = target.source_color
             if not color:
                 continue
             preset = get_color_preset_mgr().get_preset(color)
