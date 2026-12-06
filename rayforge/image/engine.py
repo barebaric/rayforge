@@ -558,8 +558,8 @@ class NormalizationEngine:
                 inverted.setdefault(node_id, []).append(layer_id)
         return inverted
 
+    @staticmethod
     def _structured_item(
-        self,
         parse_result: ParsingResult,
         geometry: Geometry,
         node_id: str | None = None,
@@ -571,7 +571,8 @@ class NormalizationEngine:
         """A layout item sized to the bounds of one geometry."""
         min_x, min_y, max_x, max_y = geometry.rect()
         bounds = (min_x, min_y, max_x - min_x, max_y - min_y)
-        return self.calculate_layout_item(
+        covering = list(layer_ids or [])
+        return NormalizationEngine.calculate_layout_item(
             bounds,
             parse_result,
             node_id=node_id,
@@ -579,7 +580,8 @@ class NormalizationEngine:
             geometry=geometry,
             children=children or [],
             as_group=as_group,
-            layer_ids=list(layer_ids or []),
+            layer_ids=covering,
+            color=_declared_color(parse_result, covering),
         )
 
     def _calculate_union_rect(self, rects: list[Rect]) -> Rect:
@@ -635,3 +637,20 @@ def _union_layer_ids(items: list[LayoutItem]) -> list[str | None]:
             if layer_id not in union:
                 union.append(layer_id)
     return union
+
+
+def _declared_color(
+    parse_result: ParsingResult,
+    layer_ids: list[str | None],
+) -> str | None:
+    """The color the source declares for the first layer covering an item.
+
+    A color-keyed import declares one per layer, and that color is the
+    operation's color, so it has to survive into the document rather
+    than being replaced by a palette color.
+    """
+    for layer_id in layer_ids:
+        for layer in parse_result.layers:
+            if layer.layer_id == layer_id and layer.color:
+                return layer.color
+    return None

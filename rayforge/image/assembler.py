@@ -192,8 +192,13 @@ class ItemAssembler:
             segment.cropped_height_mm = h_mm
 
             # 2. Create the WorkPiece. A node carries its own name; an
-            # item with none is named after the layer it was placed on.
-            name = item.node_name or placement_layer or source_name
+            # item with none is named after the layer it was placed on,
+            # which is what an ungrouped shape has to go on.
+            name = (
+                item.node_name
+                or _layer_name(source_layers_by_id, placement_layer)
+                or source_name
+            )
             wp = WorkPiece(name=name, source_segment=segment)
 
             # 3. Apply Physical Transforms
