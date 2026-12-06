@@ -8,6 +8,7 @@ class WorkPieceNode(NodeRow):
 
     draggable = True
     movable = "part"
+    hover_reporting = True
 
     #: A part holds no rows, so it never takes a drop. Dropping one part
     #: on another is a reorder, which the zone alone expresses.

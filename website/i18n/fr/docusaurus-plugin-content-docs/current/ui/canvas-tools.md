@@ -160,8 +160,8 @@ Combinez ou soustrayez des formes :
 5. **Groupez les objets connexes** : Plus facile à déplacer et organiser (<kbd>ctrl+g</kbd> pour
    grouper)
 
-Le contour en pointillés d'un groupe n'apparaît que lorsque vous survolez le groupe sur le canevas
-ou sa ligne dans l'arborescence des Pièces.
+Le contour en pointillés d'une pièce ou d'un groupe n'apparaît que lorsque vous survolez l'objet sur
+le canevas ou sa ligne dans l'arborescence des Pièces.
 
 ## Édition vectorielle
 

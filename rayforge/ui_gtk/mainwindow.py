@@ -488,7 +488,7 @@ class MainWindow(Adw.ApplicationWindow):
         right_pane_box.append(self.item_revealer)
 
         self.sidebar.item_selected.connect(self._on_sidebar_item_selected)
-        self.sidebar.group_hovered.connect(self._on_sidebar_group_hovered)
+        self.sidebar.item_hovered.connect(self._on_sidebar_item_hovered)
         self.sidebar.import_requested.connect(self.on_menu_import)
         self.sidebar.set_doc(self.doc_editor.doc)
         self.sidebar.set_visible(get_context().config.sidebar_visible)
@@ -1936,9 +1936,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._apply_right_panel_visibility()
         self._update_actions_and_ui()
 
-    def _on_sidebar_group_hovered(self, sender, group: Group | None):
-        """Outlines a group on the canvas while its tree row is hovered."""
-        self.surface.set_hovered_group(group)
+    def _on_sidebar_item_hovered(self, sender, item: DocItem | None):
+        """Outlines an item on the canvas while its tree row is hovered."""
+        self.surface.set_hovered_item(item)
 
     def _action_items(self) -> list[DocItem]:
         """Items targeted by rename/remove: canvas, else sidebar."""

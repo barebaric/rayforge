@@ -15,6 +15,7 @@ from ....pipeline.artifact import (
     WorkPieceArtifact,
 )
 from ...canvas import CanvasElement
+from ...canvas.overlays import render_hover_frame
 from ..node_editing import (
     NODE_HIT_PX,
     Handle,
@@ -1427,6 +1428,30 @@ class WorkPieceElement(CanvasElement):
                     f"Failed to draw composited ops for "
                     f"'{self.data.name}': {e}"
                 )
+
+    def draw_overlay(self, ctx: cairo.Context):
+        """Draws the dashed frame while the part is hovered.
+
+        The tree outlines the part whose row the pointer is over, and
+        the canvas uses the same frame for a group. A selected part keeps
+        its frame: the hover frame then sits just outside the selection
+        frame instead of hiding. Nothing is drawn while the part is
+        hidden, being dragged, or edited, because each of those already
+        marks it another way or moves it out from under the frame.
+        """
+        if (
+            not self.hovered
+            or not self.visible
+            or not self.canvas
+            or self._is_under_interactive_transform
+            or self.canvas.edit_context is self
+        ):
+            return
+
+        transform_to_screen = (
+            self.canvas.view_transform @ self.get_world_transform()
+        )
+        render_hover_frame(ctx, transform_to_screen, self.selected)
 
     def on_travel_visibility_changed(self):
         """Handles changes in travel move visibility."""
