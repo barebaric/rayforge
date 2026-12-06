@@ -33,6 +33,8 @@ from ..structures import (
     LayerInfo,
     LayoutItem,
     ParsingResult,
+    Shape,
+    ShapeGroup,
     VectorizationResult,
 )
 from .renderer import PDF_RENDERER
@@ -325,19 +327,28 @@ class PdfVectorImporter(Importer):
                 for layer_id, geometry in vectorized.geometries_by_layer
             },
             source_parse_result=parse_result,
+            nodes=[_to_node(node) for node in vectorized.nodes],
+            layer_node_ids={
+                layer_id: list(node_ids)
+                for layer_id, node_ids in vectorized.layer_node_ids
+            },
         )
 
     @staticmethod
     def _to_layout_item(item) -> LayoutItem:
         return LayoutItem(
-            layer_id=item.layer_id,
-            layer_name=item.layer_name,
             world_matrix=item.world_matrix,
             normalization_matrix=item.normalization_matrix,
             crop_window=tuple(item.crop_window),
             color=item.color,
-            group_id=item.group_id,
-            group_name=item.group_name,
+            node_id=item.node_id,
+            node_name=item.node_name,
+            layer_ids=list(item.layer_ids),
+            children=[
+                PdfVectorImporter._to_layout_item(child)
+                for child in item.children
+            ],
+            as_group=item.as_group,
             geometry=item.geometry,
         )
 
@@ -371,3 +382,14 @@ class PdfVectorImporter(Importer):
             warnings=self._warnings,
             errors=self._errors,
         )
+
+
+def _to_node(node) -> ShapeGroup | Shape:
+    """One node of the reader's tree, as the importer's own node."""
+    if node.geometry is not None:
+        return Shape(shape_id=node.node_id, geometry=node.geometry)
+    return ShapeGroup(
+        group_id=node.node_id,
+        name=node.name or _("Group"),
+        children=[_to_node(child) for child in node.children],
+    )
