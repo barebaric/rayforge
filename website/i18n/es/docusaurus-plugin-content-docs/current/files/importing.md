@@ -298,6 +298,16 @@ El diálogo de importación muestra una vista previa en tiempo real de cómo se 
 - Imágenes de mapa de bits incrustadas (exportar por separado)
 - Texto (convertir a trazados primero)
 
+### Grupos
+
+Los grupos del dibujo llegan como grupos a Rayforge, de modo que una unidad que organizó en su
+editor se puede mover, escalar o eliminar como un todo. Los grupos anidados dentro de otros grupos
+llegan anidados de la misma forma, por lo que la estructura que organizó es la que edita.
+
+Una capa no es un grupo: sigue siendo una capa, y los grupos dentro de ella se convierten en grupos
+del documento. Las formas fuera de cualquier grupo permanecen como piezas independientes, o van a la
+capa **Sin agrupar** cuando están fuera de toda capa con nombre.
+
 ---
 
 ## Importación DXF

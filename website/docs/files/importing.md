@@ -250,6 +250,16 @@ per color when grouping by color). Shapes that lie outside any named layer are o
 **Ungrouped** layer, enabled by default, so they are imported and cut like any other source layer.
 Deselecting a layer excludes its geometry from both the preview and the generated toolpaths.
 
+### Groups
+
+Groups in the drawing arrive as groups in Rayforge, so a unit you arranged in your editor can be
+moved, scaled or deleted as one. Groups nested inside other groups arrive nested in the same way, so
+the structure you arranged is the structure you edit.
+
+A layer is not a group: it stays a layer, and the groups inside it become groups in the document.
+Shapes that lie outside every group stay separate workpieces, or land on the **Ungrouped** layer
+when they sit outside every named layer.
+
 ### Live Preview
 
 The import dialog shows a live preview of how your SVG will be imported:

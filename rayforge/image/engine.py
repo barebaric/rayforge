@@ -451,6 +451,7 @@ class NormalizationEngine:
                 ctx.result,
                 node.geometry,
                 node_id=node.shape_id,
+                node_name=node.name,
                 layer_ids=covering,
             )
         ]
@@ -462,7 +463,24 @@ class NormalizationEngine:
         for child in node.children:
             children.extend(self._layout_node(child, ctx))
         if not children:
-            return []
+            # A group that draws nothing is still a group the file
+            # states, so it is laid out as an empty group rather than
+            # silently dropped.
+            return [
+                self._structured_item(
+                    ctx.result,
+                    Geometry(),
+                    node_id=node.group_id,
+                    node_name=node.name,
+                    as_group=True,
+                    layer_ids=self._covering_layers(
+                        node.group_id,
+                        ctx.layers_of,
+                        ctx.ordered_layers,
+                        ctx.is_active,
+                    ),
+                )
+            ]
         children = _sort_by_layer(children, ctx.ordered_layers)
         geometry = self._items_geometry(children)
 
@@ -530,6 +548,16 @@ class NormalizationEngine:
             if layer_id not in found and is_active(layer_id)
         )
         return found
+
+    @staticmethod
+    def _node_geometry(node: "ShapeGroup | Shape") -> Geometry:
+        """Every geometry the given node draws, groups included."""
+        if isinstance(node, Shape):
+            return node.geometry
+        merged = Geometry()
+        for child in node.children:
+            merged.extend(NormalizationEngine._node_geometry(child))
+        return merged
 
     @staticmethod
     def _items_geometry(items: list[LayoutItem]) -> Geometry:

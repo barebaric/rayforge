@@ -49,8 +49,9 @@ class TestImporter:
         payload = import_file(svg_data, mime_type="image/svg+xml")
 
         assert payload is not None
-        assert len(payload.items) == 1
-        assert isinstance(payload.items[0], WorkPiece)
+        assert payload.items
+        for item in payload.items:
+            assert isinstance(item, WorkPiece)
         # When importing from data, the source file defaults to "Untitled"
         assert payload.source.source_file.name == "Untitled"
 

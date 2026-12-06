@@ -302,6 +302,17 @@ Der Import-Dialog zeigt eine Live-Vorschau, wie dein SVG importiert wird:
 - Eingebettete Rasterbilder (separat exportieren)
 - Text (zuerst in Pfade konvertieren)
 
+### Gruppen
+
+Gruppen in der Zeichnung werden als Gruppen in Rayforge importiert, sodass eine in Ihrem Editor
+angeordnete Einheit als Ganzes verschoben, skaliert oder gelöscht werden kann. In andere Gruppen
+verschachtelte Gruppen werden ebenso verschachtelt importiert, sodass die von Ihnen angeordnete
+Struktur der Struktur entspricht, die Sie bearbeiten.
+
+Eine Ebene ist keine Gruppe: Sie bleibt eine Ebene, und die Gruppen darin werden zu Gruppen im
+Dokument. Formen außerhalb jeder Gruppe bleiben eigenständige Werkstücke oder landen auf der Ebene
+**Nicht gruppiert**, wenn sie außerhalb jeder benannten Ebene liegen.
+
 ---
 
 ## DXF-Import

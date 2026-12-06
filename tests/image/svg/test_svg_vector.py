@@ -500,3 +500,126 @@ def test_orphan_geometry_deselected_stays_out():
     payload = import_result.payload
     assert payload is not None
     assert [item.name for item in payload.items] == ["g1"]
+
+
+SVG_NESTED = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="L1" inkscape:label="Cut">
+    <g id="outer" inkscape:label="Outer">
+      <rect x="0" y="0" width="10" height="10"/>
+      <g id="inner" inkscape:label="Inner">
+        <rect x="20" y="0" width="5" height="5"/>
+      </g>
+    </g>
+  </g>
+</svg>
+"""
+
+
+class TestSvgNestedGroups:
+    """A <g> that is not a layer becomes a group in the document."""
+
+    @staticmethod
+    def _import():
+        importer = SvgVectorImporter(SVG_NESTED, Path("nested.svg"))
+        spec = PassthroughSpec(active_layer_ids=["L1"])
+        result = importer.get_doc_items(spec)
+        assert result is not None and result.payload is not None
+        return result.payload
+
+    def test_a_group_inside_a_layer_becomes_a_group(self):
+        payload = self._import()
+        (layer,) = payload.items
+        (group,) = layer.children
+        assert isinstance(group, Group)
+        assert group.name == "Outer"
+
+    def test_a_nested_group_stays_inside_its_parent(self):
+        payload = self._import()
+        (layer,) = payload.items
+        (outer,) = [c for c in layer.children if isinstance(c, Group)]
+        (inner,) = [c for c in outer.children if isinstance(c, Group)]
+        assert inner.name == "Inner"
+        (part,) = inner.children
+        assert isinstance(part, WorkPiece)
+        segment = part.source_segment
+        assert segment is not None
+        assert segment.layer_id == "L1"
+
+    def test_a_layer_holding_groups_is_a_document_group(self):
+        """The layer holds groups, so it is a group of the file too."""
+        payload = self._import()
+        (layer,) = payload.items
+        assert layer.name == "Cut"
+
+    def test_the_layer_covers_the_whole_group_once(self):
+        """One layer covers the whole tree, so it names the outer group."""
+        payload = self._import()
+        (group,) = payload.items
+        (info,) = payload.source_layers
+        assert info.target_uids == [group.uid]
+
+
+SVG_TWO_GROUPS_AND_EMPTY = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="layer1" inkscape:label="Image">
+    <g id="g68">
+      <path id="path-a" d="M0 0 L10 0 L10 10 Z" style="fill:#ff0000"/>
+      <path id="path-b" d="M20 0 L30 0 L30 10 Z" style="fill:#00ff00"/>
+    </g>
+    <g id="g55" transform="translate(-10,-10)"/>
+  </g>
+</svg>
+"""
+
+
+class TestSvgGroupShapes:
+    """Each path is its own part, and empty groups are kept."""
+
+    def _import(self, mode=LayerImportMode.NEW_WORKFLOWS):
+        importer = SvgVectorImporter(
+            SVG_TWO_GROUPS_AND_EMPTY, Path("groups.svg")
+        )
+        result = importer.get_doc_items(
+            PassthroughSpec(
+                active_layer_ids=["layer1"],
+                layer_import_mode=mode,
+            )
+        )
+        assert result is not None and result.payload is not None
+        return result.payload
+
+    def test_each_path_becomes_its_own_part(self):
+        """A path is the smallest thing the file draws."""
+        payload = self._import()
+        (layer,) = payload.items
+        groups = [c for c in layer.children if isinstance(c, Group)]
+        assert [group.name for group in groups] == ["g68", "g55"]
+        parts = [c for c in groups[0].children if isinstance(c, WorkPiece)]
+        assert len(parts) == 2
+
+    def test_a_group_that_draws_nothing_is_kept(self):
+        """The file states the group, so the document keeps it."""
+        payload = self._import()
+        (layer,) = payload.items
+        empty = [c for c in layer.children if c.name == "g55"]
+        assert len(empty) == 1
+        assert empty[0].children == []
+
+    def test_a_part_is_named_after_its_path(self):
+        """The path is what the part is; the layer is not its name."""
+        payload = self._import()
+        (layer,) = payload.items
+        group = next(c for c in layer.children if c.name == "g68")
+        names = [c.name for c in group.children if isinstance(c, WorkPiece)]
+        assert names == ["path-a", "path-b"]
+
+    def test_flattening_merges_everything_into_one_part(self):
+        """Flatten is the user asking for one part, so nothing is split."""
+        payload = self._import(LayerImportMode.FLATTEN)
+        assert len(payload.items) == 1
+        assert isinstance(payload.items[0], WorkPiece)
