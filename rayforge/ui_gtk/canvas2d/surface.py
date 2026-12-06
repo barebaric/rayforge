@@ -111,7 +111,7 @@ class WorkSurface(WorldSurface):
         self._nogo_zone_elements: dict[str, NogoZoneElement] = {}
         self._nogo_zones_visible = True
         self._projection = CanvasProjection()
-        self._hovered_group_element: GroupElement | None = None
+        self._hovered_element: CanvasElement | None = None
 
         # Initialize the base WorldSurface with machine dimensions
         super().__init__(
@@ -1824,24 +1824,27 @@ class WorkSurface(WorldSurface):
 
         self._finalize_selection_state()
 
-    def set_hovered_group(self, group: Group | None):
+    def set_hovered_item(self, item: DocItem | None):
         """
-        Shows the dashed bounds of the given group, or hides them again.
+        Shows the dashed bounds of the given item, or hides them again.
 
-        Allows UI parts outside the canvas to emphasize a group without
+        Allows UI parts outside the canvas to emphasize an item without
         moving the pointer over it.
 
         Args:
-            group: The group to emphasize, or None to clear the hover.
+            item: The part or group to emphasize, or None to clear the
+                hover.
         """
-        element = self.find_by_data(group) if group is not None else None
-        new_element = element if isinstance(element, GroupElement) else None
-        if self._hovered_group_element is new_element:
+        element = self.find_by_data(item) if item is not None else None
+        new_element = (
+            element
+            if isinstance(element, (GroupElement, WorkPieceElement))
+            else None
+        )
+        if self._hovered_element is new_element:
             return
-        if self._hovered_group_element is not None:
-            self._hovered_group_element.set_hovered(
-                False, HoverSource.EXTERNAL
-            )
-        self._hovered_group_element = new_element
+        if self._hovered_element is not None:
+            self._hovered_element.set_hovered(False, HoverSource.EXTERNAL)
+        self._hovered_element = new_element
         if new_element is not None:
             new_element.set_hovered(True, HoverSource.EXTERNAL)

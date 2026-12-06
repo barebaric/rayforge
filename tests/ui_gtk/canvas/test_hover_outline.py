@@ -1,5 +1,6 @@
-"""Tests for showing a group's dashed outline only while it is hovered."""
+"""Tests for the dashed outline that marks a hovered part or group."""
 
+from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -7,16 +8,19 @@ from raygeo.geo import Matrix
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
+from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
 from rayforge.ui_gtk.canvas.canvas import Canvas, SelectionMode
 from rayforge.ui_gtk.canvas.element import HoverSource
 from rayforge.ui_gtk.canvas.region import ElementRegion
 from rayforge.ui_gtk.canvas.shrinkwrap import ShrinkWrapGroup
+from rayforge.ui_gtk.canvas2d.elements.workpiece import WorkPieceElement
 
 
 class _FakeCanvas:
     def __init__(self):
         self.view_transform = Matrix.identity()
+        self.edit_context = None
         self.draws = 0
 
     def queue_draw(self):
@@ -27,6 +31,22 @@ def _make_group() -> tuple[ShrinkWrapGroup, _FakeCanvas]:
     canvas = _FakeCanvas()
     group = ShrinkWrapGroup(canvas=canvas)
     return group, canvas
+
+
+def _make_part() -> tuple[WorkPieceElement, _FakeCanvas]:
+    """A part element wired up far enough to draw its hover frame."""
+    canvas = _FakeCanvas()
+    element = WorkPieceElement.__new__(WorkPieceElement)
+    element.canvas = cast(Canvas, canvas)
+    element.selected = False
+    element.visible = True
+    element.hovered = False
+    element._hover_sources = set()
+    element.parent = None
+    element._is_under_interactive_transform = False
+    element._world_transform = Matrix.identity()
+    element._transform_dirty = False
+    return element, canvas
 
 
 class TestGroupOutlineVisibility:
@@ -76,6 +96,63 @@ class TestGroupOutlineVisibility:
         ctx.stroke.assert_not_called()
 
 
+class TestPartOutlineVisibility:
+    def test_outline_is_hidden_while_not_hovered(self):
+        element, _canvas = _make_part()
+        ctx = MagicMock()
+
+        element.draw_overlay(ctx)
+
+        ctx.stroke.assert_not_called()
+
+    def test_outline_is_drawn_while_hovered(self):
+        element, _canvas = _make_part()
+        element.set_hovered(True, HoverSource.EXTERNAL)
+        ctx = MagicMock()
+
+        element.draw_overlay(ctx)
+
+        ctx.stroke.assert_called_once()
+
+    def test_outline_stays_while_any_source_hovers(self):
+        element, _canvas = _make_part()
+        element.set_hovered(True, HoverSource.CANVAS)
+        element.set_hovered(True, HoverSource.EXTERNAL)
+        element.set_hovered(False, HoverSource.CANVAS)
+        ctx = MagicMock()
+
+        element.draw_overlay(ctx)
+
+        ctx.stroke.assert_called_once()
+
+        element.set_hovered(False, HoverSource.EXTERNAL)
+        ctx.reset_mock()
+
+        element.draw_overlay(ctx)
+
+        ctx.stroke.assert_not_called()
+
+    def test_selected_part_hides_outline_when_hovered(self):
+        element, _canvas = _make_part()
+        element.selected = True
+        element.set_hovered(True, HoverSource.EXTERNAL)
+        ctx = MagicMock()
+
+        element.draw_overlay(ctx)
+
+        ctx.stroke.assert_not_called()
+
+    def test_hidden_part_hides_outline_when_hovered(self):
+        element, _canvas = _make_part()
+        element.visible = False
+        element.set_hovered(True, HoverSource.EXTERNAL)
+        ctx = MagicMock()
+
+        element.draw_overlay(ctx)
+
+        ctx.stroke.assert_not_called()
+
+
 class TestCanvasGroupHover:
     def _make_canvas(self) -> tuple[Canvas, MagicMock]:
         canvas = Canvas.__new__(Canvas)
@@ -105,7 +182,7 @@ class TestCanvasGroupHover:
 
 
 @pytest.mark.ui
-class TestTreeGroupHover:
+class TestTreeItemHover:
     def test_hovering_a_group_row_reports_the_group(self):
         doc = Doc()
         group = Group("Group")
@@ -114,10 +191,10 @@ class TestTreeGroupHover:
         tree.set_doc(doc)
         events: list[Group | None] = []
 
-        def on_hover(sender, group):
-            events.append(group)
+        def on_hover(sender, item):
+            events.append(item)
 
-        tree.group_hovered.connect(on_hover)
+        tree.item_hovered.connect(on_hover)
         row = tree.find_row(group.uid)
         assert row is not None
 
@@ -127,6 +204,46 @@ class TestTreeGroupHover:
         tree.on_row_hover(row.spec, False)
         assert events[-1] is None
 
+    def test_hovering_a_part_row_reports_the_part(self):
+        doc = Doc()
+        part = WorkPiece("Part")
+        doc.add_child(part)
+        tree = DocumentTree()
+        tree.set_doc(doc)
+        events: list[WorkPiece | None] = []
+
+        def on_hover(sender, item):
+            events.append(item)
+
+        tree.item_hovered.connect(on_hover)
+        row = tree.find_row(part.uid)
+        assert row is not None
+
+        tree.on_row_hover(row.spec, True)
+        assert events[-1] is part
+
+        tree.on_row_hover(row.spec, False)
+        assert events[-1] is None
+
+    def test_part_row_motion_reports_hover_changes(self):
+        doc = Doc()
+        part = WorkPiece("Part")
+        doc.add_child(part)
+        tree = DocumentTree()
+        tree.set_doc(doc)
+        events: list = []
+        tree.item_hovered.connect(
+            lambda sender, item: events.append(item), weak=False
+        )
+        row = tree.find_row(part.uid)
+        assert row is not None
+
+        row._on_motion_enter(None, 0.0, 0.0)
+        assert events[-1] is part
+
+        row._on_motion_leave(None)
+        assert events[-1] is None
+
     def test_group_row_motion_reports_hover_changes(self):
         doc = Doc()
         group = Group("Group")
@@ -134,8 +251,8 @@ class TestTreeGroupHover:
         tree = DocumentTree()
         tree.set_doc(doc)
         events: list = []
-        tree.group_hovered.connect(
-            lambda sender, group: events.append(group), weak=False
+        tree.item_hovered.connect(
+            lambda sender, item: events.append(item), weak=False
         )
         row = tree.find_row(group.uid)
         assert row is not None

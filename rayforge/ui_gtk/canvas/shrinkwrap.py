@@ -9,6 +9,7 @@ from gi.repository import GLib
 from raygeo.geo import Matrix
 
 from .element import CanvasElement
+from .overlays import render_hover_frame
 
 
 class ShrinkWrapGroup(CanvasElement):
@@ -196,23 +197,5 @@ class ShrinkWrapGroup(CanvasElement):
             transform_to_screen.transform_point(p) for p in local_corners
         ]
 
-        # 2. Reset the transformation matrix to draw directly in screen space.
-        ctx.save()
-        ctx.identity_matrix()
-
-        # 3. Draw the path with pixel-perfect dimensions.
-        ctx.set_source_rgba(0.5, 0.7, 1.0, 0.9)
-        ctx.set_line_width(1.0)  # 1 pixel
-        ctx.set_dash([4.0, 2.0])  # 4 pixels on, 2 pixels off
-
-        # For crisp lines, it's best to draw on the half-pixel grid.
-        start_x, start_y = screen_corners[0]
-        ctx.move_to(round(start_x) + 0.5, round(start_y) + 0.5)
-        for x, y in screen_corners[1:]:
-            ctx.line_to(round(x) + 0.5, round(y) + 0.5)
-
-        ctx.close_path()
-        ctx.stroke()
-
-        # 4. Restore the original transformation matrix.
-        ctx.restore()
+        # 2. Draw the frame with pixel-perfect dimensions.
+        render_hover_frame(ctx, screen_corners)

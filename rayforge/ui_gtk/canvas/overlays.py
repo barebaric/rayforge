@@ -28,6 +28,10 @@ if TYPE_CHECKING:
 _DEFAULT_HANDLE_COLOR: ColorRGBA = (0.2, 0.5, 0.8, 1.0)
 _DEFAULT_HANDLE_COLOR_HOVER: ColorRGBA = (0.3, 0.6, 0.9, 1.0)
 
+#: Color and dash pattern of the frame that marks a hovered item.
+_HOVER_FRAME_COLOR: ColorRGBA = (0.5, 0.7, 1.0, 0.9)
+_HOVER_FRAME_DASH: tuple[float, float] = (4.0, 2.0)
+
 _move_gizmo_pixbuf = None
 
 
@@ -307,6 +311,39 @@ HANDLE_DRAW_INFO.update(
         },
     }
 )
+
+
+def render_hover_frame(
+    ctx: cairo.Context,
+    screen_corners: list[tuple[float, float]],
+) -> None:
+    """
+    Draws the dashed frame that marks a hovered canvas item.
+
+    The callers hand in the item's corners already transformed to screen
+    space, so the frame keeps a constant one-pixel width at any zoom.
+
+    Args:
+        ctx: The cairo context. It may be transformed; the frame is
+            drawn in screen space regardless.
+        screen_corners: The item's four corners in screen space, in
+            order around the outline.
+    """
+    ctx.save()
+    ctx.identity_matrix()
+    ctx.set_source_rgba(*_HOVER_FRAME_COLOR)
+    ctx.set_line_width(1.0)
+    ctx.set_dash(_HOVER_FRAME_DASH)
+
+    # For crisp lines, it is best to draw on the half-pixel grid.
+    start_x, start_y = screen_corners[0]
+    ctx.move_to(round(start_x) + 0.5, round(start_y) + 0.5)
+    for x, y in screen_corners[1:]:
+        ctx.line_to(round(x) + 0.5, round(y) + 0.5)
+
+    ctx.close_path()
+    ctx.stroke()
+    ctx.restore()
 
 
 def render_selection_frame(
