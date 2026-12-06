@@ -219,9 +219,16 @@ class SvgVectorImporter(SvgImporterBase):
         layer_ids = {layer.layer_id for layer in parse_result.layers}
         layer_node_ids: dict[str | None, list[str]] = {}
         nodes: list[ShapeGroup | Shape] = []
+        color_keyed = spec.layer_source == LayerSource.COLORS
         for root in roots:
-            if root.id in layer_ids:
-                _append_children(root, nodes, layer_node_ids)
+            if root.id in layer_ids or color_keyed:
+                # A layer is already a layer. When the layers are colors,
+                # no group is a layer, and every group is only the box an
+                # editor drew around its shapes: the colors are what the
+                # document is split by, so the groups are not reported.
+                _append_children(
+                    root, nodes, layer_node_ids, flatten_groups=color_keyed
+                )
                 continue
             if not root.id and not root.label:
                 # An unnamed top-level group is the wrapper a file puts
@@ -346,11 +353,15 @@ def _append_children(
     group: SvgGroup,
     nodes: list[ShapeGroup | Shape],
     layer_node_ids: dict[str | None, list[str]],
+    flatten_groups: bool = False,
 ) -> None:
     """Report what a layer holds, without reporting the layer itself.
 
     The layer's own shapes come first, in the layer's order, then the
-    groups inside it as groups.
+    groups inside it as groups. With ``flatten_groups`` the content of
+    those groups is reported flat instead, which is what a color-keyed
+    import wants: the colors are what the document is split by, so a
+    group is only the box an editor drew around its shapes.
     """
     for index, (key, geometry) in enumerate(group.buckets):
         if geometry.is_empty():
@@ -359,6 +370,9 @@ def _append_children(
         nodes.append(Shape(shape_id=shape_id, geometry=geometry))
         _add_covered(layer_node_ids, _layer_key(key), shape_id)
     for child in group.children:
+        if flatten_groups:
+            _append_children(child, nodes, layer_node_ids, True)
+            continue
         built = _group_node(child, layer_node_ids)
         if built is not None:
             nodes.append(built[0])
@@ -367,7 +381,7 @@ def _append_children(
 def _group_node(
     group: SvgGroup,
     layer_node_ids: dict[str | None, list[str]],
-) -> tuple[ShapeGroup, list[str | None]] | None:
+) -> tuple[ShapeGroup | Shape, list[str | None]] | None:
     """One ``<g>`` of the file, with the groups and shapes inside it.
 
     A group is one unit, so it becomes one ``ShapeGroup`` whose children
@@ -378,6 +392,10 @@ def _group_node(
 
     ``layer_node_ids`` is filled in as the tree is built: a shape is
     covered by its bucket's key, and a group by every key below it.
+
+    A group the file never named that holds one shape and nothing else is
+    returned as that shape: it groups nothing, being the wrapper an
+    editor puts around a layer's content.
     """
     children: list[ShapeGroup | Shape] = []
     covering: list[str | None] = []
@@ -397,6 +415,16 @@ def _group_node(
         covering.extend(nested[1])
     if not children:
         return None
+    if (
+        len(children) == 1
+        and isinstance(children[0], Shape)
+        and not _is_named(group)
+    ):
+        # A group the file never named that holds one shape and nothing
+        # else groups nothing: it is the wrapper an editor puts around a
+        # layer's content, and the shape covers the same content. A named
+        # group is the user's, so it is kept even when it holds one shape.
+        return children[0], list(dict.fromkeys(covering))
     group_id = _group_id(group)
     for key in dict.fromkeys(covering):
         _add_covered(layer_node_ids, key, group_id)
@@ -405,6 +433,15 @@ def _group_node(
         ShapeGroup(group_id=group_id, name=str(name), children=children),
         list(dict.fromkeys(covering)),
     )
+
+
+def _is_named(group: SvgGroup) -> bool:
+    """Whether the file gives a group a name of its own.
+
+    The reader falls back to the element's id when there is no label, so
+    a label equal to the id means the file never named the group.
+    """
+    return bool(group.label) and group.label != group.id
 
 
 def _group_id(group: SvgGroup) -> str:

@@ -558,3 +558,106 @@ class TestSvgNestedGroups:
         (group,) = payload.items
         (info,) = payload.source_layers
         assert info.target_uids == [group.uid]
+
+
+SVG_UNNAMED_WRAPPER = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="layer1" inkscape:label="Image">
+    <g id="g68" transform="translate(10, 0)">
+      <path d="M0 0 L10 0 L10 10 Z" style="fill:#ff0000"/>
+      <path d="M20 0 L30 0 L30 10 Z" style="fill:#00ff00"/>
+    </g>
+  </g>
+</svg>
+"""
+
+
+class TestSvgWrapperGroups:
+    """An unnamed group that only wraps a layer's content is not a group."""
+
+    def test_an_unnamed_wrapper_is_not_a_document_group(self):
+        """An editor wraps a layer's shapes; that wrapper groups nothing.
+
+        The shapes inside it already cover the same content, so keeping
+        the wrapper would put one pointless group around every import.
+        """
+        importer = SvgVectorImporter(SVG_UNNAMED_WRAPPER, Path("wrapper.svg"))
+        result = importer.get_doc_items(
+            PassthroughSpec(active_layer_ids=["layer1"])
+        )
+        assert result is not None and result.payload is not None
+
+        groups = [i for i in result.payload.items if isinstance(i, Group)]
+        assert groups == []
+
+    def test_a_named_group_around_one_shape_is_kept(self):
+        """A group the file names is the user's, so it survives."""
+        data = SVG_UNNAMED_WRAPPER.replace(
+            b'id="g68"', b'id="g68" inkscape:label="Assembly"'
+        )
+        importer = SvgVectorImporter(data, Path("named.svg"))
+        result = importer.get_doc_items(
+            PassthroughSpec(active_layer_ids=["layer1"])
+        )
+        assert result is not None and result.payload is not None
+
+        groups = [i for i in result.payload.items if isinstance(i, Group)]
+        assert [group.name for group in groups] == ["Assembly"]
+
+
+SVG_WRAPPER_AND_COLORS = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="layer1" inkscape:label="Image">
+    <g id="g68" transform="translate(10, 0)">
+      <path d="M0 0 L10 0 L10 10 Z" style="fill:#ff0000"/>
+      <path d="M20 0 L30 0 L30 10 Z" style="fill:#00ff00"/>
+    </g>
+  </g>
+</svg>
+"""
+
+
+class TestSvgWrapperInColorMode:
+    """With colors as the layers, a group is not a document group.
+
+    The colors are what the document is split by, so every group in the
+    file is only the box an editor drew around its shapes.
+    """
+
+    def _import(self):
+        importer = SvgVectorImporter(
+            SVG_WRAPPER_AND_COLORS, Path("wrapper.svg")
+        )
+        result = importer.get_doc_items(
+            PassthroughSpec(
+                layer_source=LayerSource.COLORS,
+                layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+            )
+        )
+        assert result is not None and result.payload is not None
+        return result.payload
+
+    def test_no_group_becomes_a_document_group(self):
+        payload = self._import()
+        groups = [i for i in payload.items if isinstance(i, Group)]
+        assert groups == []
+
+    def test_each_color_becomes_its_own_part(self):
+        payload = self._import()
+        parts = [i for i in payload.items if isinstance(i, WorkPiece)]
+        assert sorted(part.name for part in parts) == [
+            "Color #00ff00",
+            "Color #ff0000",
+        ]
+
+    def test_each_part_keeps_its_own_color(self):
+        payload = self._import()
+        by_id = {info.layer_id: info for info in payload.source_layers}
+        assert {info.color for info in by_id.values()} == {
+            "#ff0000",
+            "#00ff00",
+        }
