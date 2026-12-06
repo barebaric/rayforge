@@ -60,25 +60,29 @@ all supported file types. The dialog allows you to:
 
 ![Import Dialog](/screenshots/import-dialog.webp)
 
-### Layer Import Mode
+### Layer Source
 
-When importing files that contain multiple layers (such as SVG or PDF files with named layers), the
-dialog offers three ways to map the source layers to workflows:
+**Layer Source** decides what the import divides the file into, which in turn decides the workflows
+and steps it creates. It does not change the groups and parts: those are always the structure the
+file itself has.
 
-- **Map to Existing**: Match imported layers to existing workflows. The first source layer is put
-  into the first workflow of your project, the second into the second, and so on. This is the
-  default and works well when your document already has workflows set up.
-- **New Workflows**: Create a new workflow in the document for each imported layer. This keeps
-  imported content separate from existing work.
-- **Flatten**: Merge all imported layers into a single workflow. Useful when you want everything in
-  one workflow regardless of the original structure.
+The options depend on the format. Every format offers **Flat import**, which puts everything on one
+workflow. Formats that can express more offer:
 
-**Group Imported Layers** is independent of that choice. When enabled, all parts imported from the
-file are placed in one group, so the graphic can be moved, scaled, aligned and flipped as a unit.
-Each part stays on the workflow of its source layer and keeps its own steps and settings, so a
-multi-layer SVG can still be cut and engraved with different workflows. Select the group and choose
-**Ungroup** when you want to edit the parts individually. The option is disabled when **Flatten**
-merges the layers into a single workpiece.
+- **Layers**: the file's own layers, for DXF, LightBurn, PDF and SVG.
+- **Colors**: one workflow per colour in the file. Available for SVG, including files that have no
+  layers of their own.
+- **Flat import**: one workflow for the whole file, with the parts still arranged as the file has
+  them.
+
+Choosing **Flat import** hides the layer list, because there is nothing to select.
+
+### New Workflows
+
+**New Workflows** decides where the imported parts go. When enabled, each source layer gets a
+workflow of its own, so imported content stays separate from what is already in the document. When
+disabled, the parts are added to the document's existing workflows in order: the first source layer
+goes into the first workflow, the second into the second, and so on.
 
 ### Method 1: File Menu
 

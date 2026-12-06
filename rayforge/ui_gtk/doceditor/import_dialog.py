@@ -33,6 +33,20 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+#: The order the layer sources are offered in, most specific first.
+_LAYER_SOURCE_ORDER = (
+    LayerSource.LAYERS,
+    LayerSource.COLORS,
+    LayerSource.FLAT,
+)
+
+#: How each layer source is named in the dialog.
+_LAYER_SOURCE_LABELS = {
+    LayerSource.LAYERS: _("Layers"),
+    LayerSource.COLORS: _("Colors"),
+    LayerSource.FLAT: _("Flat import"),
+}
+
 # A fixed, reasonable resolution for generating preview bitmaps.
 PREVIEW_RENDER_SIZE_PX = 1024
 
@@ -55,6 +69,7 @@ class ImportDialog(PatchedDialogWindow):
         file_path: Path,
         mime_type: str,
         features: set[ImporterFeature],
+        layer_sources: tuple[LayerSource, ...] = (LayerSource.FLAT,),
         source_asset: SourceAsset | None = None,
         initial_spec: VectorizationSpec | None = None,
     ):
@@ -63,6 +78,7 @@ class ImportDialog(PatchedDialogWindow):
         self.file_path = file_path
         self.mime_type = mime_type
         self.features = features
+        self.layer_sources = layer_sources
         self.source_asset = source_asset
         self.response = Signal()
 
@@ -74,50 +90,27 @@ class ImportDialog(PatchedDialogWindow):
         self._in_update = False  # Prevent signal recursion
         self._layer_widgets: dict[Gtk.Switch, str] = {}
         self._layers_expander: Adw.ExpanderRow | None = None
+        self._layer_source_row_filled = False
 
-        self._layer_import_model = Gtk.StringList.new(
-            [
-                _("Map to Existing"),
-                _("New Workflows"),
-                _("Flatten"),
-            ]
-        )
-        self.layer_import_mode_row = Adw.ComboRow(
-            title=_("Layer Import Mode"),
-            subtitle=_("How imported layers are mapped to workflows"),
-            model=self._layer_import_model,
-            selected=0,
-        )
-        self.layer_import_mode_row.connect(
-            "notify::selected", self._on_layer_import_mode_changed
-        )
-
-        self.group_import_switch = Adw.SwitchRow(
-            title=_("Group Imported Layers"),
+        self.new_workflows_switch = Adw.SwitchRow(
+            title=_("New Workflows"),
             subtitle=_(
-                "Move, scale and align the imported parts as one unit "
-                "while each keeps its workflow"
+                "Give each imported layer a workflow of its own instead of "
+                "adding its parts to the existing ones"
             ),
-            active=False,
+            active=True,
         )
-        self.group_import_switch.connect(
+        self.new_workflows_switch.connect(
             "notify::active", self._schedule_preview_update
         )
 
         config = get_context().config
-        self._layer_source_model = Gtk.StringList.new(
-            [
-                _("SVG Layers"),
-                _("Colors"),
-            ]
-        )
+        self._layer_source_model = Gtk.StringList.new([])
         self.layer_source_row = Adw.ComboRow(
             title=_("Layer Source"),
-            subtitle=_("Group imported geometry by SVG layer or by color"),
+            subtitle=_("What the import divides the file into"),
             model=self._layer_source_model,
-            selected=(
-                1 if config.import_layer_source == LayerSource.COLORS else 0
-            ),
+            selected=0,
         )
         self.layer_source_row.connect(
             "notify::selected", self._on_layer_source_changed
@@ -498,18 +491,20 @@ class ImportDialog(PatchedDialogWindow):
             # user decides whether their export is fragmented.
             if ImporterFeature.GEOMETRY_REPAIR in self.features:
                 self.repair_group.set_visible(True)
-            # Default to color grouping when the user has not picked a
-            # layer source yet and the file has distinct colors but no
-            # useful layer structure (no layers, or a single generic
-            # layer wrapping everything). Also default to it when the
-            # user has defined color rules, since those only take
-            # effect with a color source. A remembered choice always
-            # wins over these heuristics.
+            # Default to colors when the user has not picked a layer
+            # source yet and the file has distinct colors but no useful
+            # layer structure (no layers, or a single generic layer
+            # wrapping everything). Also default to it when the user has
+            # defined color rules, since those only take effect with a
+            # color source. A remembered choice always wins over these
+            # heuristics.
+            choices = self._layer_source_choices()
             if (
                 self._manifest
                 and self._manifest.color_layers
                 and get_context().config.import_layer_source is None
-                and self.layer_source_row.get_selected() == 0
+                and LayerSource.COLORS in choices
+                and self._get_layer_source() is LayerSource.LAYERS
                 and (
                     len(self._manifest.layers) <= 1
                     or self._color_rules_exist()
@@ -517,7 +512,9 @@ class ImportDialog(PatchedDialogWindow):
             ):
                 self._in_update = True
                 try:
-                    self.layer_source_row.set_selected(1)
+                    self.layer_source_row.set_selected(
+                        choices.index(LayerSource.COLORS)
+                    )
                 finally:
                     self._in_update = False
                 self._populate_layers_ui()
@@ -538,15 +535,6 @@ class ImportDialog(PatchedDialogWindow):
                 self._get_layer_source()
             )
 
-    def _on_layer_import_mode_changed(self, row, *args):
-        self._update_group_import_sensitivity()
-        self._schedule_preview_update()
-
-    def _update_group_import_sensitivity(self):
-        """Grouping is pointless when flatten merges every layer anyway."""
-        is_flatten = self._get_layer_import_mode() == LayerImportMode.FLATTEN
-        self.group_import_switch.set_sensitive(not is_flatten)
-
     @staticmethod
     def _color_rules_exist() -> bool:
         """Returns True if the user has defined any color rules."""
@@ -555,9 +543,17 @@ class ImportDialog(PatchedDialogWindow):
         except OSError:
             return False
 
+    def _layer_source_choices(self) -> list[LayerSource]:
+        """The layer sources this importer can offer, in display order."""
+        available = set(self.layer_sources)
+        return [s for s in _LAYER_SOURCE_ORDER if s in available]
+
     def _get_layer_source(self) -> LayerSource:
+        choices = self._layer_source_choices()
         idx = self.layer_source_row.get_selected()
-        return LayerSource.COLORS if idx == 1 else LayerSource.SVG_LAYERS
+        if 0 <= idx < len(choices):
+            return choices[idx]
+        return choices[0] if choices else LayerSource.FLAT
 
     @staticmethod
     def _draw_color_swatch(
@@ -583,23 +579,27 @@ class ImportDialog(PatchedDialogWindow):
         return area
 
     def _populate_layers_ui(self):
-        if not self._manifest:
-            return
+        if self._manifest:
+            self._populate_layer_source_row()
 
         if self._layers_expander is not None:
             self.layers_group.remove(self._layers_expander)
             self._layers_expander = None
 
         self._layer_widgets.clear()
-        if not (self._manifest.layers or self._manifest.color_layers):
+        if not self._manifest:
+            return
+        if not self._layer_source_choices():
             self.layers_group.set_visible(False)
             return
 
         self.layers_group.set_visible(True)
-        # Color layer grouping is an importer capability, not a file type.
-        show_color_controls = ImporterFeature.COLOR_LAYERS in self.features
-        self.layer_source_row.set_visible(show_color_controls)
-        is_color_source = self._get_layer_source() == LayerSource.COLORS
+        source = self._get_layer_source()
+        if source is LayerSource.FLAT:
+            # Nothing to select: the import is not divided by anything.
+            return
+
+        is_color_source = source is LayerSource.COLORS
         layer_infos = (
             self._manifest.color_layers
             if is_color_source
@@ -629,7 +629,7 @@ class ImportDialog(PatchedDialogWindow):
                 row.add_prefix(self._make_color_swatch(layer_info.color))
 
             switch = Gtk.Switch(
-                active=not is_empty,
+                active=not is_empty and layer_info.default_active,
                 valign=Gtk.Align.CENTER,
             )
             switch.set_sensitive(not is_empty)
@@ -641,9 +641,40 @@ class ImportDialog(PatchedDialogWindow):
 
             self._layer_widgets[switch] = layer_info.id
 
-        expander.add_row(self.layer_import_mode_row)
-        expander.add_row(self.group_import_switch)
-        self._update_group_import_sensitivity()
+        expander.add_row(self.new_workflows_switch)
+
+    def _populate_layer_source_row(self):
+        """Offer exactly the layer sources this importer supports.
+
+        The row is filled once, when the dialog opens, so the remembered
+        choice is applied then. Repopulating the layer list must not
+        reselect, or a choice the user just made would be overwritten by
+        the one still stored in the config.
+        """
+        if self._layer_source_row_filled:
+            return
+        self._layer_source_row_filled = True
+        # Seeding must not look like a user choice. Filling the row and
+        # selecting emit the row's own signals, and the handler behind
+        # them would otherwise write the seeded value back to the config
+        # as if the user had picked it.
+        was_updating = self._in_update
+        self._in_update = True
+        try:
+            choices = self._layer_source_choices()
+            self.layer_source_row.set_visible(len(choices) > 1)
+            self._layer_source_model.splice(
+                0,
+                self._layer_source_model.get_n_items(),
+                [_LAYER_SOURCE_LABELS[s] for s in choices],
+            )
+            remembered = get_context().config.import_layer_source
+            selected = (
+                choices.index(remembered) if remembered in choices else 0
+            )
+            self.layer_source_row.set_selected(selected)
+        finally:
+            self._in_update = was_updating
 
     def _get_active_layer_ids(self) -> list[str] | None:
         if not self._layer_widgets:
@@ -653,15 +684,9 @@ class ImportDialog(PatchedDialogWindow):
         ]
 
     def _get_layer_import_mode(self) -> LayerImportMode:
-        idx = self.layer_import_mode_row.get_selected()
-        modes = [
-            LayerImportMode.MAP_TO_EXISTING,
-            LayerImportMode.NEW_WORKFLOWS,
-            LayerImportMode.FLATTEN,
-        ]
-        return (
-            modes[idx] if idx < len(modes) else LayerImportMode.MAP_TO_EXISTING
-        )
+        if self.new_workflows_switch.get_active():
+            return LayerImportMode.NEW_WORKFLOWS
+        return LayerImportMode.MAP_TO_EXISTING
 
     def _get_current_spec(self) -> VectorizationSpec:
         """
@@ -680,10 +705,6 @@ class ImportDialog(PatchedDialogWindow):
                 flatten_z=self.flatten_z_switch.get_active(),
                 repair_outlines=self.repair_switch.get_active(),
                 repair_tolerance_mm=self._repair_tolerance_mm(),
-                group_imported_layers=(
-                    self.group_import_switch.get_active()
-                    and mode is not LayerImportMode.FLATTEN
-                ),
                 ppi=ppi,
             )
         else:
@@ -709,21 +730,17 @@ class ImportDialog(PatchedDialogWindow):
             if isinstance(spec, PassthroughSpec):
                 if can_vector:
                     self.use_vectors_switch.set_active(True)
-                if spec.layer_source == LayerSource.COLORS:
-                    self.layer_source_row.set_selected(1)
-                else:
-                    self.layer_source_row.set_selected(0)
+                choices = self._layer_source_choices()
+                if spec.layer_source in choices:
+                    self.layer_source_row.set_selected(
+                        choices.index(spec.layer_source)
+                    )
                 if spec.active_layer_ids:
                     for w, lid in self._layer_widgets.items():
                         w.set_active(lid in spec.active_layer_ids)
-                mode_map = {
-                    LayerImportMode.MAP_TO_EXISTING: 0,
-                    LayerImportMode.NEW_WORKFLOWS: 1,
-                    LayerImportMode.FLATTEN: 2,
-                }
-                idx = mode_map.get(spec.layer_import_mode, 0)
-                self.layer_import_mode_row.set_selected(idx)
-                self.group_import_switch.set_active(spec.group_imported_layers)
+                self.new_workflows_switch.set_active(
+                    spec.layer_import_mode is LayerImportMode.NEW_WORKFLOWS
+                )
                 self.flatten_z_switch.set_active(spec.flatten_z)
                 self.repair_switch.set_active(spec.repair_outlines)
                 if spec.repair_tolerance_mm is not None:

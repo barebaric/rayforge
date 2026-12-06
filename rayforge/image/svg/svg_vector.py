@@ -17,7 +17,6 @@ from raygeo.formats.svg.color import ColorAttr
 from raygeo.geo import Geometry
 
 from ...core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
     VectorizationSpec,
@@ -53,8 +52,13 @@ class SvgVectorImporter(SvgImporterBase):
     features: ClassVar[set[ImporterFeature]] = {
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.LAYER_SELECTION,
-        ImporterFeature.COLOR_LAYERS,
     }
+
+    layer_sources = (
+        LayerSource.LAYERS,
+        LayerSource.COLORS,
+        LayerSource.FLAT,
+    )
 
     def parse(self) -> ParsingResult | None:
         # 1. Use base class to get dimensions, units, and the parsed SVG object
@@ -175,14 +179,6 @@ class SvgVectorImporter(SvgImporterBase):
                 if not geo.is_empty():
                     geometries_by_layer[None] = geo
 
-        # Flattening is the user asking for one part, so the file's
-        # shapes are not reported separately: the layer geometry the
-        # vectorize pass already merged is what the document gets.
-        if spec.layer_import_mode == LayerImportMode.FLATTEN:
-            return VectorizationResult(
-                geometries_by_layer=geometries_by_layer,
-                source_parse_result=parse_result,
-            )
         nodes, layer_node_ids = self._read_structure(
             svg_str, spec, parse_result, target_layer_ids, geometries_by_layer
         )
@@ -228,15 +224,7 @@ class SvgVectorImporter(SvgImporterBase):
         layer_ids = {layer.layer_id for layer in parse_result.layers}
         layer_node_ids: dict[str | None, list[str]] = {}
         nodes: list[ShapeGroup | Shape] = []
-        color_keyed = spec.layer_source == LayerSource.COLORS
         for root in roots:
-            if color_keyed:
-                # The colors are what the document is split by, so the
-                # groups are only the boxes an editor drew around shapes.
-                _append_children(
-                    root, nodes, layer_node_ids, flatten_groups=True
-                )
-                continue
             if root.id in layer_ids and root.children:
                 # A layer holding groups is a group of the file too, so it
                 # becomes a group of the document, with the groups inside
@@ -372,22 +360,16 @@ def _append_children(
     group: SvgGroup,
     nodes: list[ShapeGroup | Shape],
     layer_node_ids: dict[str | None, list[str]],
-    flatten_groups: bool = False,
 ) -> None:
     """Report what a layer holds, without reporting the layer itself.
 
     The layer's own shapes come first, in the layer's order, then the
-    groups inside it as groups. With ``flatten_groups`` the content of
-    those groups is reported flat instead, which is what a color-keyed
-    import wants: the colors are what the document is split by, so a
-    group is only the box an editor drew around its shapes.
+    groups inside it as groups. The layer source decides the steps, so
+    the groups are reported the same way whatever source is chosen.
     """
     nodes.extend(_shape_nodes(group, layer_node_ids))
     owner = _layer_key(group.id) if group.id else None
     for child in group.children:
-        if flatten_groups:
-            _append_children(child, nodes, layer_node_ids, True)
-            continue
         built = _group_node(child, layer_node_ids, owner)
         if built is not None:
             nodes.append(built[0])

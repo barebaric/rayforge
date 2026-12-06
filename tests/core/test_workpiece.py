@@ -13,7 +13,10 @@ from rayforge.core.item import DocItem
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.tab import Tab
-from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
+from rayforge.core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
+)
 from rayforge.core.workpiece import (
     AnchorMode,
     WorkPiece,
@@ -48,9 +51,7 @@ def doc_with_workpiece(
     svg_file.write_bytes(sample_svg_data)
     payload = import_file(
         svg_file,
-        vectorization_spec=PassthroughSpec(
-            layer_import_mode=LayerImportMode.FLATTEN
-        ),
+        vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
     )
 
     assert payload is not None

@@ -17,7 +17,7 @@ from raygeo.geo.types import Rect
 
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
-    LayerImportMode,
+    LayerSource,
     PassthroughSpec,
     VectorizationSpec,
 )
@@ -72,6 +72,8 @@ class DxfImporter(Importer):
         ImporterFeature.Z_FLATTENING,
         ImporterFeature.GEOMETRY_REPAIR,
     }
+
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
@@ -195,7 +197,7 @@ class DxfImporter(Importer):
         split_layers = False
         active_layers_set = None
         if isinstance(spec, PassthroughSpec):
-            split_layers = spec.layer_import_mode != LayerImportMode.FLATTEN
+            split_layers = spec.layer_source is not LayerSource.FLAT
             if spec.active_layer_ids:
                 active_layers_set = set(spec.active_layer_ids)
 

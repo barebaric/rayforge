@@ -4,6 +4,7 @@ from typing import ClassVar
 
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
+    LayerSource,
     PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
@@ -38,6 +39,8 @@ class PdfImporter(Importer):
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.BITMAP_TRACING,
     }
+
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)

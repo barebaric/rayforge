@@ -2,7 +2,11 @@ import pytest
 from raygeo.geo import Geometry, Matrix
 from raygeo.geo.types import Rect
 
-from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
+from rayforge.core.vectorization_spec import (
+    LayerImportMode,
+    LayerSource,
+    PassthroughSpec,
+)
 from rayforge.image.engine import NormalizationEngine
 from rayforge.image.structures import (
     LayerGeometry,
@@ -69,7 +73,7 @@ def test_single_layer_y_down(engine):
 
     # By default, should merge into one item
     plan = engine.calculate_layout(
-        vec_result, PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        vec_result, PassthroughSpec(layer_source=LayerSource.FLAT)
     )
 
     assert len(plan) == 1
@@ -114,7 +118,7 @@ def test_single_layer_y_up(engine):
         layers=[("layer1", (10, 10, 10, 10))],
         is_y_down=False,  # DXF style
     )
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
     plan = engine.calculate_layout(vec_result, spec)
     item = plan[0]
 
@@ -140,7 +144,7 @@ def test_merge_layers_union(engine):
         ],
     )
 
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
     plan = engine.calculate_layout(vec_result, spec)
 
     assert len(plan) == 1
@@ -202,7 +206,7 @@ def test_unit_conversion(engine):
         layers=[("L1", (0, 0, 10, 10))],
         unit_scale=2.0,
     )
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
     plan = engine.calculate_layout(vec_result, spec)
     item = plan[0]
 
@@ -335,7 +339,7 @@ def test_a_node_referenced_by_two_layers_is_not_duplicated(engine):
     assert plan[0].node_id == "s-a"
 
 
-def test_group_layout_merges_group_content_when_flattened(engine):
+def test_flat_import_keeps_the_group_tree(engine):
     vec_result = create_vec_result(
         document_bounds=(0, 0, 100, 100),
         layers=[
@@ -359,18 +363,17 @@ def test_group_layout_merges_group_content_when_flattened(engine):
 
     plan = engine.calculate_layout(
         vec_result,
-        PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN),
+        PassthroughSpec(layer_source=LayerSource.FLAT),
     )
 
-    # One item for the loose content, one for the group; the group's
-    # children have merged into it.
+    # A flat import decides the steps, not the document: the group keeps
+    # its children exactly as it has them under any other source.
     assert len(plan) == 2
     loose = next(item for item in plan if item.node_id is None)
     assert loose.crop_window == pytest.approx((0, 0, 5, 5))
 
     group = next(item for item in plan if item.node_id == "block-0")
-    assert group.as_group
-    assert group.children == []
+    assert [child.node_id for child in group.children] == ["s-a", "s-b"]
     assert group.crop_window == pytest.approx((10, 10, 60, 60))
 
 

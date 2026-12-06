@@ -20,6 +20,7 @@ from ...core.vectorization_spec import (
     LayerImportMode as UiLayerImportMode,
 )
 from ...core.vectorization_spec import (
+    LayerSource,
     PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
@@ -112,6 +113,7 @@ class PdfVectorImporter(Importer):
             "PDF trace vectorization is not part of the format reader."
         ),
     }
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
 
     def scan(self) -> ImportManifest:
         try:
@@ -250,8 +252,8 @@ class PdfVectorImporter(Importer):
         if isinstance(spec, PassthroughSpec):
             return (
                 spec.layer_import_mode,
+                spec.layer_source,
                 tuple(spec.active_layer_ids or ()),
-                spec.group_imported_layers,
                 spec.ppi,
             )
         return (None,)
@@ -285,16 +287,18 @@ class PdfVectorImporter(Importer):
     @staticmethod
     def _to_import_spec(spec: VectorizationSpec) -> ImportSpec:
         if isinstance(spec, PassthroughSpec):
-            mode = (
-                LayerImportMode.FLATTEN
-                if spec.layer_import_mode == UiLayerImportMode.FLATTEN
-                else LayerImportMode.NEW_WORKFLOWS
-            )
+            # The reader lays a page out by layer; a flat import is the
+            # one case where it does not split them at all.
+            if spec.layer_source is LayerSource.FLAT:
+                mode = LayerImportMode.FLATTEN
+            elif spec.layer_import_mode is UiLayerImportMode.MAP_TO_EXISTING:
+                mode = LayerImportMode.MAP_TO_EXISTING
+            else:
+                mode = LayerImportMode.NEW_WORKFLOWS
             return ImportSpec(
                 mode=ImportMode.PASSTHROUGH,
                 active_layer_ids=spec.active_layer_ids,
                 layer_import_mode=mode,
-                group_imported_layers=spec.group_imported_layers,
                 ppi=spec.ppi,
             )
         return ImportSpec(mode=ImportMode.PASSTHROUGH)

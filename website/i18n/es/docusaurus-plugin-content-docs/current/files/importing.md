@@ -54,27 +54,29 @@ y opciones de configuración para todos los tipos de archivo admitidos. El diál
 
 ![Diálogo de importación](/screenshots/import-dialog.webp)
 
-### Modo de importación de capas
+### Origen de capas
 
-Al importar archivos que contienen múltiples capas (como archivos SVG o PDF con capas nombradas), el
-diálogo ofrece tres formas de asignar las capas de origen a los flujos de trabajo:
+**Origen de capas** decide en qué divide la importación el archivo, y de ahí salen los flujos de
+trabajo y los pasos. No cambia los grupos ni las piezas: siempre son la estructura que tiene el
+archivo.
 
-- **Mapear a existentes**: Asignar las capas importadas a los flujos de trabajo existentes. La
-  primera capa de origen se coloca en el primer flujo de trabajo de tu proyecto, la segunda en el
-  segundo y así sucesivamente. Esta es la opción por defecto y funciona bien cuando tu documento ya
-  tiene flujos de trabajo configurados.
-- **Nuevos flujos de trabajo**: Crear un flujo de trabajo nuevo en el documento por cada capa
-  importada. Esto mantiene el contenido importado separado del trabajo existente.
-- **Aplanar**: Combinar todas las capas importadas en un solo flujo de trabajo. Útil cuando quieres
-  todo en un flujo de trabajo independientemente de la estructura original.
+Las opciones dependen del formato. Todos ofrecen **Importación plana**, que pone todo en un flujo de
+trabajo. Los formatos que pueden expresar más ofrecen además:
 
-**Agrupar capas importadas** es independiente de esa elección. Cuando está activado, todas las
-piezas importadas del archivo se colocan en un solo grupo, de modo que el gráfico se puede mover,
-escalar, alinear y voltear como una unidad. Cada pieza permanece en el flujo de trabajo de su capa
-de origen y conserva sus propios pasos y ajustes, así que un SVG con varias capas se puede seguir
-cortando y grabando con flujos de trabajo distintos. Selecciona el grupo y elige **Desagrupar**
-cuando quieras editar las piezas por separado. La opción se desactiva cuando **Aplanar** combina las
-capas en una sola pieza.
+- **Capas**: las capas propias del archivo, para DXF, LightBurn, PDF y SVG.
+- **Colores**: un flujo de trabajo por cada color del archivo. Disponible para SVG, incluso en
+  archivos sin capas propias.
+- **Importación plana**: un flujo de trabajo para todo el archivo, con las piezas aún ordenadas como
+  las tiene el archivo.
+
+Al elegir **Importación plana** se oculta la lista de capas, porque no hay nada que seleccionar.
+
+### Nuevos flujos de trabajo
+
+**Nuevos flujos de trabajo** decide adónde van las piezas importadas. Activado, cada capa de origen
+recibe su propio flujo de trabajo, de modo que el contenido importado queda separado del resto del
+documento. Desactivado, las piezas se añaden a los flujos existentes por orden: la primera capa de
+origen al primer flujo, la segunda al segundo, y así sucesivamente.
 
 ### Método 1: Menú Archivo
 

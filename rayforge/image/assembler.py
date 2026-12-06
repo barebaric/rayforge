@@ -12,7 +12,6 @@ from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step_registry import step_registry
 from ..core.vectorization_spec import (
-    PassthroughSpec,
     VectorizationSpec,
 )
 from ..core.workpiece import WorkPiece
@@ -246,20 +245,6 @@ class ItemAssembler:
         # is already positioned when its parent measures it.
         for group in _groups_innermost_first(items):
             self._fit_group_to_children(group)
-
-        # 6. Wrap the imported content in one group when the spec asks
-        # for it. Parts keep their source layer, so each still lands on
-        # its own workflow, but the graphic moves and scales as a unit
-        # until the user ungroups it.
-        if (
-            isinstance(spec, PassthroughSpec)
-            and spec.group_imported_layers
-            and len(items) > 1
-        ):
-            imported_group = Group(name=source_name)
-            imported_group.set_children(items)
-            self._fit_group_to_children(imported_group)
-            items = [imported_group]
 
         source_layers = self._layer_targets(
             items,

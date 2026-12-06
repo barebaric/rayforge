@@ -34,6 +34,7 @@ from ..core.source_asset import SourceAsset
 from ..core.undo import ListItemCommand
 from ..core.vectorization_spec import (
     LayerImportMode,
+    LayerSource,
     PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
@@ -519,16 +520,18 @@ class FileCmd:
         items: list[DocItem],
         mode: LayerImportMode,
         source_layers: list[SourceLayerInfo] | None = None,
+        layer_source: LayerSource = LayerSource.LAYERS,
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """
-        Resolve each imported target to a (owner, item) pair and build a
-        workflow per imported source layer, based on the import mode.
+        Resolve each imported target to a (owner, item) pair and build the
+        workflows that receive them.
 
-        All targets and workflows go into the document. NEW_WORKFLOWS
-        creates one workflow per source layer; MAP_TO_EXISTING assigns
-        each source layer's targets to the document's existing workflow
-        at the same index and creates workflows for the remaining source
-        layers; FLATTEN assigns all of them to the first workflow.
+        All targets and workflows go into the document. A FLAT layer
+        source puts every target on the first workflow, because the
+        import is not divided by anything. Otherwise NEW_WORKFLOWS creates
+        one workflow per source layer, and MAP_TO_EXISTING assigns each
+        source layer's targets to the document's existing workflow at the
+        same index, creating workflows for the remaining source layers.
 
         Returns (pairs, dest_workflows): the flat list of
         (destination_owner, item_to_add) tuples and the workflows that
@@ -536,17 +539,15 @@ class FileCmd:
         """
         doc = self._editor.doc
         target_setup = doc.setups[0]
+        if layer_source is LayerSource.FLAT:
+            return self._flatten(target_setup, items)
         grouped = self._group_by_source_layer(items, source_layers)
         layers_by_id = {info.layer_id: info for info in (source_layers or [])}
         if mode is LayerImportMode.MAP_TO_EXISTING:
             return self._map_to_existing(
                 target_setup, items, grouped, layers_by_id
             )
-        if mode is LayerImportMode.NEW_WORKFLOWS:
-            return self._new_workflows(
-                target_setup, items, grouped, layers_by_id
-            )
-        return self._flatten(target_setup, items)
+        return self._new_workflows(target_setup, items, grouped, layers_by_id)
 
     @staticmethod
     def _iter_targets(items: list[DocItem]) -> list[IContentItem]:
@@ -805,12 +806,23 @@ class FileCmd:
             mode = vectorization_spec.layer_import_mode
         return mode
 
+    @staticmethod
+    def _layer_source(
+        vectorization_spec: VectorizationSpec | None,
+    ) -> LayerSource:
+        """Returns the layer source of the given spec."""
+        source = LayerSource.FLAT
+        if isinstance(vectorization_spec, PassthroughSpec):
+            source = vectorization_spec.layer_source
+        return source
+
     def _commit_items(
         self,
         items: list[DocItem],
         mode: LayerImportMode,
         cmd_name: str,
         source_layers: list[SourceLayerInfo] | None = None,
+        layer_source: LayerSource = LayerSource.LAYERS,
     ) -> list[Workflow]:
         """
         Adds the imported items to the document model using the history
@@ -820,7 +832,7 @@ class FileCmd:
         Returns the workflows that received items.
         """
         pairs, new_workflows = self._resolve_destinations(
-            items, mode, source_layers
+            items, mode, source_layers, layer_source
         )
 
         with self._editor.history_manager.transaction(cmd_name) as t:
@@ -860,7 +872,13 @@ class FileCmd:
 
         cmd_name = _("Import {filename}").format(filename=filename.name)
         mode = self._layer_import_mode(vectorization_spec)
-        return self._commit_items(items, mode, cmd_name, source_layers)
+        return self._commit_items(
+            items,
+            mode,
+            cmd_name,
+            source_layers,
+            self._layer_source(vectorization_spec),
+        )
 
     def _finalize_import_on_main_thread(
         self,
@@ -1658,6 +1676,7 @@ class FileCmd:
             mode,
             _("Re-Import"),
             payload.source_layers,
+            self._layer_source(vectorization_spec),
         )
         if dest_workflows:
             self._editor.step.add_default_steps_for_workflows(dest_workflows)

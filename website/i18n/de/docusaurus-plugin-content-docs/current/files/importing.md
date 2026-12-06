@@ -54,28 +54,29 @@ Konfigurationsoptionen für alle unterstützten Dateitypen bietet. Der Dialog er
 
 ![Import-Dialog](/screenshots/import-dialog.webp)
 
-### Ebenen-Import-Modus
+### Ebenenquelle
 
-Beim Importieren von Dateien, die mehrere Ebenen enthalten (wie SVG- oder PDF-Dateien mit benannten
-Ebenen), bietet der Dialog drei Möglichkeiten, die Quell-Ebenen den Workflows zuzuordnen:
+**Ebenenquelle** legt fest, worin der Import die Datei unterteilt, und daraus ergeben sich die
+Workflows und Schritte. Die Gruppen und Teile ändert das nicht: Sie sind immer die Struktur, die die
+Datei selbst hat.
 
-- **Bestehenden zuordnen**: Importierte Ebenen bestehenden Workflows zuordnen. Die erste Quell-Ebene
-  wird in den ersten Workflow deines Projekts eingefügt, die zweite in den zweiten und so weiter.
-  Dies ist die Standardeinstellung und funktioniert gut, wenn dein Dokument bereits Workflows
-  eingerichtet hat.
-- **Neue Workflows**: Für jede importierte Ebene einen neuen Workflow im Dokument erstellen. Dies
-  hält importierten Inhalt getrennt von bestehender Arbeit.
-- **Abflachen**: Alle importierten Ebenen in einen einzigen Workflow zusammenführen. Nützlich, wenn
-  du alles in einem Workflow haben möchtest, unabhängig von der ursprünglichen Struktur.
+Die Optionen hängen vom Format ab. Jedes Format bietet **Flacher Import**, bei dem alles in einen
+Workflow wandert. Formate, die mehr ausdrücken können, bieten zusätzlich:
 
-**Importierte Ebenen gruppieren** ist unabhängig von dieser Auswahl. Wenn die Option aktiviert ist,
-werden alle aus der Datei importierten Teile in einer Gruppe zusammengefasst, sodass die Grafik als
-Einheit verschoben, skaliert, ausgerichtet und gespiegelt werden kann. Jedes Teil bleibt dem
-Workflow seiner Quell-Ebene zugeordnet und behält seine eigenen Schritte und Einstellungen, sodass
-ein mehrschichtiges SVG weiterhin mit verschiedenen Workflows geschnitten und graviert werden kann.
-Wähle die Gruppe und anschließend **Gruppierung aufheben**, wenn du die Teile einzeln bearbeiten
-möchtest. Die Option ist deaktiviert, wenn **Abflachen** die Ebenen zu einem einzigen Werkstück
-zusammenführt.
+- **Ebenen**: die Ebenen der Datei, für DXF, LightBurn, PDF und SVG.
+- **Farben**: ein Workflow je Farbe in der Datei. Verfügbar für SVG, auch für Dateien ohne eigene
+  Ebenen.
+- **Flacher Import**: ein Workflow für die ganze Datei, wobei die Teile so angeordnet bleiben, wie
+  die Datei sie hat.
+
+Bei **Flacher Import** wird die Ebenenliste ausgeblendet, weil es nichts auszuwählen gibt.
+
+### Neue Workflows
+
+**Neue Workflows** legt fest, wohin die importierten Teile wandern. Aktiviert bekommt jede
+Quellebene einen eigenen Workflow, sodass importierte Inhalte vom übrigen Dokument getrennt bleiben.
+Deaktiviert werden die Teile der Reihe nach den vorhandenen Workflows zugeordnet: die erste
+Quellebene dem ersten Workflow, die zweite dem zweiten und so weiter.
 
 ### Methode 1: Dateimenü
 

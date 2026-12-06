@@ -74,7 +74,7 @@ def _import(editor: DocEditor, path: Path, spec=None) -> SourceAsset:
 
 
 def _flatten_spec() -> PassthroughSpec:
-    return PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    return PassthroughSpec(layer_source=LayerSource.FLAT)
 
 
 def _color_spec(active=None) -> PassthroughSpec:

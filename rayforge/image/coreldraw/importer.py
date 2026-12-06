@@ -7,6 +7,7 @@ from raygeo.formats.coreldraw import CdrDocument, CdrError, parse
 from raygeo.geo import Geometry
 
 from ...core.source_asset import SourceAsset
+from ...core.vectorization_spec import LayerSource
 from ..base_importer import ImporterFeature
 from ..dxf.importer import DxfImporter
 from ..engine import NormalizationEngine
@@ -47,6 +48,8 @@ class CorelDrawImporter(DxfImporter):
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.LAYER_SELECTION,
     }
+
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)

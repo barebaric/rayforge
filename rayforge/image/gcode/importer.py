@@ -7,6 +7,7 @@ from raygeo.formats.gcode import GcodeParseResult, parse_gcode
 from raygeo.geo import Geometry
 
 from ...core.source_asset import SourceAsset
+from ...core.vectorization_spec import LayerSource
 from ..base_importer import ImporterFeature
 from ..dxf.importer import DxfImporter
 from ..engine import NormalizationEngine
@@ -41,6 +42,8 @@ class GcodeImporter(DxfImporter):
     features: ClassVar[set[ImporterFeature]] = {
         ImporterFeature.DIRECT_VECTOR,
     }
+
+    layer_sources = (LayerSource.FLAT,)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)

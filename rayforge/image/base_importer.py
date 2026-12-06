@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING, ClassVar
 
 import pyvips
 
-from ..core.vectorization_spec import PassthroughSpec, TraceSpec
+from ..core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
+    TraceSpec,
+)
 from .assembler import ItemAssembler
 from .engine import NormalizationEngine
 
@@ -35,7 +39,6 @@ class ImporterFeature(enum.Flag):
     BITMAP_TRACING = enum.auto()
     DIRECT_VECTOR = enum.auto()
     LAYER_SELECTION = enum.auto()
-    COLOR_LAYERS = enum.auto()
     PROCEDURAL_GENERATION = enum.auto()
     Z_FLATTENING = enum.auto()
     GEOMETRY_REPAIR = enum.auto()
@@ -153,6 +156,12 @@ class Importer(ABC):
 
     # The base set of features is empty. Subclasses MUST override this.
     features: ClassVar[set[ImporterFeature]] = set()
+
+    #: What the import divides the file into. An importer offers only the
+    #: choices it can honour, most specific first; the first one is the
+    #: default. `LAYERS` means the file's own layers, which the importer
+    #: reports through `ImportManifest.layers`.
+    layer_sources: ClassVar[tuple[LayerSource, ...]] = (LayerSource.FLAT,)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         """

@@ -22,9 +22,9 @@ class TestImporter:
         assert payload is not None
         assert payload.source is not None
         assert payload.items is not None
-        assert len(payload.items) == 1
-        wp = payload.items[0]
-        assert isinstance(wp, WorkPiece)
+        assert payload.items
+        for item in payload.items:
+            assert isinstance(item, WorkPiece)
         assert payload.source.source_file == svg_path
 
     def test_import_png_by_path_with_tracing(self, tests_root: Path):

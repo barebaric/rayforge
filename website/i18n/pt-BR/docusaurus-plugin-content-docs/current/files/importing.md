@@ -54,27 +54,29 @@ de configuração para todos os tipos de arquivo suportados. O diálogo permite:
 
 ![Diálogo de importação](/screenshots/import-dialog.webp)
 
-### Modo de Importação de Camadas
+### Origem das camadas
 
-Ao importar arquivos que contêm múltiplas camadas (como arquivos SVG ou PDF com camadas nomeadas), o
-diálogo oferece três formas de mapear as camadas de origem para os fluxos de trabalho:
+**Origem das camadas** decide em que a importação divide o arquivo, e é daí que vêm os fluxos de
+trabalho e as etapas. Isso não muda os grupos nem as peças: eles são sempre a estrutura que o
+arquivo tem.
 
-- **Mapear para Existentes**: Corresponda as camadas importadas aos fluxos de trabalho existentes. A
-  primeira camada de origem é colocada no primeiro fluxo de trabalho do seu projeto, a segunda no
-  segundo e assim por diante. Este é o padrão e funciona bem quando seu documento já tem fluxos de
-  trabalho configurados.
-- **Novos Fluxos de Trabalho**: Cria um novo fluxo de trabalho no documento para cada camada
-  importada. Isso mantém o conteúdo importado separado do trabalho existente.
-- **Achatar**: Mescla todas as camadas importadas em um único fluxo de trabalho. Útil quando você
-  quer tudo em um fluxo de trabalho independentemente da estrutura original.
+As opções dependem do formato. Todos oferecem **Importação plana**, que coloca tudo em um fluxo de
+trabalho. Formatos que conseguem expressar mais oferecem também:
 
-**Agrupar camadas importadas** é independente dessa escolha. Quando ativada, todas as peças
-importadas do arquivo são colocadas em um único grupo, para que o gráfico possa ser movido,
-escalado, alinhado e invertido como uma unidade. Cada peça permanece no fluxo de trabalho da sua
-camada de origem e mantém suas próprias etapas e configurações, então um SVG com várias camadas
-ainda pode ser cortado e gravado com fluxos de trabalho diferentes. Selecione o grupo e escolha
-**Desagrupar** quando quiser editar as peças individualmente. A opção fica desativada quando
-**Achatar** mescla as camadas em uma única peça.
+- **Camadas**: as camadas do próprio arquivo, para DXF, LightBurn, PDF e SVG.
+- **Cores**: um fluxo de trabalho por cor do arquivo. Disponível para SVG, inclusive em arquivos sem
+  camadas próprias.
+- **Importação plana**: um fluxo de trabalho para o arquivo inteiro, com as peças ainda dispostas
+  como o arquivo as tem.
+
+Escolher **Importação plana** oculta a lista de camadas, porque não há nada a selecionar.
+
+### Novos fluxos de trabalho
+
+**Novos fluxos de trabalho** decide para onde vão as peças importadas. Ativado, cada camada de
+origem recebe seu próprio fluxo de trabalho, de modo que o conteúdo importado fica separado do resto
+do documento. Desativado, as peças são adicionadas aos fluxos existentes em ordem: a primeira camada
+de origem no primeiro fluxo, a segunda no segundo, e assim por diante.
 
 ### Método 1: Menu Arquivo
 

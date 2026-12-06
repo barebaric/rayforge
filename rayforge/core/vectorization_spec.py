@@ -9,22 +9,40 @@ from raygeo.formats.svg.color import ColorAttr
 
 
 class LayerImportMode(Enum):
-    """Determines how imported layers are mapped into the document."""
+    """Determines which workflow imported parts are added to.
+
+    A mode decides the steps, never the document objects: the groups and
+    parts an import produces are the file's own structure and do not
+    depend on this choice.
+    """
 
     MAP_TO_EXISTING = "map_to_existing"
     NEW_WORKFLOWS = "new_workflows"
-    FLATTEN = "flatten"
 
 
 #: Values written by older documents, mapped to their replacements.
-_LEGACY_IMPORT_MODES = {"new_layers": LayerImportMode.NEW_WORKFLOWS.value}
+_LEGACY_IMPORT_MODES = {
+    "new_layers": LayerImportMode.NEW_WORKFLOWS.value,
+    "flatten": LayerImportMode.NEW_WORKFLOWS.value,
+}
 
 
 class LayerSource(Enum):
-    """Determines how layers are identified in a vector source file."""
+    """Determines how the content of a vector source file is divided.
 
-    SVG_LAYERS = "svg_layers"
+    The choice names what the import treats as a unit: the file's own
+    layers, its colors, or nothing at all. It decides the workflows and
+    steps, never the groups and parts, which are always the structure the
+    file has.
+    """
+
+    LAYERS = "layers"
     COLORS = "colors"
+    FLAT = "flat"
+
+
+#: Layer source values written by older versions.
+_LEGACY_LAYER_SOURCES = {"svg_layers": LayerSource.LAYERS.value}
 
 
 @dataclass
@@ -90,13 +108,12 @@ class PassthroughSpec(VectorizationSpec):
 
     active_layer_ids: list[str] | None = None
     layer_import_mode: LayerImportMode = LayerImportMode.MAP_TO_EXISTING
-    layer_source: LayerSource = LayerSource.SVG_LAYERS
+    layer_source: LayerSource = LayerSource.LAYERS
     color_attr: ColorAttr = ColorAttr.ANY
     trim_padding: float = 0.01
     flatten_z: bool = True
     repair_outlines: bool = False
     repair_tolerance_mm: float | None = None
-    group_imported_layers: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -109,28 +126,31 @@ class PassthroughSpec(VectorizationSpec):
             "flatten_z": self.flatten_z,
             "repair_outlines": self.repair_outlines,
             "repair_tolerance_mm": self.repair_tolerance_mm,
-            "group_imported_layers": self.group_imported_layers,
             "ppi": self.ppi,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PassthroughSpec:
+        source_str = data.get("layer_source")
+        if source_str:
+            source_str = _LEGACY_LAYER_SOURCES.get(source_str, source_str)
+        else:
+            source_str = LayerSource.LAYERS.value
+        layer_source = LayerSource(source_str)
+
         mode_str = data.get("layer_import_mode")
         if mode_str:
-            mode_str = _LEGACY_IMPORT_MODES.get(mode_str, mode_str)
-            mode = LayerImportMode(mode_str)
-        elif "create_new_layers" in data:
-            mode = (
-                LayerImportMode.NEW_WORKFLOWS
-                if data["create_new_layers"]
-                else LayerImportMode.FLATTEN
+            mode = LayerImportMode(
+                _LEGACY_IMPORT_MODES.get(mode_str, mode_str)
             )
+        elif "create_new_layers" in data:
+            if data["create_new_layers"]:
+                mode = LayerImportMode.NEW_WORKFLOWS
+            else:
+                layer_source = LayerSource.FLAT
+                mode = LayerImportMode.NEW_WORKFLOWS
         else:
             mode = LayerImportMode.MAP_TO_EXISTING
-        source_str = data.get("layer_source")
-        layer_source = (
-            LayerSource(source_str) if source_str else LayerSource.SVG_LAYERS
-        )
         return cls(
             active_layer_ids=data.get("active_layer_ids"),
             layer_import_mode=mode,
@@ -140,7 +160,6 @@ class PassthroughSpec(VectorizationSpec):
             flatten_z=data.get("flatten_z", True),
             repair_outlines=data.get("repair_outlines", False),
             repair_tolerance_mm=data.get("repair_tolerance_mm"),
-            group_imported_layers=data.get("group_imported_layers", False),
             ppi=data.get("ppi", 96.0),
         )
 

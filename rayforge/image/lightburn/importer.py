@@ -22,6 +22,8 @@ from raygeo.geo import Matrix
 
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
 )
@@ -645,6 +647,8 @@ class LightBurnImporter(Importer):
         ImporterFeature.BITMAP_TRACING,
     }
 
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
+
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
         self._geometries_by_layer: dict[str, Geometry] = {}
@@ -857,11 +861,6 @@ class LightBurnImporter(Importer):
         parse_result: ParsingResult,
         spec: VectorizationSpec,
     ) -> VectorizationResult:
-        from ...core.vectorization_spec import (
-            LayerImportMode,
-            PassthroughSpec,
-        )
-
         if isinstance(spec, TraceSpec):
             traced = self._trace_bitmaps(parse_result, spec)
             merged = Geometry()
@@ -875,7 +874,7 @@ class LightBurnImporter(Importer):
         split_layers = False
         active_layers_set = None
         if isinstance(spec, PassthroughSpec):
-            split_layers = spec.layer_import_mode != LayerImportMode.FLATTEN
+            split_layers = spec.layer_source is not LayerSource.FLAT
             if spec.active_layer_ids:
                 active_layers_set = set(spec.active_layer_ids)
 

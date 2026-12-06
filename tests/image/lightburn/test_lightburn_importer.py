@@ -887,7 +887,7 @@ class TestApplySettingsDispatch:
         assert isinstance(wf.steps[0], engrave_cls)
 
 
-def _group_import(data: bytes, mode: LayerImportMode):
+def _group_import(data: bytes, mode=LayerImportMode.NEW_WORKFLOWS):
     """Imports the given project and returns its result."""
     importer = LightBurnImporter(data, source_file=Path("groups.lbrn2"))
     spec = PassthroughSpec(layer_import_mode=mode)
@@ -992,15 +992,13 @@ class TestLightBurnGroups:
         nodes = result.vectorization_result.nodes
         assert [type(node).__name__ for node in nodes] == ["Shape"]
 
-    def test_flatten_keeps_the_group_and_the_loose_content(self):
-        result = _group_import(
-            _TWO_LAYER_GROUP_PROJECT, LayerImportMode.FLATTEN
-        )
+    def test_a_flat_import_keeps_the_group_and_the_loose_content(self):
+        """A flat import decides the steps, not the document."""
+        result = _group_import(_TWO_LAYER_GROUP_PROJECT)
         assert result.payload is not None
 
         (group,) = _groups_of(result.payload.items)
-        assert len(group.children) == 1
-        assert isinstance(group.children[0], WorkPiece)
+        assert len(_parts_in(group)) == 2
 
         loose = [
             item

@@ -42,15 +42,19 @@ def editor(ui_context_initializer, ui_task_mgr):
 def _make_dialog(editor, tmp_path) -> ImportDialog:
     path = tmp_path / "colors.svg"
     path.write_text(SVG, encoding="utf-8")
-    return ImportDialog(Gtk.Window(), editor, path, "image/svg+xml", FEATURES)
+    return ImportDialog(
+        Gtk.Window(),
+        editor,
+        path,
+        "image/svg+xml",
+        FEATURES,
+        layer_sources=SvgImporter.layer_sources,
+    )
 
 
 def _selected_source(dialog: ImportDialog) -> LayerSource:
-    return (
-        LayerSource.COLORS
-        if dialog.layer_source_row.get_selected() == 1
-        else LayerSource.SVG_LAYERS
-    )
+    choices = dialog._layer_source_choices()
+    return choices[dialog.layer_source_row.get_selected()]
 
 
 @pytest.mark.ui
@@ -65,12 +69,10 @@ def test_defaults_to_colors_without_preference(editor, tmp_path):
 def test_remembered_choice_wins_over_heuristic(
     editor, ui_context_initializer, tmp_path
 ):
-    ui_context_initializer.config.set_import_layer_source(
-        LayerSource.SVG_LAYERS
-    )
+    ui_context_initializer.config.set_import_layer_source(LayerSource.LAYERS)
     dialog = _make_dialog(editor, tmp_path)
 
-    assert _selected_source(dialog) == LayerSource.SVG_LAYERS
+    assert _selected_source(dialog) == LayerSource.LAYERS
     dialog.destroy()
 
 
@@ -90,10 +92,11 @@ def test_user_choice_is_remembered(editor, ui_context_initializer, tmp_path):
     dialog = _make_dialog(editor, tmp_path)
     assert _selected_source(dialog) == LayerSource.COLORS
 
-    dialog.layer_source_row.set_selected(0)
+    choices = dialog._layer_source_choices()
+    dialog.layer_source_row.set_selected(choices.index(LayerSource.LAYERS))
 
     assert ui_context_initializer.config.import_layer_source == (
-        LayerSource.SVG_LAYERS
+        LayerSource.LAYERS
     )
     dialog.destroy()
 
@@ -103,11 +106,12 @@ def test_user_choice_is_persisted_to_disk(
     editor, ui_context_initializer, tmp_path
 ):
     dialog = _make_dialog(editor, tmp_path)
-    dialog.layer_source_row.set_selected(0)
+    choices = dialog._layer_source_choices()
+    dialog.layer_source_row.set_selected(choices.index(LayerSource.FLAT))
     dialog.destroy()
 
     data = yaml.safe_load(config_module.CONFIG_FILE.read_text())
-    assert data["import_layer_source"] == "svg_layers"
+    assert data["import_layer_source"] == "flat"
 
 
 @pytest.mark.ui
@@ -115,10 +119,10 @@ def test_reimport_spec_does_not_change_remembered_choice(
     editor, ui_context_initializer, tmp_path
 ):
     dialog = _make_dialog(editor, tmp_path)
-    spec = PassthroughSpec(layer_source=LayerSource.SVG_LAYERS)
+    spec = PassthroughSpec(layer_source=LayerSource.LAYERS)
 
     dialog._apply_spec_to_widgets(spec)
 
-    assert _selected_source(dialog) == LayerSource.SVG_LAYERS
+    assert _selected_source(dialog) == LayerSource.LAYERS
     assert ui_context_initializer.config.import_layer_source is None
     dialog.destroy()

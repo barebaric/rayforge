@@ -56,28 +56,29 @@ de :
 
 ![Boîte de dialogue d'importation](/screenshots/import-dialog.webp)
 
-### Mode d'importation des calques
+### Source des calques
 
-Lors de l'importation de fichiers contenant plusieurs calques (comme les fichiers SVG ou PDF avec
-des calques nommés), la boîte de dialogue offre trois façons de mapper les calques source aux
-workflows :
+**Source des calques** décide ce en quoi l'import divise le fichier, et c'est de là que viennent les
+flux de travail et les étapes. Cela ne change ni les groupes ni les pièces : ils sont toujours la
+structure que le fichier possède.
 
-- **Mapper vers l'existant** : Fait correspondre les calques importés aux workflows existants. Le
-  premier calque source est placé dans le premier workflow de ton projet, le deuxième dans le
-  deuxième, et ainsi de suite. C'est le mode par défaut et il fonctionne bien lorsque ton document a
-  déjà des workflows configurés.
-- **Nouveaux workflows** : Crée un nouveau workflow dans le document pour chaque calque importé.
-  Cela garde le contenu importé séparé du travail existant.
-- **Aplatir** : Fusionne tous les calques importés en un seul workflow. Utile lorsque tu veux tout
-  dans un seul workflow quelle que soit la structure d'origine.
+Les options dépendent du format. Tous proposent **Import à plat**, qui met tout dans un seul flux de
+travail. Les formats qui peuvent exprimer davantage proposent aussi :
 
-**Grouper les calques importés** est indépendant de ce choix. Lorsque cette option est activée,
-toutes les pièces importées du fichier sont placées dans un seul groupe : le graphique peut ainsi
-être déplacé, mis à l'échelle, aligné et retourné comme une seule unité. Chaque pièce reste affectée
-au workflow de son calque source et conserve ses propres étapes et réglages ; un SVG multicouche
-peut donc toujours être découpé et gravé avec des workflows différents. Sélectionne le groupe puis
-choisis **Dégrouper** pour modifier les pièces individuellement. L'option est désactivée lorsque
-**Aplatir** fusionne les calques en une seule pièce.
+- **Calques** : les calques du fichier, pour DXF, LightBurn, PDF et SVG.
+- **Couleurs** : un flux de travail par couleur du fichier. Disponible pour SVG, y compris pour les
+  fichiers sans calques propres.
+- **Import à plat** : un flux de travail pour tout le fichier, les pièces restant disposées comme
+  dans le fichier.
+
+Choisir **Import à plat** masque la liste des calques, car il n'y a rien à sélectionner.
+
+### Nouveaux flux de travail
+
+**Nouveaux flux de travail** décide où vont les pièces importées. Activé, chaque calque source
+reçoit son propre flux de travail, de sorte que le contenu importé reste séparé du reste du
+document. Désactivé, les pièces sont ajoutées aux flux existants dans l'ordre : le premier calque
+source dans le premier flux, le second dans le second, et ainsi de suite.
 
 ### Méthode 1 : Menu Fichier
 

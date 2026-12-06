@@ -6,7 +6,11 @@ import pytest
 from raygeo.geo import Arc, Bezier, Geometry, Matrix
 
 from rayforge.core.group import Group
-from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
+from rayforge.core.vectorization_spec import (
+    LayerImportMode,
+    LayerSource,
+    PassthroughSpec,
+)
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.base_importer import ImporterFeature
 from rayforge.image.dxf.importer import DxfImporter
@@ -104,7 +108,7 @@ def _setup_workpiece_with_context(
     and mock the document context for rendering tests.
     """
     # Force a merge for simplicity in single-entity tests
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
     import_result = importer.get_doc_items(vectorization_spec=spec)
     if (
         not import_result
@@ -236,7 +240,7 @@ class TestDXFImporterContract:
         parse_result = line_dxf_importer.parse()
         assert parse_result is not None
 
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         vec_result = line_dxf_importer.vectorize(parse_result, spec)
 
         assert vec_result is not None
@@ -399,7 +403,7 @@ class TestDXFImporter:
         self, circle_dxf_importer_from_file: DxfImporter
     ):
         # Force merge
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = circle_dxf_importer_from_file.get_doc_items(
             vectorization_spec=spec
         )
@@ -433,7 +437,7 @@ class TestDXFImporter:
 
         parse_result = importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         vec_result = importer.vectorize(parse_result, spec)
         geo = vec_result.geometries_by_layer[None]
 
@@ -457,7 +461,7 @@ class TestDXFImporter:
         importer = _importer("junction.dxf")
         parse_result = importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         vec_result = importer.vectorize(parse_result, spec)
         geo = vec_result.geometries_by_layer[None]
 
@@ -472,7 +476,7 @@ class TestDXFImporter:
         self, acdbcircle_dxf_importer_from_file: DxfImporter
     ):
         # Force merge
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = acdbcircle_dxf_importer_from_file.get_doc_items(
             vectorization_spec=spec
         )
@@ -496,7 +500,7 @@ class TestDXFImporter:
     def test_multi_layer_dxf(self, multi_layer_dxf_importer: DxfImporter):
         """Test that multi-layer DXF files are imported correctly."""
         # Force a merge strategy to test the original intent of the test
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = multi_layer_dxf_importer.get_doc_items(
             vectorization_spec=spec
         )
@@ -574,7 +578,7 @@ class TestDXFZFlattening:
         parse_result = dxf3d_importer.parse()
         assert parse_result is not None
 
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         vec_result = dxf3d_importer.vectorize(parse_result, spec)
 
         assert _z_values(vec_result.geometries_by_layer[None]) == {0.0}
@@ -584,7 +588,7 @@ class TestDXFZFlattening:
         assert parse_result is not None
 
         spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.FLATTEN,
+            layer_source=LayerSource.FLAT,
             flatten_z=False,
         )
         vec_result = dxf3d_importer.vectorize(parse_result, spec)
@@ -600,13 +604,13 @@ class TestDXFZFlattening:
         assert parse_result is not None
 
         spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.FLATTEN,
+            layer_source=LayerSource.FLAT,
             flatten_z=False,
         )
         unflattened = dxf3d_importer.vectorize(parse_result, spec)
         vec_result = dxf3d_importer.vectorize(
             parse_result,
-            PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN),
+            PassthroughSpec(layer_source=LayerSource.FLAT),
         )
         flat = vec_result.geometries_by_layer[None]
 
@@ -773,10 +777,11 @@ class TestDXFBlockGroups:
             (0.0, 0.0, 5.0, 5.0)
         )
 
-    def test_flatten_mode_keeps_blocks_as_groups(
+    def test_a_flat_import_keeps_the_block_as_a_group(
         self, block_layer_dxf_importer: DxfImporter
     ):
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        """A flat import decides the steps, not the document."""
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         result = block_layer_dxf_importer.get_doc_items(spec)
         assert result and result.payload
         items = result.payload.items
@@ -784,9 +789,8 @@ class TestDXFBlockGroups:
         groups = _groups_of(items)
         assert len(groups) == 1
         assert groups[0].name == "TestBlock"
-        assert _world_rect(_workpieces_of(groups[0])[0]) == pytest.approx(
-            (50.0, 50.0, 75.0, 60.0)
-        )
+        # The block draws on two layers, so it holds one part for each.
+        assert len(_workpieces_of(groups[0])) == 2
 
         standalone = [item for item in items if isinstance(item, WorkPiece)]
         assert len(standalone) == 1
@@ -1127,25 +1131,16 @@ class TestQCADBlockFixtures:
             for group in _groups_of(split_result.payload.items)
         }
 
-        flat_spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        flat_spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         flat_result = _importer(filename).get_doc_items(flat_spec)
         assert flat_result and flat_result.payload
         flat_items = flat_result.payload.items
         flat_groups = {group.name: group for group in _groups_of(flat_items)}
 
         assert sorted(flat_groups) == list(QCAD_BLOCK_NAMES)
+        # A flat import keeps every group exactly as the split import
+        # reports it, so the tree is the file's own in both cases.
         for name, group in flat_groups.items():
-            pieces = _workpieces_of(group)
-            assert len(pieces) == 1
-            assert _world_rect(pieces[0]) == pytest.approx(
-                _union_rect(_group_layers(split_groups[name]).values())
+            assert len(_workpieces_of(group)) == len(
+                _workpieces_of(split_groups[name])
             )
-
-        assert (
-            len([item for item in flat_items if isinstance(item, WorkPiece)])
-            == 1
-        )
-
-        assert _world_rect(
-            _workpieces_of(flat_groups["FusMStep"])[0]
-        ) == pytest.approx((42.374448, 409.52169, 95.0, 495.0), abs=1e-3)

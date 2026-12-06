@@ -7,7 +7,7 @@ from raygeo.geo import Geometry, Matrix
 from raygeo.geo.types import Rect
 
 from ..core.vectorization_spec import (
-    LayerImportMode,
+    LayerSource,
     PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
@@ -264,7 +264,7 @@ class NormalizationEngine:
         split_layers = False
         active_layers = None
         if isinstance(spec, PassthroughSpec):
-            split_layers = spec.layer_import_mode != LayerImportMode.FLATTEN
+            split_layers = spec.layer_source is not LayerSource.FLAT
             if spec.active_layer_ids:
                 active_layers = set(spec.active_layer_ids)
 
@@ -484,22 +484,9 @@ class NormalizationEngine:
         children = _sort_by_layer(children, ctx.ordered_layers)
         geometry = self._items_geometry(children)
 
-        if not ctx.split_layers:
-            # Flattened: the group's content is one WorkPiece, so the
-            # children collapse into a single item.
-            return [
-                self._structured_item(
-                    ctx.result,
-                    geometry,
-                    node_id=node.group_id,
-                    node_name=node.name,
-                    children=None,
-                    as_group=True,
-                )
-            ]
-
-        # A group is not on a layer. Its content is, and the covering
-        # layers are the union of its children's.
+        # A group is a unit of the file, so its children stay its
+        # children whatever layers the import is divided by. The layer
+        # choice decides the steps, never the shape of the tree.
         return [
             self._structured_item(
                 ctx.result,
