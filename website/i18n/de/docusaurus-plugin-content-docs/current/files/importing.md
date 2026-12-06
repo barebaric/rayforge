@@ -499,6 +499,19 @@ farbcodierten Ebenen mit konfigurierbaren Laser-Einstellungen organisiert ist.
   LightBurn-Ebenen bleiben erhalten
 - **Pfade validieren** — Bestätigen, dass alle Schnittpfade vorhanden und korrekt positioniert sind
 
+### Gruppen
+
+Gruppen im Projekt werden als Gruppen in Rayforge importiert, sodass eine in LightBurn angeordnete
+Einheit als Ganzes verschoben, skaliert oder gelöscht werden kann. Eine Gruppe wird zu einer Gruppe
+im Dokument, die einen Teil pro Ebene enthält, auf der die Gruppe zeichnet; die Ebene selbst bleibt
+ein eigenes Objekt, und jeder Teil verweist auf die Ebene, aus der er stammt. Jeder Teil wird dem
+Workflow dieser Ebene zugewiesen, sodass eine Gruppe über mehrere Ebenen hinweg jede Ebene weiterhin
+mit ihren eigenen Einstellungen schneidet.
+
+In andere Gruppen verschachtelte Gruppen werden ebenso verschachtelt importiert, sodass die in
+LightBurn angeordnete Struktur der Struktur entspricht, die Sie in Rayforge bearbeiten. Formen
+außerhalb jeder Gruppe bleiben eigenständige Werkstücke.
+
 ### Einschränkungen
 
 - **Schreibgeschützter Import** — LightBurn-Dateien können nur importiert, nicht exportiert werden
