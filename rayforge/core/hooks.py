@@ -4,12 +4,35 @@ hookspec = pluggy.HookspecMarker("rayforge")
 hookimpl = pluggy.HookimplMarker("rayforge")
 
 MINIMUM_API_VERSION = 25
-PLUGIN_API_VERSION = 25
+PLUGIN_API_VERSION = 26
 
 
 """
 API Changelog
 =============
+
+Version 26
+----------
+Added the ``register_activations`` hook and the global
+``activation_registry`` (``rayforge.addon_mgr.activation``). An addon
+registers a callback there and Rayforge invokes it when the addon starts
+being in effect: at startup for an already-enabled addon, and again when
+the user enables it at runtime. ``rayforge_init`` and
+``main_window_ready`` fire only once at startup, so before this an addon
+enabled from the Addon Manager had no way to run setup.
+
+Added the ``register_ai_provider_kinds`` hook and the global
+``ai_provider_kind_registry`` (``rayforge.core.ai.kinds``). A kind is a
+named provider factory plus the configuration fields and capabilities
+that go with it; registering one makes it selectable in the AI settings,
+which previously knew a single hardcoded type.
+
+Added ``AIProvider.capabilities`` and ``AIProvider.transform_image()``
+for image-to-image work, and ``AIProviderConfig.options`` for the extra
+fields a kind declares.
+
+This is additive: ``MINIMUM_API_VERSION`` stays at 25, so addons
+declaring ``api_version: 25`` keep loading. Set 26 to use the new hooks.
 
 Version 25
 ----------

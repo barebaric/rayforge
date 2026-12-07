@@ -5,8 +5,6 @@ from collections.abc import Callable
 
 from blinker import Signal
 
-from ...core.registration import RegistryEntry, register_registry
-
 logger = logging.getLogger(__name__)
 
 
@@ -90,13 +88,3 @@ class SettingsPageRegistry:
 
 
 settings_page_registry = SettingsPageRegistry()
-
-register_registry(
-    RegistryEntry(
-        "register_settings_pages",
-        "settings_page_registry",
-        settings_page_registry,
-        worker_ok=False,
-        needs_window=False,
-    )
-)

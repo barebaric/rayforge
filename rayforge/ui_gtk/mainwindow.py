@@ -10,6 +10,7 @@ from typing import Any, cast
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import __version__, const
+from ..addon_mgr.activation import ActivationReason
 from ..addon_mgr.update_cmd import UpdateCommand
 from ..context import get_context
 from ..core.asset_registry import asset_type_registry
@@ -603,8 +604,19 @@ class MainWindow(Adw.ApplicationWindow):
         # Notify addons that main window is ready
         context.plugin_mgr.hook.main_window_ready(main_window=self)
 
+        # Activation follows window-ready so a setup callback can present
+        # a dialog. It runs for addons enabled at startup; an addon
+        # enabled later is activated by the Addon Manager.
+        self._activate_startup_addons()
+
         # Trigger startup tasks when window is shown
         self.connect("map", self._trigger_startup_tasks)
+
+    def _activate_startup_addons(self) -> None:
+        """Runs the activation callback of every enabled addon."""
+        addon_mgr = get_context().addon_mgr
+        for addon_name in list(addon_mgr.loaded_addons):
+            addon_mgr.activate_addon(addon_name, ActivationReason.STARTUP)
 
     def _trigger_startup_tasks(self, widget):
         """
@@ -2975,6 +2987,25 @@ class MainWindow(Adw.ApplicationWindow):
         dialog = SettingsWindow(initial_page=initial_page, transient_for=self)
         dialog.present()
         dialog.connect("close-request", self._on_settings_dialog_closed)
+
+    def present_addon_settings(self, addon_name: str) -> bool:
+        """Opens Settings on an addon's own page.
+
+        The place an addon sends a user who needs to configure it — from
+        a dialog footer link, or a message about a missing API key.
+        Returns False when the addon contributes no settings page, so a
+        caller can fall back to the general page.
+        """
+        dialog = SettingsWindow(transient_for=self)
+        dialog.present()
+        dialog.connect("close-request", self._on_settings_dialog_closed)
+        if not dialog.select_addon_page(addon_name):
+            logger.warning(
+                "Addon %r has no settings page; opened the general page",
+                addon_name,
+            )
+            return False
+        return True
 
     def _present_machine_settings_dialog(
         self, initial_page: str | None = None

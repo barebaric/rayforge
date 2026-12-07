@@ -41,6 +41,7 @@ from ..shared.util.versioning import (
     is_newer_version,
     parse_requirement,
 )
+from .activation import ActivationReason, ActivationRegistry
 from .addon import (
     Addon,
     AddonAuthor,
@@ -1455,9 +1456,23 @@ class AddonManager:
                 self.plugin_mgr, registries=self.registries
             )
             logger.info(f"Addon '{addon_name}' enabled and loaded")
+            self.activate_addon(addon_name, ActivationReason.ENABLED)
 
         self.addon_state_changed.send(self, addon_name=addon_name)
         return True
+
+    def activate_addon(
+        self, addon_name: str, reason: ActivationReason
+    ) -> bool:
+        """Runs an addon's activation callback, if it registered one.
+
+        Every path that makes an addon effective goes through here, so
+        startup and a runtime enable behave the same way.
+        """
+        registry = self.registries.get("activation_registry")
+        if not isinstance(registry, ActivationRegistry):
+            return False
+        return registry.run(addon_name, reason)
 
     def disable_addon(self, addon_name: str) -> bool:
         """
