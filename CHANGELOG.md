@@ -67,6 +67,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- PDF import: a part split from a vector-imported PDF no longer shows its
+  image slightly smaller and offset against its outline. The importer
+  rounded the page size to whole points, while the crop windows of the
+  parts are fractions of the real page, so every crop rendered a larger
+  area than its shape covered. The page size keeps its fractional part
+  now. SVGs are not affected, because their crop windows use the
+  viewBox units rather than pixels. EPS and Illustrator files take the
+  same path as PDFs and are fixed with them
+
 - Startup: the Flatpak build no longer crashes at launch with
   `ModuleNotFoundError: No module named 'typing_extensions'`. The
   `Self` type now comes from the standard library instead of an
