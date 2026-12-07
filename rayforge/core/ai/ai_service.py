@@ -1,16 +1,27 @@
 import logging
+from gettext import gettext as _
 
 from blinker import Signal
 
+from .kinds import AIProviderKind, ai_provider_kind_registry
 from .openai_provider import OpenAICompatibleProvider
 from .provider import (
+    OPENAI_COMPATIBLE,
+    AICapability,
     AIProvider,
     AIProviderConfig,
-    AIProviderType,
     ChatResponse,
 )
 
 logger = logging.getLogger(__name__)
+
+#: The kind every installation has without any addon.
+BUILTIN_OPENAI_KIND = AIProviderKind(
+    id=OPENAI_COMPATIBLE,
+    label=_("OpenAI Compatible"),
+    factory=OpenAICompatibleProvider,
+    capabilities=frozenset({AICapability.CHAT}),
+)
 
 
 class AIService:
@@ -26,6 +37,9 @@ class AIService:
         self._configs: dict[str, AIProviderConfig] = {}
         self._default_provider_id: str | None = None
         self.changed = Signal()
+        # The built-in kind is registered here rather than by a hook, so
+        # it exists before any addon loads and cannot be unregistered.
+        ai_provider_kind_registry.register(BUILTIN_OPENAI_KIND)
 
     @property
     def providers(self) -> dict[str, AIProviderConfig]:
@@ -133,18 +147,42 @@ class AIService:
         logger.info(f"Removed AI provider: {provider_id}")
 
     def _create_provider(self, config: AIProviderConfig) -> AIProvider:
-        if config.provider_type == AIProviderType.OPENAI_COMPATIBLE:
-            return OpenAICompatibleProvider(config)
-        raise ValueError(f"Unknown provider type: {config.provider_type}")
+        """Builds the provider for a configuration.
+
+        Raises ``ValueError`` for an unknown kind, which the caller
+        turns into a skip rather than a crash: an addon that provided a
+        kind can be disabled, and that must not take every other
+        provider down with it.
+        """
+        kind = ai_provider_kind_registry.get(config.provider_type)
+        if kind is None:
+            raise ValueError(f"Unknown provider type: {config.provider_type}")
+        return kind.factory(config)
+
+    def create_transient(self, config: AIProviderConfig) -> AIProvider:
+        """Builds a provider without registering it.
+
+        Used to test a configuration the user is still editing. Goes
+        through the same factory as a real provider, so the test
+        exercises the kind that will actually be used.
+        """
+        return self._create_provider(config)
 
     def get_provider(
-        self, provider_id: str | None = None
+        self,
+        provider_id: str | None = None,
+        capability: AICapability | None = None,
     ) -> AIProvider | None:
         """
         Get a provider by ID, or the default provider.
 
         Args:
             provider_id: Specific provider ID, or None for default.
+            capability: When given, only a provider declaring this
+                capability is returned. The default provider is used if
+                it qualifies, otherwise the first enabled one that does,
+                so asking for an image provider never silently returns a
+                chat-only endpoint.
 
         Returns:
             Provider instance if found and enabled, else None.
@@ -152,9 +190,27 @@ class AIService:
         pid = provider_id or self._default_provider_id
         if pid and pid in self._providers:
             config = self._configs[pid]
-            if config.enabled:
+            if config.enabled and self._supports(pid, capability):
                 return self._providers[pid]
+
+        if provider_id is None and capability is not None:
+            for candidate_id in self._configs:
+                if not self._configs[candidate_id].enabled:
+                    continue
+                if self._supports(candidate_id, capability):
+                    return self._providers[candidate_id]
         return None
+
+    def _supports(
+        self, provider_id: str, capability: AICapability | None
+    ) -> bool:
+        """Whether a provider declares a capability, or any if None."""
+        if capability is None:
+            return True
+        provider = self._providers.get(provider_id)
+        if provider is None:
+            return False
+        return capability in provider.capabilities
 
     def get_config(self, provider_id: str) -> AIProviderConfig | None:
         """Get a provider configuration by ID."""
@@ -199,6 +255,32 @@ class AIService:
         async for chunk in provider.chat_stream(messages, **kwargs):
             yield chunk
 
+    async def transform_image(
+        self,
+        image: bytes,
+        *,
+        params: dict | None = None,
+        provider_id: str | None = None,
+    ) -> bytes | None:
+        """Runs an image-to-image request on a capable provider.
+
+        Returns None when no provider declares the capability, which the
+        caller should treat as "not configured" rather than an error.
+        ``params`` defaults to the provider's own configured options, so
+        a caller that just wants the user's settings can pass nothing.
+        """
+        provider = self.get_provider(
+            provider_id, capability=AICapability.IMAGE_TO_IMAGE
+        )
+        if provider is None:
+            return None
+
+        pid = provider_id or self._default_provider_id
+        if params is None:
+            config = self._configs.get(pid) if pid else None
+            params = dict(config.options) if config else {}
+        return await provider.transform_image(image, params=params)
+
     def load_from_config(self, data: dict):
         """
         Load providers from persisted configuration.
@@ -212,7 +294,14 @@ class AIService:
                 config = AIProviderConfig.from_dict(provider_data)
                 self.add_provider(config)
             except ValueError as e:
-                logger.error(f"Failed to load provider: {e}")
+                # One unusable provider must not cost the others. This
+                # is the path an addon-disabled provider takes, so the
+                # message names the kind that is missing.
+                logger.warning(
+                    "Skipping AI provider %r: %s",
+                    provider_data.get("id", "?"),
+                    e,
+                )
 
         default_id = data.get("default_provider")
         if default_id and default_id in self._configs:

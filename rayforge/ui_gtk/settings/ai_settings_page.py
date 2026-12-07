@@ -13,7 +13,12 @@ from gi.repository import Adw, GLib, Gtk
 
 from ...context import get_context
 from ...core.ai.ai_service import AIService
-from ...core.ai.provider import AIProviderConfig, AIProviderType
+from ...core.ai.kinds import (
+    AIProviderKind,
+    FieldSpec,
+    ai_provider_kind_registry,
+)
+from ...core.ai.provider import OPENAI_COMPATIBLE, AIProviderConfig
 from ..icons import get_icon
 from ..shared.preferences_group import PreferencesGroupWithButton
 from ..shared.preferences_page import TrackedPreferencesPage
@@ -68,7 +73,7 @@ class ProviderRow(Gtk.Box):
         labels_box.append(self.title_label)
 
         self.subtitle_label = Gtk.Label(
-            label=self.config.provider_type.value.replace("_", " ").title(),
+            label=self._kind_label(),
             halign=Gtk.Align.START,
             xalign=0,
         )
@@ -78,7 +83,6 @@ class ProviderRow(Gtk.Box):
 
         suffix_box = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
         self.append(suffix_box)
-
         self.enable_switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.enable_switch.set_active(self.config.enabled)
         self.enable_switch.set_tooltip_text(
@@ -115,6 +119,18 @@ class ProviderRow(Gtk.Box):
             self.title_label.remove_css_class("dim-label")
         else:
             self.title_label.add_css_class("dim-label")
+
+    def _kind_label(self) -> str:
+        """The kind's display label, falling back to its id.
+
+        A provider whose kind is no longer registered — its addon was
+        disabled — still needs a row, so the id is shown rather than an
+        empty line.
+        """
+        kind = ai_provider_kind_registry.get(self.config.provider_type)
+        if kind is not None:
+            return kind.label
+        return self.config.provider_type.replace("_", " ").title()
 
     def _on_toggle_clicked(self, switch: Gtk.Switch, state: bool) -> bool:
         self.on_toggle_enabled(self.provider_id, state)
@@ -229,7 +245,7 @@ class ProviderListWidget(PreferencesGroupWithButton):
         new_config = AIProviderConfig(
             id=str(uuid.uuid4())[:8],
             name=_("New Provider"),
-            provider_type=AIProviderType.OPENAI_COMPATIBLE,
+            provider_type=OPENAI_COMPATIBLE,
             api_key="",
             base_url="https://api.openai.com/v1",
             default_model="",
@@ -309,6 +325,9 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self.list_widget = list_widget
         self.provider_id: str | None = None
         self._updating = False
+        #: The saved extra-field values for the provider being edited,
+        #: used to seed the rows before they are read back.
+        self._options: dict[str, Any] = {}
         self._setup_ui()
 
     def _setup_ui(self) -> None:
@@ -316,12 +335,14 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self.name_row.connect("changed", self._on_name_changed)
         self.add(self.name_row)
 
+        # The choices come from the kind registry, so an addon that
+        # registers a kind appears here without any change to this page.
         self.type_row = Adw.ComboRow(
             title=_("Provider Type"),
-            model=Gtk.StringList.new([_("OpenAI Compatible")]),
+            model=Gtk.StringList.new(self._kind_labels()),
         )
         self.type_row.set_selected(0)
-        self.type_row.connect("notify::selected", self._on_field_changed)
+        self.type_row.connect("notify::selected", self._on_type_changed)
         self.add(self.type_row)
 
         self.base_url_row = Adw.EntryRow(title=_("Base URL"))
@@ -335,6 +356,12 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self.model_row = Adw.EntryRow(title=_("Default Model"))
         self.model_row.connect("changed", self._on_field_changed)
         self.add(self.model_row)
+
+        # Rows for the selected kind's extra fields, rebuilt on a type
+        # change. Kept in a container so they can be removed wholesale.
+        self._extra_container = Adw.PreferencesGroup()
+        self.add(self._extra_container)
+        self._extra_rows: dict[str, Adw.EntryRow] = {}
 
         self.test_row = Adw.ActionRow(
             title=_("Connection Test"),
@@ -375,8 +402,11 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
             self.base_url_row.set_text(config.base_url)
             self.model_row.set_text(config.default_model)
 
-            if config.provider_type == AIProviderType.OPENAI_COMPATIBLE:
-                self.type_row.set_selected(0)
+            kinds = ai_provider_kind_registry.ids()
+            if config.provider_type in kinds:
+                self.type_row.set_selected(kinds.index(config.provider_type))
+            self._options = dict(config.options)
+            self._rebuild_extra_rows()
         else:
             self._clear_form()
             self.set_title(_("Provider Settings"))
@@ -391,6 +421,8 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self.base_url_row.set_text("")
         self.model_row.set_text("")
         self.type_row.set_selected(0)
+        self._options = {}
+        self._rebuild_extra_rows()
         self._clear_test_status()
 
     def _clear_test_status(self) -> bool:
@@ -402,10 +434,89 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self.test_btn.set_sensitive(True)
         return False
 
-    def _get_provider_type(self) -> AIProviderType:
-        idx = self.type_row.get_selected()
-        types = [AIProviderType.OPENAI_COMPATIBLE]
-        return types[idx]
+    def _kind_labels(self) -> list[str]:
+        """The type dropdown's labels, one per registered kind."""
+        return [kind.label for kind in ai_provider_kind_registry.all()]
+
+    def _selected_kind(self) -> AIProviderKind | None:
+        """The kind currently chosen in the dropdown."""
+        kinds = ai_provider_kind_registry.all()
+        index = self.type_row.get_selected()
+        if 0 <= index < len(kinds):
+            return kinds[index]
+        return None
+
+    def _on_type_changed(self, row, _pspec) -> None:
+        """Rebuilds the extra-field rows for the newly selected kind."""
+        self._rebuild_extra_rows()
+        self._on_field_changed()
+
+    def _rebuild_extra_rows(self) -> None:
+        """Shows the rows the selected kind declares, and no others."""
+        for row in self._extra_rows.values():
+            self._extra_container.remove(row)
+        self._extra_rows.clear()
+
+        kind = self._selected_kind()
+        if kind is None:
+            self._extra_container.set_visible(False)
+            return
+
+        for spec in kind.extra_fields:
+            row = Adw.EntryRow(title=spec.label)
+            row.set_text(self._extra_value_text(spec))
+            row.connect("changed", self._on_field_changed)
+            self._extra_container.add(row)
+            self._extra_rows[spec.key] = row
+
+        self._extra_container.set_visible(bool(kind.extra_fields))
+
+    def _extra_value_text(self, spec: FieldSpec) -> str:
+        """The current value of one extra field, as row text."""
+        current = self._options.get(spec.key, spec.default)
+        return "" if current is None else str(current)
+
+    def _collect_options(self) -> dict[str, Any]:
+        """The selected kind's extra field values, coerced to type."""
+        kind = self._selected_kind()
+        if kind is None:
+            return {}
+
+        options: dict[str, Any] = {}
+        for spec in kind.extra_fields:
+            row = self._extra_rows.get(spec.key)
+            if row is None:
+                continue
+            raw = row.get_text().strip()
+            if raw == "":
+                options[spec.key] = spec.default
+                continue
+            if spec.kind == "int":
+                try:
+                    options[spec.key] = int(raw)
+                except ValueError:
+                    options[spec.key] = spec.default
+            elif spec.kind == "float":
+                try:
+                    options[spec.key] = float(raw)
+                except ValueError:
+                    options[spec.key] = spec.default
+            else:
+                options[spec.key] = raw
+        return options
+
+        self.test_row.set_subtitle(
+            _("Verify the provider configuration is working")
+        )
+        self.test_success_icon.set_visible(False)
+        self.test_error_icon.set_visible(False)
+        self.test_btn.set_sensitive(True)
+        return False
+
+    def _get_provider_type(self) -> str:
+        """The id of the kind selected in the dropdown."""
+        kind = self._selected_kind()
+        return kind.id if kind else OPENAI_COMPATIBLE
 
     def _on_name_changed(self, entry_row: Adw.EntryRow) -> None:
         if self._updating or not self.provider_id:
@@ -453,6 +564,7 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
             base_url=base_url,
             default_model=default_model,
             enabled=current_config.enabled,
+            options=self._collect_options(),
         )
 
         self._updating = True
@@ -479,11 +591,15 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
                     base_url=self.base_url_row.get_text(),
                     default_model=self.model_row.get_text(),
                     enabled=True,
+                    options=self._collect_options(),
                 )
 
-                from ...core.ai.openai_provider import OpenAICompatibleProvider
-
-                provider = OpenAICompatibleProvider(test_config)
+                # Through the service's factory, not a hard-coded class:
+                # testing the wrong provider type silently reports
+                # success for a configuration that will not work.
+                provider = get_context().ai_service.create_transient(
+                    test_config
+                )
                 success, message = await provider.test_connection()
                 await provider.close()
 

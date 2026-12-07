@@ -164,6 +164,14 @@ REGISTRY_TABLE = [
         worker_ok=False,
         needs_window=False,
     ),
+    RegistryEntry(
+        "register_ai_provider_kinds",
+        "ai_provider_kind_registry",
+        "rayforge.core.ai.kinds",
+        "ai_provider_kind_registry",
+        worker_ok=True,
+        needs_window=False,
+    ),
 ]
 
 LAZY_MANAGERS = {

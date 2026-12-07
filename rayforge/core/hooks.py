@@ -4,12 +4,23 @@ hookspec = pluggy.HookspecMarker("rayforge")
 hookimpl = pluggy.HookimplMarker("rayforge")
 
 MINIMUM_API_VERSION = 25
-PLUGIN_API_VERSION = 25
+PLUGIN_API_VERSION = 26
 
 
 """
 API Changelog
 =============
+
+Version 26
+----------
+Added the ``register_ai_provider_kinds`` hook, which lets an addon add a
+kind of AI provider. A kind appears in the AI settings type list and is
+configured there like the built-in OpenAI-compatible kind; providers
+declare what they can do through ``AICapability``, so consumers ask for
+a provider by capability rather than by type.
+
+This is additive: ``MINIMUM_API_VERSION`` stays at 25, so addons
+declaring ``api_version: 25`` keep loading. Set 26 to use the hook.
 
 Version 25
 ----------
@@ -506,10 +517,56 @@ class RayforgeSpecs:
         Addons can use this hook to register custom UI pages, commands,
         or other components that require access to the main window.
 
+        Unlike :meth:`register_activations`, this fires once at startup
+        and is not repeated when an addon is enabled later.
+
         .. versionadded:: 9
 
         Args:
             main_window: The MainWindow instance.
+        """
+
+    @hookspec
+    def register_ai_provider_kinds(self, ai_provider_kind_registry):
+        """
+        Called to let an addon add a kind of AI provider.
+
+        A kind is a named factory plus the configuration fields and
+        capabilities that go with it. Registering one makes it appear in
+        the AI settings type list and lets providers of that kind be
+        configured there, exactly like the built-in OpenAI-compatible
+        kind.
+
+        Use this when a service does not fit the chat interface: an
+        image-to-image service, for instance, declares
+        ``AICapability.IMAGE_TO_IMAGE`` and implements
+        ``transform_image`` instead of forcing itself into ``chat``.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_ai_provider_kinds(registry):
+                registry.register(
+                    AIProviderKind(
+                        id="my_service",
+                        label=_("My Service"),
+                        factory=MyProvider,
+                        capabilities=frozenset(
+                            {AICapability.IMAGE_TO_IMAGE}
+                        ),
+                        addon_name="my_addon",
+                    )
+                )
+
+        A provider configured for a kind that is no longer registered is
+        skipped with a warning, so disabling the addon removes its
+        provider without breaking the others.
+
+        .. versionadded:: 26
+
+        Args:
+            ai_provider_kind_registry: The global
+                AIProviderKindRegistry instance.
         """
 
     @hookspec

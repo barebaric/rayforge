@@ -55,6 +55,9 @@ def rayforge_init(context):
 Rayforge calls this when your addon is being disabled or unloaded. Use it to clean up resources,
 close connections, or unregister handlers.
 
+Only the addon being unloaded receives this call. Other addons are unaffected, so it is safe to tear
+down anything you created at setup.
+
 ```python
 @hookimpl
 def on_unload():
@@ -339,6 +342,34 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+Register a new kind of AI provider. A kind tells the AI settings page how to present a provider
+(it supplies the label and the extra configuration fields) and how to build the provider object
+from the saved values. The built-in OpenAI-compatible kind is registered the same way.
+
+```python
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    from rayforge.core.ai import AIProviderKind, FieldSpec
+
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+Providers declare what they can do through `capabilities`; consumers ask the service for a
+provider by capability rather than by type, so a provider implemented by an addon is used exactly
+like a built-in one.
 
 ## UI Extension Hooks
 

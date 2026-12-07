@@ -24,12 +24,15 @@ your AI configuration and lets you control which providers are available to addo
 5. Specify a **Default Model** to use with this provider
 6. Click **Test** to verify your configuration works
 
-## Provider Types
+## Provider Kinds
+
+The **Type** dropdown lists the registered provider kinds. Addons can register additional kinds, so
+the list grows with the addons you install.
 
 ### OpenAI Compatible
 
-This provider type works with any service that uses the OpenAI API format. This includes various
-cloud providers and self-hosted solutions.
+This kind works with any service that uses the OpenAI API format. This includes various cloud
+providers and self-hosted solutions.
 
 The default base URL is set to OpenAI's API, but you can change it to point to any compatible
 service.
