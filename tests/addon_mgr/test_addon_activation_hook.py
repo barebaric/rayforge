@@ -60,9 +60,10 @@ def test_the_registered_callback_is_callable(plugin_mgr, module):
     plugin_mgr.register(module)
     plugin_mgr.hook.register_activations(activation_registry=registry)
 
-    registry.run(ADDON, ActivationReason.ENABLED)
+    registry.run(ADDON, ActivationReason.ENABLED, tier="pro")
 
     assert len(module.calls) == 1
+    assert module.calls[0].tier == "pro"
     assert module.calls[0].reason is ActivationReason.ENABLED
 
 
