@@ -88,17 +88,11 @@ import always brings something in.
 gets a workflow of its own, so imported content stays separate from what is already in the document.
 Choosing an existing workflow instead adds every imported part to it.
 
-![Import dialog for SVG](/screenshots/import-dialog-svg.webp)
+The dialog looks the same for every format. What changes is what a format can express: a vector file
+offers its layers, a bitmap offers the trace settings, and a format with no choice of its own hides
+the settings group altogether.
 
 ![Import dialog for DXF](/screenshots/import-dialog-dxf.webp)
-
-![Import dialog for LightBurn](/screenshots/import-dialog-lightburn.webp)
-
-![Import dialog for PDF](/screenshots/import-dialog-pdf.webp)
-
-![Import dialog for HPGL](/screenshots/import-dialog-hpgl.webp)
-
-![Import dialog for CorelDRAW](/screenshots/import-dialog-coreldraw.webp)
 
 ![Import dialog for a bitmap](/screenshots/import-dialog-png.webp)
 

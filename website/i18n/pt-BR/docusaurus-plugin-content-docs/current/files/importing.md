@@ -86,6 +86,10 @@ padrão: cada camada de origem ganha um fluxo próprio, de modo que o conteúdo 
 do que já existe no documento. Escolher um fluxo existente em vez disso adiciona todas as peças
 importadas a ele.
 
+O diálogo é o mesmo para todos os formatos. O que muda é o que cada formato consegue expressar: um
+arquivo vetorial oferece suas camadas, um bitmap oferece as configurações de traçado, e um formato
+sem escolha própria esconde o grupo de configurações por completo.
+
 ### Método 1: Menu Arquivo
 
 1. **Importar arquivo** (ou Ctrl+I)

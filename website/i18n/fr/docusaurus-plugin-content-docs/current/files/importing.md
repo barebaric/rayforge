@@ -87,6 +87,10 @@ désactivé, de sorte qu'un import apporte toujours quelque chose.
 chaque calque source reçoit le sien, de sorte que le contenu importé reste séparé du reste du
 document. Choisir un workflow existant y ajoute toutes les pièces importées.
 
+La boîte de dialogue est la même pour tous les formats. Ce qui change, c'est ce qu'un format peut
+exprimer : un fichier vectoriel propose ses calques, un bitmap propose les réglages de tracé, et un
+format sans choix propre masque entièrement le groupe de réglages.
+
 ### Méthode 1 : Menu Fichier
 
 1. **Importer un fichier** (ou Ctrl+I)

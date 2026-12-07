@@ -17,6 +17,7 @@ from rayforge.core.vectorization_spec import (
     PassthroughSpec,
 )
 from rayforge.doceditor.editor import DocEditor
+from rayforge.image.dxf.importer import DxfImporter
 from rayforge.image.svg.importer import SvgImporter
 from rayforge.ui_gtk.doceditor.import_dialog import ImportDialog
 
@@ -150,8 +151,6 @@ def _make_dialog_for(editor, tmp_path, name, data, mime, cls):
 @pytest.mark.ui
 def test_a_single_layer_is_still_listed(editor, tmp_path):
     """One layer is a layer: it is shown like any other, not hidden."""
-    from rayforge.image.dxf.importer import DxfImporter
-
     data = (
         Path(__file__).parent.parent.parent / "image" / "dxf" / "circle.dxf"
     ).read_bytes()

@@ -85,6 +85,10 @@ predeterminado: cada capa de origen recibe uno propio, de modo que el contenido 
 separado del resto del documento. Si se elige un flujo existente, todas las piezas importadas se
 añaden a él.
 
+El diálogo se ve igual para todos los formatos. Lo que cambia es lo que cada formato puede expresar:
+un archivo vectorial ofrece sus capas, un mapa de bits ofrece los ajustes de trazado, y un formato
+sin opciones propias oculta el grupo de ajustes por completo.
+
 ### Método 1: Menú Archivo
 
 1. **Importar archivo** (o Ctrl+I)

@@ -84,6 +84,10 @@ Voreinstellung: Jede Quellebene bekommt einen eigenen Workflow, sodass importier
 übrigen Dokument getrennt bleiben. Wird stattdessen ein vorhandener Workflow gewählt, wandern alle
 importierten Teile dorthin.
 
+Der Dialog sieht für jedes Format gleich aus. Was sich unterscheidet, ist das, was ein Format
+ausdrücken kann: Eine Vektordatei bietet ihre Ebenen, ein Bitmap bietet die Trace-Einstellungen, und
+ein Format ohne eigene Wahl blendet die Einstellungsgruppe ganz aus.
+
 ### Methode 1: Dateimenü
 
 1. **Datei Importieren** (oder Strg+I)

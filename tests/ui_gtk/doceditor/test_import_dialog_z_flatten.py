@@ -13,10 +13,7 @@ from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.doceditor.editor import DocEditor
 from rayforge.image.base_importer import ImporterFeature
 from rayforge.image.dxf.importer import DxfImporter
-from rayforge.ui_gtk.doceditor.import_dialog import (
-    ImportDialog,
-    _ImportMode,
-)
+from rayforge.ui_gtk.doceditor.import_dialog import ImportDialog
 
 # The DXF importer's real feature set: notably no BITMAP_TRACING, so
 # the "Import Mode" group stays hidden for DXF files.
@@ -99,7 +96,6 @@ def test_flatten_z_row_hidden_without_feature(editor, tmp_path):
 @pytest.mark.ui
 def test_spec_carries_flatten_z_state(editor, tmp_path):
     dialog = _make_dialog(editor, tmp_path, z_variation=True)
-    dialog._set_import_mode(_ImportMode.VECTOR)
 
     dialog.flatten_z_switch.set_active(False)
     spec = dialog._get_current_spec()
@@ -152,7 +148,6 @@ def test_repair_tolerance_follows_switch(editor, tmp_path):
 @pytest.mark.ui
 def test_spec_carries_repair_state(editor, tmp_path):
     dialog = _make_dialog(editor, tmp_path, z_variation=False)
-    dialog._set_import_mode(_ImportMode.VECTOR)
 
     dialog.repair_switch.set_active(True)
     spec = dialog._get_current_spec()
