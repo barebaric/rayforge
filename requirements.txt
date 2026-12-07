@@ -15,6 +15,6 @@ pyserial==3.5
 pyvips==3.2.0
 PyYAML==6.0.4
 ruida-pa==0.24.0
-semver==3.2.0
+semver==3.2.1
 trimesh==5.2.2
 vtracer==1.0.0
