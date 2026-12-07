@@ -8,8 +8,10 @@ from collections.abc import Callable, Iterable
 from typing import (
     TYPE_CHECKING,
     Any,
+    Protocol,
     TypeVar,
     overload,
+    runtime_checkable,
 )
 
 import numpy as np
@@ -27,6 +29,33 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound="DocItem")
 # For generic type hinting in get_descendants
 T_Desc = TypeVar("T_Desc", bound="DocItem")
+
+
+@runtime_checkable
+class IContentItem(Protocol):
+    """Anything a step can target: a WorkPiece or a Group.
+
+    A step's ``target_uids`` name content, so the code that inspects a
+    step's targets can rely on this shape without knowing which of the
+    two it holds.
+    """
+
+    uid: str
+    name: str
+
+    @property
+    def has_fills(self) -> bool:
+        """Whether this item draws any fill geometry."""
+        ...
+
+    @property
+    def source_color(self) -> str | None:
+        """The color the source file gives this item's layer.
+
+        Only items whose source identifies layers by color report one. A
+        group has no color of its own, so it reports ``None``.
+        """
+        ...
 
 
 class _RevisionSignal(Signal):

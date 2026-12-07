@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING
 from gi.repository import Adw, Gio, GLib
 
 from ...core.source_asset import SourceAsset
-from ...core.vectorization_spec import TraceSpec, VectorizationSpec
+from ...core.vectorization_spec import (
+    LayerSource,
+    TraceSpec,
+    VectorizationSpec,
+)
 from ...doceditor.file_cmd import ImportAction
 from ...image.registry import importer_registry
 from .. import recent_files
@@ -19,6 +23,14 @@ from .import_dialog import ImportDialog
 if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
     from ..mainwindow import MainWindow
+
+
+def _layer_sources_of(importer_cls) -> tuple[LayerSource, ...]:
+    """The layer sources an importer offers, or flat if it is unknown."""
+    if importer_cls is None:
+        return (LayerSource.FLAT,)
+    return importer_cls.layer_sources
+
 
 logger = logging.getLogger(__name__)
 
@@ -33,13 +45,16 @@ def _start_interactive_import(
     """Creates and presents the main interactive import dialog."""
     logger.info("Starting interactive import...")
 
-    _, features = editor.file.get_importer_info(file_path, mime_type)
+    importer_cls, features = editor.file.get_importer_info(
+        file_path, mime_type
+    )
     import_dialog = ImportDialog(
         parent=win,
         editor=editor,
         file_path=file_path,
         mime_type=mime_type,
         features=features,
+        layer_sources=_layer_sources_of(importer_cls),
     )
 
     # Define the handler locally to capture context from its closure.
@@ -324,6 +339,7 @@ def start_reimport(
         file_path=file_path,
         mime_type=mime_type,
         features=features,
+        layer_sources=_layer_sources_of(importer_cls),
         source_asset=source_asset,
         initial_spec=initial_spec,
     )

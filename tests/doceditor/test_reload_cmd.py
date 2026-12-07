@@ -8,6 +8,7 @@ from raygeo.formats.dxf.writer import write
 from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.doc import Doc
+from rayforge.core.group import Group
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.tab import Tab
 from rayforge.core.vectorization_spec import (
@@ -74,7 +75,7 @@ def _import(editor: DocEditor, path: Path, spec=None) -> SourceAsset:
 
 
 def _flatten_spec() -> PassthroughSpec:
-    return PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    return PassthroughSpec(layer_source=LayerSource.FLAT)
 
 
 def _color_spec(active=None) -> PassthroughSpec:
@@ -554,6 +555,99 @@ class TestReloadDxf:
         new_world = wp.get_world_geometry()
         assert new_world is not None
         _assert_contained(old_world, new_world)
+
+
+ASSETS = Path(__file__).parent / "assets"
+
+
+def _copy_grouped_dxf(name: str, path: Path) -> Path:
+    """Copies a grouped DXF fixture where a test can rewrite it."""
+    path.write_bytes((ASSETS / f"{name}.dxf").read_bytes())
+    return path
+
+
+def _new_workflows_spec() -> PassthroughSpec:
+    return PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+
+
+def _inner_piece(doc: Doc, asset: SourceAsset) -> WorkPiece:
+    """The part the nested block INNER draws."""
+    (outer,) = [
+        item
+        for item in doc.children
+        if isinstance(item, Group) and item.import_group_id == "dxf-insert-0"
+    ]
+    (inner,) = [
+        child
+        for child in outer.children
+        if isinstance(child, Group)
+        and child.import_group_id == "dxf-insert-0.0"
+    ]
+    (piece,) = [c for c in inner.children if isinstance(c, WorkPiece)]
+    return piece
+
+
+class TestReloadGroups:
+    """Reloading keeps a part's identity inside the groups it sits in."""
+
+    def test_a_part_in_a_group_is_matched_by_its_group(self, editor, tmp_path):
+        path = tmp_path / "a.dxf"
+        _copy_grouped_dxf("grouped_without_circle", path)
+        asset = _import(editor, path, _new_workflows_spec())
+        inner = _inner_piece(editor.doc, asset)
+        assert isinstance(inner.parent, Group)
+        outer_uid = inner.parent.uid
+
+        _copy_grouped_dxf("grouped_with_circle", path)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        assert report.updated == 2
+        assert isinstance(inner.parent, Group)
+        assert inner.parent.uid == outer_uid
+        assert inner.source_segment is not None
+
+    def test_a_part_does_not_change_identity_when_its_group_moves(
+        self, editor, tmp_path
+    ):
+        path = tmp_path / "a.dxf"
+        _copy_grouped_dxf("grouped_without_circle", path)
+        asset = _import(editor, path, _new_workflows_spec())
+        inner = _inner_piece(editor.doc, asset)
+        assert isinstance(inner.parent, Group)
+        inner.parent.matrix = Matrix.translation(3, 4) @ inner.parent.matrix
+
+        _copy_grouped_dxf("grouped_moved_circle", path)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        assert report.updated == 2
+
+    def test_a_group_the_document_lacks_takes_the_part_in(
+        self, editor, tmp_path
+    ):
+        path = tmp_path / "a.dxf"
+        _copy_grouped_dxf("grouped_without_circle", path)
+        asset = _import(editor, path, _new_workflows_spec())
+        inner = _inner_piece(editor.doc, asset)
+        outer = inner.parent
+        assert isinstance(outer, Group)
+        outer.remove_child(inner)
+
+        _copy_grouped_dxf("grouped_with_circle", path)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        assert report.updated == 1
+
+    def test_the_group_id_survives_a_save(self):
+        import_group = Group(name="Plate")
+        import_group.import_group_id = "dxf-insert-0"
+        restored = Group.from_dict(import_group.to_dict())
+        assert restored.import_group_id == "dxf-insert-0"
+
+    def test_a_user_group_has_no_import_id(self):
+        assert Group(name="Mine").to_dict().get("import_group_id") is None
 
 
 class TestRelink:

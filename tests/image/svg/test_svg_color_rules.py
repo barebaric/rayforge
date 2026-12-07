@@ -154,7 +154,7 @@ async def test_rule_not_applied_to_layer_source_import(
     """
     importer = SvgVectorImporter(svg, Path("layer.svg"))
     spec = PassthroughSpec(
-        layer_source=LayerSource.SVG_LAYERS,
+        layer_source=LayerSource.LAYERS,
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
     import_result = importer.get_doc_items(spec)

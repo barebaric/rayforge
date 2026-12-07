@@ -1,22 +1,21 @@
 import logging
 import math
-from collections.abc import Iterable
-from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 from typing import ClassVar
 
 from raygeo.formats.dxf.reader import (
+    InsertNode,
+    InsertTree,
     ReadOutput,
-    ReadStructure,
-    read_with_inserts,
+    read_with_insert_tree,
 )
 from raygeo.geo import Geometry
 from raygeo.geo.types import Rect
 
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
-    LayerImportMode,
+    LayerSource,
     PassthroughSpec,
     VectorizationSpec,
 )
@@ -27,11 +26,12 @@ from ..base_importer import (
 )
 from ..engine import NormalizationEngine
 from ..structures import (
-    GroupGeometry,
     ImportManifest,
     LayerGeometry,
     LayerInfo,
     ParsingResult,
+    Shape,
+    ShapeGroup,
     VectorizationResult,
 )
 from .renderer import DXF_RENDERER
@@ -71,9 +71,11 @@ class DxfImporter(Importer):
         ImporterFeature.GEOMETRY_REPAIR,
     }
 
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
+
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
-        self._read_structure: ReadStructure | None = None
+        self._read_tree: InsertTree | None = None
         self._read_output: ReadOutput | None = None
         self._geometries_by_layer: dict[str | None, Geometry] = {}
 
@@ -83,7 +85,7 @@ class DxfImporter(Importer):
             return self._read_output
         data_str = self.raw_data.decode("utf-8", errors="replace")
         try:
-            structure = read_with_inserts(data_str)
+            structure = read_with_insert_tree(data_str)
         except ValueError as e:
             logger.warning(f"DXF read failed: {e}")
             self.add_error(_("DXF file is corrupt or invalid: {}").format(e))
@@ -94,7 +96,7 @@ class DxfImporter(Importer):
                 _("Unexpected error while reading DXF: {}").format(e)
             )
             return None
-        self._read_structure = structure
+        self._read_tree = structure
         self._read_output = structure.output
         output = self._read_output
         assert output is not None
@@ -190,120 +192,127 @@ class DxfImporter(Importer):
         This method is "spec-aware" and handles the merging of geometries
         if requested.
         """
-        split_layers = False
-        active_layers_set = None
-        if isinstance(spec, PassthroughSpec):
-            split_layers = spec.layer_import_mode != LayerImportMode.FLATTEN
-            if spec.active_layer_ids:
-                active_layers_set = set(spec.active_layer_ids)
+        final = self.vectorize_layers(parse_result, spec)
 
-        # Filter geometries based on the active layers in the spec
-        geometries_to_process: dict[str | None, Geometry]
-        if active_layers_set:
-            geometries_to_process = {
-                layer_id: geo
-                for layer_id, geo in self._geometries_by_layer.items()
-                if layer_id in active_layers_set
-            }
-        else:
-            geometries_to_process = self._geometries_by_layer
-
-        final_geometries: dict[str | None, Geometry]
-        if split_layers:
-            # For a "split" strategy, return the dictionary of individual
-            # layer geometries.
-            final_geometries = geometries_to_process
-        else:
-            # For a "merge" strategy, combine all active geometries into a
-            # single Geometry object under the `None` key.
-            merged_geo = Geometry()
-            for geo in geometries_to_process.values():
-                merged_geo.extend(geo)
-            final_geometries = {None: merged_geo}
-
-        if isinstance(spec, PassthroughSpec) and spec.flatten_z:
-            final_geometries = {
-                layer_id: self._flatten_z(geo)
-                for layer_id, geo in final_geometries.items()
-            }
-
-        if isinstance(spec, PassthroughSpec) and spec.repair_outlines:
-            final_geometries = {
-                layer_id: self._repair(geo, spec.repair_tolerance_mm)
-                for layer_id, geo in final_geometries.items()
-            }
-
-        # Hack: Updating the parsing result bounds if layers were filtered
-        # is a violation of the pipelines sequential nature. Ideally this
-        # updated window would be communicated back to the layout engine in a
-        # cleaner way. However, for now this ensures that the preview renderer
-        # and layout engine remain in sync when layers are filtered out.
-
-        # If we have filtered layers, we must recalculate the bounds in the
-        # parsing result. Otherwise, the preview renderer (which renders based
-        # on the filtered geometry) and the layout engine (which uses the
-        # original whole-doc parsing result for the background image) will
-        # disagree, causing the vector overlay to drift from the image.
-        final_parse_result = parse_result
-        if active_layers_set:
-            union_bounds = self._calculate_geometry_union(
-                final_geometries.values()
-            )
-            if union_bounds:
-                final_parse_result = self._update_parse_result_bounds(
-                    parse_result, union_bounds
-                )
-
-        groups, standalone = self._structured_geometry(parse_result, spec)
-
-        return VectorizationResult(
-            geometries_by_layer=final_geometries,
-            source_parse_result=final_parse_result,
-            groups=groups,
-            standalone_by_layer=standalone,
+        nodes, standalone, layer_node_ids = self._structured_geometry(
+            parse_result, spec
         )
+        final.nodes = nodes
+        final.layer_node_ids = layer_node_ids
+        final.standalone_by_layer = standalone
+        return final
 
     def _structured_geometry(
         self,
         parse_result: ParsingResult,
         spec: VectorizationSpec,
-    ) -> tuple[list[GroupGeometry], dict[str | None, Geometry] | None]:
+    ) -> tuple[
+        list[ShapeGroup | Shape],
+        dict[str | None, Geometry] | None,
+        dict[str | None, list[str]],
+    ]:
         """Splits block insertions from the content outside blocks.
 
-        Each INSERT becomes one group per layer it contributes to, so
-        that no geometry is duplicated: the layer-level geometry is only
-        used for previews, while assembly takes the group and standalone
-        pieces. Returns empty groups and None when the importer has no
-        structure to report.
-        """
-        if self._read_structure is None or not isinstance(
-            spec, PassthroughSpec
-        ):
-            return [], None
+        Each INSERT becomes one ShapeGroup, and an INSERT placed inside a
+        block becomes a ShapeGroup nested in the group of the block that
+        places it. The nesting the file defines is the nesting the
+        document gets, so an inner block stays a unit instead of being
+        merged into the outer one.
 
-        groups: list[GroupGeometry] = []
-        for index, insert in enumerate(self._read_structure.inserts):
-            group_id = f"dxf-insert-{index}"
-            for layer_name, geometry in insert.layers:
-                processed = self._process_piece(geometry, parse_result, spec)
-                if processed is None:
-                    continue
-                groups.append(
-                    GroupGeometry(
-                        group_id=group_id,
-                        name=insert.block_name,
-                        layer_id=layer_name,
-                        geometry=processed,
-                    )
-                )
+        The shapes a block contributes on one layer become one Shape
+        inside that group, so a group that draws on several layers holds
+        one Shape per layer and each keeps the layer, and therefore the
+        operation, its shapes belong to. A nested INSERT usually has no
+        geometry of its own; its group then holds only its children.
+
+        The layer-to-node map says which layers cover each node. It
+        points from the layer to the node, so the group itself carries no
+        layer.
+
+        Returns no nodes and no map when the importer has no structure to
+        report, which is when assembly uses the layer geometry as before.
+        """
+        if self._read_tree is None or not isinstance(spec, PassthroughSpec):
+            return [], None, {}
+
+        layer_node_ids: dict[str | None, list[str]] = {}
+        nodes: list[ShapeGroup | Shape] = []
+        for index, insert in enumerate(self._read_tree.inserts):
+            built = self._insert_node(
+                insert,
+                f"dxf-insert-{index}",
+                parse_result,
+                spec,
+                layer_node_ids,
+            )
+            if built is not None:
+                nodes.append(built[0])
 
         standalone: dict[str | None, Geometry] = {}
-        for layer_name, geometry in self._read_structure.standalone_layers:
+        for layer_name, geometry in self._read_tree.standalone_layers:
             processed = self._process_piece(geometry, parse_result, spec)
             if processed is not None:
                 standalone[layer_name] = processed
 
-        return groups, standalone
+        return nodes, standalone, layer_node_ids
+
+    def _insert_node(
+        self,
+        insert: InsertNode,
+        group_id: str,
+        parse_result: ParsingResult,
+        spec: PassthroughSpec,
+        layer_node_ids: dict[str | None, list[str]],
+    ) -> tuple[ShapeGroup, list[str | None]] | None:
+        """One INSERT as a group, with the blocks it places inside it.
+
+        Returns the group and the layers it draws on, which is its own
+        layers plus those of everything nested in it. None when the
+        block contributes nothing, so an empty block adds no group.
+        """
+        children: list[ShapeGroup | Shape] = []
+        layers: list[str | None] = []
+        for layer_name, geometry in insert.layers:
+            processed = self._process_piece(geometry, parse_result, spec)
+            if processed is None:
+                continue
+            shape_id = f"{group_id}-{layer_name or '_'}"
+            children.append(Shape(shape_id=shape_id, geometry=processed))
+            self._cover(layer_node_ids, layer_name, shape_id)
+            layers.append(layer_name)
+        for index, child in enumerate(insert.children):
+            nested = self._insert_node(
+                child,
+                f"{group_id}.{index}",
+                parse_result,
+                spec,
+                layer_node_ids,
+            )
+            if nested is None:
+                continue
+            children.append(nested[0])
+            layers.extend(nested[1])
+        if not children:
+            return None
+        for layer_name in dict.fromkeys(layers):
+            self._cover(layer_node_ids, layer_name, group_id)
+        node = ShapeGroup(
+            group_id=group_id,
+            name=insert.block_name,
+            children=children,
+        )
+        return node, layers
+
+    @staticmethod
+    def _cover(
+        covered: dict[str | None, list[str]],
+        layer_name: str | None,
+        node_id: str,
+    ) -> None:
+        """Record that a layer covers a node, once."""
+        node_ids = covered.setdefault(layer_name, [])
+        if node_id not in node_ids:
+            node_ids.append(node_id)
 
     def _process_piece(
         self,
@@ -315,71 +324,7 @@ class DxfImporter(Importer):
         joined = self._join_geometry(geometry, parse_result.document_bounds)
         if spec.flatten_z:
             joined = self._flatten_z(joined)
-        if spec.repair_outlines:
-            joined = self._repair(joined, spec.repair_tolerance_mm)
         return None if joined.is_empty() else joined
-
-    def _calculate_geometry_union(
-        self, geometries: Iterable[Geometry]
-    ) -> Rect | None:
-        """Calculates the bounding box of a collection of geometries."""
-        min_x, min_y, max_x, max_y = (
-            float("inf"),
-            float("inf"),
-            float("-inf"),
-            float("-inf"),
-        )
-        has_content = False
-
-        for geo in geometries:
-            if not geo or geo.is_empty():
-                continue
-            gx1, gy1, gx2, gy2 = geo.rect()
-            min_x = min(min_x, gx1)
-            min_y = min(min_y, gy1)
-            max_x = max(max_x, gx2)
-            max_y = max(max_y, gy2)
-            has_content = True
-
-        if not has_content:
-            return None
-
-        return (min_x, min_y, max_x - min_x, max_y - min_y)
-
-    def _update_parse_result_bounds(
-        self,
-        original: ParsingResult,
-        new_bounds: Rect,
-    ) -> ParsingResult:
-        """
-        Creates a new ParsingResult with updated bounds and transform matrices
-        to reflect a subset of the original document.
-        """
-        x, y, w, h = new_bounds
-        scale = original.native_unit_to_mm
-
-        # Recalculate world frame of reference (mm)
-        new_world_frame = (x * scale, y * scale, w * scale, h * scale)
-
-        # Create a temp result to allow the Engine to calculate the matrix
-        # mapping the new bounds to the new world frame.
-        # Note: We must preserve is_y_down=False for DXF (Y-Up).
-        temp_result = replace(
-            original,
-            document_bounds=new_bounds,
-            world_frame_of_reference=new_world_frame,
-        )
-
-        bg_item = NormalizationEngine.calculate_layout_item(
-            new_bounds, temp_result
-        )
-
-        return replace(
-            original,
-            document_bounds=new_bounds,
-            world_frame_of_reference=new_world_frame,
-            background_world_transform=bg_item.world_matrix,
-        )
 
     def parse(self) -> ParsingResult | None:
         output = self._read_document()
@@ -485,63 +430,7 @@ class DxfImporter(Importer):
         closed, _ = joined.close_open_contours(tolerance)
         return closed
 
-    @staticmethod
-    def _flatten_z(geo: Geometry) -> Geometry:
-        """Returns a copy of *geo* with every point projected onto the
-        Z=0 plane, transformed in Rust via a projection matrix.
-        """
-        if geo is None or geo.is_empty():
-            return geo
-        flat = geo.copy()
-        flat.transform(PROJECT_ONTO_Z0)
-        return flat
-
-    def _repair(self, geo: Geometry, tolerance_mm: float | None) -> Geometry:
-        """Joins and closes fragmented outlines in native units.
-
-        The tolerance is chosen in millimetres, because that is what the
-        user thinks in and what the import dialog shows. It is converted
-        back to native units using the drawing's own scale.
-        """
-        if geo is None or geo.is_empty():
-            return geo
-        if tolerance_mm is None:
-            tolerance_mm = self._adaptive_repair_tolerance_mm(geo)
-        native = tolerance_mm / self._native_unit_to_mm()
-        repaired, report = geo.repair_outlines(native)
-        if report.joins or report.closed or report.duplicates_removed:
-            self.add_warning(
-                _(
-                    "Repaired {joins} gap(s), closed {closed} outline(s) "
-                    "and removed {duplicates} duplicate(s)."
-                ).format(
-                    joins=report.joins,
-                    closed=report.closed,
-                    duplicates=report.duplicates_removed,
-                )
-            )
-        if report.open_remaining:
-            self.add_warning(
-                _(
-                    "{count} outline(s) are still open after repair; "
-                    "raising the tolerance may close them."
-                ).format(count=report.open_remaining)
-            )
-        return repaired
-
     def _native_unit_to_mm(self) -> float:
         if self._read_output is None:
             return 1.0
         return self._read_output.units_to_mm or 1.0
-
-    @staticmethod
-    def _adaptive_repair_tolerance_mm(geo: Geometry) -> float:
-        """A tolerance that suits the drawing's own size.
-
-        A fixed default would be too small for a large panel and too
-        large for a tiny engraving. Scaling with the diagonal keeps the
-        repair proportional to the work.
-        """
-        min_x, min_y, max_x, max_y = geo.rect()
-        diagonal = math.hypot(max_x - min_x, max_y - min_y)
-        return max(0.05, diagonal / 5000.0)

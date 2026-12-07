@@ -9,22 +9,32 @@ from raygeo.formats.svg.color import ColorAttr
 
 
 class LayerImportMode(Enum):
-    """Determines how imported layers are mapped into the document."""
+    """Determines which workflow imported parts are added to.
 
+    A mode decides the steps, never the document objects: the groups and
+    parts an import produces are the file's own structure and do not
+    depend on this choice.
+    """
+
+    #: Add the parts to one existing workflow, named by
+    #: ``PassthroughSpec.target_workflow_uid``.
     MAP_TO_EXISTING = "map_to_existing"
+    #: Give each source layer a workflow of its own.
     NEW_WORKFLOWS = "new_workflows"
-    FLATTEN = "flatten"
-
-
-#: Values written by older documents, mapped to their replacements.
-_LEGACY_IMPORT_MODES = {"new_layers": LayerImportMode.NEW_WORKFLOWS.value}
 
 
 class LayerSource(Enum):
-    """Determines how layers are identified in a vector source file."""
+    """Determines how the content of a vector source file is divided.
 
-    SVG_LAYERS = "svg_layers"
+    The choice names what the import treats as a unit: the file's own
+    layers, its colors, or nothing at all. It decides the workflows and
+    steps, never the groups and parts, which are always the structure the
+    file has.
+    """
+
+    LAYERS = "layers"
     COLORS = "colors"
+    FLAT = "flat"
 
 
 @dataclass
@@ -90,57 +100,50 @@ class PassthroughSpec(VectorizationSpec):
 
     active_layer_ids: list[str] | None = None
     layer_import_mode: LayerImportMode = LayerImportMode.MAP_TO_EXISTING
-    layer_source: LayerSource = LayerSource.SVG_LAYERS
+    #: The workflow to add to when ``layer_import_mode`` is
+    #: ``MAP_TO_EXISTING``. None means the document has no workflow to
+    #: add to, so one is created.
+    target_workflow_uid: str | None = None
+    layer_source: LayerSource = LayerSource.LAYERS
     color_attr: ColorAttr = ColorAttr.ANY
     trim_padding: float = 0.01
     flatten_z: bool = True
     repair_outlines: bool = False
     repair_tolerance_mm: float | None = None
-    group_imported_layers: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "type": "PassthroughSpec",
             "active_layer_ids": self.active_layer_ids,
             "layer_import_mode": self.layer_import_mode.value,
+            "target_workflow_uid": self.target_workflow_uid,
             "layer_source": self.layer_source.value,
             "color_attr": self.color_attr.value,
             "trim_padding": self.trim_padding,
             "flatten_z": self.flatten_z,
             "repair_outlines": self.repair_outlines,
             "repair_tolerance_mm": self.repair_tolerance_mm,
-            "group_imported_layers": self.group_imported_layers,
             "ppi": self.ppi,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PassthroughSpec:
-        mode_str = data.get("layer_import_mode")
-        if mode_str:
-            mode_str = _LEGACY_IMPORT_MODES.get(mode_str, mode_str)
-            mode = LayerImportMode(mode_str)
-        elif "create_new_layers" in data:
-            mode = (
-                LayerImportMode.NEW_WORKFLOWS
-                if data["create_new_layers"]
-                else LayerImportMode.FLATTEN
-            )
-        else:
-            mode = LayerImportMode.MAP_TO_EXISTING
-        source_str = data.get("layer_source")
-        layer_source = (
-            LayerSource(source_str) if source_str else LayerSource.SVG_LAYERS
+        source_str = data.get("layer_source") or LayerSource.LAYERS.value
+        layer_source = LayerSource(source_str)
+        mode = LayerImportMode(
+            data.get("layer_import_mode")
+            or LayerImportMode.MAP_TO_EXISTING.value
         )
         return cls(
             active_layer_ids=data.get("active_layer_ids"),
             layer_import_mode=mode,
+            target_workflow_uid=data.get("target_workflow_uid"),
             layer_source=layer_source,
             color_attr=color_attr_from_value(data.get("color_attr")),
             trim_padding=data.get("trim_padding", 0.01),
             flatten_z=data.get("flatten_z", True),
             repair_outlines=data.get("repair_outlines", False),
             repair_tolerance_mm=data.get("repair_tolerance_mm"),
-            group_imported_layers=data.get("group_imported_layers", False),
             ppi=data.get("ppi", 96.0),
         )
 

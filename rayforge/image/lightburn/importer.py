@@ -22,6 +22,8 @@ from raygeo.geo import Matrix
 
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
 )
@@ -38,6 +40,8 @@ from ..structures import (
     LayerGeometry,
     LayerInfo,
     ParsingResult,
+    Shape,
+    ShapeGroup,
     VectorizationResult,
 )
 from .renderer import LIGHTBURN_RENDERER
@@ -416,6 +420,174 @@ def _shape_to_layer_geometries(
     return layer_geometries
 
 
+def _shape_counts(project: ET.Element) -> dict[int, int]:
+    """How many shapes each cut setting holds, including nested ones.
+
+    The scan phase offers the layers before anything is vectorized, so
+    the count comes from the document tree rather than from geometry.
+    """
+    counts: dict[int, int] = {}
+
+    def visit(shape_elem: ET.Element) -> None:
+        if shape_elem.get("Type") == "Group":
+            children = shape_elem.find("Children")
+            if children is not None:
+                for child in children.findall("Shape"):
+                    visit(child)
+            return
+        try:
+            cut_index = int(shape_elem.get("CutIndex", "0"))
+        except ValueError:
+            return
+        counts[cut_index] = counts.get(cut_index, 0) + 1
+
+    for shape_elem in project.findall("Shape"):
+        visit(shape_elem)
+    return counts
+
+
+def _shape_xform(shape_elem: ET.Element) -> Matrix:
+    """The transform a shape places itself with."""
+    xform_el = shape_elem.find("XForm")
+    if xform_el is None or not xform_el.text:
+        return Matrix()
+    return _parse_xform(xform_el.text)
+
+
+def _apply_xforms_to_geo(geo: Geometry, xforms: list[Matrix]) -> Geometry:
+    """Apply transforms to a geometry, innermost first."""
+    for xform in reversed(xforms):
+        geo = _apply_xform_to_geo(geo, xform)
+    return geo
+
+
+def _group_node(
+    shape_elem: ET.Element,
+    cut_settings: dict[int, dict[str, Any]],
+    path_cache: PathDataCache,
+    path: tuple[int, ...],
+    xforms: list[Matrix],
+    layer_node_ids: dict[str | None, list[str]],
+) -> tuple[ShapeGroup, list[str | None]] | None:
+    """One group of the file, with the shapes and groups inside it.
+
+    A group is one unit, so it becomes one ``ShapeGroup`` whatever layers
+    its shapes are on: its own shapes become one ``Shape`` per cut layer,
+    and each group inside it becomes a nested ``ShapeGroup``, in file
+    order.
+
+    ``path`` identifies a group by its position in the file, and is
+    extended for each group inside it. ``xforms`` holds the transforms of
+    the enclosing groups, outermost first; they are applied
+    innermost-first, on top of the transform the shape itself carries,
+    which is the order ``_shape_to_layer_geometries`` uses.
+
+    ``layer_node_ids`` is filled in as the tree is built: a shape is
+    covered by its own cut layer, and a group by every layer below it, so
+    a layer still reaches the group it draws on.
+    """
+    group_id = "lightburn-group-" + "-".join(str(part) for part in path)
+    xforms = xforms + [_shape_xform(shape_elem)]
+
+    children_elem = shape_elem.find("Children")
+    if children_elem is None:
+        return None
+
+    children: list[ShapeGroup | Shape] = []
+    covering: list[str | None] = []
+    for index, child in enumerate(children_elem.findall("Shape")):
+        if child.get("Type") == "Group":
+            nested = _group_node(
+                child,
+                cut_settings,
+                path_cache,
+                path + (index,),
+                xforms,
+                layer_node_ids,
+            )
+            if nested is not None:
+                children.append(nested[0])
+                covering.extend(nested[1])
+            continue
+        result = _shape_to_geometry(child, cut_settings, None, path_cache)
+        if result is None:
+            continue
+        cut_index, geo = result
+        layer_id = str(cut_index)
+        shape_id = f"{group_id}-{index}"
+        children.append(
+            Shape(
+                shape_id=shape_id,
+                geometry=_apply_xforms_to_geo(geo, xforms),
+            )
+        )
+        _add_covered(layer_node_ids, layer_id, shape_id)
+        covering.append(layer_id)
+
+    if not children:
+        return None
+    for layer_id in dict.fromkeys(covering):
+        _add_covered(layer_node_ids, layer_id, group_id)
+    name = str(shape_elem.get("Name") or _("Group"))
+    node = ShapeGroup(group_id=group_id, name=name, children=children)
+    return node, list(dict.fromkeys(covering))
+
+
+def _add_covered(
+    covered: dict[str | None, list[str]],
+    layer_id: str | None,
+    node_id: str,
+) -> None:
+    """Record that a layer covers a node, once."""
+    node_ids = covered.setdefault(layer_id, [])
+    if node_id not in node_ids:
+        node_ids.append(node_id)
+
+
+def _prune_to_layers(
+    node: ShapeGroup | Shape,
+    active: set[str],
+    layers_of: dict[str, set[str | None]],
+) -> ShapeGroup | Shape | None:
+    """The part of a node that the active layers still cover.
+
+    A shape is dropped when its layer was deselected, and a group when
+    nothing inside it is left. The tree is otherwise untouched, so
+    deselecting a layer removes geometry without regrouping anything.
+
+    ``layers_of`` is the layer-to-node map read for one node at a time,
+    so no node has to carry a layer of its own.
+    """
+    node_id = node.shape_id if isinstance(node, Shape) else node.group_id
+    if not layers_of.get(node_id, set()) & active:
+        return None
+    if isinstance(node, Shape):
+        return node
+    children = [
+        kept
+        for child in node.children
+        if (kept := _prune_to_layers(child, active, layers_of)) is not None
+    ]
+    if not children:
+        return None
+    if len(children) == len(node.children):
+        return node
+    return ShapeGroup(
+        group_id=node.group_id, name=node.name, children=children
+    )
+
+
+def _layers_by_node(
+    layer_node_ids: dict[str | None, list[str]],
+) -> dict[str, set[str | None]]:
+    """Invert the layer-to-node map, as the engine does for layout."""
+    inverted: dict[str, set[str | None]] = {}
+    for layer_id, node_ids in layer_node_ids.items():
+        for node_id in node_ids:
+            inverted.setdefault(node_id, set()).add(layer_id)
+    return inverted
+
+
 #: LightBurn image modes (``ditherMode``) that map onto a dither
 #: algorithm of the Engrave step.
 _LIGHTBURN_DITHER_ALGORITHMS = {
@@ -499,7 +671,10 @@ class LightBurnImporter(Importer):
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.LAYER_SELECTION,
         ImporterFeature.BITMAP_TRACING,
+        ImporterFeature.GEOMETRY_REPAIR,
     }
+
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)
@@ -508,6 +683,8 @@ class LightBurnImporter(Importer):
         self._cut_setting_kinds: dict[int, str] = {}
         self._project_title: str = ""
         self._bitmaps: list[BitmapInfo] = []
+        self._nodes: list[ShapeGroup | Shape] = []
+        self._layer_node_ids: dict[str | None, list[str]] = {}
 
     def scan(self) -> ImportManifest:
         try:
@@ -526,6 +703,7 @@ class LightBurnImporter(Importer):
         title = project.get("AppVersion", self.source_file.stem)
         layers: list[LayerInfo] = []
         cut_settings = self._parse_cut_settings(project)
+        counts = _shape_counts(project)
 
         for cs in cut_settings.values():
             name = cs.get("name", f"Layer {cs['index']}")
@@ -533,7 +711,7 @@ class LightBurnImporter(Importer):
                 LayerInfo(
                     id=str(cs["index"]),
                     name=name,
-                    feature_count=cs.get("shape_count", 0),
+                    feature_count=counts.get(cs["index"], 0),
                 )
             )
 
@@ -711,11 +889,6 @@ class LightBurnImporter(Importer):
         parse_result: ParsingResult,
         spec: VectorizationSpec,
     ) -> VectorizationResult:
-        from ...core.vectorization_spec import (
-            LayerImportMode,
-            PassthroughSpec,
-        )
-
         if isinstance(spec, TraceSpec):
             traced = self._trace_bitmaps(parse_result, spec)
             merged = Geometry()
@@ -729,7 +902,7 @@ class LightBurnImporter(Importer):
         split_layers = False
         active_layers_set = None
         if isinstance(spec, PassthroughSpec):
-            split_layers = spec.layer_import_mode != LayerImportMode.FLATTEN
+            split_layers = spec.layer_source is not LayerSource.FLAT
             if spec.active_layer_ids:
                 active_layers_set = set(spec.active_layer_ids)
 
@@ -785,12 +958,73 @@ class LightBurnImporter(Importer):
             geometries_by_layer=final_geometries,
             source_parse_result=parse_result,
             layer_settings=layer_settings,
+            nodes=self._visible_nodes(active_layers_set),
+            layer_node_ids={
+                layer_id: list(node_ids)
+                for layer_id, node_ids in self._layer_node_ids.items()
+            },
         )
+
+    def _visible_nodes(
+        self,
+        active_layers_set: set[str] | None,
+    ) -> list[ShapeGroup | Shape]:
+        """The structure the import leaves in.
+
+        Deselecting every layer a group draws on drops the group, which
+        is what deselecting a layer does to its geometry. Flattening
+        keeps the tree: the layout merges each group into one part
+        rather than the importer dropping the structure.
+        """
+        if not active_layers_set:
+            return list(self._nodes)
+        layers_of = _layers_by_node(self._layer_node_ids)
+        kept: list[ShapeGroup | Shape] = []
+        for node in self._nodes:
+            visible = _prune_to_layers(node, active_layers_set, layers_of)
+            if visible is not None:
+                kept.append(visible)
+        return kept
 
     def _layer_order_key(self, cut_index: int) -> tuple[int, int]:
         """Sort key placing layers in the file's cut order."""
         cut_setting = self._cut_settings.get(cut_index, {})
         return (int(cut_setting.get("priority", cut_index)), cut_index)
+
+    def _read_structure(
+        self, project: ET.Element, path_cache: PathDataCache
+    ) -> tuple[list[ShapeGroup | Shape], dict[str | None, list[str]]]:
+        """The file's content as a tree, and the layers covering each node.
+
+        A group becomes a ``ShapeGroup``, and a shape outside every group
+        becomes a top-level ``Shape``, so the whole file is described and
+        nothing is left over to be placed a second way.
+        """
+        nodes: list[ShapeGroup | Shape] = []
+        layer_node_ids: dict[str | None, list[str]] = {}
+        for index, shape_elem in enumerate(project.findall("Shape")):
+            if shape_elem.get("Type") == "Group":
+                built = _group_node(
+                    shape_elem,
+                    self._cut_settings,
+                    path_cache,
+                    (index,),
+                    [],
+                    layer_node_ids,
+                )
+                if built is not None:
+                    nodes.append(built[0])
+                continue
+            result = _shape_to_geometry(
+                shape_elem, self._cut_settings, None, path_cache
+            )
+            if result is None:
+                continue
+            cut_index, geo = result
+            shape_id = f"lightburn-shape-{index}"
+            nodes.append(Shape(shape_id=shape_id, geometry=geo))
+            _add_covered(layer_node_ids, str(cut_index), shape_id)
+        return nodes, layer_node_ids
 
     def parse(self) -> ParsingResult | None:
         try:
@@ -823,6 +1057,10 @@ class LightBurnImporter(Importer):
                 shape_count_by_layer[cut_idx] = (
                     shape_count_by_layer.get(cut_idx, 0) + 1
                 )
+
+        self._nodes, self._layer_node_ids = self._read_structure(
+            project, path_cache
+        )
 
         geometries_by_layer = dict(
             sorted(

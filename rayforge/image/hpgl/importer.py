@@ -6,6 +6,7 @@ from typing import ClassVar
 from raygeo.geo import Geometry
 
 from ...core.source_asset import SourceAsset
+from ...core.vectorization_spec import LayerSource
 from ..base_importer import ImporterFeature
 from ..dxf.importer import DxfImporter
 from ..engine import NormalizationEngine
@@ -42,7 +43,10 @@ class HpglImporter(DxfImporter):
     features: ClassVar[set[ImporterFeature]] = {
         ImporterFeature.DIRECT_VECTOR,
         ImporterFeature.LAYER_SELECTION,
+        ImporterFeature.GEOMETRY_REPAIR,
     }
+
+    layer_sources = (LayerSource.LAYERS, LayerSource.FLAT)
 
     def __init__(self, data: bytes, source_file: Path | None = None):
         super().__init__(data, source_file)

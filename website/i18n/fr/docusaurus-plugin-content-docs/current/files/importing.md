@@ -54,30 +54,42 @@ de :
 - **Choisir la méthode d'importation** pour les fichiers SVG (vecteurs directs ou vectorisation)
 - **Ajuster les paramètres** comme le seuil, l'inversion et le seuil automatique
 
-![Boîte de dialogue d'importation](/screenshots/import-dialog.webp)
+![Boîte de dialogue d'importation](/screenshots/import-dialog-svg.webp)
 
-### Mode d'importation des calques
+**Mode d'importation** propose les façons de lire un format, et n'apparaît que lorsqu'il y en a
+plusieurs :
 
-Lors de l'importation de fichiers contenant plusieurs calques (comme les fichiers SVG ou PDF avec
-des calques nommés), la boîte de dialogue offre trois façons de mapper les calques source aux
-workflows :
+- **Utiliser les vecteurs originaux** importe la géométrie stockée dans le fichier.
+- **Importer l'image entière** apporte l'image comme une seule image.
+- **Vectoriser l'image** convertit un bitmap en vecteurs ; les réglages de vectorisation
+  apparaissent en dessous.
 
-- **Mapper vers l'existant** : Fait correspondre les calques importés aux workflows existants. Le
-  premier calque source est placé dans le premier workflow de ton projet, le deuxième dans le
-  deuxième, et ainsi de suite. C'est le mode par défaut et il fonctionne bien lorsque ton document a
-  déjà des workflows configurés.
-- **Nouveaux workflows** : Crée un nouveau workflow dans le document pour chaque calque importé.
-  Cela garde le contenu importé séparé du travail existant.
-- **Aplatir** : Fusionne tous les calques importés en un seul workflow. Utile lorsque tu veux tout
-  dans un seul workflow quelle que soit la structure d'origine.
+Les formats qui n'ont qu'une façon d'être lus masquent le choix, et le groupe ne contient que les
+réglages de cette façon.
 
-**Grouper les calques importés** est indépendant de ce choix. Lorsque cette option est activée,
-toutes les pièces importées du fichier sont placées dans un seul groupe : le graphique peut ainsi
-être déplacé, mis à l'échelle, aligné et retourné comme une seule unité. Chaque pièce reste affectée
-au workflow de son calque source et conserve ses propres étapes et réglages ; un SVG multicouche
-peut donc toujours être découpé et gravé avec des workflows différents. Sélectionne le groupe puis
-choisis **Dégrouper** pour modifier les pièces individuellement. L'option est désactivée lorsque
-**Aplatir** fusionne les calques en une seule pièce.
+### Source des calques
+
+**Source des calques** décide ce en quoi l'import divise le fichier, et c'est de là que viennent les
+workflows et les étapes. Cela ne change ni les groupes ni les pièces : ils sont toujours la
+structure que le fichier possède.
+
+Tous les formats proposent **Import à plat**, qui met tout dans un seul workflow. Les formats qui
+peuvent exprimer davantage proposent aussi les calques du fichier, et certains **Couleurs**, une
+unité par couleur. Choisir **Import à plat** masque la liste des calques, car il n'y a rien à
+sélectionner.
+
+Un fichier avec un seul calque le liste quand même. Le dernier calque restant ne peut pas être
+désactivé, de sorte qu'un import apporte toujours quelque chose.
+
+### Workflows
+
+**Workflow** décide où vont les pièces importées. **Nouveau workflow** est la valeur par défaut :
+chaque calque source reçoit le sien, de sorte que le contenu importé reste séparé du reste du
+document. Choisir un workflow existant y ajoute toutes les pièces importées.
+
+La boîte de dialogue est la même pour tous les formats. Ce qui change, c'est ce qu'un format peut
+exprimer : un fichier vectoriel propose ses calques, un bitmap propose les réglages de tracé, et un
+format sans choix propre masque entièrement le groupe de réglages.
 
 ### Méthode 1 : Menu Fichier
 
@@ -305,6 +317,17 @@ La boîte de dialogue d'importation affiche un aperçu en direct de l'importatio
 - Images matricielles intégrées (exporter séparément)
 - Texte (convertir en tracés au préalable)
 
+### Groupes
+
+Les groupes du dessin arrivent sous forme de groupes dans Rayforge, de sorte qu'une unité que vous
+avez organisée dans votre éditeur peut être déplacée, mise à l'échelle ou supprimée comme un tout.
+Les groupes imbriqués dans d'autres groupes arrivent imbriqués de la même manière, de sorte que la
+structure que vous avez organisée est celle que vous modifiez.
+
+Un calque n'est pas un groupe : il reste un calque, et les groupes qu'il contient deviennent des
+groupes du document. Les formes en dehors de tout groupe restent des pièces distinctes, ou
+rejoignent le calque **Non groupé** lorsqu'elles sont hors de tout calque nommé.
+
 ---
 
 ## Importation DXF
@@ -445,6 +468,15 @@ boîte de dialogue d'importation avant d'importer.
 Ceci est particulièrement utile pour les PDF exportés depuis des logiciels de conception comme
 Illustrator ou Inkscape, où les tracés vectoriels sont propres et bien organisés.
 
+### Texte
+
+Le texte est importé sous forme de contours de glyphes, il se découpe et se grave donc comme le
+reste du dessin. Rayforge utilise la police intégrée au PDF lorsqu'elle existe ; sinon il la
+remplace par la police système la plus proche. Les polices Type3, l'écriture verticale et les
+polices utilisant un CMap autre qu'Identity sont ignorées. Lorsqu'un glyphe d'une police intégrée ne
+peut pas être utilisé, Rayforge le signale dans les avertissements d'importation et dessine le
+substitut système.
+
 ### Repli : Rendu et vectorisation
 
 Pour les PDF qui ne contiennent pas de données vectorielles exploitables — documents numérisés,
@@ -505,6 +537,19 @@ colorés avec des paramètres laser configurables.
   LightBurn sont conservés
 - **Valider les tracés** — Confirmer que tous les tracés de découpe sont présents et correctement
   positionnés
+
+### Groupes
+
+Les groupes du projet arrivent sous forme de groupes dans Rayforge, de sorte qu'une unité que vous
+avez organisée dans LightBurn peut être déplacée, mise à l'échelle ou supprimée comme un tout. Un
+groupe devient un groupe dans le document qui contient une pièce pour chaque calque sur lequel le
+groupe dessine ; le calque lui-même reste un objet distinct, et chaque pièce référence le calque
+dont elle provient. Chaque pièce est affectée au flux de travail de ce calque, de sorte qu'un groupe
+couvrant plusieurs calques découpe toujours chaque calque avec ses propres réglages.
+
+Les groupes imbriqués dans d'autres groupes arrivent imbriqués de la même manière, de sorte que la
+structure que vous avez organisée dans LightBurn est celle que vous modifiez dans Rayforge. Les
+formes en dehors de tout groupe restent des pièces distinctes.
 
 ### Limitations
 

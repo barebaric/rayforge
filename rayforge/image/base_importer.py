@@ -2,28 +2,48 @@ from __future__ import annotations
 
 import enum
 import logging
+import math
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
+from dataclasses import replace
+from gettext import gettext as _
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 import pyvips
+from raygeo.geo import Geometry
+from raygeo.geo.types import Rect
 
-from ..core.vectorization_spec import PassthroughSpec, TraceSpec
+from ..core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
+    TraceSpec,
+)
 from .assembler import ItemAssembler
 from .engine import NormalizationEngine
+from .structures import (
+    ImportPayload,
+    ImportResult,
+    ParsingResult,
+    SourceLayer,
+    VectorizationResult,
+)
 
 logger = logging.getLogger(__name__)
+
+#: Affine projection onto the Z=0 plane: identity in X and Y, a zero row
+#: for Z.
+_PROJECT_ONTO_Z0 = [
+    [1.0, 0.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 1.0],
+]
 
 if TYPE_CHECKING:
     from ..core.source_asset import SourceAsset
     from ..core.vectorization_spec import VectorizationSpec
-    from .structures import (
-        ImportManifest,
-        ImportPayload,
-        ImportResult,
-        ParsingResult,
-        VectorizationResult,
-    )
+    from .structures import ImportManifest
 
 
 class ImporterFeature(enum.Flag):
@@ -35,7 +55,6 @@ class ImporterFeature(enum.Flag):
     BITMAP_TRACING = enum.auto()
     DIRECT_VECTOR = enum.auto()
     LAYER_SELECTION = enum.auto()
-    COLOR_LAYERS = enum.auto()
     PROCEDURAL_GENERATION = enum.auto()
     Z_FLATTENING = enum.auto()
     GEOMETRY_REPAIR = enum.auto()
@@ -154,6 +173,12 @@ class Importer(ABC):
     # The base set of features is empty. Subclasses MUST override this.
     features: ClassVar[set[ImporterFeature]] = set()
 
+    #: What the import divides the file into. An importer offers only the
+    #: choices it can honour, most specific first; the first one is the
+    #: default. `LAYERS` means the file's own layers, which the importer
+    #: reports through `ImportManifest.layers`.
+    layer_sources: ClassVar[tuple[LayerSource, ...]] = (LayerSource.FLAT,)
+
     def __init__(self, data: bytes, source_file: Path | None = None):
         """
         The constructor that all subclasses must implement.
@@ -163,6 +188,9 @@ class Importer(ABC):
         self._warnings: list[str] = []
         self._errors: list[str] = []
         self._vectorization_spec: VectorizationSpec | None = None
+        #: The geometry each source layer holds, filled in by ``parse()``.
+        #: ``vectorize_layers`` reads it to split, filter and flatten.
+        self._geometries_by_layer: dict[str | None, Geometry] = {}
 
     def add_warning(self, message: str) -> None:
         """Records a warning message to be displayed to the user."""
@@ -171,6 +199,79 @@ class Importer(ABC):
     def add_error(self, message: str) -> None:
         """Records an error message to be displayed to the user."""
         self._errors.append(message)
+
+    def _repair_outlines(
+        self,
+        vec_result,
+        spec,
+        parse_result,
+    ) -> None:
+        """Joins fragmented outlines, when the user asked for it.
+
+        Repair is a property of the geometry rather than of a format, so
+        it happens here instead of in each importer. The tolerance is in
+        millimetres, which is what the user thinks in and what the dialog
+        shows; the geometry is still in native units at this point.
+        """
+        if not isinstance(spec, PassthroughSpec):
+            return
+        if not spec.repair_outlines:
+            return
+        native_to_mm = parse_result.native_unit_to_mm
+        if not native_to_mm:
+            return
+        for layer_id, geometry in vec_result.geometries_by_layer.items():
+            if geometry is None or geometry.is_empty():
+                continue
+            repaired = self._repair_geometry(
+                geometry, spec.repair_tolerance_mm, native_to_mm
+            )
+            vec_result.geometries_by_layer[layer_id] = repaired
+
+    def _repair_geometry(
+        self,
+        geometry,
+        tolerance_mm: float | None,
+        native_to_mm: float,
+    ):
+        """Joins and closes fragmented outlines in one geometry."""
+        if tolerance_mm is None:
+            tolerance_mm = self._adaptive_repair_tolerance_mm(
+                geometry, native_to_mm
+            )
+        native = tolerance_mm / native_to_mm
+        repaired, report = geometry.repair_outlines(native)
+        if report.joins or report.closed or report.duplicates_removed:
+            self.add_warning(
+                _(
+                    "Repaired {joins} gap(s), closed {closed} outline(s) "
+                    "and removed {duplicates} duplicate(s)."
+                ).format(
+                    joins=report.joins,
+                    closed=report.closed,
+                    duplicates=report.duplicates_removed,
+                )
+            )
+        if report.open_remaining:
+            self.add_warning(
+                _(
+                    "{count} outline(s) are still open after repair; "
+                    "raising the tolerance may close them."
+                ).format(count=report.open_remaining)
+            )
+        return repaired
+
+    @staticmethod
+    def _adaptive_repair_tolerance_mm(geometry, native_to_mm: float) -> float:
+        """A tolerance that suits the drawing's own size.
+
+        A fixed default would be too small for a large panel and too
+        large for a tiny engraving. Scaling with the diagonal keeps the
+        repair proportional to the work.
+        """
+        min_x, min_y, max_x, max_y = geometry.rect()
+        diagonal = math.hypot(max_x - min_x, max_y - min_y) * native_to_mm
+        return max(0.05, diagonal / 5000.0)
 
     @abstractmethod
     def scan(self) -> ImportManifest:
@@ -273,6 +374,134 @@ class Importer(ABC):
         """
         raise NotImplementedError
 
+    def vectorize_layers(
+        self,
+        parse_result: ParsingResult,
+        spec: VectorizationSpec,
+    ) -> VectorizationResult:
+        """Vectorize by splitting, filtering and flattening the layers.
+
+        Many vector formats arrive as one geometry per layer, and the
+        user's spec says what to do with them: keep the layers apart or
+        merge them, drop the ones that were switched off, and project
+        the rest onto Z=0. That is the same work whatever the format,
+        so it lives here rather than in each importer.
+        """
+        split_layers = False
+        active_layers_set = None
+        if isinstance(spec, PassthroughSpec):
+            split_layers = spec.layer_source is not LayerSource.FLAT
+            if spec.active_layer_ids:
+                active_layers_set = set(spec.active_layer_ids)
+
+        geometries_to_process: dict[str | None, Geometry]
+        if active_layers_set:
+            geometries_to_process = {
+                layer_id: geo
+                for layer_id, geo in self._geometries_by_layer.items()
+                if layer_id in active_layers_set
+            }
+        else:
+            geometries_to_process = self._geometries_by_layer
+
+        final_geometries: dict[str | None, Geometry]
+        if split_layers:
+            final_geometries = geometries_to_process
+        else:
+            merged_geo = Geometry()
+            for geo in geometries_to_process.values():
+                merged_geo.extend(geo)
+            final_geometries = {None: merged_geo}
+
+        if isinstance(spec, PassthroughSpec) and spec.flatten_z:
+            final_geometries = {
+                layer_id: self._flatten_z(geo)
+                for layer_id, geo in final_geometries.items()
+            }
+
+        # Hiding a layer narrows the content, so the frame the preview
+        # and the layout engine share has to narrow with it. Otherwise
+        # the background keeps the full frame and the vectors drift.
+        final_parse_result = parse_result
+        if active_layers_set:
+            union_bounds = self._calculate_geometry_union(
+                final_geometries.values()
+            )
+            if union_bounds:
+                final_parse_result = self._update_parse_result_bounds(
+                    parse_result, union_bounds
+                )
+
+        return VectorizationResult(
+            geometries_by_layer=final_geometries,
+            source_parse_result=final_parse_result,
+        )
+
+    @staticmethod
+    def _calculate_geometry_union(
+        geometries: Iterable[Geometry],
+    ) -> Rect | None:
+        """Calculates the bounding box of a collection of geometries."""
+        min_x = min_y = float("inf")
+        max_x = max_y = float("-inf")
+        has_content = False
+
+        for geo in geometries:
+            if not geo or geo.is_empty():
+                continue
+            gx1, gy1, gx2, gy2 = geo.rect()
+            min_x = min(min_x, gx1)
+            min_y = min(min_y, gy1)
+            max_x = max(max_x, gx2)
+            max_y = max(max_y, gy2)
+            has_content = True
+
+        if not has_content:
+            return None
+
+        return (min_x, min_y, max_x - min_x, max_y - min_y)
+
+    @staticmethod
+    def _update_parse_result_bounds(
+        original: ParsingResult,
+        new_bounds: Rect,
+    ) -> ParsingResult:
+        """A copy of *original* whose frame is *new_bounds*.
+
+        The document bounds, the world frame and the background
+        transform all have to agree, or the preview draws the vectors in
+        one frame and the background in another.
+        """
+        x, y, w, h = new_bounds
+        scale = original.native_unit_to_mm
+        new_world_frame = (x * scale, y * scale, w * scale, h * scale)
+
+        temp_result = replace(
+            original,
+            document_bounds=new_bounds,
+            world_frame_of_reference=new_world_frame,
+        )
+        bg_item = NormalizationEngine.calculate_layout_item(
+            new_bounds, temp_result
+        )
+        return replace(
+            temp_result,
+            background_world_transform=bg_item.world_matrix,
+        )
+
+    @staticmethod
+    def _flatten_z(geo: Geometry) -> Geometry:
+        """Returns a copy of *geo* with every point projected onto Z=0.
+
+        Applied with raygeo's Rust-side transform, which preserves
+        command types and curve control points exactly.
+        """
+        if geo is None or geo.is_empty():
+            return geo
+        flat = geo.copy()
+        flat.transform(_PROJECT_ONTO_Z0)
+        return flat
+
     @abstractmethod
     def create_source_asset(self, parse_result: ParsingResult) -> SourceAsset:
         """
@@ -365,12 +594,6 @@ class Importer(ABC):
             parse_result: Optional pre-computed parse result.  When
                 omitted (or None) parse() is called automatically.
         """
-        from .structures import (
-            ImportPayload,
-            ImportResult,
-            VectorizationResult,
-        )
-
         self._vectorization_spec = vectorization_spec
 
         # Phase 2: Parse (unless caller already did)
@@ -400,6 +623,7 @@ class Importer(ABC):
             )
 
         vec_result = self.vectorize(parse_result, spec)
+        self._repair_outlines(vec_result, spec, parse_result)
 
         # Phase 4: Layout
         engine = NormalizationEngine()
@@ -423,9 +647,17 @@ class Importer(ABC):
             source_name=self.source_file.stem,
             geometries=vec_result.geometries_by_layer,
             document_bounds=vec_result.source_parse_result.document_bounds,
-            layer_order=[
-                layer.layer_id
-                for layer in vec_result.source_parse_result.layers
+            layers=[
+                SourceLayer(
+                    layer_id=layer.layer_id,
+                    name=layer.name,
+                    color=layer.color,
+                    settings=vec_result.layer_settings.get(layer.layer_id),
+                    order=index,
+                )
+                for index, layer in enumerate(
+                    vec_result.source_parse_result.layers
+                )
             ],
         )
 
@@ -485,8 +717,6 @@ class Importer(ABC):
         # Phase 2: Parse (once, reused below)
         parse_result = self.parse()
         if not parse_result:
-            from .structures import ImportResult
-
             return ImportResult(
                 payload=None,
                 parse_result=None,

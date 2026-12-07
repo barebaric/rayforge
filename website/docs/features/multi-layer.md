@@ -92,21 +92,15 @@ the exact number.
 
 ## Import Mapping
 
-When importing a vector file with named layers, the import dialog offers three ways to map the
-source layers to the document:
+The import dialog's **Layer Source** decides what the import divides the file into — the file's own
+layers, its colors, or nothing at all — and that decides the workflows. The parts always keep the
+structure the file has.
 
-- **Map to Existing** — match the source layers to existing workflows by position. The first source
-  layer goes to the first workflow, the second to the second, and so on.
-- **New Workflows** — create a workflow for every source layer.
-- **Flatten** — import everything into one workflow.
+With a layer or color source, the dialog lists those layers with a switch for each one. All parts of
+one source layer stay in the same workflow. Reusing a workflow keeps its existing color.
 
-With **Map to Existing** and **New Workflows**, the dialog lists the source layers with a switch for
-each one. All parts of one source layer stay in the same workflow. Reusing a workflow keeps its
-existing color.
-
-Enable **Group Imported Layers** in the dialog to keep those per-layer workflows and still wrap
-every imported part in one group. The group can be moved, scaled, aligned and flipped as a unit, and
-ungrouping it leaves each part on its workflow.
+**New Workflows** decides where the parts go: on, and every source layer gets a workflow of its own;
+off, and the parts are added to the existing workflows in order.
 
 ## Run Order and Hooks
 

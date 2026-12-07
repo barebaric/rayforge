@@ -16,7 +16,10 @@ from rayforge.core.image_edit import (
     ImageEditStep,
     image_edit_registry,
 )
-from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
+from rayforge.core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
+)
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image import import_file
 
@@ -53,9 +56,7 @@ def workpiece(tmp_path: Path) -> WorkPiece:
     path.write_bytes(SVG)
     payload = import_file(
         path,
-        vectorization_spec=PassthroughSpec(
-            layer_import_mode=LayerImportMode.FLATTEN
-        ),
+        vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
     )
     assert payload is not None
     wp = cast(WorkPiece, payload.items[0])

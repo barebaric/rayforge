@@ -3,7 +3,10 @@ from pathlib import Path
 import pytest
 from raygeo.geo import Geometry
 
-from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
+from rayforge.core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
+)
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.dxf.exporter import (
     GeometryDxfExporter,
@@ -169,7 +172,7 @@ class TestGeometryDxfExporterRoundTrip:
         dxf_bytes = exporter.export()
 
         importer = DxfImporter(dxf_bytes, Path("test.dxf"))
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = importer.get_doc_items(vectorization_spec=spec)
 
         assert import_result is not None
@@ -202,7 +205,7 @@ class TestGeometryDxfExporterRoundTrip:
         dxf_bytes = exporter.export()
 
         importer = DxfImporter(dxf_bytes, Path("test.dxf"))
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = importer.get_doc_items(vectorization_spec=spec)
 
         assert import_result is not None
@@ -234,7 +237,7 @@ class TestGeometryDxfExporterRoundTrip:
         dxf_bytes = exporter.export()
 
         importer = DxfImporter(dxf_bytes, Path("test.dxf"))
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = importer.get_doc_items(vectorization_spec=spec)
 
         assert import_result is not None
@@ -269,7 +272,7 @@ class TestGeometryDxfExporterRoundTrip:
         dxf_bytes = exporter.export()
 
         importer = DxfImporter(dxf_bytes, Path("test.dxf"))
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = importer.get_doc_items(vectorization_spec=spec)
 
         assert import_result is not None
@@ -304,7 +307,7 @@ class TestGeometryDxfExporterRoundTrip:
         dxf_bytes = exporter.export()
 
         importer = DxfImporter(dxf_bytes, Path("test.dxf"))
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = importer.get_doc_items(vectorization_spec=spec)
 
         assert import_result is not None
@@ -344,7 +347,7 @@ class TestGeometryDxfExporterRoundTrip:
         dxf_bytes = exporter.export()
 
         importer = DxfImporter(dxf_bytes, Path("test.dxf"))
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = importer.get_doc_items(vectorization_spec=spec)
 
         assert import_result is not None

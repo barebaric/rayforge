@@ -237,8 +237,9 @@ prise en charge des calques) ou rendu et tracé **Exportation :** Non pris en ch
 
 Les fichiers PDF peuvent contenir des chemins vectoriels réels, et Rayforge les importe directement
 lorsqu'ils sont disponibles — vous offrant la même géométrie propre que celle obtenue à partir d'un
-SVG. Si le PDF contient des calques, chaque calque peut être importé comme un workflow distinct avec
-ses pièces.
+SVG. Le texte est converti en contours de glyphes, en utilisant les polices intégrées au PDF
+lorsqu'elles existent. Si SVG. Si le PDF contient des calques, chaque calque peut être importé comme
+un workflow distinct avec ses pièces.
 
 Pour les PDF sans contenu vectoriel exploitable (documents numérisés, photos), Rayforge a recours au
 rendu et au tracé.
@@ -246,8 +247,11 @@ rendu et au tracé.
 **Capacités :**
 
 - ✓ **Importation vectorielle directe** pour les PDF vectoriels
+- ✓ **Texte converti en contours** avec la police intégrée ou un substitut système
 - ✓ **Détection et sélection des calques** — choisissez les calques à importer
 - ✓ Rendu et tracé de secours pour le contenu matriciel
+- ✓ Les pages sont lues telles qu'affichées : le cadre de recadrage et la rotation sont appliqués,
+  et le contenu hors de la page n'est pas importé
 
 **Limitations :**
 

@@ -28,12 +28,13 @@ from ..context import get_context
 from ..core.doc import Doc
 from ..core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
 from ..core.group import Group
-from ..core.item import DocItem
+from ..core.item import DocItem, IContentItem
 from ..core.setup import Setup
 from ..core.source_asset import SourceAsset
 from ..core.undo import ListItemCommand
 from ..core.vectorization_spec import (
     LayerImportMode,
+    LayerSource,
     PassthroughSpec,
     TraceSpec,
     VectorizationSpec,
@@ -99,6 +100,22 @@ def _unsupported_coolant_labels(
         unsupported.update(step.get_unsupported_coolant_methods(machine))
     ordered = sorted(unsupported, key=lambda m: m.value)
     return [_COOLANT_MODE_LABELS[m] for m in ordered]
+
+
+def _targets_by_uid(items: list[DocItem]) -> dict[str, IContentItem]:
+    """The targets in the given tree, keyed by uid.
+
+    A target is a WorkPiece or a Group, whether it sits at the top level
+    or deep inside a group.
+    """
+    by_uid: dict[str, IContentItem] = {}
+    stack = list(items)
+    while stack:
+        item = stack.pop()
+        if isinstance(item, (WorkPiece, Group)):
+            by_uid[item.uid] = item
+        stack.extend(item.children)
+    return by_uid
 
 
 @dataclass
@@ -341,11 +358,12 @@ class FileCmd:
 
         # 3. Create a thumbnail for the UI.
         if not vips_image:
-            # If background rendering failed or was skipped, but we have
-            # vectors, create a blank image to render the vectors on.
+            # A file may hold nothing but vectors, in which case there is
+            # no background to render. Transparent, so the dialog's
+            # checkerboard shows through and only the vectors are drawn.
             if payload and payload.items:
                 vips_image = pyvips.Image.black(
-                    preview_size_px, preview_size_px
+                    preview_size_px, preview_size_px, bands=4
                 )
             else:
                 return None  # No background and no items, nothing to show.
@@ -503,18 +521,19 @@ class FileCmd:
         items: list[DocItem],
         mode: LayerImportMode,
         source_layers: list[SourceLayerInfo] | None = None,
+        layer_source: LayerSource = LayerSource.LAYERS,
+        target_workflow_uid: str | None = None,
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """
-        Resolve each imported workpiece to a (owner, item) pair and
-        build a workflow per imported source layer, based on the import
-        mode.
+        Resolve each imported target to a (owner, item) pair and build the
+        workflows that receive them.
 
-        All workpieces and workflows go into the document. NEW_WORKFLOWS
-        creates one workflow per source layer; MAP_TO_EXISTING assigns
-        each source layer's workpieces to the document's existing
-        workflow at the same index and creates workflows for the
-        remaining source layers; FLATTEN assigns all of them to the
-        first workflow.
+        All targets and workflows go into the document. A FLAT layer
+        source puts every target on the first workflow, because the
+        import is not divided by anything. Otherwise NEW_WORKFLOWS creates
+        one workflow per source layer, and MAP_TO_EXISTING assigns each
+        source layer's targets to the document's existing workflow at the
+        same index, creating workflows for the remaining source layers.
 
         Returns (pairs, dest_workflows): the flat list of
         (destination_owner, item_to_add) tuples and the workflows that
@@ -522,51 +541,101 @@ class FileCmd:
         """
         doc = self._editor.doc
         target_setup = doc.setups[0]
-        grouped = self._group_by_source_layer(items)
+        if layer_source is LayerSource.FLAT:
+            return self._flatten(target_setup, items)
+        grouped = self._group_by_source_layer(items, source_layers)
         layers_by_id = {info.layer_id: info for info in (source_layers or [])}
         if mode is LayerImportMode.MAP_TO_EXISTING:
             return self._map_to_existing(
-                target_setup, items, grouped, layers_by_id
+                target_setup,
+                items,
+                grouped,
+                layers_by_id,
+                target_workflow_uid,
             )
-        if mode is LayerImportMode.NEW_WORKFLOWS:
-            return self._new_workflows(
-                target_setup, items, grouped, layers_by_id
-            )
-        return self._flatten(target_setup, items)
+        return self._new_workflows(target_setup, items, grouped, layers_by_id)
 
     @staticmethod
-    def _iter_workpieces(items: list[DocItem]) -> list[WorkPiece]:
-        """The workpieces contained in the given top-level items."""
-        workpieces: list[WorkPiece] = []
+    def _iter_targets(items: list[DocItem]) -> list[IContentItem]:
+        """The targets contained in the given top-level items.
+
+        A target is a WorkPiece or a Group, and a group is returned as
+        itself rather than being flattened into its parts, which is what
+        lets a step target the group.
+        """
+        targets: list[IContentItem] = []
         for item in items:
-            if isinstance(item, WorkPiece):
-                workpieces.append(item)
-            elif isinstance(item, Group):
-                workpieces.extend(item.all_workpieces)
-        return workpieces
+            if isinstance(item, (WorkPiece, Group)):
+                targets.append(item)
+        return targets
 
     @classmethod
     def _group_by_source_layer(
         cls,
         items: list[DocItem],
-    ) -> dict[str | None, list[WorkPiece]]:
-        """Groups imported workpieces by their source layer id.
+        source_layers: list[SourceLayerInfo] | None = None,
+    ) -> dict[str | None, list[IContentItem]]:
+        """Groups imported targets by the source layer that covers them.
 
-        A group may hold parts from several source layers, so the parts
-        are assigned individually to the workflow of the layer they
-        came from.
+        The assembler already resolved which targets each layer covers,
+        and a target may be covered by several layers, so a target is
+        listed under every layer that names it. A target is a WorkPiece
+        or a Group; a group is listed as itself, so a step targets the
+        group rather than each part inside it.
+
+        Importers that report no layers fall back to the part's own
+        segment, which is how a single-layer import has always worked.
         """
-        grouped: dict[str | None, list[WorkPiece]] = {}
-        for wp in cls._iter_workpieces(items):
-            segment = wp.source_segment
-            layer_id = segment.layer_id if segment else None
-            grouped.setdefault(layer_id, []).append(wp)
-        return grouped
+        if source_layers:
+            by_layer = cls._targets_by_declared_layer(items, source_layers)
+            if by_layer:
+                return by_layer
+        return cls._targets_by_segment(items)
 
     @staticmethod
-    def _assign(workflow: Workflow, workpieces: list[WorkPiece]) -> None:
-        """Extends every step's target selection with imported parts."""
-        uids = [wp.uid for wp in workpieces]
+    def _targets_by_declared_layer(
+        items: list[DocItem],
+        source_layers: list[SourceLayerInfo],
+    ) -> dict[str | None, list[IContentItem]]:
+        """What each source layer says it covers, resolved to items.
+
+        A uid a layer names that no longer exists is skipped, which is
+        what a target that a delete removed looks like.
+        """
+        by_uid = _targets_by_uid(items)
+        by_layer: dict[str | None, list[IContentItem]] = {}
+        for info in source_layers:
+            targets = [
+                by_uid[uid] for uid in info.target_uids if uid in by_uid
+            ]
+            if targets:
+                by_layer[info.layer_id] = targets
+        return by_layer
+
+    @classmethod
+    def _targets_by_segment(
+        cls, items: list[DocItem]
+    ) -> dict[str | None, list[IContentItem]]:
+        """Membership from a part's own segment, for importers without
+        layers.
+
+        A part's segment names the layer it was imported from, which is
+        the single-layer case every importer has always been able to
+        express.
+        """
+        by_layer: dict[str | None, list[IContentItem]] = {}
+        for target in cls._iter_targets(items):
+            if not isinstance(target, WorkPiece):
+                continue
+            segment = target.source_segment
+            layer_id = segment.layer_id if segment else None
+            by_layer.setdefault(layer_id, []).append(target)
+        return by_layer
+
+    @staticmethod
+    def _assign(workflow: Workflow, targets: list[IContentItem]) -> None:
+        """Extends every step's target selection with imported targets."""
+        uids = [target.uid for target in targets]
         for step in workflow.steps:
             step.set_target_uids(list(step.target_uids) + uids)
 
@@ -574,9 +643,9 @@ class FileCmd:
         self,
         workflow: Workflow,
         info: SourceLayerInfo | None,
-        workpieces: list[WorkPiece],
+        targets: list[IContentItem],
     ) -> None:
-        """Creates a default step when a workflow has none to attach parts."""
+        """Creates a default step when a workflow has no steps yet."""
         if workflow.steps:
             return
         if info is not None and info.settings:
@@ -585,7 +654,7 @@ class FileCmd:
             )
             return
         before = set(workflow.steps)
-        self._editor.step.add_default_steps_for_workflow(workflow, workpieces)
+        self._editor.step.add_default_steps_for_workflow(workflow, targets)
         for step in workflow.steps:
             if step not in before:
                 step.set_target_uids([])
@@ -594,53 +663,58 @@ class FileCmd:
         self,
         target_setup: Setup,
         items: list[DocItem],
-        grouped: dict[str | None, list[WorkPiece]],
+        grouped: dict[str | None, list[IContentItem]],
         layers_by_id: dict[str | None, SourceLayerInfo],
+        target_workflow_uid: str | None = None,
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
-        """Assigns imported parts to the document's workflows by index.
+        """Adds the imported parts to one existing workflow.
 
-        Source layers without a matching existing workflow get a new
-        workflow, so every imported part has a destination.
+        The user picks the workflow in the import dialog. When none was
+        picked, the parts go to the document's first workflow, which is
+        what an import with a single destination workflow has always
+        done.
         """
         doc = self._editor.doc
-        pairs: list[tuple[DocItem, DocItem]] = []
-        dest_workflows: list[Workflow] = []
-        existing = doc.workflows
-        for idx, (layer_id, workpieces) in enumerate(grouped.items()):
-            if idx < len(existing):
-                workflow = existing[idx]
-                self._ensure_step(
-                    workflow, layers_by_id.get(layer_id), workpieces
-                )
-                self._assign(workflow, workpieces)
-            else:
-                info = layers_by_id.get(layer_id)
-                workflow = self._create_workflow(
-                    target_setup, info, workpieces, idx
-                )
-                pairs.append((doc, workflow))
-            dest_workflows.append(workflow)
-        pairs.extend((doc, item) for item in items)
-        return pairs, dest_workflows
+        pairs: list[tuple[DocItem, DocItem]] = [(doc, item) for item in items]
+        workflow = next(
+            (
+                wf
+                for wf in doc.workflows
+                if target_workflow_uid and wf.uid == target_workflow_uid
+            ),
+            doc.workflows[0] if doc.workflows else None,
+        )
+        if workflow is None:
+            workflow = self._create_workflow(
+                target_setup, None, self._iter_targets(items), 0
+            )
+            pairs.append((doc, workflow))
+        targets: list[IContentItem] = []
+        for layer_id, layer_targets in grouped.items():
+            info = layers_by_id.get(layer_id)
+            self._ensure_step(workflow, info, layer_targets)
+            targets.extend(layer_targets)
+        self._assign(workflow, list(dict.fromkeys(targets)))
+        return pairs, [workflow]
 
     def _create_workflow(
         self,
         target_setup: Setup,
         info: SourceLayerInfo | None,
-        workpieces: list[WorkPiece],
+        targets: list[IContentItem],
         index: int,
     ) -> Workflow:
         """Builds a new workflow for a source layer without a match."""
         if info is not None:
             workflow = self._editor.workflow.create_for_source_layer(
-                target_setup, info, workpieces
+                target_setup, info, targets
             )
             if workflow is not None:
                 return workflow
         workflow = Workflow(_("Workflow {number}").format(number=index + 1))
         workflow.setup_uid = target_setup.uid
-        self._ensure_step(workflow, None, workpieces)
-        self._assign(workflow, workpieces)
+        self._ensure_step(workflow, None, targets)
+        self._assign(workflow, targets)
         return workflow
 
     @staticmethod
@@ -660,7 +734,7 @@ class FileCmd:
         self,
         reusable: list[Workflow],
         info: SourceLayerInfo | None,
-        workpieces: list[WorkPiece],
+        targets: list[IContentItem],
     ) -> Workflow | None:
         """Takes the next reusable workflow and assigns a source layer."""
         if not reusable:
@@ -668,8 +742,8 @@ class FileCmd:
         workflow = reusable.pop(0)
         if info is not None:
             workflow.set_steps([])
-        self._ensure_step(workflow, info, workpieces)
-        self._assign(workflow, workpieces)
+        self._ensure_step(workflow, info, targets)
+        self._assign(workflow, targets)
         if info is not None and info.color:
             # The source layer's color describes the operation, so it
             # colors the step rather than the workflow.
@@ -682,7 +756,7 @@ class FileCmd:
         self,
         target_setup: Setup,
         items: list[DocItem],
-        grouped: dict[str | None, list[WorkPiece]],
+        grouped: dict[str | None, list[IContentItem]],
         layers_by_id: dict[str | None, SourceLayerInfo],
     ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
         """Creates one workflow per imported source layer.
@@ -695,19 +769,19 @@ class FileCmd:
         pairs: list[tuple[DocItem, DocItem]] = []
         dest_workflows: list[Workflow] = []
         reusable, default_workflow = self._scope_existing_workflows(doc)
-        for layer_id, workpieces in grouped.items():
+        for layer_id, targets in grouped.items():
             info = layers_by_id.get(layer_id)
-            workflow = self._take_reusable_workflow(reusable, info, workpieces)
+            workflow = self._take_reusable_workflow(reusable, info, targets)
             if workflow is None and info is not None:
                 workflow = self._editor.workflow.create_for_source_layer(
-                    target_setup, info, workpieces
+                    target_setup, info, targets
                 )
                 if workflow is not None:
                     pairs.append((doc, workflow))
             if workflow is None and default_workflow is not None:
                 workflow = default_workflow
-                self._ensure_step(workflow, info, workpieces)
-                self._assign(workflow, workpieces)
+                self._ensure_step(workflow, info, targets)
+                self._assign(workflow, targets)
             if workflow is not None and workflow not in dest_workflows:
                 dest_workflows.append(workflow)
         pairs.extend((doc, item) for item in items)
@@ -722,15 +796,15 @@ class FileCmd:
         doc = self._editor.doc
         pairs: list[tuple[DocItem, DocItem]] = [(doc, item) for item in items]
         workflow = doc.workflows[0] if doc.workflows else None
-        imported_parts = self._iter_workpieces(items)
+        imported_targets = self._iter_targets(items)
         if workflow is None:
             workflow = Workflow(_("Workflow 1"))
             workflow.setup_uid = target_setup.uid
-            self._ensure_step(workflow, None, imported_parts)
+            self._ensure_step(workflow, None, imported_targets)
             pairs.append((doc, workflow))
         else:
-            self._ensure_step(workflow, None, imported_parts)
-        self._assign(workflow, imported_parts)
+            self._ensure_step(workflow, None, imported_targets)
+        self._assign(workflow, imported_targets)
         return pairs, [workflow]
 
     @staticmethod
@@ -743,12 +817,33 @@ class FileCmd:
             mode = vectorization_spec.layer_import_mode
         return mode
 
+    @staticmethod
+    def _target_workflow_uid(
+        vectorization_spec: VectorizationSpec | None,
+    ) -> str | None:
+        """Returns the workflow an import adds to, if one was picked."""
+        if isinstance(vectorization_spec, PassthroughSpec):
+            return vectorization_spec.target_workflow_uid
+        return None
+
+    @staticmethod
+    def _layer_source(
+        vectorization_spec: VectorizationSpec | None,
+    ) -> LayerSource:
+        """Returns the layer source of the given spec."""
+        source = LayerSource.FLAT
+        if isinstance(vectorization_spec, PassthroughSpec):
+            source = vectorization_spec.layer_source
+        return source
+
     def _commit_items(
         self,
         items: list[DocItem],
         mode: LayerImportMode,
         cmd_name: str,
         source_layers: list[SourceLayerInfo] | None = None,
+        layer_source: LayerSource = LayerSource.LAYERS,
+        target_workflow_uid: str | None = None,
     ) -> list[Workflow]:
         """
         Adds the imported items to the document model using the history
@@ -758,7 +853,7 @@ class FileCmd:
         Returns the workflows that received items.
         """
         pairs, new_workflows = self._resolve_destinations(
-            items, mode, source_layers
+            items, mode, source_layers, layer_source, target_workflow_uid
         )
 
         with self._editor.history_manager.transaction(cmd_name) as t:
@@ -798,7 +893,14 @@ class FileCmd:
 
         cmd_name = _("Import {filename}").format(filename=filename.name)
         mode = self._layer_import_mode(vectorization_spec)
-        return self._commit_items(items, mode, cmd_name, source_layers)
+        return self._commit_items(
+            items,
+            mode,
+            cmd_name,
+            source_layers,
+            self._layer_source(vectorization_spec),
+            self._target_workflow_uid(vectorization_spec),
+        )
 
     def _finalize_import_on_main_thread(
         self,
@@ -1596,6 +1698,8 @@ class FileCmd:
             mode,
             _("Re-Import"),
             payload.source_layers,
+            self._layer_source(vectorization_spec),
+            self._target_workflow_uid(vectorization_spec),
         )
         if dest_workflows:
             self._editor.step.add_default_steps_for_workflows(dest_workflows)

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
+    LayerSource,
     PassthroughSpec,
     TraceSpec,
 )
@@ -50,17 +50,14 @@ class TestSegmentMaskGeometry:
     ):
         """Test that vector import (SVG) populates segment_mask_geometry."""
         svg_path = tests_root / "image/svg/nested-rect.svg"
-        # Force merge strategy
         payload = import_file(
             svg_path,
-            vectorization_spec=PassthroughSpec(
-                layer_import_mode=LayerImportMode.FLATTEN
-            ),
+            vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
         )
 
         assert payload is not None
         assert payload.source is not None
-        assert len(payload.items) == 1
+        assert payload.items
 
         wp = payload.items[0]
         assert isinstance(wp, WorkPiece)
@@ -85,9 +82,7 @@ class TestSegmentMaskGeometry:
         # Force merge strategy
         payload = import_file(
             dxf_path,
-            vectorization_spec=PassthroughSpec(
-                layer_import_mode=LayerImportMode.FLATTEN
-            ),
+            vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
         )
 
         assert payload is not None
@@ -134,9 +129,7 @@ class TestSegmentMaskGeometry:
         svg_path = tests_root / "image/svg/nested-rect.svg"
         vector_payload = import_file(
             svg_path,
-            vectorization_spec=PassthroughSpec(
-                layer_import_mode=LayerImportMode.FLATTEN
-            ),
+            vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
         )
 
         assert vector_payload is not None

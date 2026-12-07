@@ -96,7 +96,6 @@ def test_flatten_z_row_hidden_without_feature(editor, tmp_path):
 @pytest.mark.ui
 def test_spec_carries_flatten_z_state(editor, tmp_path):
     dialog = _make_dialog(editor, tmp_path, z_variation=True)
-    dialog.use_vectors_switch.set_active(True)
 
     dialog.flatten_z_switch.set_active(False)
     spec = dialog._get_current_spec()
@@ -121,7 +120,7 @@ def test_repair_group_shown_for_capable_importers(editor, tmp_path):
 
 
 @pytest.mark.ui
-def test_repair_group_hidden_without_feature(editor, tmp_path):
+def test_repair_row_hidden_without_feature(editor, tmp_path):
     path = tmp_path / "part.dxf"
     path.write_bytes(_dxf_bytes(z_variation=False))
     features = FEATURES - {ImporterFeature.GEOMETRY_REPAIR}
@@ -130,7 +129,7 @@ def test_repair_group_hidden_without_feature(editor, tmp_path):
         Gtk.Window(), editor, path, "image/vnd.dxf", features
     )
 
-    assert not dialog.repair_group.get_visible()
+    assert not dialog.repair_switch.get_visible()
     dialog.destroy()
 
 
@@ -149,7 +148,6 @@ def test_repair_tolerance_follows_switch(editor, tmp_path):
 @pytest.mark.ui
 def test_spec_carries_repair_state(editor, tmp_path):
     dialog = _make_dialog(editor, tmp_path, z_variation=False)
-    dialog.use_vectors_switch.set_active(True)
 
     dialog.repair_switch.set_active(True)
     spec = dialog._get_current_spec()

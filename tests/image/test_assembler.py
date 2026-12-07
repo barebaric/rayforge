@@ -5,10 +5,14 @@ from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.group import Group
 from rayforge.core.source_asset import SourceAsset
-from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
+from rayforge.core.vectorization_spec import (
+    LayerImportMode,
+    LayerSource,
+    PassthroughSpec,
+)
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
-from rayforge.image.structures import LayoutItem
+from rayforge.image.structures import LayoutItem, SourceLayer
 
 
 @pytest.fixture
@@ -42,8 +46,6 @@ def test_single_item_creation(assembler, source, spec, mock_geo):
     """
     plan = [
         LayoutItem(
-            layer_id=None,
-            layer_name=None,
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 100, 100),
@@ -78,15 +80,13 @@ def test_split_layers_creation(assembler, source, mock_geo):
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
     plan = [
         LayoutItem(
-            layer_id="LayerA",
-            layer_name="LayerA",
+            layer_ids=["LayerA"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 10, 10),
         ),
         LayoutItem(
-            layer_id="LayerB",
-            layer_name="LayerB",
+            layer_ids=["LayerB"],
             world_matrix=Matrix.translation(10, 10),
             normalization_matrix=Matrix.identity(),
             crop_window=(20, 20, 10, 10),
@@ -134,32 +134,37 @@ def test_grouped_items_stay_in_one_group(assembler, source):
     piece_b.line_to(70, 70)
     plan = [
         LayoutItem(
-            layer_id="A",
-            layer_name="A",
+            layer_ids=["A"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 20, 20),
             geometry=loose,
         ),
         LayoutItem(
-            layer_id="A",
-            layer_name="A",
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
-            crop_window=(10, 10, 10, 10),
-            group_id="block-0",
-            group_name="Block",
+            crop_window=(10, 10, 60, 60),
+            node_id="block-0",
+            node_name="Block",
             geometry=piece_a,
-        ),
-        LayoutItem(
-            layer_id="B",
-            layer_name="B",
-            world_matrix=Matrix.identity(),
-            normalization_matrix=Matrix.identity(),
-            crop_window=(60, 60, 10, 10),
-            group_id="block-0",
-            group_name="Block",
-            geometry=piece_b,
+            children=[
+                LayoutItem(
+                    layer_ids=["A"],
+                    world_matrix=Matrix.identity(),
+                    normalization_matrix=Matrix.identity(),
+                    crop_window=(10, 10, 10, 10),
+                    node_id="s-a",
+                    geometry=piece_a,
+                ),
+                LayoutItem(
+                    layer_ids=["B"],
+                    world_matrix=Matrix.identity(),
+                    normalization_matrix=Matrix.identity(),
+                    crop_window=(60, 60, 10, 10),
+                    node_id="s-b",
+                    geometry=piece_b,
+                ),
+            ],
         ),
     ]
 
@@ -187,7 +192,7 @@ def test_grouped_items_stay_in_one_group(assembler, source):
 
 
 def test_flattened_groups_stay_at_the_top_level(assembler, source):
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
     block = Geometry()
     block.move_to(10, 10)
     block.line_to(20, 20)
@@ -196,18 +201,15 @@ def test_flattened_groups_stay_at_the_top_level(assembler, source):
     loose.line_to(5, 5)
     plan = [
         LayoutItem(
-            layer_id=None,
-            layer_name=None,
             world_matrix=Matrix.translation(10, 10) @ Matrix.scale(10, 10),
             normalization_matrix=Matrix.identity(),
             crop_window=(10, 10, 10, 10),
-            group_id="block-0",
-            group_name="Block",
+            node_id="block-0",
+            node_name="Block",
             geometry=block,
+            as_group=True,
         ),
         LayoutItem(
-            layer_id=None,
-            layer_name=None,
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 5, 5),
@@ -228,76 +230,9 @@ def test_flattened_groups_stay_at_the_top_level(assembler, source):
     assert isinstance(items[1], WorkPiece)
 
 
-def test_group_imported_layers_wraps_all_parts(assembler, source):
-    """The import option turns the imported layers into one group."""
-    spec = PassthroughSpec(
-        layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
-        group_imported_layers=True,
-    )
-    geo_a = MagicMock(spec=Geometry)
-    geo_b = MagicMock(spec=Geometry)
-    plan = [
-        LayoutItem(
-            layer_id="A",
-            layer_name="A",
-            world_matrix=Matrix.identity(),
-            normalization_matrix=Matrix.identity(),
-            crop_window=(0, 0, 10, 10),
-        ),
-        LayoutItem(
-            layer_id="B",
-            layer_name="B",
-            world_matrix=Matrix.translation(10, 10),
-            normalization_matrix=Matrix.identity(),
-            crop_window=(10, 10, 10, 10),
-        ),
-    ]
-
-    items, source_layers = assembler.create_items(
-        source, plan, spec, "TestFile", {"A": geo_a, "B": geo_b}
-    )
-
-    assert len(items) == 1
-    group = items[0]
-    assert isinstance(group, Group)
-    assert group.name == "TestFile"
-    assert [info.layer_id for info in source_layers] == ["A", "B"]
-    assert [child.name for child in group.children] == ["A", "B"]
-
-    # Wrapping must not move the parts in world space.
-    pos_a = group.children[0].get_world_transform()
-    assert pos_a.get_translation() == pytest.approx((0.0, 0.0))
-    assert pos_a.get_abs_scale() == pytest.approx((1.0, 1.0))
-    pos_b = group.children[1].get_world_transform()
-    assert pos_b.get_translation() == pytest.approx((10.0, 10.0))
-    assert pos_b.get_abs_scale() == pytest.approx((1.0, 1.0))
-
-
-def test_group_imported_layers_needs_multiple_parts(assembler, source):
-    """A single imported part is not wrapped in a one-child group."""
-    spec = PassthroughSpec(group_imported_layers=True)
-    plan = [
-        LayoutItem(
-            layer_id="A",
-            layer_name="A",
-            world_matrix=Matrix.identity(),
-            normalization_matrix=Matrix.identity(),
-            crop_window=(0, 0, 10, 10),
-        )
-    ]
-
-    items, _ = assembler.create_items(
-        source, plan, spec, "TestFile", {"A": MagicMock(spec=Geometry)}
-    )
-
-    assert len(items) == 1
-    assert isinstance(items[0], WorkPiece)
-
-
 def _layer_item(layer_id: str) -> LayoutItem:
     return LayoutItem(
-        layer_id=layer_id,
-        layer_name=layer_id,
+        layer_ids=[layer_id],
         world_matrix=Matrix.identity(),
         normalization_matrix=Matrix.identity(),
         crop_window=(0, 0, 10, 10),
@@ -317,7 +252,15 @@ def _colors_by_layer(
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
     _, source_layers = assembler.create_items(
-        source, plan, spec, "TestFile", geometries, layer_order=layer_order
+        source,
+        plan,
+        spec,
+        "TestFile",
+        geometries,
+        layers=[
+            SourceLayer(layer_id=layer_id, order=index)
+            for index, layer_id in enumerate(layer_order)
+        ],
     )
     return {info.layer_id: info.color for info in source_layers}
 
@@ -354,8 +297,7 @@ def test_an_explicit_layer_color_wins(assembler, source):
     """A color the source file defines is not replaced by the palette."""
     plan = [
         LayoutItem(
-            layer_id="A",
-            layer_name="A",
+            layer_ids=["A"],
             world_matrix=Matrix.identity(),
             normalization_matrix=Matrix.identity(),
             crop_window=(0, 0, 10, 10),
@@ -372,7 +314,7 @@ def test_an_explicit_layer_color_wins(assembler, source):
         spec,
         "TestFile",
         geometries,
-        layer_order=["A", "B"],
+        layers=[SourceLayer(layer_id="A"), SourceLayer(layer_id="B")],
     )
 
     colors = {info.layer_id: info.color for info in source_layers}

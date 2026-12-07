@@ -232,8 +232,9 @@ Ebenen-Unterstützung) oder Rendern und Tracing **Export:** Nicht unterstützt
 **Was ist PDF-Import?**
 
 PDF-Dateien können echte Vektorpfade enthalten, die Rayforge direkt importiert, wenn verfügbar — und
-dir so dieselbe saubere Geometrie liefert wie ein SVG. Wenn das PDF Ebenen hat, kann jede Ebene als
-separates Werkstück importiert werden.
+dir so dieselbe saubere Geometrie liefert wie ein SVG. Text wird in Glyphenkonturen umgewandelt,
+wobei die im PDF eingebetteten Schriften verwendet werden, sofern vorhanden. Wenn das PDF Ebenen
+hat, kann jede Ebene als separates Werkstück importiert werden.
 
 Für PDFs ohne nutzbaren Vektorinhalt (gescannte Dokumente, Fotos) greift Rayforge auf Rendern und
 Tracing zurück.
@@ -241,8 +242,11 @@ Tracing zurück.
 **Funktionen:**
 
 - ✓ **Direkter Vektor-Import** für vektorbasierte PDFs
+- ✓ **Text in Konturen umgewandelt** mit der eingebetteten Schrift oder einem Systemersatz
 - ✓ **Ebenen-Erkennung und -Auswahl** — wähle aus, welche Ebenen importiert werden
 - ✓ Fallback auf Rendern und Tracing für Rasterinhalte
+- ✓ Seiten werden wie angezeigt gelesen: Zuschnittrahmen und Drehung werden angewendet, Inhalte
+  außerhalb der Seite werden nicht importiert
 
 **Einschränkungen:**
 

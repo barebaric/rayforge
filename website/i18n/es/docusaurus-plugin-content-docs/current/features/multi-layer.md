@@ -100,22 +100,16 @@ exacto.
 
 ## Asignación de importación
 
-Al importar un archivo vectorial con capas nombradas, el diálogo de importación ofrece tres formas
-de asignar las capas de origen al documento:
+Al importar un archivo vectorial, **Origen de capas** en el diálogo de importación decide en qué
+divide la importación el archivo — sus capas propias, sus colores o nada — y de ahí salen los flujos
+de trabajo. Las piezas siempre conservan la estructura que tiene el archivo.
 
-- **Mapear a existentes** — asigna las capas de origen a los flujos de trabajo existentes por
-  posición. La primera capa de origen va al primer flujo de trabajo, la segunda al segundo, y así
-  sucesivamente.
-- **Nuevos flujos de trabajo** — crea un flujo de trabajo por cada capa de origen.
-- **Aplanar** — importa todo a un solo flujo de trabajo.
+Con un origen de capas o de colores, el diálogo lista esas capas con un interruptor para cada una.
+Todas las piezas de una capa de origen permanecen en el mismo flujo de trabajo. Un flujo de trabajo
+reutilizado conserva su color existente.
 
-Con **Mapear a existentes** y **Nuevos flujos de trabajo**, el diálogo lista las capas de origen con
-un interruptor para cada una. Todas las piezas de una capa de origen permanecen en el mismo flujo de
-trabajo. Un flujo de trabajo reutilizado conserva su color existente.
-
-Activa **Agrupar capas importadas** en el diálogo para mantener esos flujos de trabajo por capa y, a
-la vez, reunir todas las piezas importadas en un grupo. El grupo se puede mover, escalar, alinear y
-voltear como una unidad; al desagruparlo, cada pieza permanece en su flujo de trabajo.
+**Nuevos flujos de trabajo** decide adónde van las piezas: activado, cada capa de origen recibe su
+propio flujo de trabajo; desactivado, las piezas se añaden a los flujos existentes por orden.
 
 ## Orden de ejecución y hooks
 

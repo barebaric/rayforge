@@ -52,29 +52,42 @@ y opciones de configuración para todos los tipos de archivo admitidos. El diál
 - **Elegir el método de importación** para archivos SVG (vectores directos o trazo)
 - **Ajustar parámetros** como umbral, invertir y umbral automático
 
-![Diálogo de importación](/screenshots/import-dialog.webp)
+![Diálogo de importación](/screenshots/import-dialog-svg.webp)
 
-### Modo de importación de capas
+**Modo de importación** ofrece las formas en que se puede leer un formato, y solo aparece cuando hay
+más de una:
 
-Al importar archivos que contienen múltiples capas (como archivos SVG o PDF con capas nombradas), el
-diálogo ofrece tres formas de asignar las capas de origen a los flujos de trabajo:
+- **Usar vectores originales** importa la geometría guardada en el archivo.
+- **Importar imagen completa** trae la imagen como una sola imagen.
+- **Trazar imagen** convierte un mapa de bits en vectores; los ajustes de trazado aparecen debajo.
 
-- **Mapear a existentes**: Asignar las capas importadas a los flujos de trabajo existentes. La
-  primera capa de origen se coloca en el primer flujo de trabajo de tu proyecto, la segunda en el
-  segundo y así sucesivamente. Esta es la opción por defecto y funciona bien cuando tu documento ya
-  tiene flujos de trabajo configurados.
-- **Nuevos flujos de trabajo**: Crear un flujo de trabajo nuevo en el documento por cada capa
-  importada. Esto mantiene el contenido importado separado del trabajo existente.
-- **Aplanar**: Combinar todas las capas importadas en un solo flujo de trabajo. Útil cuando quieres
-  todo en un flujo de trabajo independientemente de la estructura original.
+Los formatos con una sola forma de lectura ocultan la elección, y el grupo solo contiene los ajustes
+de esa forma.
 
-**Agrupar capas importadas** es independiente de esa elección. Cuando está activado, todas las
-piezas importadas del archivo se colocan en un solo grupo, de modo que el gráfico se puede mover,
-escalar, alinear y voltear como una unidad. Cada pieza permanece en el flujo de trabajo de su capa
-de origen y conserva sus propios pasos y ajustes, así que un SVG con varias capas se puede seguir
-cortando y grabando con flujos de trabajo distintos. Selecciona el grupo y elige **Desagrupar**
-cuando quieras editar las piezas por separado. La opción se desactiva cuando **Aplanar** combina las
-capas en una sola pieza.
+### Origen de capas
+
+**Origen de capas** decide en qué divide la importación el archivo, y de ahí salen los flujos de
+trabajo y los pasos. No cambia los grupos ni las piezas: siempre son la estructura que tiene el
+archivo.
+
+Todos los formatos ofrecen **Importación plana**, que pone todo en un flujo de trabajo. Los formatos
+que pueden expresar más ofrecen además las capas propias del archivo, y algunos **Colores**, una
+unidad por cada color. Al elegir **Importación plana** se oculta la lista de capas, porque no hay
+nada que seleccionar.
+
+Un archivo con una sola capa la lista igualmente. La última capa restante no se puede desactivar,
+así que una importación siempre trae algo.
+
+### Flujos de trabajo
+
+**Flujo de trabajo** decide adónde van las piezas importadas. **Nuevo flujo de trabajo** es el valor
+predeterminado: cada capa de origen recibe uno propio, de modo que el contenido importado queda
+separado del resto del documento. Si se elige un flujo existente, todas las piezas importadas se
+añaden a él.
+
+El diálogo se ve igual para todos los formatos. Lo que cambia es lo que cada formato puede expresar:
+un archivo vectorial ofrece sus capas, un mapa de bits ofrece los ajustes de trazado, y un formato
+sin opciones propias oculta el grupo de ajustes por completo.
 
 ### Método 1: Menú Archivo
 
@@ -298,6 +311,16 @@ El diálogo de importación muestra una vista previa en tiempo real de cómo se 
 - Imágenes de mapa de bits incrustadas (exportar por separado)
 - Texto (convertir a trazados primero)
 
+### Grupos
+
+Los grupos del dibujo llegan como grupos a Rayforge, de modo que una unidad que organizó en su
+editor se puede mover, escalar o eliminar como un todo. Los grupos anidados dentro de otros grupos
+llegan anidados de la misma forma, por lo que la estructura que organizó es la que edita.
+
+Una capa no es un grupo: sigue siendo una capa, y los grupos dentro de ella se convierten en grupos
+del documento. Las formas fuera de cualquier grupo permanecen como piezas independientes, o van a la
+capa **Sin agrupar** cuando están fuera de toda capa con nombre.
+
 ---
 
 ## Importación DXF
@@ -435,6 +458,14 @@ importación antes de importar.
 Esto es especialmente útil para PDF exportados desde software de diseño como Illustrator o Inkscape,
 donde los trazados vectoriales son limpios y están bien organizados.
 
+### Texto
+
+El texto se importa como contornos de glifos, por lo que se corta y graba como el resto del dibujo.
+Rayforge usa la fuente incrustada en el PDF cuando existe; de lo contrario sustituye la fuente del
+sistema más cercana. Se omiten las fuentes Type3, la escritura vertical y las fuentes que usan un
+CMap distinto de Identity. Cuando no se puede usar un glifo de una fuente incrustada, Rayforge lo
+indica en las advertencias de importación y dibuja el sustituto del sistema.
+
 ### Alternativa: Renderizar y trazar
 
 Para PDF que no contienen datos vectoriales utilizables — documentos escaneados, fotos incrustadas,
@@ -494,6 +525,19 @@ configuraciones láser ajustables.
   LightBurn se conservan
 - **Validar trazados** — Confirmar que todos los trazados de corte están presentes y correctamente
   posicionados
+
+### Grupos
+
+Los grupos del proyecto llegan como grupos a Rayforge, de modo que una unidad que organizó en
+LightBurn se puede mover, escalar o eliminar como un todo. Un grupo se convierte en un grupo del
+documento que contiene una pieza por cada capa sobre la que dibuja el grupo; la capa en sí sigue
+siendo un objeto aparte, y cada pieza hace referencia a la capa de la que proviene. Cada pieza se
+asigna al flujo de trabajo de esa capa, por lo que un grupo que abarca varias capas sigue cortando
+cada capa con sus propios ajustes.
+
+Los grupos anidados dentro de otros grupos llegan anidados de la misma forma, por lo que la
+estructura que organizó en LightBurn es la estructura que edita en Rayforge. Las formas fuera de
+cualquier grupo permanecen como piezas independientes.
 
 ### Limitaciones
 

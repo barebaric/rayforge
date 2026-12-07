@@ -6,6 +6,7 @@ from raygeo.geo import Geometry
 
 from rayforge.core.vectorization_spec import (
     LayerImportMode,
+    LayerSource,
     PassthroughSpec,
 )
 from rayforge.image import ImporterFeature
@@ -45,6 +46,7 @@ class TestCorelDrawImporterContract:
         assert CorelDrawImporter.features == {
             ImporterFeature.DIRECT_VECTOR,
             ImporterFeature.LAYER_SELECTION,
+            ImporterFeature.GEOMETRY_REPAIR,
         }
 
     def test_scan_returns_manifest(self, importer: CorelDrawImporter):
@@ -92,7 +94,7 @@ class TestCorelDrawImporterContract:
     def test_vectorize_flattens_layers(self, importer: CorelDrawImporter):
         parse_result = importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
 
         vectorized = importer.vectorize(parse_result, spec)
 

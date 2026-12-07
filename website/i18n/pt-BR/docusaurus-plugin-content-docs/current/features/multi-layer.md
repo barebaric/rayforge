@@ -97,22 +97,16 @@ exato.
 
 ## Mapeamento de importação
 
-Ao importar um arquivo vetorial com camadas nomeadas, o diálogo de importação oferece três formas de
-mapear as camadas de origem para o documento:
+Ao importar um arquivo vetorial, **Origem das camadas** no diálogo de importação decide em que a
+importação divide o arquivo — suas camadas próprias, suas cores ou nada — e é daí que vêm os fluxos
+de trabalho. As peças sempre mantêm a estrutura que o arquivo tem.
 
-- **Mapear para existentes** — mapeia as camadas de origem para fluxos de trabalho existentes por
-  posição. A primeira camada de origem vai para o primeiro fluxo de trabalho, a segunda para o
-  segundo, e assim por diante.
-- **Novos fluxos de trabalho** — cria um fluxo de trabalho para cada camada de origem.
-- **Achatar** — importa tudo para um único fluxo de trabalho.
+Com uma origem de camadas ou de cores, o diálogo lista essas camadas com um interruptor para cada
+uma. Todas as peças de uma camada de origem permanecem no mesmo fluxo de trabalho. Um fluxo de
+trabalho reutilizado mantém sua cor existente.
 
-Com **Mapear para existentes** e **Novos fluxos de trabalho**, o diálogo lista as camadas de origem
-com um interruptor para cada uma. Todas as peças de uma camada de origem permanecem no mesmo fluxo
-de trabalho. Um fluxo de trabalho reutilizado mantém sua cor existente.
-
-Ative **Agrupar camadas importadas** no diálogo para manter esses fluxos de trabalho por camada e,
-ao mesmo tempo, reunir todas as peças importadas em um grupo. O grupo pode ser movido, escalado,
-alinhado e invertido como uma unidade; ao desagrupar, cada peça permanece no seu fluxo de trabalho.
+**Novos fluxos de trabalho** decide para onde vão as peças: ativado, cada camada de origem recebe
+seu próprio fluxo de trabalho; desativado, as peças são adicionadas aos fluxos existentes em ordem.
 
 ## Ordem de execução e hooks
 

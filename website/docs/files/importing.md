@@ -58,27 +58,43 @@ all supported file types. The dialog allows you to:
 - **Choose import method** for SVG files (direct vectors or trace)
 - **Adjust parameters** like threshold, invert, and auto-threshold
 
-![Import Dialog](/screenshots/import-dialog.webp)
+![Import Dialog](/screenshots/import-dialog-svg.webp)
 
-### Layer Import Mode
+### Import Settings
 
-When importing files that contain multiple layers (such as SVG or PDF files with named layers), the
-dialog offers three ways to map the source layers to workflows:
+**Import Mode** offers the ways a format can be read, and only appears when there is more than one:
 
-- **Map to Existing**: Match imported layers to existing workflows. The first source layer is put
-  into the first workflow of your project, the second into the second, and so on. This is the
-  default and works well when your document already has workflows set up.
-- **New Workflows**: Create a new workflow in the document for each imported layer. This keeps
-  imported content separate from existing work.
-- **Flatten**: Merge all imported layers into a single workflow. Useful when you want everything in
-  one workflow regardless of the original structure.
+- **Use Original Vectors** imports the geometry stored in the file.
+- **Import Whole Image** brings the image in as one picture.
+- **Trace Image** converts a bitmap into vectors, with the trace settings shown below it.
 
-**Group Imported Layers** is independent of that choice. When enabled, all parts imported from the
-file are placed in one group, so the graphic can be moved, scaled, aligned and flipped as a unit.
-Each part stays on the workflow of its source layer and keeps its own steps and settings, so a
-multi-layer SVG can still be cut and engraved with different workflows. Select the group and choose
-**Ungroup** when you want to edit the parts individually. The option is disabled when **Flatten**
-merges the layers into a single workpiece.
+Formats with only one way to be read hide the choice and the group simply holds that way's settings.
+
+### Layer Source
+
+**Layer Source** decides what the import divides the file into, which in turn decides the workflows
+and steps. It does not change the groups and parts: those are always the structure the file has.
+
+Every format offers **Flat import**, which puts everything on one workflow. Formats that can express
+more also offer the file's own layers, and some offer **Colors**, one unit per colour in the file.
+Choosing **Flat import** hides the layer list, because there is nothing to select.
+
+A file with a single layer still lists it. The last remaining layer cannot be switched off, so an
+import always brings something in.
+
+### Workflows
+
+**Workflow** decides where the imported parts go. **New Workflow** is the default: each source layer
+gets a workflow of its own, so imported content stays separate from what is already in the document.
+Choosing an existing workflow instead adds every imported part to it.
+
+The dialog looks the same for every format. What changes is what a format can express: a vector file
+offers its layers, a bitmap offers the trace settings, and a format with no choice of its own hides
+the settings group altogether.
+
+![Import dialog for DXF](/screenshots/import-dialog-dxf.webp)
+
+![Import dialog for a bitmap](/screenshots/import-dialog-png.webp)
 
 ### Method 1: File Menu
 
@@ -249,6 +265,16 @@ With **Use Original Vectors**, the **Select Layers** list shows one entry per na
 per color when grouping by color). Shapes that lie outside any named layer are offered as an extra
 **Ungrouped** layer, enabled by default, so they are imported and cut like any other source layer.
 Deselecting a layer excludes its geometry from both the preview and the generated toolpaths.
+
+### Groups
+
+Groups in the drawing arrive as groups in Rayforge, so a unit you arranged in your editor can be
+moved, scaled or deleted as one. Groups nested inside other groups arrive nested in the same way, so
+the structure you arranged is the structure you edit.
+
+A layer is not a group: it stays a layer, and the groups inside it become groups in the document.
+Shapes that lie outside every group stay separate workpieces, or land on the **Ungrouped** layer
+when they sit outside every named layer.
 
 ### Live Preview
 
@@ -426,11 +452,20 @@ import: enable or disable individual layers in the import dialog before importin
 This is especially useful for PDFs exported from design software like Illustrator or Inkscape where
 the vector paths are clean and well-organized.
 
+### Text
+
+Text is imported as glyph outlines, so it cuts and engraves like the rest of the drawing. Rayforge
+uses the font embedded in the PDF when there is one; otherwise it substitutes the closest system
+font. Type3 fonts, vertical writing and fonts that use a non-Identity CMap are skipped. When a glyph
+of an embedded font cannot be used, Rayforge says so in the import warnings and draws the system
+substitute instead.
+
 ### Fallback: Render and Trace
 
-For PDFs that do not contain usable vector data — scanned documents, embedded photos, or PDFs where
-text has not been converted to outlines — Rayforge can fall back to rendering the PDF to an image
-and tracing it. This works the same way as raster image import.
+For PDFs that do not contain usable vector data — scanned documents or embedded photos — Rayforge
+can fall back to rendering the PDF to an image and tracing it. This works the same way as raster
+image import. Password-protected PDFs always take this route, because the vector reader cannot open
+them.
 
 ### PDF Import Tips
 
@@ -442,8 +477,9 @@ and tracing it. This works the same way as raster image import.
 2. **Check for layers**: If your PDF has layers, you will see them listed in the import dialog.
    Select only the layers you need.
 
-3. **For documents with text**: Export as SVG with fonts converted to paths for the best quality, or
-   use the render-and-trace fallback.
+3. **For documents with text**: Embedded fonts give the closest outlines. If the text uses a font
+   the PDF does not embed, Rayforge substitutes a system font; convert the text to outlines in the
+   source application if the exact letterforms matter.
 
 4. **Use the import dialog preview**: Adjust threshold and invert settings when using trace mode.
    The preview shows exactly how the PDF will be traced.
@@ -480,6 +516,17 @@ settings.
 - **Review workflows** — LightBurn layers are mapped to workflows with matching names
 - **Check laser settings** — Power, speed, and pass settings from LightBurn layers are preserved
 - **Validate paths** — Confirm all cutting paths are present and correctly positioned
+
+### Groups
+
+Groups in the project arrive as groups in Rayforge, so a unit you arranged in LightBurn can be
+moved, scaled or deleted as one. A group becomes a group in the document that holds one part for
+each layer the group draws on; the layer itself stays a separate object, and each part references
+the layer it came from. Each part is assigned to that layer's workflow, so a group spanning several
+layers still cuts each layer with its own settings.
+
+Groups nested inside other groups arrive nested in the same way, so the structure you arranged in
+LightBurn is the structure you edit in Rayforge. Shapes outside any group stay separate workpieces.
 
 ### Limitations
 

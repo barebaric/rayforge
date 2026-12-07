@@ -533,7 +533,9 @@ class TestCommitItemsToDocument:
             layer_id=layer_id,
         )
         wp.source_segment = segment
-        return wp, SourceLayerInfo(layer_id=layer_id, name=name)
+        return wp, SourceLayerInfo(
+            layer_id=layer_id, name=name, target_uids=[wp.uid]
+        )
 
     def test_commit_maps_to_existing(self, file_cmd):
         """Map to Existing assigns parts without renaming the workflow."""
@@ -562,8 +564,8 @@ class TestCommitItemsToDocument:
         assert wp in doc.children
         assert wp.uid in _step_uids(doc.workflows[0])
 
-    def test_commit_maps_to_existing_creates_extra_workflow(self, file_cmd):
-        """Source layers beyond the existing workflows get new ones."""
+    def test_commit_maps_every_layer_to_the_picked_workflow(self, file_cmd):
+        """Map to existing means one workflow, named by the user."""
         first, first_info = self._imported_workpiece("first", "one")
         second, second_info = self._imported_workpiece("second", "two")
         spec = PassthroughSpec(
@@ -578,19 +580,26 @@ class TestCommitItemsToDocument:
             source_layers=[first_info, second_info],
         )
 
-        workflows = file_cmd._editor.doc.workflows
-        assert len(workflows) == 2
-        assert dest == workflows
-        assert first.uid in _step_uids(workflows[0])
-        assert second.uid in _step_uids(workflows[1])
-        assert second.uid not in _step_uids(workflows[0])
+        (workflow,) = file_cmd._editor.doc.workflows
+        assert dest == [workflow]
+        assert first.uid in _step_uids(workflow)
+        assert second.uid in _step_uids(workflow)
 
-    def test_commit_group_spanning_layers_is_added_once(self, file_cmd):
-        """One group may contribute parts to several workflows."""
+    def test_commit_targets_the_group_a_layer_covers(self, file_cmd):
+        """A layer that covers a group targets the group, not its parts.
+
+        The layer names the target it covers, and a group is one target,
+        so a step targets the group. This is what lets one group span
+        several layers' workflows without the group being copied per
+        layer.
+        """
         first, first_info = self._imported_workpiece("first", "one")
         second, second_info = self._imported_workpiece("second", "two")
         group = Group(name="Block")
         group.set_children([first, second])
+        # Each layer covers the group.
+        first_info.target_uids = [group.uid]
+        second_info.target_uids = [group.uid]
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
         file_cmd._commit_items_to_document(
@@ -605,10 +614,9 @@ class TestCommitItemsToDocument:
         workflows = doc.workflows
         assert len(workflows) == 2
         assert group in doc.children
-        assert first.uid in _step_uids(workflows[0])
-        assert second.uid in _step_uids(workflows[1])
-        assert first.uid not in _step_uids(workflows[1])
-        assert second.uid not in _step_uids(workflows[0])
+        # Each layer's step targets the group itself.
+        assert group.uid in _step_uids(workflows[0])
+        assert group.uid in _step_uids(workflows[1])
 
     def test_commit_preserves_manually_named_workflow(self, file_cmd):
         """Map to Existing keeps the name of a manually renamed

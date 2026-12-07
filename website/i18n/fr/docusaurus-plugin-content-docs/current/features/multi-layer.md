@@ -98,22 +98,16 @@ exact.
 
 ## Mappage à l’import
 
-Lors de l’import d’un fichier vectoriel avec des calques nommés, la boîte de dialogue propose trois
-façons d’affecter les calques source au document :
+Lors de l’import d’un fichier vectoriel, **Source des calques** dans la boîte de dialogue décide ce
+en quoi l’import divise le fichier — ses calques propres, ses couleurs ou rien — et c’est de là que
+viennent les workflows. Les pièces conservent toujours la structure que le fichier possède.
 
-- **Mapper à l’existant** — affecte les calques source aux workflows existants par position. Le
-  premier calque source va au premier workflow, le deuxième au deuxième, et ainsi de suite.
-- **Nouveaux workflows** — crée un workflow pour chaque calque source.
-- **Aplatir** — importe tout dans un seul workflow.
+Avec une source de calques ou de couleurs, la boîte de dialogue liste ces calques avec un
+interrupteur pour chacun. Toutes les pièces d’un calque source restent dans le même workflow. Un
+workflow réutilisé conserve sa couleur existante.
 
-Avec **Mapper à l’existant** et **Nouveaux workflows**, la boîte de dialogue liste les calques
-source avec un interrupteur pour chacun. Toutes les pièces d’un calque source restent dans le même
-workflow. Un workflow réutilisé conserve sa couleur existante.
-
-Active **Grouper les calques importés** dans la boîte de dialogue pour conserver ces workflows par
-calque tout en réunissant toutes les pièces importées dans un groupe. Le groupe peut être déplacé,
-mis à l’échelle, aligné et retourné comme une unité ; après l’avoir dégroupé, chaque pièce reste sur
-son workflow.
+**Nouveaux workflows** décide où vont les pièces : activé, chaque calque source reçoit son propre
+workflow ; désactivé, les pièces sont ajoutées aux workflows existants dans l’ordre.
 
 ## Ordre d’exécution et hooks
 

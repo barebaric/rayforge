@@ -52,30 +52,41 @@ Konfigurationsoptionen für alle unterstützten Dateitypen bietet. Der Dialog er
 - **Importmethode wählen** für SVG-Dateien (direkte Vektoren oder Tracing)
 - **Parameter anpassen** wie Schwellenwert, Invertieren und Auto-Schwellenwert
 
-![Import-Dialog](/screenshots/import-dialog.webp)
+![Import-Dialog](/screenshots/import-dialog-svg.webp)
 
-### Ebenen-Import-Modus
+**Importmodus** bietet die Wege, auf denen ein Format gelesen werden kann, und erscheint nur, wenn
+es mehr als einen gibt:
 
-Beim Importieren von Dateien, die mehrere Ebenen enthalten (wie SVG- oder PDF-Dateien mit benannten
-Ebenen), bietet der Dialog drei Möglichkeiten, die Quell-Ebenen den Workflows zuzuordnen:
+- **Originalvektoren verwenden** importiert die im Datei gespeicherte Geometrie.
+- **Ganzes Bild importieren** übernimmt das Bild als ein Bild.
+- **Bild tracen** wandelt ein Bitmap in Vektoren um; die Trace-Einstellungen stehen darunter.
 
-- **Bestehenden zuordnen**: Importierte Ebenen bestehenden Workflows zuordnen. Die erste Quell-Ebene
-  wird in den ersten Workflow deines Projekts eingefügt, die zweite in den zweiten und so weiter.
-  Dies ist die Standardeinstellung und funktioniert gut, wenn dein Dokument bereits Workflows
-  eingerichtet hat.
-- **Neue Workflows**: Für jede importierte Ebene einen neuen Workflow im Dokument erstellen. Dies
-  hält importierten Inhalt getrennt von bestehender Arbeit.
-- **Abflachen**: Alle importierten Ebenen in einen einzigen Workflow zusammenführen. Nützlich, wenn
-  du alles in einem Workflow haben möchtest, unabhängig von der ursprünglichen Struktur.
+Formate mit nur einem Weg blenden die Auswahl aus, und die Gruppe enthält nur die Einstellungen
+dieses Weges.
 
-**Importierte Ebenen gruppieren** ist unabhängig von dieser Auswahl. Wenn die Option aktiviert ist,
-werden alle aus der Datei importierten Teile in einer Gruppe zusammengefasst, sodass die Grafik als
-Einheit verschoben, skaliert, ausgerichtet und gespiegelt werden kann. Jedes Teil bleibt dem
-Workflow seiner Quell-Ebene zugeordnet und behält seine eigenen Schritte und Einstellungen, sodass
-ein mehrschichtiges SVG weiterhin mit verschiedenen Workflows geschnitten und graviert werden kann.
-Wähle die Gruppe und anschließend **Gruppierung aufheben**, wenn du die Teile einzeln bearbeiten
-möchtest. Die Option ist deaktiviert, wenn **Abflachen** die Ebenen zu einem einzigen Werkstück
-zusammenführt.
+### Ebenenquelle
+
+**Ebenenquelle** legt fest, worin der Import die Datei unterteilt, und daraus ergeben sich die
+Workflows und Schritte. Die Gruppen und Teile ändert das nicht: Sie sind immer die Struktur, die die
+Datei selbst hat.
+
+Jedes Format bietet **Flacher Import**, bei dem alles in einen Workflow wandert. Formate, die mehr
+ausdrücken können, bieten zusätzlich die Ebenen der Datei, und manche **Farben**, also eine Einheit
+je Farbe. Bei **Flacher Import** wird die Ebenenliste ausgeblendet, weil es nichts auszuwählen gibt.
+
+Eine Datei mit nur einer Ebene listet diese trotzdem. Die letzte verbleibende Ebene lässt sich nicht
+abschalten, sodass ein Import immer etwas hereimbringt.
+
+### Workflows
+
+**Workflow** legt fest, wohin die importierten Teile wandern. **Neuer Workflow** ist die
+Voreinstellung: Jede Quellebene bekommt einen eigenen Workflow, sodass importierte Inhalte vom
+übrigen Dokument getrennt bleiben. Wird stattdessen ein vorhandener Workflow gewählt, wandern alle
+importierten Teile dorthin.
+
+Der Dialog sieht für jedes Format gleich aus. Was sich unterscheidet, ist das, was ein Format
+ausdrücken kann: Eine Vektordatei bietet ihre Ebenen, ein Bitmap bietet die Trace-Einstellungen, und
+ein Format ohne eigene Wahl blendet die Einstellungsgruppe ganz aus.
 
 ### Methode 1: Dateimenü
 
@@ -302,6 +313,17 @@ Der Import-Dialog zeigt eine Live-Vorschau, wie dein SVG importiert wird:
 - Eingebettete Rasterbilder (separat exportieren)
 - Text (zuerst in Pfade konvertieren)
 
+### Gruppen
+
+Gruppen in der Zeichnung werden als Gruppen in Rayforge importiert, sodass eine in Ihrem Editor
+angeordnete Einheit als Ganzes verschoben, skaliert oder gelöscht werden kann. In andere Gruppen
+verschachtelte Gruppen werden ebenso verschachtelt importiert, sodass die von Ihnen angeordnete
+Struktur der Struktur entspricht, die Sie bearbeiten.
+
+Eine Ebene ist keine Gruppe: Sie bleibt eine Ebene, und die Gruppen darin werden zu Gruppen im
+Dokument. Formen außerhalb jeder Gruppe bleiben eigenständige Werkstücke oder landen auf der Ebene
+**Nicht gruppiert**, wenn sie außerhalb jeder benannten Ebene liegen.
+
 ---
 
 ## DXF-Import
@@ -440,6 +462,15 @@ Import-Dialog vor dem Importieren.
 Dies ist besonders nützlich für PDFs, die aus Design-Software wie Illustrator oder Inkscape
 exportiert wurden, wo die Vektorpfade sauber und gut organisiert sind.
 
+### Text
+
+Text wird als Glyphenkonturen importiert und schneidet und graviert daher wie der Rest der
+Zeichnung. Rayforge verwendet die im PDF eingebettete Schrift, sofern vorhanden; andernfalls ersetzt
+es sie durch die nächstliegende Systemschrift. Type3-Schriften, vertikale Schreibweise und Schriften
+mit einem Nicht-Identity-CMap werden übersprungen. Lässt sich ein Glyph einer eingebetteten Schrift
+nicht verwenden, weist Rayforge in den Importwarnungen darauf hin und zeichnet stattdessen den
+Systemersatz.
+
 ### Fallback: Rendern und Tracen
 
 Für PDFs, die keine verwendbaren Vektordaten enthalten – gescannte Dokumente, eingebettete Fotos
@@ -498,6 +529,19 @@ farbcodierten Ebenen mit konfigurierbaren Laser-Einstellungen organisiert ist.
 - **Laser-Einstellungen prüfen** — Leistungs-, Geschwindigkeits- und Durchgangseinstellungen aus
   LightBurn-Ebenen bleiben erhalten
 - **Pfade validieren** — Bestätigen, dass alle Schnittpfade vorhanden und korrekt positioniert sind
+
+### Gruppen
+
+Gruppen im Projekt werden als Gruppen in Rayforge importiert, sodass eine in LightBurn angeordnete
+Einheit als Ganzes verschoben, skaliert oder gelöscht werden kann. Eine Gruppe wird zu einer Gruppe
+im Dokument, die einen Teil pro Ebene enthält, auf der die Gruppe zeichnet; die Ebene selbst bleibt
+ein eigenes Objekt, und jeder Teil verweist auf die Ebene, aus der er stammt. Jeder Teil wird dem
+Workflow dieser Ebene zugewiesen, sodass eine Gruppe über mehrere Ebenen hinweg jede Ebene weiterhin
+mit ihren eigenen Einstellungen schneidet.
+
+In andere Gruppen verschachtelte Gruppen werden ebenso verschachtelt importiert, sodass die in
+LightBurn angeordnete Struktur der Struktur entspricht, die Sie in Rayforge bearbeiten. Formen
+außerhalb jeder Gruppe bleiben eigenständige Werkstücke.
 
 ### Einschränkungen
 

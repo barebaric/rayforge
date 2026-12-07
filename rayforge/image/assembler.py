@@ -12,12 +12,10 @@ from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step_registry import step_registry
 from ..core.vectorization_spec import (
-    LayerImportMode,
-    PassthroughSpec,
     VectorizationSpec,
 )
 from ..core.workpiece import WorkPiece
-from .structures import LayoutItem, SourceLayerInfo
+from .structures import LayoutItem, SourceLayer, SourceLayerInfo
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +59,7 @@ class ItemAssembler:
         source_name: str,
         geometries: dict[str | None, Geometry],
         document_bounds: Rect | None = None,
-        layer_order: list[str] | None = None,
+        layers: list[SourceLayer] | None = None,
     ) -> tuple[list[DocItem], list[SourceLayerInfo]]:
         """
         Creates WorkPieces from the layout plan.
@@ -124,13 +122,34 @@ class ItemAssembler:
 
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
-        seen_layer_ids: set[str] = set()
-        groups_by_key: dict[str, Group] = {}
-        colors = self._layer_colors(layout_plan, layer_order)
+        layers = layers or []
+        source_layers_by_id = {layer.layer_id: layer for layer in layers}
+        colors = self._layer_colors(layout_plan, layers)
 
         logger.debug(f"ItemAssembler: document_bounds={document_bounds}")
 
-        for item in layout_plan:
+        part_layers: dict[str, list[str | None]] = {}
+        layer_order: list[str] = []
+
+        def record_target(target: DocItem, covering: list[str | None]) -> None:
+            """Remember which layers cover a built part.
+
+            A part can be covered by several layers, so it is listed
+            under each. The document's targets are decided once the whole
+            tree is built, because a target is only worth naming when it
+            cannot be replaced by a group around it.
+            """
+            if not isinstance(target, WorkPiece):
+                return
+            part_layers[target.uid] = list(covering)
+            for layer_id in covering:
+                if not layer_id or layer_id == "__default__":
+                    continue
+                if layer_id not in layer_order:
+                    layer_order.append(layer_id)
+
+        def build(item: LayoutItem) -> DocItem | None:
+            """One DocItem for one layout item, children included."""
             # 1. Create the Segment
             # This links the WorkPiece to the specific subset of the source
             # file
@@ -146,15 +165,20 @@ class ItemAssembler:
             # For vector sources (SVG), it contains native user-units.
             # The respective WorkPiece/Renderer logic must handle this
             # distinction.
+            # An importer that reports no layers leaves layer_ids empty;
+            # then the item itself is the only statement of which layer it
+            # belongs to, which is the single-layer case.
+            covering = list(item.layer_ids)
+            placement_layer = covering[0] if covering else None
             logger.debug(
                 f"ItemAssembler: item.crop_window={item.crop_window}, "
-                f"layer_id={item.layer_id}"
+                f"layer_ids={covering}"
             )
 
             segment = SourceAssetSegment(
                 source_asset_uid=source_asset.uid,
                 vectorization_spec=spec,
-                layer_id=item.layer_id,
+                layer_id=placement_layer,
                 pristine_geometry=geo,
                 normalization_matrix=item.normalization_matrix,
                 crop_window_px=item.crop_window,
@@ -166,10 +190,13 @@ class ItemAssembler:
             segment.cropped_width_mm = w_mm
             segment.cropped_height_mm = h_mm
 
-            # 2. Create the WorkPiece. The group carries the block's name,
-            # so the piece is named after the source layer it came from.
-            name = item.layer_name or (
-                item.layer_id if item.layer_id else source_name
+            # 2. Create the WorkPiece. A node carries its own name; an
+            # item with none is named after the layer it was placed on,
+            # which is what an ungrouped shape has to go on.
+            name = (
+                item.node_name
+                or _layer_name(source_layers_by_id, placement_layer)
+                or source_name
             )
             wp = WorkPiece(name=name, source_segment=segment)
 
@@ -178,88 +205,197 @@ class ItemAssembler:
             wp.natural_width_mm = w_mm
             wp.natural_height_mm = h_mm
 
-            # 4. Track the source layer's metadata so the caller can
-            # create a workflow per source layer. Sketches
-            # (layer_id="__default__") are not source layers.
-            split = bool(
-                item.layer_id
-                and item.layer_id != "__default__"
-                and isinstance(spec, PassthroughSpec)
-                and spec.layer_import_mode != LayerImportMode.FLATTEN
-            )
-            if split and item.layer_id not in seen_layer_ids:
-                assert item.layer_id is not None
-                seen_layer_ids.add(item.layer_id)
-                color = colors[item.layer_id]
-                source_layers.append(
-                    SourceLayerInfo(
-                        layer_id=item.layer_id,
-                        name=item.layer_name or item.layer_id or source_name,
-                        color=color,
-                        settings=item.settings,
-                    )
-                )
+            # 4. A node with children is a group: its children become the
+            # document's children, so nesting is containment rather than
+            # an identifier to be matched up later. A flattened group has
+            # no children left, because its content merged into it, but
+            # it is still a group.
+            if item.children or item.as_group:
+                group = Group(name=item.node_name or _("Group"))
+                # The id names the group in its source file, which is what
+                # lets a reload find it again once it has moved.
+                group.import_group_id = item.node_id
+                for child in item.children:
+                    built = build(child)
+                    if built is not None:
+                        group.add_child(built)
+                # A group with no children either merged its content,
+                # which flattening does, or draws nothing at all. Only
+                # the merged case has a part to hold.
+                if (
+                    not group.children
+                    and item.as_group
+                    and geo is not None
+                    and not geo.is_empty()
+                ):
+                    group.add_child(wp)
+                group.matrix = item.world_matrix
+                record_target(group, covering)
+                return group
 
-            # 5. Attach the WorkPiece, grouping it when the importer asked
-            # for that. A block insertion stays one group even when its
-            # content comes from several source layers, because the
-            # caller assigns each part to a workflow on its own.
-            if item.group_id:
-                group = groups_by_key.get(item.group_id)
-                if group is None:
-                    group = Group(name=item.group_name or _("Group"))
-                    groups_by_key[item.group_id] = group
-                    items.append(group)
-                group.add_child(wp)
-            else:
-                items.append(wp)
+            # A part: the piece itself.
+            record_target(wp, covering)
+            return wp
+
+        for item in layout_plan:
+            built = build(item)
+            if built is not None:
+                items.append(built)
 
         # Groups are positioned on the document's unit square like every
         # other DocItem, so their children become relative to that square.
-        for group in groups_by_key.values():
+        # The innermost groups are fitted first, so that a nested group
+        # is already positioned when its parent measures it.
+        for group in _groups_innermost_first(items):
             self._fit_group_to_children(group)
 
-        # 6. Wrap the imported content in one group when the spec asks
-        # for it. Parts keep their source layer, so each still lands on
-        # its own workflow, but the graphic moves and scales as a unit
-        # until the user ungroups it.
-        if (
-            isinstance(spec, PassthroughSpec)
-            and spec.group_imported_layers
-            and len(items) > 1
-        ):
-            imported_group = Group(name=source_name)
-            imported_group.set_children(items)
-            self._fit_group_to_children(imported_group)
-            items = [imported_group]
-
+        source_layers = self._layer_targets(
+            items,
+            part_layers,
+            layer_order,
+            source_layers_by_id,
+            colors,
+        )
         return items, source_layers
+
+    @classmethod
+    def _layer_targets(
+        cls,
+        items: list[DocItem],
+        part_layers: dict[str, list[str | None]],
+        layer_order: list[str],
+        source_layers_by_id: dict[str | None, SourceLayer],
+        colors: dict[str, str],
+    ) -> list[SourceLayerInfo]:
+        """The targets of each layer, with no target naming a larger one.
+
+        A layer names the content it covers. Naming every part would be
+        correct but redundant, so a group stands for its parts whenever
+        the layer covers all of them. A group the layer only partly
+        covers cannot stand for it, and that layer names the parts it
+        does cover instead, so each layer's steps run its own parts and
+        nothing else.
+        """
+        infos: list[SourceLayerInfo] = []
+        for layer_id in layer_order:
+            info = SourceLayerInfo(
+                layer_id=layer_id,
+                name=_layer_name(source_layers_by_id, layer_id),
+                color=colors.get(layer_id),
+                settings=_layer_settings(source_layers_by_id, layer_id),
+            )
+            for item in items:
+                cls._add_targets(item, layer_id, part_layers, info)
+            infos.append(info)
+        return infos
+
+    @classmethod
+    def _add_targets(
+        cls,
+        item: DocItem,
+        layer_id: str,
+        part_layers: dict[str, list[str | None]],
+        info: SourceLayerInfo,
+    ) -> None:
+        """Name the biggest item of this subtree that *layer_id* covers.
+
+        A group fully covered by the layer stands for all of it, so the
+        walk stops there. A group only partly covered is entered, and the
+        parts of it the layer covers are named instead.
+        """
+        covers = cls._covers_everything(item, layer_id, part_layers)
+        if covers:
+            info.target_uids.append(item.uid)
+            return
+        if isinstance(item, Group):
+            for child in item.children:
+                cls._add_targets(child, layer_id, part_layers, info)
+
+    @staticmethod
+    def _covers_everything(
+        item: DocItem,
+        layer_id: str,
+        part_layers: dict[str, list[str | None]],
+    ) -> bool:
+        """Whether *layer_id* covers every part of an item.
+
+        A part is covered by the layers it was placed for. A group is
+        covered only when the layer covers all of its parts, which is
+        what lets the group stand in for them.
+        """
+        if isinstance(item, WorkPiece):
+            parts: list[WorkPiece] = [item]
+        elif isinstance(item, Group):
+            parts = item.all_workpieces
+        else:
+            return False
+        if not parts:
+            return False
+        return all(layer_id in part_layers.get(part.uid, []) for part in parts)
 
     @staticmethod
     def _layer_colors(
         layout_plan: list[LayoutItem],
-        layer_order: list[str] | None,
+        layers: list[SourceLayer],
     ) -> dict[str, str]:
         """The color each source layer contributes to the document.
 
         A layer the source colors itself keeps that color. Every other
-        layer takes the next unused palette color, assigned in
-        ``layer_order`` — which lists all of the file's layers, not only
-        the active ones. Assigning over the full order is what keeps a
-        layer's color stable while the user toggles other layers: seeding
-        the palette from the active selection instead would let a hidden
-        layer free its color and shift every layer after it.
+        layer takes the next unused palette color, assigned over
+        ``layers`` — all of the file's layers, not only the active ones.
+        Assigning over the full order is what keeps a layer's color stable
+        while the user toggles other layers: seeding the palette from the
+        active selection would let a hidden layer free its color and shift
+        every layer after it.
         """
-        explicit: dict[str, str] = {}
-        for item in layout_plan:
-            if item.layer_id and item.color:
-                explicit.setdefault(item.layer_id, item.color)
+        explicit = ItemAssembler._declared_colors(layout_plan, layers)
+        order = ItemAssembler._layer_color_order(layout_plan, layers)
+        return ItemAssembler._assign_palette_colors(order, explicit)
 
-        order = list(layer_order or [])
-        for item in layout_plan:
-            if item.layer_id and item.layer_id not in order:
-                order.append(item.layer_id)
+    @staticmethod
+    def _declared_colors(
+        layout_plan: list[LayoutItem],
+        layers: list[SourceLayer],
+    ) -> dict[str, str]:
+        """The colors the source defines, keyed by layer id.
 
+        A source that names a color per layer is the authority on it: the
+        layer keeps that color, which is what makes a color-keyed import
+        come out in the file's own colors. An item's color only fills in
+        for a layer the source has no color for, since an item that
+        covers several layers cannot say which of them it stands for.
+        """
+        explicit: dict[str, str] = {
+            layer.layer_id: layer.color
+            for layer in layers
+            if layer.layer_id and layer.color
+        }
+        for item in _walk_layout(layout_plan):
+            if not item.color:
+                continue
+            for layer_id in item.layer_ids:
+                if layer_id and layer_id not in explicit:
+                    explicit[layer_id] = item.color
+        return explicit
+
+    @staticmethod
+    def _layer_color_order(
+        layout_plan: list[LayoutItem],
+        layers: list[SourceLayer],
+    ) -> list[str]:
+        """Every layer in file order, then any the plan names beyond it."""
+        order = [layer.layer_id for layer in layers if layer.layer_id]
+        for item in _walk_layout(layout_plan):
+            for layer_id in item.layer_ids:
+                if layer_id and layer_id not in order:
+                    order.append(layer_id)
+        return order
+
+    @staticmethod
+    def _assign_palette_colors(
+        order: list[str], explicit: dict[str, str]
+    ) -> dict[str, str]:
+        """Give every layer without a declared color the next free one."""
         assigned: dict[str, str] = dict(explicit)
         used = set(explicit.values())
         for layer_id in order:
@@ -390,9 +526,9 @@ class ItemAssembler:
         geometries: dict[str | None, Geometry],
     ) -> Geometry | None:
         """The geometry a layout item refers to when it carries none."""
-        if item.layer_id is not None:
+        if item.layer_ids:
             # Split strategy: get geometry for the specific layer
-            return geometries.get(item.layer_id)
+            return geometries.get(item.layer_ids[0])
         # Merge strategy: combine all available geometries
         if not geometries:
             return None
@@ -401,3 +537,48 @@ class ItemAssembler:
             if geo and not geo.is_empty():
                 merged_geo.extend(geo)
         return merged_geo if not merged_geo.is_empty() else None
+
+
+def _groups_innermost_first(items: list[DocItem]) -> list[Group]:
+    """Every Group in the tree, deepest first.
+
+    Fitting a group rebases its children onto it, so a nested group has
+    to be fitted before its parent measures it.
+    """
+    found: list[tuple[int, Group]] = []
+
+    def walk(item: DocItem, depth: int) -> None:
+        if isinstance(item, Group):
+            found.append((depth, item))
+        for child in item.children:
+            walk(child, depth + 1)
+
+    for item in items:
+        walk(item, 0)
+    found.sort(key=lambda pair: pair[0], reverse=True)
+    return [group for _depth, group in found]
+
+
+def _walk_layout(items: list[LayoutItem]):
+    """Every layout item, depth first."""
+    for item in items:
+        yield item
+        yield from _walk_layout(item.children)
+
+
+def _layer_name(
+    layers_by_id: dict[str | None, SourceLayer], layer_id: str | None
+) -> str:
+    """A layer's name, falling back to its id."""
+    layer = layers_by_id.get(layer_id)
+    if layer is not None and layer.name:
+        return layer.name
+    return layer_id or ""
+
+
+def _layer_settings(
+    layers_by_id: dict[str | None, SourceLayer], layer_id: str | None
+) -> dict[str, Any] | None:
+    """The settings the source file gives a layer."""
+    layer = layers_by_id.get(layer_id)
+    return layer.settings if layer is not None else None

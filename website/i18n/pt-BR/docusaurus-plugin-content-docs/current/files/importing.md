@@ -44,37 +44,51 @@ operações a laser. A qualidade depende da configuração da vetorização.
 
 ### O diálogo de importação
 
-O Rayforge possui um diálogo de importação unificado que oferece visualização em tempo real e opções
-de configuração para todos os tipos de arquivo suportados. O diálogo permite:
+O Rayforge oferece um diálogo de importação unificado com pré-visualização ao vivo e opções de
+configuração para todos os tipos de arquivo suportados. O diálogo permite:
 
-- **Visualizar a importação** antes de adicioná-la ao documento
-- **Configurar as definições de vetorização** para imagens raster
-- **Escolher o método de importação** para arquivos SVG (vetores diretos ou vetorização)
-- **Ajustar parâmetros** como limiar, inverter e limiar automático
+- **Pré-visualizar a importação** antes de adicioná-la ao documento
+- **Configurar o traçado** para imagens raster
+- **Escolher o método de importação** para arquivos SVG (vetores diretos ou traçado)
+- **Ajustar parâmetros** como limite, inverter e limite automático
 
-![Diálogo de importação](/screenshots/import-dialog.webp)
+![Diálogo de importação](/screenshots/import-dialog-svg.webp)
 
-### Modo de Importação de Camadas
+### Configurações de importação
 
-Ao importar arquivos que contêm múltiplas camadas (como arquivos SVG ou PDF com camadas nomeadas), o
-diálogo oferece três formas de mapear as camadas de origem para os fluxos de trabalho:
+**Modo de importação** oferece as formas de ler um formato e só aparece quando há mais de uma:
 
-- **Mapear para Existentes**: Corresponda as camadas importadas aos fluxos de trabalho existentes. A
-  primeira camada de origem é colocada no primeiro fluxo de trabalho do seu projeto, a segunda no
-  segundo e assim por diante. Este é o padrão e funciona bem quando seu documento já tem fluxos de
-  trabalho configurados.
-- **Novos Fluxos de Trabalho**: Cria um novo fluxo de trabalho no documento para cada camada
-  importada. Isso mantém o conteúdo importado separado do trabalho existente.
-- **Achatar**: Mescla todas as camadas importadas em um único fluxo de trabalho. Útil quando você
-  quer tudo em um fluxo de trabalho independentemente da estrutura original.
+- **Usar vetores originais** importa a geometria armazenada no arquivo.
+- **Importar imagem inteira** traz a imagem como uma única figura.
+- **Traçar imagem** converte um bitmap em vetores, com as configurações de traçado logo abaixo.
 
-**Agrupar camadas importadas** é independente dessa escolha. Quando ativada, todas as peças
-importadas do arquivo são colocadas em um único grupo, para que o gráfico possa ser movido,
-escalado, alinhado e invertido como uma unidade. Cada peça permanece no fluxo de trabalho da sua
-camada de origem e mantém suas próprias etapas e configurações, então um SVG com várias camadas
-ainda pode ser cortado e gravado com fluxos de trabalho diferentes. Selecione o grupo e escolha
-**Desagrupar** quando quiser editar as peças individualmente. A opção fica desativada quando
-**Achatar** mescla as camadas em uma única peça.
+Formatos com uma única forma de leitura escondem a escolha, e o grupo passa a conter apenas as
+configurações dessa forma.
+
+### Origem das camadas
+
+**Origem das camadas** decide em que a importação divide o arquivo, o que por sua vez decide os
+fluxos de trabalho e as etapas. Ela não altera os grupos e as peças: esses são sempre a estrutura
+que o arquivo tem.
+
+Todo formato oferece **Importação plana**, que coloca tudo em um fluxo de trabalho. Formatos que
+conseguem expressar mais também oferecem as camadas do próprio arquivo, e alguns oferecem **Cores**,
+uma unidade por cor do arquivo. Escolher **Importação plana** esconde a lista de camadas, porque não
+há nada a selecionar.
+
+Um arquivo com uma única camada ainda a lista. A última camada restante não pode ser desligada, de
+modo que uma importação sempre traz algo.
+
+### Fluxos de trabalho
+
+**Fluxo de trabalho** decide para onde vão as peças importadas. **Novo fluxo de trabalho** é o
+padrão: cada camada de origem ganha um fluxo próprio, de modo que o conteúdo importado fica separado
+do que já existe no documento. Escolher um fluxo existente em vez disso adiciona todas as peças
+importadas a ele.
+
+O diálogo é o mesmo para todos os formatos. O que muda é o que cada formato consegue expressar: um
+arquivo vetorial oferece suas camadas, um bitmap oferece as configurações de traçado, e um formato
+sem escolha própria esconde o grupo de configurações por completo.
 
 ### Método 1: Menu Arquivo
 
@@ -295,6 +309,17 @@ O diálogo de importação mostra uma visualização em tempo real de como seu S
 - Imagens raster incorporadas (exportar separadamente)
 - Texto (converter em caminhos primeiro)
 
+### Grupos
+
+Os grupos do desenho chegam como grupos no Rayforge, de modo que uma unidade organizada no seu
+editor pode ser movida, dimensionada ou excluída como um todo. Grupos aninhados dentro de outros
+grupos chegam aninhados da mesma forma, então a estrutura que você organizou é a estrutura que você
+edita.
+
+Uma camada não é um grupo: ela continua sendo uma camada, e os grupos dentro dela se tornam grupos
+no documento. Formas fora de qualquer grupo permanecem peças separadas, ou vão para a camada **Não
+agrupado** quando estão fora de toda camada nomeada.
+
 ---
 
 ## Importação DXF
@@ -432,6 +457,14 @@ antes de importar.
 Isso é especialmente útil para PDFs exportados de softwares de design como Illustrator ou Inkscape,
 onde os caminhos vetoriais estão limpos e bem organizados.
 
+### Texto
+
+O texto é importado como contornos de glifos, então é cortado e gravado como o resto do desenho. O
+Rayforge usa a fonte incorporada no PDF quando existe; caso contrário, substitui pela fonte do
+sistema mais próxima. Fontes Type3, escrita vertical e fontes que usam um CMap diferente de Identity
+são ignoradas. Quando um glifo de uma fonte incorporada não pode ser usado, o Rayforge avisa nas
+advertências de importação e desenha o substituto do sistema.
+
 ### Fallback: Renderizar e vetorizar
 
 Para PDFs que não contêm dados vetoriais utilizáveis — documentos digitalizados, fotos incorporadas,
@@ -492,6 +525,19 @@ configurações de laser ajustáveis.
   camadas do LightBurn são preservadas
 - **Validar caminhos** — Confirmar se todos os caminhos de corte estão presentes e corretamente
   posicionados
+
+### Grupos
+
+Os grupos do projeto chegam como grupos no Rayforge, de modo que uma unidade organizada no LightBurn
+pode ser movida, dimensionada ou excluída como um todo. Um grupo se torna um grupo no documento que
+contém uma peça para cada camada sobre a qual o grupo desenha; a camada em si permanece um objeto
+separado, e cada peça referencia a camada de onde veio. Cada peça é atribuída ao fluxo de trabalho
+dessa camada, então um grupo que abrange várias camadas continua cortando cada camada com suas
+próprias configurações.
+
+Grupos aninhados dentro de outros grupos chegam aninhados da mesma forma, então a estrutura que você
+organizou no LightBurn é a estrutura que você edita no Rayforge. Formas fora de qualquer grupo
+permanecem peças separadas.
 
 ### Limitações
 

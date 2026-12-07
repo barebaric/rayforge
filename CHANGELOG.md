@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   convex outline of the design, each with or without the raster
   overscan margin, for round or irregular material (#560)
 
+- PDF import: text is converted to glyph outlines, using the font embedded
+  in the PDF when there is one and the closest system font otherwise. Type3
+  fonts, vertical writing and non-Identity CMaps are skipped. Pages are
+  read as displayed, so the crop box and rotation are applied; content
+  outside the page box is not imported. The reader skips dotted lines and
+  reports unreadable content, unsupported fonts and missing glyphs as
+  import warnings
+
 - Sidebar: Shift-click extends the selection over the rows between the
   previous row and the clicked row, Ctrl-click adds or removes a single
   row, and Ctrl+Shift-click adds the range to the current selection. The

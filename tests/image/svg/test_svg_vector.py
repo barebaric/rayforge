@@ -92,7 +92,7 @@ def test_parse_valid_vector_data(vector_importer):
 def test_get_doc_items_alignment(vector_importer):
     """Verifies World Space alignment."""
     # Use a spec that forces merge, which is the default for layerless SVGs
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
     import_result = vector_importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
@@ -145,72 +145,6 @@ def test_layer_separation_and_positioning():
     wx2, wy2 = wp2.get_world_transform().transform_point((0, 0))
     assert wx2 == pytest.approx(90.0, abs=1e-4)
     assert wy2 == pytest.approx(0.0, abs=1e-4)
-
-
-def test_group_imported_layers_wraps_svg_layers():
-    """The import option keeps the layers' positions in one group."""
-    importer = SvgVectorImporter(SVG_GROUPS, Path("groups.svg"))
-    manifest = importer.scan()
-    layer_ids = [layer.id for layer in manifest.layers]
-    spec = PassthroughSpec(
-        active_layer_ids=layer_ids,
-        layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
-        group_imported_layers=True,
-    )
-    import_result = importer.get_doc_items(vectorization_spec=spec)
-    assert import_result is not None
-    payload = import_result.payload
-
-    assert payload is not None
-    assert len(payload.items) == 1
-    group = payload.items[0]
-    assert isinstance(group, Group)
-    assert group.name == "groups"
-    assert [info.name for info in payload.source_layers] == ["g1", "g2"]
-
-    children = {child.name: child for child in group.children}
-    assert set(children) == {"g1", "g2"}
-    wx1, wy1 = children["g1"].get_world_transform().transform_point((0, 0))
-    assert wx1 == pytest.approx(0.0, abs=1e-4)
-    assert wy1 == pytest.approx(90.0, abs=1e-4)
-    wx2, wy2 = children["g2"].get_world_transform().transform_point((0, 0))
-    assert wx2 == pytest.approx(90.0, abs=1e-4)
-    assert wy2 == pytest.approx(0.0, abs=1e-4)
-
-
-def test_nested_transforms_applied():
-    """Test that group transforms are applied to the geometry."""
-    importer = SvgVectorImporter(SVG_TRANSFORM, Path("trans.svg"))
-    # Force merge
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.FLATTEN)
-    import_result = importer.get_doc_items(spec)
-    assert import_result is not None
-    payload = import_result.payload
-
-    assert payload is not None
-    item = payload.items[0]
-    # Content rect at (20,20). Padded bounds: 19.8, 19.8, 20.4, 20.4
-    # Y-inverted: 100 - (19.8+20.4) = 59.8
-    wx, wy = item.matrix.transform_point((0, 0))
-    assert wx == pytest.approx(19.8)
-    assert wy == pytest.approx(59.8)
-
-
-def test_vectorize_handles_layerless_svg():
-    """Ensure Vectorize handles SVGs without explicit layer groups."""
-    importer = SvgVectorImporter(SVG_BASIC)
-    parse_res = importer.parse()
-    assert parse_res is not None
-    # Parse will find no explicit layers
-    assert len(parse_res.layers) == 0
-
-    # Vectorize should find the geometry anyway via its fallback.
-    result = importer.vectorize(parse_res, PassthroughSpec())
-    assert result is not None
-    # It should populate a single geometry under the 'None' key
-    assert len(result.geometries_by_layer) == 1
-    assert None in result.geometries_by_layer
-    assert not result.geometries_by_layer[None].is_empty()
 
 
 def test_scan_detects_color_layers():
@@ -500,3 +434,169 @@ def test_orphan_geometry_deselected_stays_out():
     payload = import_result.payload
     assert payload is not None
     assert [item.name for item in payload.items] == ["g1"]
+
+
+SVG_NESTED = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="L1" inkscape:label="Cut">
+    <g id="outer" inkscape:label="Outer">
+      <rect x="0" y="0" width="10" height="10"/>
+      <g id="inner" inkscape:label="Inner">
+        <rect x="20" y="0" width="5" height="5"/>
+      </g>
+    </g>
+  </g>
+</svg>
+"""
+
+
+class TestSvgNestedGroups:
+    """A <g> that is not a layer becomes a group in the document."""
+
+    @staticmethod
+    def _import():
+        importer = SvgVectorImporter(SVG_NESTED, Path("nested.svg"))
+        spec = PassthroughSpec(active_layer_ids=["L1"])
+        result = importer.get_doc_items(spec)
+        assert result is not None and result.payload is not None
+        return result.payload
+
+    def test_a_group_inside_a_layer_becomes_a_group(self):
+        payload = self._import()
+        (layer,) = payload.items
+        (group,) = layer.children
+        assert isinstance(group, Group)
+        assert group.name == "Outer"
+
+    def test_a_nested_group_stays_inside_its_parent(self):
+        payload = self._import()
+        (layer,) = payload.items
+        (outer,) = [c for c in layer.children if isinstance(c, Group)]
+        (inner,) = [c for c in outer.children if isinstance(c, Group)]
+        assert inner.name == "Inner"
+        (part,) = inner.children
+        assert isinstance(part, WorkPiece)
+        segment = part.source_segment
+        assert segment is not None
+        assert segment.layer_id == "L1"
+
+    def test_a_layer_holding_groups_is_a_document_group(self):
+        """The layer holds groups, so it is a group of the file too."""
+        payload = self._import()
+        (layer,) = payload.items
+        assert layer.name == "Cut"
+
+    def test_the_layer_covers_the_whole_group_once(self):
+        """One layer covers the whole tree, so it names the outer group."""
+        payload = self._import()
+        (group,) = payload.items
+        (info,) = payload.source_layers
+        assert info.target_uids == [group.uid]
+
+
+SVG_TWO_GROUPS_AND_EMPTY = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="layer1" inkscape:label="Image">
+    <g id="g68">
+      <path id="path-a" d="M0 0 L10 0 L10 10 Z" style="fill:#ff0000"/>
+      <path id="path-b" d="M20 0 L30 0 L30 10 Z" style="fill:#00ff00"/>
+    </g>
+    <g id="g55" transform="translate(-10,-10)"/>
+  </g>
+</svg>
+"""
+
+
+class TestSvgGroupShapes:
+    """Each path is its own part, and empty groups are kept."""
+
+    def _import(self, source=LayerSource.LAYERS):
+        importer = SvgVectorImporter(
+            SVG_TWO_GROUPS_AND_EMPTY, Path("groups.svg")
+        )
+        result = importer.get_doc_items(
+            PassthroughSpec(
+                active_layer_ids=["layer1"],
+                layer_source=source,
+            )
+        )
+        assert result is not None and result.payload is not None
+        return result.payload
+
+    def test_each_path_becomes_its_own_part(self):
+        """A path is the smallest thing the file draws."""
+        payload = self._import()
+        (layer,) = payload.items
+        groups = [c for c in layer.children if isinstance(c, Group)]
+        assert [group.name for group in groups] == ["g68", "g55"]
+        parts = [c for c in groups[0].children if isinstance(c, WorkPiece)]
+        assert len(parts) == 2
+
+    def test_a_group_that_draws_nothing_is_kept(self):
+        """The file states the group, so the document keeps it."""
+        payload = self._import()
+        (layer,) = payload.items
+        empty = [c for c in layer.children if c.name == "g55"]
+        assert len(empty) == 1
+        assert empty[0].children == []
+
+    def test_a_part_is_named_after_its_path(self):
+        """The path is what the part is; the layer is not its name."""
+        payload = self._import()
+        (layer,) = payload.items
+        group = next(c for c in layer.children if c.name == "g68")
+        names = [c.name for c in group.children if isinstance(c, WorkPiece)]
+        assert names == ["path-a", "path-b"]
+
+    def test_a_flat_import_keeps_the_group_tree(self):
+        """A flat import decides the steps, not the document."""
+        payload = self._import(LayerSource.FLAT)
+        (layer,) = payload.items
+        groups = [c for c in layer.children if isinstance(c, Group)]
+        assert [group.name for group in groups] == ["g68", "g55"]
+        parts = [c for c in groups[0].children if isinstance(c, WorkPiece)]
+        assert len(parts) == 2
+
+
+class TestLayerSourceLeavesGroupsAlone:
+    """The layer source decides the steps, never the document objects."""
+
+    def _tree(self, source):
+        importer = SvgVectorImporter(SVG_NESTED, Path("nested.svg"))
+        # A color source keys its layers by color, so naming the layer
+        # would filter everything out; the sources are compared with all
+        # layers of the file selected.
+        result = importer.get_doc_items(PassthroughSpec(layer_source=source))
+        assert result is not None and result.payload is not None
+        payload = result.payload
+
+        def shape_of(item):
+            # Names are the source's business (a color source names a
+            # part after its color), so only the structure is compared.
+            return (
+                type(item).__name__,
+                [shape_of(child) for child in item.children],
+            )
+
+        return [shape_of(item) for item in payload.items], payload
+
+    def test_every_source_produces_the_same_tree(self):
+        """The file's structure survives whatever the source decides."""
+        trees = [
+            self._tree(source)[0]
+            for source in (
+                LayerSource.LAYERS,
+                LayerSource.COLORS,
+                LayerSource.FLAT,
+            )
+        ]
+        assert trees[0] == trees[1] == trees[2]
+
+    def test_a_flat_source_still_reports_its_layers(self):
+        """Flat decides the steps, so the parts still say where they are."""
+        _, payload = self._tree(LayerSource.FLAT)
+        assert payload.source_layers
