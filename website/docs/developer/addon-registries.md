@@ -403,10 +403,9 @@ modify them through the UI.
 
 ## Activation Registry
 
-The activation registry (`ActivationRegistry`,
-`rayforge.core.addon_mgr.activation`) holds one callback per addon, which Rayforge runs when the
-addon starts being in effect. It is a registry rather than a hook because pluggy hooks broadcast to
-every addon, and activation has to reach exactly one.
+The activation registry (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) holds one callback
+per addon, which Rayforge runs when the addon starts being in effect. It is a registry rather than a
+hook because pluggy hooks broadcast to every addon, and activation has to reach exactly one.
 
 ### Registering an Activation
 
@@ -421,14 +420,16 @@ def register_activations(activation_registry):
 
 def on_activate(context):
     if context.reason is ActivationReason.ENABLED:
-        present_my_setup_dialog()
+        present_my_setup_dialog(context.tier)
 ```
 
 The callback receives an `ActivationContext` with:
 
 - `addon_name` — the addon being activated.
-- `reason` — `STARTUP` (the addon was already enabled when the app launched) or `ENABLED` (the user
-  just turned it on).
+- `reason` — `STARTUP` (the addon was already enabled when the app launched), `ENABLED` (the user
+  just turned it on), or `TIER_CHANGED` (a licence arrived and changed the tier).
+- `tier` — the resolved tier id, or `""`. This is a local hint read from the manifest, never a
+  security boundary.
 
 ### Other Methods
 

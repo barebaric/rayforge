@@ -45,6 +45,8 @@ class ActivationReason(Enum):
     STARTUP = auto()
     #: The user just enabled the addon in the Addon Manager.
     ENABLED = auto()
+    #: A licence or tier change made the addon active.
+    TIER_CHANGED = auto()
 
 
 @dataclass(frozen=True)
@@ -53,6 +55,10 @@ class ActivationContext:
 
     addon_name: str
     reason: ActivationReason
+    #: The addon's active tier, empty when it has none. A callback uses
+    #: this to decide whether to upsell; it is never a security boundary,
+    #: because it comes from a local manifest.
+    tier: str = ""
 
 
 ActivationCallback = Callable[[ActivationContext], None]
@@ -64,7 +70,7 @@ class ActivationRegistry:
 
     The callback is expected to be quick and to present its own UI; it
     runs on the main thread at a point where the window is already up
-    for ``ENABLED``.
+    for ``ENABLED`` and ``TIER_CHANGED``.
     """
 
     def __init__(self) -> None:
@@ -95,7 +101,12 @@ class ActivationRegistry:
         """Whether the addon asked to be activated."""
         return addon_name in self._callbacks
 
-    def run(self, addon_name: str, reason: ActivationReason) -> bool:
+    def run(
+        self,
+        addon_name: str,
+        reason: ActivationReason,
+        tier: str = "",
+    ) -> bool:
         """Activates one addon. Returns whether it had a callback.
 
         A failing callback must not stop the addon from being usable:
@@ -107,7 +118,9 @@ class ActivationRegistry:
         if callback is None:
             return False
 
-        context = ActivationContext(addon_name=addon_name, reason=reason)
+        context = ActivationContext(
+            addon_name=addon_name, reason=reason, tier=tier
+        )
         try:
             callback(context)
         except Exception:

@@ -21,12 +21,13 @@ def test_a_registered_callback_receives_its_context():
     seen = []
     registry.register(ADDON, seen.append)
 
-    ran = registry.run(ADDON, ActivationReason.ENABLED)
+    ran = registry.run(ADDON, ActivationReason.ENABLED, tier="pro")
 
     assert ran is True
     assert len(seen) == 1
     assert seen[0].addon_name == ADDON
     assert seen[0].reason is ActivationReason.ENABLED
+    assert seen[0].tier == "pro"
 
 
 def test_only_the_named_addon_is_activated():

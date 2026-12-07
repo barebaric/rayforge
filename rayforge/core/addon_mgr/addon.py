@@ -74,6 +74,122 @@ class AddonAuthor:
 
 
 @dataclass
+class AddonTier:
+    """
+    One level an addon can be activated at.
+
+    Tiers let an addon ship useful in a free mode and unlock more when
+    the user buys. The first tier declared in the manifest is the
+    default, so it is the one that must not require a purchase.
+
+    Attributes:
+        id: Stable identifier, e.g. ``"free"`` or ``"pro"``. It is what
+            the addon compares against, so it must not be translated.
+        name: Human-readable name shown to the user.
+        purchase_url: Where to buy this tier.
+        product_id: Single store product that grants this tier.
+        product_ids: Several store products that grant this tier.
+        patreon_tier_ids: Patreon tier IDs that grant access.
+    """
+
+    id: str
+    name: str = ""
+    purchase_url: str = ""
+    product_id: str = ""
+    product_ids: list[str] = field(default_factory=list)
+    patreon_tier_ids: list[str] = field(default_factory=list)
+
+    @property
+    def display_name(self) -> str:
+        """The name to show, falling back to the identifier."""
+        return self.name or self.id
+
+    @property
+    def can_be_purchased(self) -> bool:
+        """Whether there is somewhere to send a user who wants this tier.
+
+        An empty ``purchase_url`` means the tier cannot be bought yet,
+        and every surface that would offer a purchase must stay silent
+        rather than show a link that goes nowhere.
+        """
+        return bool(self.purchase_url.strip())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AddonTier | None":
+        """Parses one tier, or None when it has no usable identifier."""
+        if not isinstance(data, dict):
+            return None
+        tier_id = str(data.get("id") or "").strip()
+        if not tier_id:
+            return None
+        return cls(
+            id=tier_id,
+            name=str(data.get("name") or ""),
+            purchase_url=str(data.get("purchase_url") or ""),
+            product_id=str(data.get("product_id") or ""),
+            product_ids=_str_list(data.get("product_ids")),
+            patreon_tier_ids=_str_list(data.get("patreon_tier_ids")),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serializes the tier, omitting empty fields."""
+        result: dict[str, Any] = {"id": self.id}
+        if self.name:
+            result["name"] = self.name
+        if self.purchase_url:
+            result["purchase_url"] = self.purchase_url
+        if self.product_id:
+            result["product_id"] = self.product_id
+        if self.product_ids:
+            result["product_ids"] = self.product_ids
+        if self.patreon_tier_ids:
+            result["patreon_tier_ids"] = self.patreon_tier_ids
+        return result
+
+    def as_license_config(self) -> dict[str, Any]:
+        """The shape :class:`LicenseValidator` expects for this tier."""
+        return {
+            "product_id": self.product_id,
+            "product_ids": self.product_ids,
+            "patreon_tier_ids": self.patreon_tier_ids,
+        }
+
+
+def _str_list(raw: Any) -> list[str]:
+    """Coerces a YAML value into a list of strings."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        return []
+    return [str(item) for item in raw if item]
+
+
+def _parse_tiers(raw: Any) -> list[AddonTier]:
+    """Parses the ``license.tiers`` list, dropping unusable entries.
+
+    A tier without an id cannot be matched by an addon, so it is
+    skipped rather than silently replaced by an empty string. Duplicate
+    ids keep the first occurrence, which makes the default tier
+    unambiguous.
+    """
+    if not isinstance(raw, list):
+        return []
+    tiers: list[AddonTier] = []
+    seen: set[str] = set()
+    for item in raw:
+        tier = AddonTier.from_dict(item)
+        if tier is None:
+            logger.warning("Ignoring an addon tier without an 'id'")
+            continue
+        if tier.id in seen:
+            logger.warning("Ignoring duplicate addon tier id '%s'", tier.id)
+            continue
+        seen.add(tier.id)
+        tiers.append(tier)
+    return tiers
+
+
+@dataclass
 class AddonLicense:
     """
     Represents licensing information for an addon.
@@ -85,6 +201,7 @@ class AddonLicense:
         product_id: Product identifier for license validation.
         product_ids: List of product identifiers for license validation.
         patreon_tier_ids: List of Patreon tier IDs that grant access.
+        tiers: Ordered activation levels; the first is the default.
     """
 
     name: str = ""
@@ -93,6 +210,17 @@ class AddonLicense:
     product_id: str = ""
     product_ids: list[str] = field(default_factory=list)
     patreon_tier_ids: list[str] = field(default_factory=list)
+    tiers: list[AddonTier] = field(default_factory=list)
+
+    @property
+    def has_tiers(self) -> bool:
+        """Whether the addon declares activation levels."""
+        return bool(self.tiers)
+
+    @property
+    def default_tier(self) -> AddonTier | None:
+        """The tier an addon is at without any purchase."""
+        return self.tiers[0] if self.tiers else None
 
     @classmethod
     def from_dict(
@@ -116,6 +244,7 @@ class AddonLicense:
             product_id=data.get("product_id", ""),
             product_ids=product_ids if isinstance(product_ids, list) else [],
             patreon_tier_ids=tier_ids if isinstance(tier_ids, list) else [],
+            tiers=_parse_tiers(data.get("tiers")),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -133,6 +262,8 @@ class AddonLicense:
             result["product_ids"] = self.product_ids
         if self.patreon_tier_ids:
             result["patreon_tier_ids"] = self.patreon_tier_ids
+        if self.tiers:
+            result["tiers"] = [tier.to_dict() for tier in self.tiers]
         return result
 
     def get_all_product_ids(self) -> list[str]:
@@ -459,7 +590,6 @@ class Addon:
                 long_description=data.get("long_description", ""),
                 screenshots=_parse_local_screenshots(data.get("screenshots")),
             )
-
             return cls(path=addon_dir, metadata=metadata)
 
         except AddonValidationError:

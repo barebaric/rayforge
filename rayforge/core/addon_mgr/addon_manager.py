@@ -47,6 +47,7 @@ from .addon import (
     AddonAuthor,
     AddonMetadata,
     AddonProvides,
+    AddonTier,
     AddonValidationError,
     VersionType,
 )
@@ -795,6 +796,11 @@ class AddonManager:
         """
         Check if addon requires and has valid license.
 
+        A tiered addon always loads: its default tier is the one that
+        needs no purchase, and the addon decides for itself what the
+        higher tiers unlock. Blocking it here would make the free mode
+        unreachable.
+
         Returns:
             Tuple of (is_allowed, message, purchase_url)
         """
@@ -806,9 +812,106 @@ class AddonManager:
         if not license_config or not license_config.required:
             return True, "", ""
 
+        if license_config.has_tiers:
+            return True, "", ""
+
         return self.license_validator.check_license(
             addon.metadata.name, license_config.to_dict()
         )
+
+    def get_active_tier(self, addon_name: str) -> str:
+        """
+        The tier an addon is currently at.
+
+        Returns the highest declared tier whose licence validates, so a
+        user holding two licences gets the better one. Falls back to the
+        addon's default tier, and to an empty string for an addon that
+        declares no tiers at all.
+
+        This is a client-side answer read from a local manifest. It may
+        drive UI affordances, but anything a server delivers must be
+        gated by that server: a patched client can claim any tier.
+        """
+        addon = (
+            self.loaded_addons.get(addon_name)
+            or self.disabled_addons.get(addon_name)
+            or self.license_required_addons.get(addon_name)
+        )
+        if addon is None:
+            return ""
+
+        license_config = addon.metadata.license
+        if not license_config or not license_config.has_tiers:
+            return ""
+
+        default = license_config.default_tier
+        default_id = default.id if default else ""
+
+        validator = self.license_validator
+        if validator is None:
+            return default_id
+
+        active_id = default_id
+        active_rank = 0
+        for rank, tier in enumerate(license_config.tiers):
+            if rank <= active_rank:
+                continue
+            config = tier.as_license_config()
+            if not any(config.values()):
+                continue
+            allowed, _, _ = validator.check_license(
+                addon_name, {**config, "required": True}
+            )
+            if allowed:
+                active_id = tier.id
+                active_rank = rank
+
+        return active_id
+
+    def get_tier(self, addon_name: str, tier_id: str):
+        """Looks up one of an addon's declared tiers by id."""
+        addon = self.loaded_addons.get(addon_name) or self.disabled_addons.get(
+            addon_name
+        )
+        if addon is None or not addon.metadata.license:
+            return None
+        for tier in addon.metadata.license.tiers:
+            if tier.id == tier_id:
+                return tier
+        return None
+
+    def get_upgrade_tier(self, addon_name: str) -> AddonTier | None:
+        """The tier a user at the current level could buy next.
+
+        Returns the cheapest not-yet-held tier that has somewhere to
+        send the user, or None when there is nothing to offer — either
+        because the addon declares no tiers, the user already holds the
+        highest one, or no tier is purchasable yet.
+
+        This is the single place the UI asks "is there an upgrade?",
+        so an addon with an empty ``purchase_url`` shows no purchase
+        affordance anywhere, without every caller repeating the check.
+        """
+        addon = (
+            self.loaded_addons.get(addon_name)
+            or self.disabled_addons.get(addon_name)
+            or self.license_required_addons.get(addon_name)
+        )
+        if addon is None or not addon.metadata.license:
+            return None
+
+        tiers: list[AddonTier] = addon.metadata.license.tiers
+        current_id = self.get_active_tier(addon_name)
+        current_rank = 0
+        for rank, tier in enumerate(tiers):
+            if tier.id == current_id:
+                current_rank = rank
+                break
+
+        for tier in tiers[current_rank + 1 :]:
+            if tier.can_be_purchased:
+                return tier
+        return None
 
     def _import_and_register(self, addon: Addon, entry_point: str | None):
         """
@@ -1468,12 +1571,15 @@ class AddonManager:
         """Runs an addon's activation callback, if it registered one.
 
         Kept separate so every path that makes an addon effective —
-        startup and enable — uses the same dispatch.
+        startup, enable, and a licence change — uses the same dispatch
+        and reports the same tier.
         """
         registry = self.registries.get("activation_registry")
         if not isinstance(registry, ActivationRegistry):
             return False
-        return registry.run(addon_name, reason)
+        return registry.run(
+            addon_name, reason, tier=self.get_active_tier(addon_name)
+        )
 
     def disable_addon(self, addon_name: str) -> bool:
         """
@@ -1788,6 +1894,11 @@ class AddonManager:
         """
         addon = self.license_required_addons.get(addon_name)
         if not addon:
+            # A tiered addon is never blocked, but its tier can still
+            # rise when a licence arrives, so tell it to re-read that.
+            if self._tiered(addon_name):
+                self.activate_addon(addon_name, ActivationReason.TIER_CHANGED)
+                return True, "Tier updated"
             return False, "Addon not in license-required state"
 
         allowed, message, _ = self._check_license(addon)
@@ -1807,6 +1918,15 @@ class AddonManager:
             return True, "License validated, addon loaded successfully"
 
         return False, "Failed to load addon after license validation"
+
+    def _tiered(self, addon_name: str) -> bool:
+        """Whether an addon declares activation tiers."""
+        addon = self.loaded_addons.get(addon_name) or self.disabled_addons.get(
+            addon_name
+        )
+        if addon is None or not addon.metadata.license:
+            return False
+        return addon.metadata.license.has_tiers
 
     def get_all_license_required_addons(self) -> dict[str, Addon]:
         """
