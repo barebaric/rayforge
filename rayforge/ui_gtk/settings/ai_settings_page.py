@@ -331,6 +331,9 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self._setup_ui()
 
     def _setup_ui(self) -> None:
+        # Constructing the service is what fills the kind registry, so
+        # it has to happen before the type choices below are built.
+        self._ai_service = get_context().ai_service
         self.name_row = Adw.EntryRow(title=_("Name"))
         self.name_row.connect("changed", self._on_name_changed)
         self.add(self.name_row)
@@ -505,14 +508,6 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
                 options[spec.key] = raw
         return options
 
-        self.test_row.set_subtitle(
-            _("Verify the provider configuration is working")
-        )
-        self.test_success_icon.set_visible(False)
-        self.test_error_icon.set_visible(False)
-        self.test_btn.set_sensitive(True)
-        return False
-
     def _get_provider_type(self) -> str:
         """The id of the kind selected in the dropdown."""
         kind = self._selected_kind()
@@ -597,9 +592,7 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
                 # Through the service's factory, not a hard-coded class:
                 # testing the wrong provider type silently reports
                 # success for a configuration that will not work.
-                provider = get_context().ai_service.create_transient(
-                    test_config
-                )
+                provider = self._ai_service.create_transient(test_config)
                 success, message = await provider.test_connection()
                 await provider.close()
 
