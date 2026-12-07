@@ -16,7 +16,7 @@ from rayforge.addon_mgr.activation import ActivationReason
 from rayforge.core.hooks import hookimpl
 from rayforge.ui_gtk.action_registry import MenuPlacement, action_registry
 
-from .settings import load_settings
+from .settings import load_settings, save_settings
 from .widgets.depth_dialog import DepthMapDialog
 from .widgets.settings_page import AICloudPage
 
@@ -61,8 +61,6 @@ def _on_activate(context) -> None:
 
 def _offer_setup() -> bool:
     """Opens the addon's settings page and marks the offer as made."""
-    from .settings import save_settings
-
     settings = load_settings()
     settings.activation_prompted = True
     save_settings(settings)

@@ -11,6 +11,8 @@ from __future__ import annotations
 import logging
 from io import BytesIO
 
+from PIL import Image
+
 from rayforge.core.workpiece import WorkPiece
 
 logger = logging.getLogger(__name__)
@@ -57,8 +59,6 @@ def workpiece_to_png(workpiece: WorkPiece) -> bytes:
 
 def preview_texture_bytes(png: bytes, max_edge: int = 320) -> bytes:
     """Downscales a PNG for display in the dialog."""
-    from PIL import Image
-
     with Image.open(BytesIO(png)) as image:
         image = image.convert("RGB")
         ratio = max_edge / max(image.size)

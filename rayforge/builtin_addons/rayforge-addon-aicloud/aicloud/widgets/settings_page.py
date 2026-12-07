@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from gettext import gettext as _
 
 import aiohttp
 from gi.repository import Adw, Gtk
@@ -29,30 +30,38 @@ class AICloudPage(Adw.PreferencesPage):
     """Contributes the AI Depth settings page."""
 
     def __init__(self, **kwargs):
-        super().__init__(**kwargs)
+        # The settings window builds its sidebar from these two
+        # properties: title as the label, icon_name through get_icon().
+        # They belong to the widget, not to this addon's markup, so they
+        # are set here rather than by overriding accessors.
+        super().__init__(
+            title=_("AI Depth"),
+            icon_name="ai-symbolic",
+            **kwargs,
+        )
         self.connect("map", lambda *_: track_settings_view())
         self._settings = load_settings()
 
         group = Adw.PreferencesGroup(
-            title="AI Depth",
-            description="Server used to convert photos into depth maps.",
+            title=_("AI Depth"),
+            description=_("Server used to convert photos into depth maps."),
         )
 
-        self._url_row = Adw.EntryRow(title="Server URL")
+        self._url_row = Adw.EntryRow(title=_("Server URL"))
         self._url_row.set_text(self._settings.server_url)
         group.add(self._url_row)
 
-        self._key_row = Adw.PasswordEntryRow(title="API Key")
+        self._key_row = Adw.PasswordEntryRow(title=_("API Key"))
         self._key_row.set_text(self._settings.api_key)
         group.add(self._key_row)
 
-        self._status = Adw.ActionRow(title="Not checked yet")
-        test_button = Gtk.Button(label="Test", valign=Gtk.Align.CENTER)
+        self._status = Adw.ActionRow(title=_("Not checked yet"))
+        test_button = Gtk.Button(label=_("Test"), valign=Gtk.Align.CENTER)
         test_button.connect("clicked", lambda *_: self._test())
         self._status.add_suffix(test_button)
         group.add(self._status)
 
-        save_button = Gtk.Button(label="Save")
+        save_button = Gtk.Button(label=_("Save"))
         save_button.add_css_class("suggested-action")
         save_button.connect("clicked", lambda *_: self._save())
         save_row = Adw.ActionRow()
@@ -159,14 +168,10 @@ class AICloudPage(Adw.PreferencesPage):
         future.add_done_callback(done)
 
     def _save(self):
-        from gettext import gettext as _
-
         save_settings(self._current())
         self._status.set_title(_("Saved"))
 
     def _test(self):
-        from gettext import gettext as _
-
         settings = self._current()
         if not settings.api_key:
             self._status.set_title(_("Enter an API key first."))

@@ -14,6 +14,7 @@ would vanish from the Pages breakdown.
 from __future__ import annotations
 
 import logging
+from gettext import gettext as _
 
 from rayforge.usage import get_usage_tracker
 
@@ -34,15 +35,11 @@ def _track(path: str, title: str) -> None:
 
 def track_depth_view() -> None:
     """Reported when the dialog opens."""
-    from gettext import gettext as _
-
     _track(DEPTH_VIEW_PATH, _("AI Depth Map"))
 
 
 def track_depth_generated(*, enhanced: bool, model: str) -> None:
     """Reported after a successful conversion."""
-    from gettext import gettext as _
-
     del model  # The server reports the model; a path would fragment it.
     suffix = "enhanced" if enhanced else "faithful"
     _track(
@@ -53,6 +50,4 @@ def track_depth_generated(*, enhanced: bool, model: str) -> None:
 
 def track_settings_view() -> None:
     """Reported when the settings page opens."""
-    from gettext import gettext as _
-
     _track(SETTINGS_PATH, _("AI Depth Settings"))

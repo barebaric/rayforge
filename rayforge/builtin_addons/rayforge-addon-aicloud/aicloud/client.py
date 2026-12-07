@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from gettext import gettext as _
 from typing import Any
 
 import aiohttp
@@ -48,7 +49,6 @@ class DepthResponse:
 
 def _error_message(status: int, body: Any) -> str:
     """Turns a service error into something the user can act on."""
-    from gettext import gettext as _
 
     detail = ""
     if isinstance(body, dict):
@@ -95,7 +95,6 @@ class DepthClient:
         self, image_png: bytes, *, process_res: int | None = None
     ) -> DepthResponse:
         """Sends an image and returns the depth PNG."""
-        from gettext import gettext as _
 
         if not self._settings.api_key:
             raise DepthServiceError(
@@ -154,7 +153,6 @@ class DepthClient:
 
     async def check(self) -> str:
         """Verifies the key and returns a short status description."""
-        from gettext import gettext as _
 
         if not self._settings.api_key:
             raise DepthServiceError(
@@ -205,7 +203,6 @@ class DepthClient:
         limits, so this is the only way the addon's paid level can come
         into effect for server work. Returns the tier it reports.
         """
-        from gettext import gettext as _
 
         if not self._settings.api_key:
             raise DepthServiceError(

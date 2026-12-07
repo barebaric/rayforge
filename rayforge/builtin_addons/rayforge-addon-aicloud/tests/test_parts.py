@@ -22,6 +22,7 @@ from raygeo.geo import Geometry, Matrix
 from rayforge.core.doc import Doc
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
+from rayforge.core.undo import HistoryManager
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.png.renderer import PNG_RENDERER
@@ -168,7 +169,5 @@ class _FakeEditor:
     """Just enough of DocEditor for the insertion path."""
 
     def __init__(self, doc: Doc):
-        from rayforge.core.undo import HistoryManager
-
         self.doc = doc
         self.history_manager = HistoryManager()

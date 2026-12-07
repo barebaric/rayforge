@@ -211,7 +211,6 @@ class DepthMapDialog(PatchedDialogWindow):
     def _start(self):
         if self._running or self._source_png is None:
             return
-        from gettext import gettext as _
 
         settings = self._current_settings()
         if not settings.configured:
