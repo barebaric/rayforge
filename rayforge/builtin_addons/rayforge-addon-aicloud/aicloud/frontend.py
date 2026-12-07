@@ -1,7 +1,8 @@
 """Frontend entry point for the AI Depth addon.
 
 Adds one action to the Tools menu, enabled when a raster part is
-selected, plus the addon's settings page and its activation step.
+selected, and contributes the Rayforge Cloud provider kind so the
+service is configured in the AI settings like any other provider.
 """
 
 from __future__ import annotations
@@ -12,13 +13,18 @@ from typing import TYPE_CHECKING, cast
 
 from gi.repository import Gio, GLib
 
-from rayforge.addon_mgr.activation import ActivationReason
+from rayforge.context import get_context
+from rayforge.core.ai import AIProviderConfig
 from rayforge.core.hooks import hookimpl
 from rayforge.ui_gtk.action_registry import MenuPlacement, action_registry
 
-from .settings import load_settings, save_settings
+from .provider import (
+    PROVIDER_KIND_ID,
+    find_provider_config,
+    provider_kind,
+)
+from .settings import DEFAULT_SERVER_URL, load_settings, save_settings
 from .widgets.depth_dialog import DepthMapDialog
-from .widgets.settings_page import AICloudPage
 
 if TYPE_CHECKING:
     from rayforge.ui_gtk.mainwindow import MainWindow
@@ -35,42 +41,84 @@ def register_activations(activation_registry):
     activation_registry.register(ADDON_NAME, _on_activate)
 
 
-def _on_activate(context) -> None:
-    """Points a new user at the settings page.
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    """Contribute the Rayforge Cloud kind to the AI settings page."""
+    ai_provider_kind_registry.register(provider_kind())
 
-    The addon is useless without an API key, and the menu action would
+
+def _on_activate(context) -> None:
+    """Adopts a pre-provider configuration, then offers first-run setup.
+
+    Older releases stored the server URL, API key and licence key in
+    the addon's own settings file; one provider config is seeded from
+    it so a user upgrading keeps working without re-entering anything.
+
+    The addon is useless without a provider, and the menu action would
     otherwise fail with a message the user has to act on elsewhere. On
     startup the offer is deferred to idle so it does not stack a modal
     on top of the window still being constructed.
 
-    Only the first run asks: someone who dismissed the dialog should not
-    be asked again on every launch.
+    Only the first run asks: someone who dismissed the dialog should
+    not be asked again on every launch.
     """
+    _migrate_legacy_settings()
+
     settings = load_settings()
-    if settings.api_key:
-        return
-
-    if context.reason is ActivationReason.TIER_CHANGED:
-        return
-
     if settings.activation_prompted:
         return
 
+    if find_provider_config() is not None:
+        return
+
+    settings.activation_prompted = True
+    save_settings(settings)
     GLib.idle_add(_offer_setup)
 
 
-def _offer_setup() -> bool:
-    """Opens the addon's settings page and marks the offer as made."""
-    settings = load_settings()
-    settings.activation_prompted = True
-    save_settings(settings)
+def _migrate_legacy_settings() -> None:
+    """Seeds one provider config from the addon's old settings file.
 
+    The file is left in place: it still holds the conversion defaults
+    the dialog persists, and deleting a user's data from an upgrade
+    path is not ours to decide.
+    """
+    legacy = load_settings()
+    if not (legacy.api_key or legacy.license_key):
+        return
+
+    if find_provider_config() is not None:
+        return
+
+    context = get_context()
+    config = AIProviderConfig(
+        id=PROVIDER_KIND_ID,
+        name=_("Rayforge Cloud"),
+        provider_type=PROVIDER_KIND_ID,
+        api_key=legacy.api_key,
+        base_url=legacy.server_url or DEFAULT_SERVER_URL,
+        default_model="",
+        options={
+            "license_key": legacy.license_key,
+            "license_product_id": legacy.license_product_id,
+        },
+    )
+    context.ai_service.add_provider(config)
+    logger.info("Adopted the addon settings file into an AI provider")
+
+
+def _offer_setup() -> bool:
+    """Opens the AI settings page and marks the offer as made."""
     window = _main_window()
     if window is None:
         logger.debug("No window yet; skipping the AI Depth setup offer")
         return GLib.SOURCE_REMOVE
 
-    window.present_addon_settings(ADDON_NAME)
+    presenter = getattr(window, "open_app_settings", None)
+    if presenter is None:
+        logger.warning("No window can open the application settings")
+        return GLib.SOURCE_REMOVE
+    presenter("ai")
     return GLib.SOURCE_REMOVE
 
 
@@ -124,9 +172,3 @@ def register_actions(action_registry):
         enabled_when=_can_convert,
     )
     logger.debug("Registered %s", DEPTH_ACTION)
-
-
-@hookimpl
-def register_settings_pages(settings_page_registry):
-    """Contribute the AI Depth settings page."""
-    settings_page_registry.register(AICloudPage, addon_name=ADDON_NAME)

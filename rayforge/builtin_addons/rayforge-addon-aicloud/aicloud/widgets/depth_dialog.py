@@ -13,11 +13,17 @@ from gettext import gettext as _
 import pyvips
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
+from rayforge.context import get_context
 from rayforge.shared.tasker import task_mgr
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
 from rayforge.ui_gtk.shared.slider import create_slider_row
 
-from ..client import DepthClient, DepthServiceError
+from ..client import DepthServiceError
+from ..provider import (
+    RayforgeCloudProvider,
+    ensure_provider_config,
+    find_provider_config,
+)
 from ..services.parts import insert_depth_part
 from ..services.source_image import preview_texture_bytes, workpiece_to_png
 from ..settings import (
@@ -30,7 +36,6 @@ from ..telemetry import track_depth_generated, track_depth_view
 
 logger = logging.getLogger(__name__)
 
-ADDON_NAME = "aicloud"
 DEFAULT_WIDTH = 640
 
 
@@ -59,13 +64,19 @@ class DepthMapDialog(PatchedDialogWindow):
 
     def _load_plan(self) -> None:
         """Shows the current plan, without making the user ask for it."""
-        settings = self._settings
-        if not settings.api_key:
+        config = find_provider_config()
+        if config is None:
             self._plan_row.set_subtitle(_("Set up automatically on first use"))
             return
+        if not config.api_key:
+            self._plan_row.set_subtitle(
+                _("A key is issued automatically on first use")
+            )
+            return
 
+        provider = RayforgeCloudProvider(config)
         future = asyncio.run_coroutine_threadsafe(
-            DepthClient(settings).check(), task_mgr.loop
+            provider.check(), task_mgr.loop
         )
 
         def done(fut):
@@ -227,13 +238,13 @@ class DepthMapDialog(PatchedDialogWindow):
         return page
 
     def _on_manage_clicked(self, _button) -> None:
-        """Opens the addon's settings page from the plan row."""
+        """Opens the AI settings page from the plan row."""
         window = self.get_transient_for()
-        presenter = getattr(window, "present_addon_settings", None)
+        presenter = getattr(window, "open_app_settings", None)
         if presenter is None:
-            logger.warning("No window can open the addon settings page")
+            logger.warning("No window can open the application settings")
             return
-        presenter(ADDON_NAME)
+        presenter("ai")
 
     def _load_preview(self):
         try:
@@ -278,26 +289,37 @@ class DepthMapDialog(PatchedDialogWindow):
 
         settings = self._current_settings()
         save_settings(settings)
+        params = {
+            "process_res": settings.process_res,
+            "enhance": settings.enhance,
+            "invert": settings.invert,
+            "clip_limit": settings.clip_limit,
+        }
         self._running = True
         self._set_busy(True)
         self._show_status(_("Preparing…"))
 
         future = asyncio.run_coroutine_threadsafe(
-            self._generate(self._source_png, settings), task_mgr.loop
+            self._generate(self._source_png, params), task_mgr.loop
         )
         future.add_done_callback(self._on_done)
 
-    async def _generate(self, png: bytes, settings):
+    async def _generate(self, png: bytes, params: dict):
         """Converts, obtaining a free API key first if there is none."""
-        client = DepthClient(settings)
+        config = ensure_provider_config()
+        provider = RayforgeCloudProvider(config)
+        settings = provider.settings_for(params)
         if not settings.api_key:
-            issued = await client.request_key(label=_("AI Depth"))
+            issued = await provider.client(settings).request_key(
+                label=_("AI Depth")
+            )
             settings.api_key = str(issued["api_key"])
-            save_settings(settings)
+            config.api_key = settings.api_key
+            get_context().ai_config_mgr.save()
             task_mgr.schedule_on_main_thread(
                 self._show_status, _("Generating depth map…")
             )
-        return await client.generate(png)
+        return await provider.generate(png, params=params)
 
     def _on_done(self, future):
         try:

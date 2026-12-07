@@ -58,9 +58,7 @@ def _error_message(status: int, body: Any) -> str:
     if status == 400:
         return detail or _("The server rejected the image.")
     if status == 401:
-        return _(
-            "The API key was rejected. Check it under Settings - AI Depth."
-        )
+        return _("The API key was rejected. Check it in the AI settings.")
     if status == 403:
         return _("This API key is not allowed to use depth maps.")
     if status == 413:
@@ -133,9 +131,7 @@ class DepthClient:
         """Sends an image and returns the depth PNG."""
 
         if not self._settings.api_key:
-            raise DepthServiceError(
-                _("No API key configured. Add one under Settings - AI Depth.")
-            )
+            raise DepthServiceError(_("No API key configured."))
 
         form = aiohttp.FormData()
         form.add_field(
@@ -191,9 +187,7 @@ class DepthClient:
         """Verifies the key and returns a short status description."""
 
         if not self._settings.api_key:
-            raise DepthServiceError(
-                _("No API key configured. Add one under Settings - AI Depth.")
-            )
+            raise DepthServiceError(_("No API key configured."))
 
         timeout = aiohttp.ClientTimeout(total=30)
         try:
@@ -241,9 +235,7 @@ class DepthClient:
         """
 
         if not self._settings.api_key:
-            raise DepthServiceError(
-                _("No API key configured. Add one under Settings - AI Depth.")
-            )
+            raise DepthServiceError(_("No API key configured."))
 
         timeout = aiohttp.ClientTimeout(total=30)
         payload = {"product_id": product_id, "license_key": license_key}

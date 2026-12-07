@@ -12,7 +12,8 @@ long_description: |
     such as Invert or Adjust are applied first
 
   Conversion runs on a Rayforge server. It sets itself up on first
-  use; a licence key under **Settings - AI Depth** raises the limit.
+  use; a licence key on the Rayforge Cloud provider under
+  **Settings - AI** raises the limit.
 screenshots:
   - website/static/screenshots/addon-aicloud-depth.webp
 api_version: 26
