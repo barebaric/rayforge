@@ -55,7 +55,7 @@ def _layer(
     return SourceLayerInfo(
         layer_id=layer_id,
         name=name,
-        workpieces=list(parts),
+        target_uids=[part.uid for part in parts],
         settings=settings,
     )
 
@@ -77,9 +77,11 @@ def test_each_layer_becomes_one_step():
 
     assert plan.one_workflow is True
     assert [step.name for step in plan.steps] == ["Cut", "Engrave"]
-    assert [step.targets for step in plan.steps] == [[cut], [engrave]]
+    assert [step.target_uids for step in plan.steps] == [
+        [cut.uid],
+        [engrave.uid],
+    ]
     assert plan.run_order is RunOrder.LAYER_BY_LAYER
-    assert plan.structure == "WorkflowByStepAdvanced"
 
 
 def test_engraving_layers_run_before_cutting_ones():
@@ -116,7 +118,6 @@ def test_auto_runs_layer_by_layer_when_no_group_spans_layers():
     plan = plan_import([group], layers, RunOrder.AUTO)
 
     assert plan.run_order is RunOrder.LAYER_BY_LAYER
-    assert plan.structure == "WorkflowByStepAdvanced"
 
 
 def test_auto_runs_part_by_part_when_a_group_spans_layers():
@@ -130,7 +131,6 @@ def test_auto_runs_part_by_part_when_a_group_spans_layers():
     plan = plan_import([group], layers, RunOrder.PART_BY_PART)
 
     assert plan.run_order is RunOrder.PART_BY_PART
-    assert plan.structure == "WorkflowByPartAdvanced"
 
 
 def test_auto_picks_part_by_part_for_a_group_that_spans_layers():
@@ -144,7 +144,6 @@ def test_auto_picks_part_by_part_for_a_group_that_spans_layers():
     plan = plan_import([group], layers, RunOrder.AUTO)
 
     assert plan.run_order is RunOrder.PART_BY_PART
-    assert plan.structure == "WorkflowByPartAdvanced"
 
 
 def test_a_layer_without_parts_gets_no_step():
@@ -164,10 +163,6 @@ def test_a_part_without_a_layer_is_not_a_step_of_its_own():
 
 
 def test_the_plan_describes_itself_for_the_dialog():
-    assert describe_plan(
-        ImportPlan(structure="", run_order=RunOrder.LAYER_BY_LAYER)
-    )
-    assert describe_plan(
-        ImportPlan(structure="", run_order=RunOrder.PART_BY_PART)
-    )
-    assert describe_plan(ImportPlan(structure="", one_workflow=False))
+    assert describe_plan(ImportPlan(run_order=RunOrder.LAYER_BY_LAYER))
+    assert describe_plan(ImportPlan(run_order=RunOrder.PART_BY_PART))
+    assert describe_plan(ImportPlan(one_workflow=False))

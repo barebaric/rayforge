@@ -1,13 +1,28 @@
-"""How one import's work becomes a workflow.
+"""Which steps one import creates, and in what order.
 
-A source file gives an import its layers, and every layer is an
-operation: one step. This module decides the order those steps run in
-and which parts each one covers, without touching a document or GTK, so
-the import dialog can show the plan before it is applied.
+The pipeline's job ends with the drawing: groups, parts, and the source
+layers that cover them, all read from the file. Turning that into steps
+is a separate decision, and only partly a matter of the file:
 
-The plan is structural. It says *what* runs in which order; creating the
-steps (and their settings) is the caller's business, because that needs
-the step registry and the editor's context.
+* A layer the file *configures* -- a LightBurn cut setting, say -- needs
+  nothing but that settings dict and the step registry, which is why
+  ``ItemAssembler.apply_settings_to_workflow`` can build such a step
+  without any application state.
+* A layer the file says nothing about falls back to the machine and its
+  recipes, so the step starts from settings the machine actually cuts
+  with. A colour rule, if one matches, decides instead what the work is.
+
+That fallback is application state, which is what puts step creation on
+the editor rather than the reader. This module is the part of the
+decision that needs neither the file's step settings nor the context:
+which layers become steps, in what order, and which targets each one
+covers. Holding no document, context or GTK is what lets the import
+dialog show the plan before applying it, and the commit path be tested
+without an application around it.
+
+Applying the plan is
+:meth:`~rayforge.doceditor.file_cmd.FileCmd._one_workflow`, which adds
+the per-layer settings and the fallback.
 """
 
 from __future__ import annotations
@@ -18,25 +33,27 @@ from gettext import gettext as _
 from ..core.group import Group
 from ..core.item import DocItem
 from ..core.vectorization_spec import RunOrder
-from ..core.workpiece import WorkPiece
 from ..image.structures import SourceLayerInfo
 
 
 @dataclass
 class LayerStep:
-    """One step of the plan: a layer's work, and the parts it covers.
+    """One step of the plan: a layer's work, and the targets it covers.
 
     Attributes:
         layer_id: The source layer this step comes from.
         name: The layer's name, which becomes the step's name.
-        targets: The parts the step runs for, in import order.
+        target_uids: The targets the step runs for, as the layer named
+                     them: a group stands for its parts whenever the
+                     layer covers all of them.
         engraving: True when the layer is engraving work, which makes it
                    run before the cutting layers.
+        settings: The settings the source file gives the layer.
     """
 
     layer_id: str
     name: str
-    targets: list[WorkPiece] = field(default_factory=list)
+    target_uids: list[str] = field(default_factory=list)
     engraving: bool = False
     settings: dict | None = None
 
@@ -46,7 +63,6 @@ class ImportPlan:
     """What an import creates, in the order the work runs.
 
     Attributes:
-        structure: The workflow structure the steps belong in.
         steps: One step per source layer, in run order.
         run_order: The order that was chosen, after AUTO is resolved.
         one_workflow: False for an import that keeps one workflow per
@@ -54,7 +70,6 @@ class ImportPlan:
                       asks for.
     """
 
-    structure: str
     steps: list[LayerStep] = field(default_factory=list)
     run_order: RunOrder = RunOrder.LAYER_BY_LAYER
     one_workflow: bool = True
@@ -80,23 +95,22 @@ def plan_import(
         run_order: The chosen order, or None for one workflow per layer.
     """
     if run_order is None:
-        return ImportPlan(structure="", steps=[], one_workflow=False)
+        return ImportPlan(steps=[], one_workflow=False)
 
     steps = [
         LayerStep(
             layer_id=layer.layer_id or "",
             name=layer.name,
-            targets=list(layer.workpieces),
+            target_uids=list(layer.target_uids),
             engraving=_is_engraving(layer),
             settings=layer.settings,
         )
         for layer in source_layers
-        if layer.workpieces
+        if layer.target_uids
     ]
     order = _resolve(run_order, items, steps)
     steps = _ordered(steps, order)
     return ImportPlan(
-        structure=_structure_for(order),
         steps=steps,
         run_order=order,
         one_workflow=True,
@@ -147,13 +161,6 @@ def _ordered(steps: list[LayerStep], order: RunOrder) -> list[LayerStep]:
     if order is RunOrder.PART_BY_PART:
         return steps
     return engraving + cutting
-
-
-def _structure_for(order: RunOrder) -> str:
-    """The structure whose execution matches the derived order."""
-    if order is RunOrder.PART_BY_PART:
-        return "WorkflowByPartAdvanced"
-    return "WorkflowByStepAdvanced"
 
 
 def _is_engraving(layer: SourceLayerInfo) -> bool:

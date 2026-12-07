@@ -11,7 +11,6 @@ if TYPE_CHECKING:
     from ..core.asset import IAsset
     from ..core.item import DocItem
     from ..core.source_asset import SourceAsset
-    from ..core.workpiece import WorkPiece
 
 #: The layer a format uses when the file itself names none. It holds the
 #: whole file, so a reader that finds no layers still has one to report.
@@ -434,9 +433,6 @@ class SourceLayerInfo:
                      WorkPiece or a Group, so a layer can cover a whole
                      group and the document stage targets that group
                      rather than every part inside it.
-        workpieces: The parts on this layer, in import order. An import
-                    that derives a workflow needs the parts themselves,
-                    not only their uids.
     """
 
     layer_id: str | None
@@ -444,7 +440,6 @@ class SourceLayerInfo:
     color: str | None = None
     settings: dict[str, Any] | None = None
     target_uids: list[str] = field(default_factory=list)
-    workpieces: list["WorkPiece"] = field(default_factory=list)
 
 
 @dataclass

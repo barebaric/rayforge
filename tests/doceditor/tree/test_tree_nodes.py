@@ -8,10 +8,7 @@ from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.workflow import Workflow
-from rayforge.core.workflow_types import (
-    WorkflowByStep,
-    WorkflowByStepAdvanced,
-)
+from rayforge.core.workflow_types import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.nodes import build_rows, node_registry
 from rayforge.doceditor.tree.specs import (
@@ -93,7 +90,7 @@ def doc() -> Doc:
 
     # The per-step structure, because these tests scope steps to
     # different targets; a simple structure shares one target list.
-    parts_workflow = WorkflowByStepAdvanced("Parts")
+    parts_workflow = WorkflowByStep("Parts")
     parts_workflow.setup_uid = doc.setups[0].uid
     doc.add_child(parts_workflow)
     doc.remove_child(doc.workflows[0])
@@ -214,24 +211,22 @@ def test_step_targets_respects_step_scoping(doc):
     ]
 
 
-def test_a_simple_workflow_runs_every_step_for_its_shared_targets():
-    """Sharing one target list is what makes a structure simple."""
+def test_a_new_step_targets_every_part_of_its_workflow():
+    """A step added without targets takes the workflow's own."""
     doc = Doc()
     doc.remove_child(doc.workflows[0])
-    workflow = WorkflowByStep("Simple")
-    workflow.setup_uid = doc.setups[0].uid
-    doc.add_child(workflow)
     part = WorkPiece("P")
     doc.add_child(part)
+    workflow = WorkflowByStep("Stepwise")
+    workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow)
     first = CutStep(name="First")
     second = CutStep(name="Second")
     workflow.add_step(first)
     workflow.add_step(second)
 
-    # The shared list is the workflow's; a step's own list is empty.
-    assert first.target_uids == []
-    assert second.target_uids == []
-    assert workflow.target_uids == [part.uid]
+    assert first.target_uids == [part.uid]
+    assert second.target_uids == [part.uid]
 
     assert [item.name for item in step_targets(first, doc)] == ["P"]
     assert [item.name for item in step_targets(second, doc)] == ["P"]

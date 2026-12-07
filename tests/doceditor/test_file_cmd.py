@@ -550,8 +550,8 @@ class TestCommitItemsToDocument:
         engrave, engrave_info = TestCommitItemsToDocument._imported_workpiece(
             "Engrave", "engrave"
         )
-        cut_info.workpieces = [cut]
-        engrave_info.workpieces = [engrave]
+        cut_info.target_uids = [cut.uid]
+        engrave_info.target_uids = [engrave.uid]
         source = SourceAsset(
             source_file=Path("two-layers.svg"),
             original_data=b"<svg></svg>",

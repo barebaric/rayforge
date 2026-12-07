@@ -1,24 +1,21 @@
 """The concrete workflow structures.
 
-All structures keep their steps as direct children of the workflow. They
-differ in how targets are associated with steps, and in whether a run
-visits steps or targets first.
+All structures keep their steps as direct children of the workflow, and
+every step names the targets it runs for, so one step can run for a
+subset of the workflow's work. They differ only in which axis a run
+visits first:
 
-A *simple* structure shares one target list and one step list, so every
-step runs for every target. An *advanced* structure lets each step name
-its own targets, so one step can run for a subset of the workflow's work.
-
-The name says which axis runs first:
-
-``WorkflowByStep`` / ``WorkflowByStepAdvanced``
+``WorkflowByStep``
     Every step runs for all of its parts before the next step starts.
 
-``WorkflowByPart`` / ``WorkflowByPartAdvanced``
-    Every step runs for one part before the next part starts.
+``WorkflowByPart``
+    Every step runs for one part before the next part starts. Which one
+    is faster depends on the drawing and the machine, not on a rule, so
+    the choice is the user's.
 
 Structures that own an explicit target list derive from
-:class:`TargetedWorkflow`; a stepwise structure lets its steps carry the
-targets, so :attr:`Workflow.target_uids` derives them.
+:class:`TargetedWorkflow`; :class:`WorkflowByStep` lets its steps carry
+the targets, so :attr:`Workflow.target_uids` derives them.
 """
 
 from __future__ import annotations
@@ -34,12 +31,12 @@ if TYPE_CHECKING:
     from .step import Step
 
 
-class WorkflowByStepAdvanced(Workflow):
+class WorkflowByStep(Workflow):
     """Steps in order; each step names the parts it runs for.
 
-    This is the most explicit structure: a step's target list is its own
-    business, so one step can cover three parts and the next a single
-    one.
+    A step's target list is its own business, so one step can cover three
+    parts and the next a single one. Targets live on the steps, so
+    :attr:`Workflow.target_uids` derives them.
     """
 
     TYPELABEL = _("By Step")
@@ -78,8 +75,6 @@ class TargetedWorkflow(Workflow):
 
     def _prune_orphaned_steps(self):
         """Drops steps that belong to no target of this workflow."""
-        if self.SHARED_TARGET_LIST:
-            return
         known = set(self._target_uids)
         for step in self.steps:
             if not step.needs_workpieces:
@@ -132,7 +127,7 @@ class TargetedWorkflow(Workflow):
         ]
 
 
-class WorkflowByPartAdvanced(TargetedWorkflow):
+class WorkflowByPart(TargetedWorkflow):
     """Targets in order; each target runs the steps assigned to it.
 
     Every step names the targets it runs for, so a step can be limited to
@@ -160,31 +155,29 @@ class WorkflowByPartAdvanced(TargetedWorkflow):
         ]
 
     def add_step(self, step: Step, target_uid: str | None = None):
-        """Adds a step, binding it to *target_uid*.
+        """Adds a step, registering the targets it names.
 
         A step that already names targets keeps them, but each of those
         targets must be registered so the step is not an orphan. A step
-        without any target runs for *target_uid*, or for the first
-        target of this workflow, or for every part in the document when
-        the workflow has no targets yet: a first step is never born with
-        nothing to do.
+        without any target runs for *target_uid*, or for every target of
+        this workflow, or for every part in the document when the
+        workflow has none yet: a first step is never born with nothing to
+        do.
         """
         if step.needs_workpieces:
             if step.target_uids:
                 for uid in step.target_uids:
                     self.add_target(uid)
+            elif target_uid is not None:
+                self.assign_step_target(step, target_uid)
             else:
-                default = target_uid
-                if default is None and self._target_uids:
-                    default = self._target_uids[0]
-                if default is not None:
-                    self.assign_step_target(step, default)
-                elif self.doc is not None:
-                    parts = [wp.uid for wp in self.doc.all_workpieces]
-                    if parts:
-                        step.set_target_uids(parts)
-                        for uid in parts:
-                            self.add_target(uid)
+                uids = list(self._target_uids)
+                if not uids and self.doc is not None:
+                    uids = [wp.uid for wp in self.doc.all_workpieces]
+                if uids:
+                    step.set_target_uids(uids)
+                    for uid in uids:
+                        self.add_target(uid)
         self.add_child(step)
 
     @property
@@ -258,100 +251,6 @@ class WorkflowByPartAdvanced(TargetedWorkflow):
         self._target_uids = list(data.get("target_uids", []))
 
 
-class SimpleWorkflow(TargetedWorkflow):
-    """One shared target list and one shared step list."""
-
-    #: Simple structures run every step for every target, so their steps
-    #: carry no targets of their own.
-    SHARED_TARGET_LIST = True
-
-    @classmethod
-    def conversion_warnings(cls) -> list[str]:
-        return [_("Every step will run for all parts of every target.")]
-
-    def step_target_uids(self, step: Step) -> list[str]:
-        """The shared target list; the step's own list is not used."""
-        return self._target_uids
-
-    def add_step(self, step: Step, target_uid: str | None = None):
-        """Adds a step, running for the workflow's shared targets.
-
-        The step's own list is cleared: in a simple structure the target
-        list belongs to the workflow, and a step that kept targets of
-        its own would silently run for a different set than its
-        siblings. A workflow with no targets yet adopts every part in
-        the document, so a first step is never born with nothing to do.
-        """
-        if step.needs_workpieces:
-            if step.target_uids:
-                step.set_target_uids([])
-            if not self._target_uids and self.doc is not None:
-                self.set_target_uids(
-                    [wp.uid for wp in self.doc.all_workpieces]
-                )
-        self.add_child(step)
-
-    @property
-    def workpieces(self) -> list[WorkPiece]:
-        return list(self.expand_targets(self._target_uids))
-
-    def _adopt(self, source: Workflow) -> None:
-        """Shared targets and steps; steps carry no targets of their own."""
-        self.set_target_uids(source.target_uids)
-        for step in source.steps:
-            clone = step.clone()
-            clone.set_target_uids([])
-            self.add_step(clone)
-
-    def _structure_dict(self) -> dict[str, Any]:
-        return {"target_uids": list(self._target_uids)}
-
-    def _load_structure(self, data: dict[str, Any]) -> None:
-        self._target_uids = list(data.get("target_uids", []))
-
-
-class WorkflowByStep(SimpleWorkflow):
-    """All targets run through each step before the next step starts."""
-
-    TYPELABEL = _("By Step")
-    DESCRIPTION = _("Shared parts; every step runs for all of them")
-    TYPE_ICON = "layers-symbolic"
-
-    def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
-        plan: list[tuple[Step, tuple[WorkPiece, ...]]] = []
-        workpieces = tuple(self.expand_targets(self._target_uids))
-        for step in self.steps:
-            if not step.enabled:
-                continue
-            if not step.needs_workpieces:
-                plan.append((step, ()))
-                continue
-            if workpieces:
-                plan.append((step, workpieces))
-        return plan
-
-
-class WorkflowByPart(SimpleWorkflow):
-    """Each target runs through all steps before the next target."""
-
-    TYPELABEL = _("By Part")
-    DESCRIPTION = _("Shared parts; every part runs all steps")
-    TYPE_ICON = "batch-symbolic"
-
-    def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
-        plan: list[tuple[Step, tuple[WorkPiece, ...]]] = [
-            (step, ()) for step in self._geometry_less_steps()
-        ]
-        for target_uid in self._target_uids:
-            workpieces = self.target_workpieces(target_uid)
-            if not workpieces:
-                continue
-            for step in self.steps:
-                if step.enabled and step.needs_workpieces:
-                    plan.append((step, tuple(workpieces)))
-        return plan
-
-
 def default_workflow(name: str) -> Workflow:
     """A new workflow of the default structure.
 
@@ -364,20 +263,16 @@ def default_workflow(name: str) -> Workflow:
 
 
 #: Every concrete structure, in the order the structure chooser lists
-#: them. The advanced structures come first because they are the most
-#: expressive: every step names its own targets, so nothing a user could
-#: express before becomes impossible.
+#: them. Both are equally expressive; only the order differs.
 BUILTIN_WORKFLOWS = (
-    WorkflowByStepAdvanced,
-    WorkflowByPartAdvanced,
     WorkflowByStep,
     WorkflowByPart,
 )
 
 #: A new document's structure. It is the per-step one because a step
-#: that names its own targets is what the app has always done, so this
-#: keeps working rather than narrowing what a newcomer can express.
-DEFAULT_WORKFLOW = WorkflowByStepAdvanced
+#: that names its own targets is what the app has always done, and
+#: because it is the order the pipeline already generates.
+DEFAULT_WORKFLOW = WorkflowByStep
 
 workflow_registry.register(DEFAULT_WORKFLOW, is_default=True)
 for _workflow_cls in BUILTIN_WORKFLOWS:

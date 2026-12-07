@@ -316,11 +316,6 @@ class Workflow(DocItem, VisibleMixin):
             for step in self.steps
         )
 
-    #: Whether this structure shares one target list across its steps.
-    #: A simple structure does, so its steps carry no targets and must
-    #: never be pruned for lacking one.
-    SHARED_TARGET_LIST = False
-
     def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
         """The ordered (step, parts) runs this workflow performs.
 
@@ -371,17 +366,9 @@ class Workflow(DocItem, VisibleMixin):
         return converted
 
     def _adopt(self, source: Workflow) -> None:
-        """Copies *source*'s steps, giving each clone its targets.
-
-        A source whose steps carry no targets shares one list, so every
-        clone inherits that list. Otherwise each clone keeps what it had.
-        """
-        shared = source.target_uids if source.SHARED_TARGET_LIST else []
+        """Copies *source*'s steps, each clone keeping its own targets."""
         for step in source.steps:
-            clone = step.clone()
-            if shared and clone.needs_workpieces:
-                clone.set_target_uids(shared)
-            self.add_step(clone)
+            self.add_step(step.clone())
 
     def _structure_dict(self) -> dict[str, Any]:
         """Structure-specific state, merged into ``to_dict``."""

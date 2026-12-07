@@ -27,8 +27,6 @@ def _structure_label(structure: type["WorkflowType"]) -> str:
     the words that tell them apart go in the name.
     """
     label = structure.TYPELABEL or structure.__name__
-    if structure.SHARED_TARGET_LIST:
-        return _("{label} (shared parts)").format(label=label)
     return label
 
 

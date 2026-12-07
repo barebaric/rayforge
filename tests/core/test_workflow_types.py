@@ -1,7 +1,7 @@
-"""Tests for the four workflow structures.
+"""Tests for the workflow structures.
 
 A structure answers one question: in what order do the steps run, and for
-which parts. These check that answer for each of the four, and that
+which parts. These check that answer for each of them, and that
 converting between them keeps the work rather than losing it.
 """
 
@@ -16,9 +16,7 @@ from rayforge.core.workflow_types import (
     BUILTIN_WORKFLOWS,
     DEFAULT_WORKFLOW,
     WorkflowByPart,
-    WorkflowByPartAdvanced,
     WorkflowByStep,
-    WorkflowByStepAdvanced,
     default_workflow,
 )
 from rayforge.core.workpiece import WorkPiece
@@ -42,13 +40,17 @@ def doc():
 
 
 def _workflow(doc, cls, *part_names):
-    """A workflow of *cls* whose parts are the named workpieces."""
+    """A workflow of *cls* whose targets are the named workpieces.
+
+    The parts are added to the document first: ``add_step`` adopts every
+    part of the document for a workflow that has no targets yet, which
+    is how a first step is born with work to do.
+    """
+    for name in part_names:
+        doc.add_child(WorkPiece(name))
     workflow = cls("W")
     workflow.setup_uid = doc.setups[0].uid
     doc.add_child(workflow)
-    for name in part_names:
-        part = WorkPiece(name)
-        doc.add_child(part)
     return workflow
 
 
@@ -59,20 +61,15 @@ def _plan(workflow) -> list[tuple[str, list[str]]]:
     ]
 
 
-def test_the_default_is_the_most_expressive_structure():
-    """The default cannot narrow what a user could express before."""
-    assert DEFAULT_WORKFLOW is WorkflowByStepAdvanced
-    assert isinstance(default_workflow("W"), WorkflowByStepAdvanced)
+def test_the_default_is_the_stepwise_structure():
+    """A new document runs step by step, the pipeline's own order."""
+    assert DEFAULT_WORKFLOW is WorkflowByStep
+    assert isinstance(default_workflow("W"), WorkflowByStep)
 
 
 def test_every_structure_is_registered():
-    """The chooser reads the registry, so all four must be in it."""
-    assert set(BUILTIN_WORKFLOWS) == {
-        WorkflowByStep,
-        WorkflowByPart,
-        WorkflowByStepAdvanced,
-        WorkflowByPartAdvanced,
-    }
+    """The chooser reads the registry, so all of them must be in it."""
+    assert set(BUILTIN_WORKFLOWS) == {WorkflowByStep, WorkflowByPart}
     for cls in BUILTIN_WORKFLOWS:
         assert workflow_registry.get(cls.__name__) is cls
 
@@ -105,7 +102,7 @@ def test_by_part_runs_all_steps_over_each_part(doc):
 
 def test_advanced_by_step_lets_a_step_name_its_own_parts(doc):
     """The per-step structure is what scoping a step to a subset needs."""
-    workflow = _workflow(doc, WorkflowByStepAdvanced, "A", "B")
+    workflow = _workflow(doc, WorkflowByStep, "A", "B")
     first = Step(typelabel="Contour", name="S1")
     first.set_target_uids([wp.uid for wp in doc.all_workpieces])
     second = Step(typelabel="Contour", name="S2")
@@ -121,7 +118,7 @@ def test_advanced_by_step_lets_a_step_name_its_own_parts(doc):
 
 def test_advanced_by_part_runs_a_target_through_its_own_steps(doc):
     """A target runs the steps naming it, not every step."""
-    workflow = _workflow(doc, WorkflowByPartAdvanced, "A", "B")
+    workflow = _workflow(doc, WorkflowByPart, "A", "B")
     parts = doc.all_workpieces
     first = Step(typelabel="Contour", name="S1")
     second = Step(typelabel="Contour", name="S2")
@@ -134,15 +131,24 @@ def test_advanced_by_part_runs_a_target_through_its_own_steps(doc):
     ]
 
 
-def test_a_simple_structure_shares_one_target_list(doc):
-    """A step cannot run for a different set than its siblings."""
+def test_a_new_step_runs_for_every_part_of_its_workflow(doc):
+    """A step added without targets takes the workflow's own."""
     workflow = _workflow(doc, WorkflowByStep, "A", "B")
     step = Step(typelabel="Contour", name="S")
     workflow.add_step(step)
 
-    assert step.target_uids == []
-    assert workflow.target_uids == [wp.uid for wp in doc.all_workpieces]
-    assert workflow.can_hold_targets() is True
+    assert step.target_uids == [wp.uid for wp in doc.all_workpieces]
+
+
+def test_a_step_can_be_scoped_to_one_of_the_workflows_parts(doc):
+    """A step's target list is its own, so one can cover a subset."""
+    workflow = _workflow(doc, WorkflowByStep, "A", "B")
+    parts = doc.all_workpieces
+    step = Step(typelabel="Contour", name="S")
+    step.set_target_uids([parts[0].uid])
+    workflow.add_step(step)
+
+    assert _plan(workflow) == [("S", ["A"])]
 
 
 def test_a_geometry_less_step_runs_once_in_a_part_major_structure(doc):
@@ -165,7 +171,7 @@ def test_an_unknown_workflow_type_loads_as_the_default(doc):
 
     loaded = Workflow.from_dict(data)
 
-    assert isinstance(loaded, WorkflowByStepAdvanced)
+    assert isinstance(loaded, WorkflowByStep)
     assert loaded.extra["workflow_type"] == "SomeFutureStructure"
 
 
@@ -178,7 +184,7 @@ def test_each_structure_round_trips_through_its_own_type(doc):
 
 def test_converting_to_a_simple_structure_keeps_the_work(doc):
     """Conversion changes the order, not which steps exist."""
-    source = _workflow(doc, WorkflowByStepAdvanced, "A", "B")
+    source = _workflow(doc, WorkflowByStep, "A", "B")
     source.add_step(Step(typelabel="Contour", name="S1"))
     source.add_step(Step(typelabel="Contour", name="S2"))
 
@@ -198,12 +204,12 @@ def test_converting_to_a_simple_structure_keeps_the_work(doc):
 
 def test_converting_to_a_part_major_advanced_structure_keeps_subsets(doc):
     """A step keeps the targets it names, so its parts stay limited."""
-    source = _workflow(doc, WorkflowByStepAdvanced, "A", "B")
+    source = _workflow(doc, WorkflowByStep, "A", "B")
     step = Step(typelabel="Contour", name="S")
     step.set_target_uids([wp.uid for wp in doc.all_workpieces])
     source.add_step(step)
 
-    converted = WorkflowByPartAdvanced.from_workflow(source)
+    converted = WorkflowByPart.from_workflow(source)
     converted.setup_uid = doc.setups[0].uid
     doc.add_child(converted)
 
@@ -228,7 +234,7 @@ def test_a_step_runs_only_the_current_targets_parts(doc):
     group_a.add_child(part_a)
     group_b.add_child(part_b)
 
-    workflow = _workflow(doc, WorkflowByPartAdvanced)
+    workflow = _workflow(doc, WorkflowByPart)
     step = Step(typelabel="Contour", name="S")
     step.set_target_uids([group_a.uid, group_b.uid])
     workflow.add_step(step)
@@ -242,7 +248,7 @@ def test_a_step_runs_only_the_current_targets_parts(doc):
 
 def test_a_step_that_names_no_target_of_its_own_runs_for_all(doc):
     """A step added to an empty part-major workflow covers every target."""
-    workflow = _workflow(doc, WorkflowByPartAdvanced, "A", "B")
+    workflow = _workflow(doc, WorkflowByPart, "A", "B")
     workflow.add_step(Step(typelabel="Contour", name="S"))
 
     assert _plan(workflow) == [

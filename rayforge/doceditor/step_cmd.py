@@ -263,12 +263,6 @@ class StepCmd:
         nothing.
         """
         uids = list(dict.fromkeys(target_uids))
-        workflow = step.workflow
-        if workflow is not None and workflow.SHARED_TARGET_LIST:
-            if workflow.target_uids == uids:
-                return
-            self._editor.workflow.set_workflow_targets(workflow, uids)
-            return
         if step.target_uids == uids:
             return
         cmd = ChangePropertyCommand(

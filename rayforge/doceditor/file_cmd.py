@@ -856,30 +856,40 @@ class FileCmd:
             workflow = default_workflow(_("Workflow 1"))
             pairs.append((doc, workflow))
         workflow.setup_uid = target_setup.uid
+        targets_by_uid = _targets_by_uid(items)
         for layer_step in plan.steps:
-            self._add_layer_step(workflow, layer_step)
+            self._add_layer_step(workflow, layer_step, targets_by_uid)
         return pairs, [workflow]
 
-    def _add_layer_step(self, workflow: Workflow, layer_step: LayerStep):
+    def _add_layer_step(
+        self,
+        workflow: Workflow,
+        layer_step: LayerStep,
+        targets_by_uid: dict[str, IContentItem],
+    ):
         """Adds one layer's work to the workflow as its own step.
 
         The step type follows the same rules an import without a plan
         uses (an image layer engraves, a colour rule decides, otherwise a
         contour), so a layer's work keeps the operation it would have had
         on its own workflow. The step names the layer and runs for the
-        layer's parts only.
+        targets that layer named.
         """
+        targets = [
+            targets_by_uid[uid]
+            for uid in layer_step.target_uids
+            if uid in targets_by_uid
+        ]
         before = set(workflow.steps)
         if layer_step.settings:
             ItemAssembler.apply_settings_to_workflow(
                 workflow, layer_step.name, layer_step.settings
             )
         else:
-            targets: list[IContentItem] = list(layer_step.targets)
             self._editor.step.add_default_steps_for_workflow(
                 workflow, targets, force=True
             )
-        uids = [part.uid for part in layer_step.targets]
+        uids = list(layer_step.target_uids)
         for step in workflow.steps:
             if step in before:
                 continue
