@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING
 
 from blinker import Signal
 
-from ..context import RayforgeContext
+from ...context import RayforgeContext
 from .addon import Addon, AddonMetadata
 
 if TYPE_CHECKING:
-    from ..shared.tasker import TaskManager
+    from ...shared.tasker import TaskManager
 
 logger = logging.getLogger(__name__)
 

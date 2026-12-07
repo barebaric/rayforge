@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rayforge.addon_mgr.addon import (
+from rayforge.core.addon_mgr.addon import (
     Addon,
     AddonAuthor,
     AddonMaturity,

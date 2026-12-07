@@ -18,7 +18,7 @@ class GestureRegistry:
 
     Core registers the built-in canvas contexts at import time; addons
     can register their own contexts and slots. Implements the
-    :class:`~rayforge.addon_mgr.addon_manager.AddonRegistry` protocol
+    :class:`~rayforge.core.addon_mgr.addon_manager.AddonRegistry` protocol
     so that contributions are removed automatically when their addon
     is unloaded.
 

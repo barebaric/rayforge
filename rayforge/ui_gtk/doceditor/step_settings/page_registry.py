@@ -21,7 +21,7 @@ class StepSettingsPageRegistry:
     ``register_step_settings_pages`` hook; the step settings dialog
     looks up the page class directly from the singleton.
 
-    Satisfies the :class:`~rayforge.addon_mgr.addon_manager.AddonRegistry`
+    Satisfies the :class:`~rayforge.core.addon_mgr.addon_manager.AddonRegistry`
     protocol for automatic cleanup on addon unload.
     """
 

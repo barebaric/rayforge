@@ -13,14 +13,23 @@ API Changelog
 
 Version 26
 ----------
-Added the ``register_ai_provider_kinds`` hook, which lets an addon add a
-kind of AI provider. A kind appears in the AI settings type list and is
-configured there like the built-in OpenAI-compatible kind; providers
-declare what they can do through ``AICapability``, so consumers ask for
-a provider by capability rather than by type.
+Added the ``register_activations`` hook and the global
+``activation_registry`` (``rayforge.core.addon_mgr.activation``). An
+addon registers a callback there and Rayforge invokes it when the addon
+starts being in effect: at startup for an already-enabled addon, and
+again when the user enables it at runtime. ``rayforge_init`` and
+``main_window_ready`` fire only once at startup, so before this an addon
+enabled from the Addon Manager had no way to run setup or ask for
+configuration.
+
+Also added the ``register_ai_provider_kinds`` hook, which lets an addon
+add a kind of AI provider. A kind appears in the AI settings type list
+and is configured there like the built-in OpenAI-compatible kind;
+providers declare what they can do through ``AICapability``, so
+consumers ask for a provider by capability rather than by type.
 
 This is additive: ``MINIMUM_API_VERSION`` stays at 25, so addons
-declaring ``api_version: 25`` keep loading. Set 26 to use the hook.
+declaring ``api_version: 25`` keep loading. Set 26 to use either hook.
 
 Version 25
 ----------
@@ -524,6 +533,39 @@ class RayforgeSpecs:
 
         Args:
             main_window: The MainWindow instance.
+        """
+
+    @hookspec
+    def register_activations(self, activation_registry):
+        """
+        Called to let an addon register an activation callback.
+
+        Activation is the point at which an addon starts being in
+        effect. Use it for the setup an addon needs before it is
+        useful: asking for an API key, choosing preferences, or showing
+        a first-run page. It fires at startup for enabled addons and
+        again whenever the user enables the addon, which the plain
+        lifecycle hooks cannot express because they run only once.
+
+        The callback receives a
+        ``rayforge.core.addon_mgr.activation.ActivationContext`` and runs on
+        the main thread. It must be quick; present a dialog rather than
+        blocking on input.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_activations(activation_registry):
+                activation_registry.register("my_addon", on_activate)
+
+        Registering here rather than implementing a hook method is what
+        keeps activation per-addon: pluggy hooks broadcast to every
+        plugin, so a hook cannot address a single addon.
+
+        .. versionadded:: 26
+
+        Args:
+            activation_registry: The global ActivationRegistry instance.
         """
 
     @hookspec

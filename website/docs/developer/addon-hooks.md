@@ -65,6 +65,36 @@ def on_unload():
     # Clean up any resources here
 ```
 
+### `register_activations(activation_registry)`
+
+Registers a callback that runs when your addon starts being in effect. Use it for the setup an addon
+needs before it is useful: asking for an API key, choosing preferences, or showing a first-run page.
+
+It fires **at startup** for an already-enabled addon, and **again whenever the user enables the
+addon** in the Addon Manager. That second case is why it exists: `rayforge_init` and
+`main_window_ready` run only once at startup, so an addon enabled later would otherwise never get a
+chance to configure itself.
+
+Registering a callback rather than implementing a hook method is deliberate. Pluggy hooks broadcast
+to every addon, so they cannot address a single one.
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason is one of STARTUP, ENABLED.
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+Keep the callback quick and present a dialog rather than blocking on input. A callback that raises
+is logged, and the addon stays loaded: it has already been imported and registered, so a failure
+here must not leave the application half-configured.
+
 ### `main_window_ready(main_window)`
 
 This hook fires when the main window is fully initialized. It's useful for registering UI pages,

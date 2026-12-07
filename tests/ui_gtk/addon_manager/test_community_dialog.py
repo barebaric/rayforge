@@ -7,13 +7,13 @@ from unittest.mock import MagicMock, patch
 import pytest
 from gi.repository import Gio, Gtk
 
-from rayforge.addon_mgr.addon import (
+from rayforge.core.addon_mgr.addon import (
     Addon,
     AddonAuthor,
     AddonMetadata,
     AddonProvides,
 )
-from rayforge.addon_mgr.addon_manager import AddonState
+from rayforge.core.addon_mgr.addon_manager import AddonState
 from rayforge.ui_gtk.addon_manager.addon_list import AddonRow
 from rayforge.ui_gtk.addon_manager.community_dialog import CommunityAddonDialog
 

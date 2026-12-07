@@ -400,3 +400,55 @@ def register_material_libraries(library_manager):
 
 Registered libraries are read-only by default. Users can view and use the materials but cannot
 modify them through the UI.
+
+## Activation Registry
+
+The activation registry (`ActivationRegistry`,
+`rayforge.core.addon_mgr.activation`) holds one callback per addon, which Rayforge runs when the
+addon starts being in effect. It is a registry rather than a hook because pluggy hooks broadcast to
+every addon, and activation has to reach exactly one.
+
+### Registering an Activation
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+The callback receives an `ActivationContext` with:
+
+- `addon_name` — the addon being activated.
+- `reason` — `STARTUP` (the addon was already enabled when the app launched) or `ENABLED` (the user
+  just turned it on).
+
+### Other Methods
+
+```python
+activation_registry.has("my_addon")          # is a callback registered?
+activation_registry.addon_names()            # every addon with a callback
+activation_registry.run("my_addon", reason)  # dispatch manually, mostly for tests
+```
+
+Callbacks are removed automatically when the addon is unloaded, through the same
+`unregister_all_from_addon` protocol the other registries use.
+
+### Persisting Setup State
+
+The callback runs on every activation, so decide for yourself when setup is complete. Store a flag
+next to your other settings, under `get_addon_data_dir("my_addon")`, and skip the prompt when it is
+set:
+
+```python
+from rayforge.config import get_addon_data_dir
+
+SETTINGS = get_addon_data_dir("my_addon") / "settings.yaml"
+```

@@ -26,21 +26,22 @@ from blinker import Signal
 
 from rayforge.shared.util.localized import register_addon_domain
 
-from .. import __version__
-from ..config import ADDON_REGISTRY_URL
-from ..core.addon_config import AddonConfig
-from ..core.addon_config import AddonState as ConfigAddonState
-from ..core.hooks import PLUGIN_API_VERSION
-from ..core.registration import call_registration_hooks
-from ..license import LicenseValidator
-from ..shared.util.po_compiler import compile_po_to_mo, needs_compilation
-from ..shared.util.versioning import (
+from ... import __version__
+from ...config import ADDON_REGISTRY_URL
+from ...license import LicenseValidator
+from ...shared.util.po_compiler import compile_po_to_mo, needs_compilation
+from ...shared.util.versioning import (
     UnknownVersion,
     check_rayforge_compatibility,
     get_git_tag_version,
     is_newer_version,
     parse_requirement,
 )
+from ..addon_config import AddonConfig
+from ..addon_config import AddonState as ConfigAddonState
+from ..hooks import PLUGIN_API_VERSION
+from ..registration import call_registration_hooks
+from .activation import ActivationReason, ActivationRegistry
 from .addon import (
     Addon,
     AddonAuthor,
@@ -51,7 +52,7 @@ from .addon import (
 )
 
 if TYPE_CHECKING:
-    from ..shared.tasker.manager import TaskManager
+    from ...shared.tasker.manager import TaskManager
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,22 @@ class AddonRegistry(Protocol):
             The number of items unregistered.
         """
         ...
+
+
+def _module_in(module: object, addon_path: str) -> bool:
+    """Whether a module's file lives inside an addon's directory.
+
+    Addons are imported from their own directory under a synthesized
+    package name, so the file path is the reliable way to tell which
+    addon a module belongs to.
+    """
+    filename = getattr(module, "__file__", None)
+    if not filename:
+        return False
+    try:
+        return str(Path(filename).resolve()).startswith(addon_path)
+    except OSError:
+        return False
 
 
 class AddonState(Enum):
@@ -1455,9 +1472,23 @@ class AddonManager:
                 self.plugin_mgr, registries=self.registries
             )
             logger.info(f"Addon '{addon_name}' enabled and loaded")
+            self.activate_addon(addon_name, ActivationReason.ENABLED)
 
         self.addon_state_changed.send(self, addon_name=addon_name)
         return True
+
+    def activate_addon(
+        self, addon_name: str, reason: ActivationReason
+    ) -> bool:
+        """Runs an addon's activation callback, if it registered one.
+
+        Kept separate so every path that makes an addon effective —
+        startup and enable — uses the same dispatch.
+        """
+        registry = self.registries.get("activation_registry")
+        if not isinstance(registry, ActivationRegistry):
+            return False
+        return registry.run(addon_name, reason)
 
     def disable_addon(self, addon_name: str) -> bool:
         """
@@ -1509,7 +1540,7 @@ class AddonManager:
                     "skipping unload."
                 )
 
-        self.plugin_mgr.hook.on_unload()
+        self._call_on_unload(addon_name, addon)
 
         for module_name in modules_to_unload:
             module = sys.modules.get(module_name)
@@ -1529,6 +1560,35 @@ class AddonManager:
         self.disabled_addons[addon_name] = addon
         self._pending_unloads.discard(addon_name)
         logger.info(f"Addon '{addon_name}' disabled")
+
+    def _call_on_unload(self, addon_name: str, addon: Addon) -> None:
+        """Calls only the disabled addon's ``on_unload``.
+
+        ``plugin_mgr.hook.on_unload()`` invokes every registered
+        plugin's handler, so disabling one addon used to tear down
+        every addon's resources. The modules of one addon all live
+        under its own directory, so the handler is looked up there and
+        called directly.
+        """
+        addon_path = str(addon.root_path.resolve())
+        called = False
+        for module_name, module in list(sys.modules.items()):
+            if not _module_in(module, addon_path):
+                continue
+            handler = getattr(module, "on_unload", None)
+            if not callable(handler):
+                continue
+            try:
+                handler()
+                called = True
+            except Exception:
+                logger.exception(
+                    "on_unload failed for addon %r in %s",
+                    addon_name,
+                    module_name,
+                )
+        if called:
+            logger.debug("Called on_unload for addon %r", addon_name)
 
     def _unregister_addon_items(self, addon_name: str):
         """Unregister all items registered by an addon."""
@@ -1773,6 +1833,7 @@ class AddonManager:
             call_registration_hooks(
                 self.plugin_mgr, registries=self.registries
             )
+            self.activate_addon(addon_name, ActivationReason.ENABLED)
             return True, "License validated, addon loaded successfully"
 
         return False, "Failed to load addon after license validation"

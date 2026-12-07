@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING, Optional
 if TYPE_CHECKING:
     import pluggy
 
-    from .addon_mgr.addon_manager import AddonManager
     from .camera.manager import CameraManager
     from .core.addon_config import AddonConfig
+    from .core.addon_mgr.addon_manager import AddonManager
     from .core.ai.ai_service import AIService
     from .core.ai.config import AIConfigManager
     from .core.color_preset import ColorPresetManager
@@ -146,12 +146,12 @@ class RayforgeContext:
     def addon_mgr(self) -> "AddonManager":
         """Returns the addon manager."""
         if self._addon_mgr is None:
-            from .addon_mgr.addon_manager import AddonManager
             from .config import (
                 ADDONS_DIR,
                 BUILTIN_ADDONS_DIR,
                 PRIVATE_ADDONS_DIR,
             )
+            from .core.addon_mgr.addon_manager import AddonManager
             from .shared.tasker import task_mgr
 
             self._addon_mgr = AddonManager(

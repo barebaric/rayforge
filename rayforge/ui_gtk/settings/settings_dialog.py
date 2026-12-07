@@ -78,6 +78,9 @@ class SettingsWindow(PatchedDialogWindow):
         # Tracks addon page classes currently added to the stack so
         # we can diff against the registry on live updates.
         self._addon_page_classes: list = []
+        #: Addon name for each entry in ``_addon_page_classes``, so a
+        #: deep link can find an addon's page by name rather than title.
+        self._addon_page_names: list[str] = []
 
         # Populate sidebar and content
         self._add_page(GeneralPreferencesPage)
@@ -92,9 +95,11 @@ class SettingsWindow(PatchedDialogWindow):
 
         # Addon-contributed pages (registered via the
         # register_settings_pages hook).
-        for page_class in settings_page_registry.get_pages():
-            self._add_addon_page(page_class)
-
+        for (
+            page_class,
+            addon_name,
+        ) in settings_page_registry.get_registered_pages():
+            self._add_addon_page(page_class, addon_name)
         # Create the content's NavigationPage wrapper
         pages = self.content_stack.get_pages()
         first_stack_page = pages.get_item(0)  # type: ignore
@@ -137,10 +142,28 @@ class SettingsWindow(PatchedDialogWindow):
         row.set_child(box)
         self.sidebar_list.append(row)
 
-    def _add_addon_page(self, page_class):
+    def _add_addon_page(self, page_class, addon_name: str = ""):
         """Add an addon-contributed page and track it for live removal."""
         self._add_page(page_class)
         self._addon_page_classes.append(page_class)
+        self._addon_page_names.append(addon_name)
+
+    def select_addon_page(self, addon_name: str) -> bool:
+        """Opens the named addon's settings page.
+
+        Returns False when the addon has no page, which is the normal
+        case for an addon that contributes no settings.
+        """
+        if addon_name not in self._addon_page_names:
+            return False
+        index = self._addon_page_names.index(addon_name)
+        row = self.sidebar_list.get_row_at_index(
+            self._BUILTIN_PAGE_COUNT + index
+        )
+        if row is None:
+            return False
+        self.sidebar_list.select_row(row)
+        return True
 
     def _remove_addon_page(self, page_class):
         """Remove an addon-contributed page by its class identity."""
@@ -166,6 +189,7 @@ class SettingsWindow(PatchedDialogWindow):
         if row is not None:
             self.sidebar_list.remove(row)
         del self._addon_page_classes[idx]
+        del self._addon_page_names[idx]
 
         # Restore selection, falling back to the first page.
         if selected_index is not None and selected_index != stack_index:
@@ -179,8 +203,8 @@ class SettingsWindow(PatchedDialogWindow):
 
     def _on_registry_changed(self, registry):
         """Reconcile addon pages with the current registry contents."""
-        current = registry.get_pages()
-        current_set = {id(cls) for cls in current}
+        current = registry.get_registered_pages()
+        current_set = {id(cls) for cls, _ in current}
 
         # Remove pages that are no longer registered.
         for cls in list(self._addon_page_classes):
@@ -189,9 +213,9 @@ class SettingsWindow(PatchedDialogWindow):
 
         # Add pages that are newly registered, preserving registry order.
         existing_ids = {id(cls) for cls in self._addon_page_classes}
-        for cls in current:
+        for cls, addon_name in current:
             if id(cls) not in existing_ids:
-                self._add_addon_page(cls)
+                self._add_addon_page(cls, addon_name)
 
     def _on_row_selected(self, listbox, row):
         if row:
