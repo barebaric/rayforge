@@ -39,8 +39,9 @@ MAX_PROCESS_RES = 1536
 #: to a tier, so it must match the server's configuration.
 DEFAULT_LICENSE_PRODUCT_ID = "aicloud-pro"
 
-#: Where the paid tier can be bought. Matches the manifest's tier entry.
-PURCHASE_URL = "https://barebaric.com/ai-cloud"
+#: The purchase URL deliberately lives in the manifest, not here. It
+#: describes the tier, Rayforge decides whether to offer an upgrade from
+#: it, and a copy in the addon is one more place that can disagree.
 
 
 @dataclass

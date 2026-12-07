@@ -14,14 +14,10 @@ import aiohttp
 from gi.repository import Adw, Gtk
 
 from rayforge.shared.tasker import task_mgr
+from rayforge.ui_gtk.shared.addon_link import AddonPurchaseButton
 
 from ..client import DepthClient, DepthServiceError
-from ..settings import (
-    PURCHASE_URL,
-    Settings,
-    load_settings,
-    save_settings,
-)
+from ..settings import Settings, load_settings, save_settings
 from ..telemetry import track_settings_view
 
 logger = logging.getLogger(__name__)
@@ -92,14 +88,14 @@ class AICloudPage(Adw.PreferencesPage):
         activate_button.connect("clicked", lambda *_: self._activate())
         self._license_row.add_suffix(activate_button)
 
-        if PURCHASE_URL:
-            buy_link = Gtk.LinkButton.new_with_label(
-                PURCHASE_URL, _("Buy a licence")
-            )
-            buy_link.set_halign(Gtk.Align.START)
-            buy_row = Adw.ActionRow()
-            buy_row.add_suffix(buy_link)
-            group.add(buy_row)
+        # Rayforge decides whether there is an upgrade to offer, from the
+        # manifest's purchase_url. With it empty the button hides itself,
+        # so the addon does not have to know whether the tier is for sale.
+        self._buy_button = AddonPurchaseButton(ADDON_NAME)
+        buy_row = Adw.ActionRow()
+        buy_row.add_suffix(self._buy_button)
+        buy_row.set_visible(self._buy_button.get_visible())
+        group.add(buy_row)
 
         return group
 
