@@ -3007,6 +3007,15 @@ class MainWindow(Adw.ApplicationWindow):
             return False
         return True
 
+    def open_app_settings(self, page: str = "general") -> None:
+        """Opens the application Settings on a built-in page.
+
+        The place an addon points at configuration it does not own — a
+        service it contributes a provider for, for instance. ``page`` is
+        one of the Settings dialog's built-in page ids, such as "ai".
+        """
+        self._present_settings_window(initial_page=page)
+
     def _present_machine_settings_dialog(
         self, initial_page: str | None = None
     ):

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from gettext import gettext as _
 
@@ -96,7 +97,6 @@ class AIService:
             raise ValueError(f"Provider not found: {config.id}")
 
         old_provider = self._providers[config.id]
-        import asyncio
 
         try:
             loop = asyncio.get_event_loop()
