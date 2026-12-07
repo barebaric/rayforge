@@ -1,10 +1,14 @@
 import io
 from pathlib import Path
+from typing import cast
 
 import cairo
+import numpy as np
 import pytest
 
+from rayforge.core.doc import Doc
 from rayforge.core.vectorization_spec import PassthroughSpec
+from rayforge.core.workpiece import WorkPiece
 from rayforge.image.pdf.pdf_vector import PdfVectorImporter
 
 
@@ -96,6 +100,33 @@ def create_empty_pdf() -> bytes:
     """Create an empty PDF with no drawings."""
     buf = io.BytesIO()
     surface = cairo.PDFSurface(buf, 100, 100)
+    surface.finish()
+    buf.seek(0)
+    return buf.getvalue()
+
+
+def create_pdf_with_fractional_page(
+    width_pt: float,
+    height_pt: float,
+    filled: list[tuple[float, float, float, float]] | None = None,
+) -> bytes:
+    """Create a PDF whose page size in points is not a whole number.
+
+    Cairo keeps the fractional size in the page's media box, which is
+    what the vector reader reports back as the document bounds.
+    """
+    buf = io.BytesIO()
+    surface = cairo.PDFSurface(buf, width_pt, height_pt)
+    cr = cairo.Context(surface)
+    cr.set_source_rgb(0, 0, 0)
+    if not filled:
+        cr.move_to(0, 0)
+        cr.line_to(width_pt, height_pt)
+        cr.stroke()
+    else:
+        for x0, y0, x1, y1 in filled:
+            cr.rectangle(x0, y0, x1 - x0, y1 - y0)
+        cr.fill()
     surface.finish()
     buf.seek(0)
     return buf.getvalue()
@@ -281,3 +312,79 @@ class TestDashExpansion:
         assert len(segments) > 1, (
             "Dashed bezier should create multiple segments"
         )
+
+
+class TestFractionalPageFrame:
+    """The source frame must keep the page's fractional point size.
+
+    A segment's crop window is expressed in the same frame as the page,
+    so rounding that frame to whole pixels makes every crop render a
+    slightly different area than its vector shape covers. Split parts
+    then show an image that is smaller and offset against its outline.
+    """
+
+    def test_source_frame_matches_the_page_extent(self):
+        page_w, page_h = 192.755906, 133.228346
+        data = create_pdf_with_fractional_page(page_w, page_h)
+        importer = PdfVectorImporter(data, Path("fractional.pdf"))
+
+        result = importer.get_doc_items(PassthroughSpec())
+        assert result is not None
+        assert result.payload is not None
+        assert result.parse_result is not None
+
+        source = result.payload.source
+        _x, _y, bounds_w, bounds_h = result.parse_result.document_bounds
+        assert source.width_px == pytest.approx(bounds_w)
+        assert source.height_px == pytest.approx(bounds_h)
+        assert source.width_px is not None
+        assert source.width_px != int(source.width_px)
+
+    def test_split_part_renders_the_whole_of_its_crop(self):
+        """A part's render must fill the shape its geometry claims."""
+        page_w, page_h = 192.755906, 133.228346
+        rects = [(10.0, 10.0, 40.0, 40.0), (120.0, 60.0, 170.0, 100.0)]
+        data = create_pdf_with_fractional_page(page_w, page_h, filled=rects)
+        importer = PdfVectorImporter(data, Path("fractional.pdf"))
+
+        result = importer.get_doc_items(PassthroughSpec())
+        assert result is not None
+        assert result.payload is not None
+        workpiece = cast(WorkPiece, result.payload.items[0])
+
+        doc = Doc()
+        doc.add_asset(result.payload.source)
+        doc.add_child(workpiece)
+
+        boundaries = workpiece.boundaries
+        assert boundaries is not None
+        parts = workpiece.apply_split(boundaries.split_into_components())
+        assert len(parts) == len(rects)
+
+        for part in parts:
+            doc.add_child(part)
+            width = 1000
+            height = max(1, round(width * part.size[1] / part.size[0]))
+            image = part.get_processed_image(width, height)
+            assert image is not None
+
+            pixels = np.frombuffer(
+                image.write_to_memory(), dtype=np.uint8
+            ).reshape(image.height, image.width, image.bands)
+            gray = pixels[..., :3].mean(axis=2)
+            rows, columns = np.nonzero(gray < 128)
+            assert len(columns) > 0
+
+            # The geometry is normalized to its own bounding box, so the
+            # ink has to cover it. A frame rounded down leaves a gap.
+            assert columns.min() / image.width == pytest.approx(0.0, abs=0.005)
+            assert (columns.max() + 1) / image.width == pytest.approx(
+                1.0, abs=0.005
+            )
+            assert 1 - (rows.max() + 1) / image.height == pytest.approx(
+                0.0, abs=0.005
+            )
+            assert 1 - rows.min() / image.height == pytest.approx(
+                1.0, abs=0.005
+            )
+            doc.remove_child(part)

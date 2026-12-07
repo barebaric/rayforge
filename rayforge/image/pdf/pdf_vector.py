@@ -190,8 +190,13 @@ class PdfVectorImporter(Importer):
             thumbnail_data=self._render_thumbnail_from_renderer(
                 PDF_RENDERER, self.raw_data
             ),
-            width_px=int(w),
-            height_px=int(h),
+            # The crop windows of the segments are expressed in this same
+            # page frame, so these must keep the fractional part. Rounding
+            # them to whole pixels would scale every crop against a frame
+            # that is up to a pixel too small, which shows up as parts
+            # whose image is shifted and slightly smaller than its outline.
+            width_px=w,
+            height_px=h,
             width_mm=width_mm,
             height_mm=height_mm,
         )

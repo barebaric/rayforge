@@ -49,8 +49,13 @@ class SourceAsset(IAsset):
     base_render_data: bytes | None = field(default=None, repr=False)
     thumbnail_data: bytes | None = field(default=None, repr=False)
     metadata: dict[str, Any] = field(default_factory=dict)
-    width_px: int | None = None
-    height_px: int | None = None
+    # The extent of the source's native coordinate frame, i.e. the size
+    # the crop windows of its segments are expressed in. Raster sources
+    # report whole pixels; vector sources report their page size, which
+    # is fractional for formats such as PDF and must not be truncated,
+    # or every crop window is scaled against a slightly wrong frame.
+    width_px: float | None = None
+    height_px: float | None = None
     width_mm: float = 0.0
     height_mm: float = 0.0
     auto_reload: bool = False
