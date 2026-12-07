@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 18:54+0100\n"
+"POT-Creation-Date: 2026-12-07 02:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -91,6 +91,7 @@ msgstr ""
 
 #: rayforge/core/doc_schema.py
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/import_dialog.py
 #: rayforge/doceditor/tree/add_workflow_button.py
 msgid "Workflow"
 msgstr ""
@@ -214,6 +215,7 @@ msgid "Invalid hostname or IP address format."
 msgstr ""
 
 #: rayforge/core/varset/hostnamevar.py
+#: rayforge/machine/driver/epilog/epilog_driver.py
 msgid "Hostname / IP"
 msgstr ""
 
@@ -320,7 +322,7 @@ msgstr ""
 msgid "Serial Port"
 msgstr ""
 
-#: rayforge/core/setup.py rayforge/doceditor/tree/setup_node.py
+#: rayforge/core/setup.py rayforge/doceditor/tree/specs.py
 msgid "Flat"
 msgstr ""
 
@@ -330,7 +332,7 @@ msgid "Rotary · {name}"
 msgstr ""
 
 #: rayforge/core/setup.py rayforge/core/capability.py
-#: rayforge/doceditor/tree/setup_node.py
+#: rayforge/doceditor/tree/specs.py
 msgid "Rotary"
 msgstr ""
 
@@ -591,6 +593,131 @@ msgstr ""
 #: rayforge/machine/driver/grbl/grbl_probe.py
 #: rayforge/machine/driver/smoothie/smoothie_util.py
 msgid "Auto-configured via probe wizard"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Use the Epilog control panel for this operation"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Upload print jobs to an Epilog laser over Ethernet"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog Bed Coordinates"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Port must be between 1 and 65535"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+#, python-brace-format
+msgid "Unsupported resolution: {resolution}"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+#, python-brace-format
+msgid "Frequency must be between {min} and {max} Hz"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid ""
+"Jobs are uploaded to the laser and started at its control panel. Focus and "
+"air assist are manual."
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The IP address or hostname of the laser"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+#: rayforge/machine/driver/octoprint/octoprint_driver.py
+#: rayforge/machine/driver/marlin/marlin_serial.py
+#: rayforge/machine/driver/xtool/xtool_m2.py
+#: rayforge/machine/driver/grbl/grbl_telnet.py
+#: rayforge/machine/driver/grbl/grbl_serial.py
+#: rayforge/machine/driver/grbl/grbl_serial_simple.py
+#: rayforge/machine/driver/smoothie/smoothie_driver.py
+msgid "Port"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The LPD print port of the laser"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "100 % Speed"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The cutting speed the machine reaches at 100 %"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Print Queue"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid ""
+"The print queue name. Leave empty unless your print server requires one; "
+"Epilog lasers usually accept an empty queue"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Job Prefix"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Optional prefix prepended to the job name shown on the laser"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Autofocus"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Enable hardware autofocus at the start of each job"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Resolution (DPI)"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Vector Frequency"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog vector frequency setting (Hz)"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Host must be configured."
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The job has no machine code to upload."
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog Zing"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Upload print jobs to an Epilog Zing over Ethernet"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog Helix"
+msgstr ""
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Upload print jobs to an Epilog Helix over Ethernet"
 msgstr ""
 
 #: rayforge/machine/driver/ruidarpa/rpa_adapter.py
@@ -910,6 +1037,10 @@ msgstr ""
 msgid "Unexpected error during setup. You may need to edit device settings."
 msgstr ""
 
+#: rayforge/machine/driver/driver.py
+msgid "This driver cannot encode a frame outline."
+msgstr ""
+
 #: rayforge/machine/driver/native.py
 msgid "This driver has no native implementation."
 msgstr ""
@@ -950,16 +1081,6 @@ msgstr ""
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
 msgid "IP address or hostname of the OctoPrint server"
-msgstr ""
-
-#: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/marlin/marlin_serial.py
-#: rayforge/machine/driver/xtool/xtool_m2.py
-#: rayforge/machine/driver/grbl/grbl_telnet.py
-#: rayforge/machine/driver/grbl/grbl_serial.py
-#: rayforge/machine/driver/grbl/grbl_serial_simple.py
-#: rayforge/machine/driver/smoothie/smoothie_driver.py
-msgid "Port"
 msgstr ""
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
@@ -1881,6 +2002,22 @@ msgstr ""
 msgid "Blade Offset"
 msgstr ""
 
+#: rayforge/machine/models/origin.py
+msgid "Bottom Left"
+msgstr ""
+
+#: rayforge/machine/models/origin.py
+msgid "Top Left"
+msgstr ""
+
+#: rayforge/machine/models/origin.py
+msgid "Top Right"
+msgstr ""
+
+#: rayforge/machine/models/origin.py
+msgid "Bottom Right"
+msgstr ""
+
 #: rayforge/machine/models/head.py rayforge/ui_gtk/settings/ai_settings_page.py
 #: rayforge/ui_gtk/camera/properties_widget.py
 #: rayforge/ui_gtk/machine/head_preferences_page.py
@@ -2263,6 +2400,11 @@ msgid "The document produces no toolpath."
 msgstr ""
 
 #: rayforge/machine/cmd.py
+msgid ""
+"There is nothing to frame: the document has no steps that produce a job."
+msgstr ""
+
+#: rayforge/machine/cmd.py
 #, python-brace-format
 msgid "Framing failed: {error}"
 msgstr ""
@@ -2445,7 +2587,9 @@ msgstr ""
 #: rayforge/ui_gtk/doceditor/material_library_list.py
 #: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/material_list.py
-#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/target_node.py rayforge/doceditor/tree/step_node.py
+#: rayforge/doceditor/tree/setup_node.py
+#: rayforge/doceditor/tree/workflow_node.py
 msgid "Delete"
 msgstr ""
 
@@ -2870,6 +3014,10 @@ msgid "Hindi"
 msgstr ""
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
+msgid "Italian"
+msgstr ""
+
+#: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "Portuguese"
 msgstr ""
 
@@ -3202,7 +3350,8 @@ msgid "Move Tab"
 msgstr ""
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
-#: rayforge/image/assembler.py
+#: rayforge/image/svg/svg_vector.py rayforge/image/pdf/pdf_vector.py
+#: rayforge/image/lightburn/importer.py rayforge/image/assembler.py
 msgid "Group"
 msgstr ""
 
@@ -5822,30 +5971,6 @@ msgid "Full Y-axis travel range"
 msgstr ""
 
 #: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Bottom Left"
-msgstr ""
-
-#: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Top Left"
-msgstr ""
-
-#: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Top Right"
-msgstr ""
-
-#: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Bottom Right"
-msgstr ""
-
-#: rayforge/ui_gtk/machine/hardware_page.py
 #: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
 msgid "Coordinate Origin (0,0)"
 msgstr ""
@@ -7837,6 +7962,14 @@ msgstr ""
 msgid "Value in {unit}"
 msgstr ""
 
+#: rayforge/ui_gtk/shared/color_row.py
+msgid "Choose a color"
+msgstr ""
+
+#: rayforge/ui_gtk/shared/color_row.py
+msgid "Clear Color"
+msgstr ""
+
 #: rayforge/ui_gtk/main_menu.py
 msgid "New"
 msgstr ""
@@ -8058,8 +8191,20 @@ msgstr ""
 msgid "_Tools"
 msgstr ""
 
-#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/frame_popover.py
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
 msgid "Frame"
+msgstr ""
+
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
+msgid "Frame with Overscan"
+msgstr ""
+
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
+msgid "Frame Outline"
+msgstr ""
+
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
+msgid "Frame Outline with Overscan"
 msgstr ""
 
 #: rayforge/ui_gtk/main_menu.py
@@ -8116,6 +8261,20 @@ msgstr ""
 
 #: rayforge/ui_gtk/mainwindow.py
 msgid "Set Up Machine"
+msgstr ""
+
+#: rayforge/ui_gtk/mainwindow.py
+msgid "Transferring job…"
+msgstr ""
+
+#: rayforge/ui_gtk/mainwindow.py
+#, python-brace-format
+msgid "Job sent to {machine}. Start it at the control panel."
+msgstr ""
+
+#: rayforge/ui_gtk/mainwindow.py
+#, python-brace-format
+msgid "Transfer to {machine} cancelled."
 msgstr ""
 
 #: rayforge/ui_gtk/mainwindow.py
@@ -8176,8 +8335,8 @@ msgstr ""
 msgid "Add a laser head to enable"
 msgstr ""
 
-#: rayforge/ui_gtk/mainwindow.py rayforge/ui_gtk/toolbar.py
-msgid "Cycle laser head around the occupied area"
+#: rayforge/ui_gtk/mainwindow.py
+msgid "Cycle laser head around the job"
 msgstr ""
 
 #: rayforge/ui_gtk/mainwindow.py
@@ -8270,6 +8429,10 @@ msgid "Home the machine"
 msgstr ""
 
 #: rayforge/ui_gtk/toolbar.py
+msgid "Frame the job"
+msgstr ""
+
+#: rayforge/ui_gtk/toolbar.py
 msgid "Clear machine alarm (unlock)"
 msgstr ""
 
@@ -8323,8 +8486,20 @@ msgstr ""
 msgid "Add the current project file to the debug archive"
 msgstr ""
 
+#: rayforge/ui_gtk/debug_log_dialog.py
+#, python-brace-format
+msgid ""
+"The report only contains the log of this session. <a href=\"{uri}\">Open the "
+"session log folder</a> to find the logs of older sessions."
+msgstr ""
+
 #: rayforge/ui_gtk/debug_log_dialog.py rayforge/ui_gtk/project_cmd.py
 msgid "_Save"
+msgstr ""
+
+#: rayforge/ui_gtk/debug_log_dialog.py rayforge/ui_gtk/about.py
+#, python-brace-format
+msgid "Could not open the log folder: {error}"
 msgstr ""
 
 #: rayforge/ui_gtk/debug_log_dialog.py
@@ -8504,7 +8679,7 @@ msgid "Machine configuration used by this workflow"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
-msgid "Color used for this workflow's operations"
+msgid "Color used for this workflow's operations; steps override it"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
@@ -8529,27 +8704,19 @@ msgid "No steps yet — add a step to run this workflow"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Map to Existing"
+msgid "Use Original Vectors"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "New Workflows"
+msgid "Bitmap (Whole Image)"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Flatten"
+msgid "Bitmap (Trace)"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Layer Import Mode"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "How imported layers are mapped to workflows"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "SVG Layers"
+msgid "Layers"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
@@ -8557,11 +8724,25 @@ msgid "Colors"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "Flat import"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "New Workflow"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid ""
+"Add the imported parts to one of this document's workflows, or give each "
+"source layer a new one"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Layer Source"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Group imported geometry by SVG layer or by color"
+msgid "What the import divides the file into"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
@@ -8595,15 +8776,15 @@ msgid "Import"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "Import Settings"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Import Mode"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Use Original Vectors"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Import vector data directly"
+msgid "How the file is turned into geometry"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
@@ -8629,10 +8810,6 @@ msgid "Project all geometry onto the Z=0 plane (recommended for laser cutting)"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Outline Repair"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Repair Open Outlines"
 msgstr ""
 
@@ -8652,19 +8829,7 @@ msgid ""
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Layers"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Trace Settings"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Import Whole Image"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Import the entire image without tracing"
+msgid "Workflows"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
@@ -8844,7 +9009,15 @@ msgid "Apply this setting to the step"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
-msgid "Step name and recipe settings."
+msgid "Step name, color and recipe settings."
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
+msgid "Step Color"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
+msgid "Overrides the workflow color for this step"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
@@ -8971,14 +9144,6 @@ msgstr ""
 
 #: rayforge/ui_gtk/doceditor/material_library_list.py
 msgid "Failed to create library. A folder with that name may already exist."
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/frame_popover.py
-msgid "Include Overscan Margin"
-msgstr ""
-
-#: rayforge/ui_gtk/doceditor/frame_popover.py
-msgid "Frame the full machine path, including the extra engraving travel"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/file_dialogs.py
@@ -9553,7 +9718,11 @@ msgid ""
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/step_box.py
-msgid "Toggle step visibility"
+msgid "Include this step in the generated job"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/step_box.py
+msgid "Enable step"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/image_metadata_dialog.py
@@ -9593,7 +9762,7 @@ msgid "Item Properties"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/item_properties.py
-#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/workflow_node.py
 msgid "Workflow Settings…"
 msgstr ""
 
@@ -9831,6 +10000,14 @@ msgstr ""
 
 #: rayforge/ui_gtk/about.py
 msgid "License"
+msgstr ""
+
+#: rayforge/ui_gtk/about.py
+msgid "Session Log Folder"
+msgstr ""
+
+#: rayforge/ui_gtk/about.py
+msgid "Open the folder containing the logs of older sessions"
 msgstr ""
 
 #: rayforge/ui_gtk/about.py
@@ -10130,18 +10307,6 @@ msgid "{status} — {activity}"
 msgstr ""
 
 #: rayforge/pipeline/status_messages.py
-msgid "Aggregating job"
-msgstr ""
-
-#: rayforge/pipeline/status_messages.py
-msgid "Generating machine code"
-msgstr ""
-
-#: rayforge/pipeline/status_messages.py
-msgid "Applying machine transform"
-msgstr ""
-
-#: rayforge/pipeline/status_messages.py
 msgid "Processing"
 msgstr ""
 
@@ -10157,6 +10322,27 @@ msgstr ""
 #: rayforge/pipeline/status_messages.py
 #, python-brace-format
 msgid "Assembling '{step}'"
+msgstr ""
+
+#: rayforge/pipeline/status_messages.py
+#, python-brace-format
+msgid "Processing '{step}'"
+msgstr ""
+
+#: rayforge/pipeline/status_messages.py
+msgid "Aggregating job"
+msgstr ""
+
+#: rayforge/pipeline/status_messages.py
+msgid "Generating machine code"
+msgstr ""
+
+#: rayforge/pipeline/status_messages.py
+msgid "Applying machine transform"
+msgstr ""
+
+#: rayforge/pipeline/pipeline.py
+msgid "Job generation failed"
 msgstr ""
 
 #: rayforge/pipeline/assembly_warnings.py
@@ -10219,7 +10405,7 @@ msgstr ""
 msgid "This transformer is not available."
 msgstr ""
 
-#: rayforge/pipeline/intent_builder.py
+#: rayforge/pipeline/intent/validation.py
 #, python-brace-format
 msgid ""
 "The driver '{driver}' configured for machine '{machine}' is not available. "
@@ -10401,7 +10587,23 @@ msgid "Rename step"
 msgstr ""
 
 #: rayforge/doceditor/step_cmd.py
-msgid "Change step parts"
+msgid "Move step"
+msgstr ""
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Remove step from workflow"
+msgstr ""
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Toggle step"
+msgstr ""
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Change step color"
+msgstr ""
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Change step targets"
 msgstr ""
 
 #: rayforge/doceditor/stock_cmd.py
@@ -10415,6 +10617,10 @@ msgstr ""
 
 #: rayforge/doceditor/stock_cmd.py
 msgid "Toggle stock visibility"
+msgstr ""
+
+#: rayforge/doceditor/stock_cmd.py
+msgid "Toggle stock"
 msgstr ""
 
 #: rayforge/doceditor/stock_cmd.py
@@ -10680,6 +10886,14 @@ msgid "Rename item"
 msgstr ""
 
 #: rayforge/doceditor/edit_cmd.py
+msgid "Move part"
+msgstr ""
+
+#: rayforge/doceditor/edit_cmd.py
+msgid "Reorder parts"
+msgstr ""
+
+#: rayforge/doceditor/edit_cmd.py rayforge/doceditor/tree/sidebar.py
 msgid "Toggle visibility"
 msgstr ""
 
@@ -10748,11 +10962,100 @@ msgid "Reorder setups"
 msgstr ""
 
 #: rayforge/doceditor/tree/sidebar.py
-msgid "Assign part to step"
+msgid "Move target"
 msgstr ""
 
 #: rayforge/doceditor/tree/sidebar.py
-msgid "Assign part to workflow"
+msgid "Move target to step"
+msgstr ""
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign target to step"
+msgstr ""
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign target to workflow"
+msgstr ""
+
+#: rayforge/doceditor/tree/target_node.py rayforge/doceditor/tree/node.py
+#: rayforge/doceditor/tree/step_node.py rayforge/doceditor/tree/setup_node.py
+#: rayforge/doceditor/tree/stock_node.py
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "Rename"
+msgstr ""
+
+#: rayforge/doceditor/tree/target_node.py
+msgid "Remove from Step"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Outer paths"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Inner paths"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Open paths"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Fills"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{n} fill"
+msgid_plural "{n} fills"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{n} paths"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} workflow"
+msgid_plural "{n} workflows"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{mode} · {wcs} · {workflows}"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{mode} · {workflows}"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{name} ({mode})"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+msgid "No steps"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+msgid "No enabled steps"
+msgstr ""
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{steps}, … [{n} more]"
 msgstr ""
 
 #: rayforge/doceditor/tree/add_workflow_button.py
@@ -10764,116 +11067,6 @@ msgstr ""
 msgid "Add workflow with color {color}"
 msgstr ""
 
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Setups"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-#, python-brace-format
-msgid "{n} setup"
-msgid_plural "{n} setups"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Add setup"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No setups yet"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Stock"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-#, python-brace-format
-msgid "{n} stock item"
-msgid_plural "{n} stock items"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Add stock"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No stock yet"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Parts"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-#: rayforge/doceditor/tree/group_node.py
-#, python-brace-format
-msgid "{n} part"
-msgid_plural "{n} parts"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Import parts"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No parts yet"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Operations"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-#: rayforge/doceditor/tree/setup_node.py
-#, python-brace-format
-msgid "{n} workflow"
-msgid_plural "{n} workflows"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Add workflow"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No workflows yet"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Rename"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Active Setup"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Setup Settings…"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Disable Workflow"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Enable Workflow"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Step Settings…"
-msgstr ""
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Remove from Step"
-msgstr ""
-
-#: rayforge/doceditor/tree/node.py
-msgid "Make this the active setup"
-msgstr ""
-
 #: rayforge/doceditor/tree/node.py
 msgid "Hide"
 msgstr ""
@@ -10882,60 +11075,126 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Outer paths"
+#: rayforge/doceditor/tree/node.py
+msgid "Make this the active setup"
 msgstr ""
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Inner paths"
+#: rayforge/doceditor/tree/step_node.py
+msgid "Disable Step"
 msgstr ""
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Open paths"
+#: rayforge/doceditor/tree/step_node.py
+msgid "Enable Step"
 msgstr ""
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Fills"
-msgstr ""
-
-#: rayforge/doceditor/tree/workpiece_node.py
-#, python-brace-format
-msgid "{n} fill"
-msgid_plural "{n} fills"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rayforge/doceditor/tree/workpiece_node.py
-#, python-brace-format
-msgid "{n} paths"
+#: rayforge/doceditor/tree/step_node.py
+msgid "Step Settings…"
 msgstr ""
 
 #: rayforge/doceditor/tree/setup_node.py
-#, python-brace-format
-msgid "{mode} · {wcs} · {workflows}"
+msgid "Active Setup"
 msgstr ""
 
 #: rayforge/doceditor/tree/setup_node.py
+msgid "Setup Settings…"
+msgstr ""
+
+#: rayforge/doceditor/tree/stock_node.py
+msgid "Stock Settings…"
+msgstr ""
+
+#: rayforge/doceditor/tree/stock_node.py
+msgid "Disable Stock"
+msgstr ""
+
+#: rayforge/doceditor/tree/stock_node.py
+msgid "Enable Stock"
+msgstr ""
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "Disable Workflow"
+msgstr ""
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "Enable Workflow"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Stock"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
 #, python-brace-format
-msgid "{mode} · {workflows}"
+msgid "{n} stock item"
 msgstr ""
 
-#: rayforge/doceditor/tree/workflow_node.py
+#: rayforge/doceditor/tree/nodes/defaults.py
 #, python-brace-format
-msgid "{name} ({mode})"
+msgid "{n} stock items"
 msgstr ""
 
-#: rayforge/doceditor/tree/workflow_node.py
-msgid "No steps"
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No stock yet"
 msgstr ""
 
-#: rayforge/doceditor/tree/workflow_node.py
-msgid "No visible steps"
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Add stock"
 msgstr ""
 
-#: rayforge/doceditor/tree/workflow_node.py
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Parts"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
 #, python-brace-format
-msgid "{steps}, … [{n} more]"
+msgid "{n} parts"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No parts yet"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Import parts"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Setups"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} setup"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} setups"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No setups yet"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Add setup"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Operations"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} workflows"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No workflows yet"
+msgstr ""
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Add workflow"
 msgstr ""
 
 #: rayforge/doceditor/layout_cmd.py
@@ -11065,7 +11324,7 @@ msgstr ""
 msgid "Failed to read PDF page dimensions: {}"
 msgstr ""
 
-#: rayforge/image/pdf/pdf_trace.py rayforge/image/pdf/pdf_vector.py
+#: rayforge/image/pdf/pdf_trace.py
 msgid "PDF page has zero dimensions"
 msgstr ""
 
@@ -11074,7 +11333,74 @@ msgid "Failed to rasterize PDF"
 msgstr ""
 
 #: rayforge/image/pdf/pdf_vector.py
+msgid "Unreadable tokens were skipped in the page content."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "The page is too complex; part of it was not read."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "A form XObject invokes itself and was skipped."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "The graphics state is nested too deeply."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Dotted lines (zero-length dashes) are not imported."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Images are not imported."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "The page has no usable MediaBox; a default size was assumed."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "Font {detail} is not embedded; using a system font."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "The font program of {detail} could not be read; using a system font."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "Text could not be imported: {detail}."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid ""
+"Some glyphs of {detail} are not available in the embedded font; a system "
+"font was used."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
 msgid "PDF contains no vector geometry."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Could not read PDF: it is encrypted."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "Could not read PDF: {detail}"
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "PDF trace vectorization is not part of the format reader."
+msgstr ""
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Page"
 msgstr ""
 
 #: rayforge/image/pdf/pdf_vector.py
@@ -11131,20 +11457,6 @@ msgstr ""
 
 #: rayforge/image/dxf/importer.py
 msgid "DXF import: {}"
-msgstr ""
-
-#: rayforge/image/dxf/importer.py
-#, python-brace-format
-msgid ""
-"Repaired {joins} gap(s), closed {closed} outline(s) and removed {duplicates} "
-"duplicate(s)."
-msgstr ""
-
-#: rayforge/image/dxf/importer.py
-#, python-brace-format
-msgid ""
-"{count} outline(s) are still open after repair; raising the tolerance may "
-"close them."
 msgstr ""
 
 #: rayforge/image/procedural/importer.py
@@ -11227,4 +11539,18 @@ msgid ""
 "This Illustrator file was saved without PDF compatibility. Rayforge can only "
 "read it with Ghostscript, which was not found. Install Ghostscript, or save "
 "the file again in Illustrator with \"Create PDF Compatible File\" enabled."
+msgstr ""
+
+#: rayforge/image/base_importer.py
+#, python-brace-format
+msgid ""
+"Repaired {joins} gap(s), closed {closed} outline(s) and removed {duplicates} "
+"duplicate(s)."
+msgstr ""
+
+#: rayforge/image/base_importer.py
+#, python-brace-format
+msgid ""
+"{count} outline(s) are still open after repair; raising the tolerance may "
+"close them."
 msgstr ""

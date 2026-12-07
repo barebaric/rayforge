@@ -7,6 +7,7 @@ name:
   pt: Níquel
   uk: Нікель
   zh_CN: 镍
+  it: Nichel
 description:
   default: Silvery-white metal with slight golden tinge
   de: Silber-weißes Metall mit leichtem goldenen Schimmer
@@ -15,6 +16,7 @@ description:
   pt: Metal branco prateado com leve tom dourado
   uk: Сріблясто-білий метал з легким золотистим відтінком
   zh_CN: 银白色金属，略带金色
+  it: Metallo bianco argenteo con leggera sfumatura dorata
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

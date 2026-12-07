@@ -7,6 +7,7 @@ name:
   pt: Teca
   uk: Тік
   zh_CN: 柚木
+  it: Teak
 description:
   default: Durable tropical hardwood
   de: Langlebiges tropisches Hartholz
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura tropical durável
   uk: Міцна тропічна тверда деревина
   zh_CN: 耐用的热带硬木
+  it: Legno duro tropicale resistente
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.95

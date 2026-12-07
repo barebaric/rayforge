@@ -7,6 +7,7 @@ name:
   pt: Ulmeiro
   uk: В'яз
   zh_CN: 榆木
+  it: Olmo
 description:
   default: Interlocked grain hardwood
   de: Hartholz mit verwobener Maserung
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura com grão entrelaçado
   uk: Тверда деревина з переплетеним візерунком
   zh_CN: 纹理交错的硬木
+  it: Legno duro a fibra intrecciata
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.7

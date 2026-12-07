@@ -7,6 +7,7 @@ name:
   pt: Aço Inoxidável
   uk: Нержавіюча сталь
   zh_CN: 不锈钢
+  it: Acciaio inox
 description:
   default: Corrosion-resistant steel alloy
   de: Korrosionsbeständige Stahllegierung
@@ -15,6 +16,7 @@ description:
   pt: Liga de aço resistente à corrosão
   uk: Корозійностійка сталь
   zh_CN: 耐腐蚀的钢合金
+  it: Lega di acciaio resistente alla corrosione
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

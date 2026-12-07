@@ -3,6 +3,10 @@
 # Exit immediately if a command exits with a non-zero status.
 set -e
 
+# xgettext does not know pgettext by default, so its messages keep no
+# msgctxt and a context-aware lookup could never resolve them.
+XGETTEXT_ARGS=(--from-code=UTF-8 --add-location=file --keyword=pgettext:1c,2 -o)
+
 # Function to compare .pot files ignoring POT-Creation-Date
 compare_pot_files() {
   local old_pot="$1"
@@ -64,7 +68,7 @@ process_package() {
     fi
 
     # Extract strings to temp file
-    find "$src_dir" -name "*.py" | xgettext --from-code=UTF-8 --add-location=file -o "$POT_TMP" -f - 2>/dev/null || true
+    find "$src_dir" -name "*.py" | xgettext "${XGETTEXT_ARGS[@]}" "$POT_TMP" -f - 2>/dev/null || true
 
     # Clean up file paths to show relative paths only
     sed -i "s|#: $src_dir/|#: $pkg_name/|g" "$POT_TMP"
@@ -153,7 +157,7 @@ if [ "$COMPILE_ONLY" = false ]; then
   find rayforge/ -name "*.py" \
     -not -path "*/builtin_addons/*" \
     -not -path "*/private_addons/*" | \
-    xgettext --from-code=UTF-8 --add-location=file -o "$POT_TMP" -f -
+    xgettext "${XGETTEXT_ARGS[@]}" "$POT_TMP" -f -
 
   # Compare old and new .pot files
   if [ -f "${POT_FILE}.old" ]; then

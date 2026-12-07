@@ -13,7 +13,17 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_LANGUAGES = ["en", "de", "es", "fr", "hi", "pt", "uk", "zh_CN"]
+SUPPORTED_LANGUAGES = [
+    "en",
+    "de",
+    "es",
+    "fr",
+    "hi",
+    "it",
+    "pt",
+    "uk",
+    "zh_CN",
+]
 
 LocalizedString = str | dict[str, str]
 
@@ -250,6 +260,7 @@ class _AddonDomainChain:
     def __init__(self) -> None:
         self._translators: list[gettext.NullTranslations] = []
         self._original = None
+        self._original_pgettext = None
 
     def register(self, translator: "gettext.NullTranslations") -> None:
         """Add a translator to the fallback chain (deduplicated)."""
@@ -257,17 +268,19 @@ class _AddonDomainChain:
             self._translators.append(translator)
 
     def install(self) -> None:
-        """Ensure ``gettext.gettext`` is our patch.
+        """Ensure ``gettext.gettext`` and ``gettext.pgettext`` are patched.
 
         Re-installs if a third party (e.g. a test fixture) has restored
-        ``gettext.gettext`` to its pre-patch value, so the addon
+        either function to its pre-patch value, so the addon
         translators are always consulted.
         """
-        if gettext.gettext is self._translate:
-            return
         if self._original is None:
             self._original = gettext.gettext
         gettext.gettext = self._translate
+
+        if self._original_pgettext is None:
+            self._original_pgettext = gettext.pgettext
+        gettext.pgettext = self._pgettext
 
     def _translate(self, msg: str) -> str:
         if self._original is None:
@@ -290,6 +303,35 @@ class _AddonDomainChain:
             # compiled with empty msgstr entries (untranslated). Treat
             # those as "no translation" and fall back to the original
             # message rather than rendering blank UI text (issue #315).
+            if addon_result and addon_result != msg:
+                return addon_result
+        return result
+
+    def _pgettext(self, context: str, msg: str) -> str:
+        """Translate a message under a context through the chain.
+
+        ``gettext.pgettext`` resolves only against the main domain, so
+        a contextual message declared by an addon would never find its
+        translation. Look the same key up in the addon translators,
+        which carry their own ``msgctxt`` entries.
+        """
+        if self._original_pgettext is None:
+            return msg
+        result = self._original_pgettext(context, msg)
+        if result != msg:
+            return result
+        for translator in self._translators:
+            try:
+                addon_result = translator.pgettext(context, msg)
+            except Exception:
+                logger.debug(
+                    "Translator %s failed for %r/%r",
+                    translator,
+                    context,
+                    msg,
+                    exc_info=True,
+                )
+                continue
             if addon_result and addon_result != msg:
                 return addon_result
         return result

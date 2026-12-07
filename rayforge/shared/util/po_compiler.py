@@ -9,19 +9,23 @@ import struct
 from pathlib import Path
 
 
-def parse_po_file(po_path: Path) -> list[tuple[str, str]]:
+def parse_po_file(po_path: Path) -> list[tuple[str, str, str]]:
     """
-    Parse a .po file and return list of (msgid, msgstr) tuples.
+    Parse a .po file and return its entries as tuples.
 
     Args:
         po_path: Path to the .po file.
 
     Returns:
-        List of (msgid, msgstr) tuples, including the header entry.
+        List of (msgctxt, msgid, msgstr) tuples, including the header
+        entry. ``msgctxt`` is the empty string for entries that carry no
+        context.
     """
     entries = []
+    msgctxt_lines: list[str] = []
     msgid_lines = []
     msgstr_lines = []
+    in_msgctxt = False
     in_msgid = False
     in_msgstr = False
 
@@ -29,22 +33,46 @@ def parse_po_file(po_path: Path) -> list[tuple[str, str]]:
         for line in f:
             line = line.rstrip("\n")
 
-            if line.startswith("msgid "):
+            if line.startswith("msgctxt "):
+                # A context line opens the entry, so anything pending
+                # belongs to the previous one.
+                if msgid_lines and msgstr_lines:
+                    msgid = _join_po_lines(msgid_lines)
+                    msgstr = _join_po_lines(msgstr_lines)
+                    entries.append(
+                        (_join_po_lines(msgctxt_lines), msgid, msgstr)
+                    )
+
+                msgctxt_lines = [line[8:]]  # Remove "msgctxt "
+                msgid_lines = []
+                msgstr_lines = []
+                in_msgctxt = True
+                in_msgid = False
+                in_msgstr = False
+
+            elif line.startswith("msgid "):
                 # Save previous entry if we have one
                 if msgid_lines and msgstr_lines:
                     msgid = _join_po_lines(msgid_lines)
                     msgstr = _join_po_lines(msgstr_lines)
-                    entries.append((msgid, msgstr))
+                    entries.append(
+                        (_join_po_lines(msgctxt_lines), msgid, msgstr)
+                    )
 
                 msgid_lines = [line[6:]]  # Remove "msgid "
                 msgstr_lines = []
+                in_msgctxt = False
                 in_msgid = True
                 in_msgstr = False
 
             elif line.startswith("msgstr "):
+                in_msgctxt = False
                 in_msgid = False
                 in_msgstr = True
                 msgstr_lines = [line[7:]]  # Remove "msgstr "
+
+            elif line.startswith('"') and in_msgctxt:
+                msgctxt_lines.append(line)
 
             elif line.startswith('"') and in_msgid:
                 msgid_lines.append(line)
@@ -61,9 +89,11 @@ def parse_po_file(po_path: Path) -> list[tuple[str, str]]:
                 # Comment or blank line - finalize current entry
                 msgid = _join_po_lines(msgid_lines)
                 msgstr = _join_po_lines(msgstr_lines)
-                entries.append((msgid, msgstr))
+                entries.append((_join_po_lines(msgctxt_lines), msgid, msgstr))
+                msgctxt_lines = []
                 msgid_lines = []
                 msgstr_lines = []
+                in_msgctxt = False
                 in_msgid = False
                 in_msgstr = False
 
@@ -71,7 +101,7 @@ def parse_po_file(po_path: Path) -> list[tuple[str, str]]:
     if msgid_lines and msgstr_lines:
         msgid = _join_po_lines(msgid_lines)
         msgstr = _join_po_lines(msgstr_lines)
-        entries.append((msgid, msgstr))
+        entries.append((_join_po_lines(msgctxt_lines), msgid, msgstr))
 
     return entries
 
@@ -87,13 +117,14 @@ def _join_po_lines(lines: list[str]) -> str:
     return "".join(s.strip('"') for s in lines).replace("\\n", "\n")
 
 
-def write_mo_file(mo_path: Path, entries: list[tuple[str, str]]) -> None:
+def write_mo_file(mo_path: Path, entries: list[tuple[str, str, str]]) -> None:
     """
     Write entries to a .mo file.
 
     Args:
         mo_path: Path to write the .mo file.
-        entries: List of (msgid, msgstr) tuples.
+        entries: List of (msgctxt, msgid, msgstr) tuples. An empty
+            ``msgctxt`` marks an entry without context.
     """
     if not entries:
         raise ValueError("No entries to write")
@@ -101,11 +132,19 @@ def write_mo_file(mo_path: Path, entries: list[tuple[str, str]]) -> None:
     # Ensure parent directories exist
     mo_path.parent.mkdir(parents=True, exist_ok=True)
 
+    # gettext expects a contextual message under the key
+    # "<msgctxt>\x04<msgid>", so the context has to be folded into the
+    # original string here.
+    keyed = [
+        (f"{msgctxt}\x04{msgid}" if msgctxt else msgid, msgstr)
+        for msgctxt, msgid, msgstr in entries
+    ]
+
     # Sort entries by msgid for binary search
-    entries = sorted(entries, key=lambda x: x[0])
+    keyed = sorted(keyed, key=lambda x: x[0])
 
     # Calculate sizes and offsets
-    num_entries = len(entries)
+    num_entries = len(keyed)
 
     # Build string data
     orig_strings = []
@@ -113,7 +152,7 @@ def write_mo_file(mo_path: Path, entries: list[tuple[str, str]]) -> None:
     orig_data = bytearray()
     trans_data = bytearray()
 
-    for msgid, msgstr in entries:
+    for msgid, msgstr in keyed:
         orig_bytes = msgid.encode("utf-8")
         trans_bytes = msgstr.encode("utf-8")
 
@@ -218,8 +257,8 @@ def compile_po_to_mo(po_path: Path, mo_path: Path) -> bool:
         if not entries:
             return False
         translated = [
-            (msgid, msgstr)
-            for msgid, msgstr in entries
+            (msgctxt, msgid, msgstr)
+            for msgctxt, msgid, msgstr in entries
             if msgstr or msgid == ""
         ]
         if not translated:

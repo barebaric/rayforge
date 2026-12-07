@@ -357,7 +357,7 @@ export default function Sponsor() {
               </div>
             </div>
             <div className={styles.statItem}>
-              <div className={styles.statNumber}>8</div>
+              <div className={styles.statNumber}>9</div>
               <div className={styles.statLabel}>
                 {translate({
                   id: 'sponsor.stats.languages',

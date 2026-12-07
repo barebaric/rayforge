@@ -7,6 +7,7 @@ name:
   pt: Acrílico transparente
   uk: Прозорий акрил
   zh_CN: 透明亚克力
+  it: Acrilico trasparente
 description:
   default: Transparent thermoplastic, often known by brand names like Plexiglas or Lucite
   de: Transparenter Kunststoff, oft bekannt unter Markennamen wie Plexiglas oder Lucite
@@ -15,6 +16,7 @@ description:
   pt: Termoplástico transparente, frequentemente conhecido por nomes comerciais como Plexiglas ou Lucite
   uk: Прозорий термопластик, часто відомий під торговими марками, такими як Plexiglas або Lucite
   zh_CN: 透明热塑性塑料，通常以 Plexiglas 或 Lucite 等品牌名称闻名
+  it: Termoplastico trasparente, spesso noto con nomi commerciali come Plexiglas o Lucite
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.05

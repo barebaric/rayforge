@@ -7,6 +7,7 @@ name:
   pt: MDF (Painel de fibra de média densidade)
   uk: МДФ (плита середньої щільності)
   zh_CN: MDF (中密度纤维板)
+  it: MDF (pannello di fibra a media densità)
 description:
   default: Medium-density fiberboard, a common engineered wood product
   de: Mitteldichte Faserplatte, ein häufiges Holzwerkstoffprodukt
@@ -15,6 +16,7 @@ description:
   pt: Painel de fibra de média densidade, um produto comum de madeira processada
   uk: Плита середньої щільності, поширений продукт з інженерної деревини
   zh_CN: 中密度纤维板，一种常见的工程木制品
+  it: Pannello di fibra a media densità, un comune prodotto in legno ricomposto
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.8

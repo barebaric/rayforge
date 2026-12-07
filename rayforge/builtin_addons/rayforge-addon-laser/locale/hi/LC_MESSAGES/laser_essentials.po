@@ -572,6 +572,7 @@ msgid "Extra offset from walls"
 msgstr "दीवारों से अतिरिक्त ऑफ़सेट"
 
 #: laser_essentials/steps/frame_step.py
+msgctxt "step type"
 msgid "Frame"
 msgstr "फ़्रेम"
 

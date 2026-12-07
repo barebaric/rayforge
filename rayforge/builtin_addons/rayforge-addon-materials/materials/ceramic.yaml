@@ -7,6 +7,7 @@ name:
   pt: Cerâmica
   uk: Кераміка
   zh_CN: 陶瓷
+  it: Ceramica
 description:
   default: Hard brittle non-metallic material
   de: Hartes sprödes nicht-metallisches Material
@@ -15,6 +16,7 @@ description:
   pt: Material não metálico duro e frágil
   uk: Тверда крихка неметалева речовина
   zh_CN: 硬质脆性非金属材料
+  it: Materiale non metallico duro e fragile
 category:
   default: Ceramic
   de: Keramik
@@ -23,6 +25,7 @@ category:
   pt: Cerâmica
   uk: Кераміка
   zh_CN: 陶瓷
+  it: Ceramica
 appearance:
   absorption:
     blue: 0.6

@@ -7,6 +7,7 @@ name:
   pt: Acrílico (PMMA)
   uk: Акрил (ПММА)
   zh_CN: 亚克力 (PMMA)
+  it: Acrilico (PMMA)
 description:
   default: Opaque acrylic sheet that can be tinted to any color
   de: Opake Acrylplatte, in jede Farbe einfärbbar
@@ -15,6 +16,7 @@ description:
   pt: Chapa de acrílico opaco que pode ser tingida em qualquer cor
   uk: Непрозорий акриловий лист, який можна тонувати в будь-який колір
   zh_CN: 不透明亚克力板，可染成任何颜色
+  it: Lastra acrilica opaca che può essere colorata in qualsiasi tinta
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.3
