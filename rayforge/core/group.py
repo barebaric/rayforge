@@ -34,6 +34,10 @@ class Group(DocItem, VisibleMixin, IContentItem):
         """Initializes a Group instance."""
         super().__init__(name=name)
         self.extra: dict[str, Any] = {}
+        #: The identifier the import gave this group, or None for a group
+        #: the user made. It names the group in its source file, so a
+        #: reload can find the same group again even after it moved.
+        self.import_group_id: str | None = None
 
     @property
     def has_fills(self) -> bool:
@@ -138,6 +142,8 @@ class Group(DocItem, VisibleMixin, IContentItem):
             "visible": self.visible,
             "children": [child.to_dict() for child in self.children],
         }
+        if self.import_group_id:
+            result["import_group_id"] = self.import_group_id
         result.update(self.extra)
         return result
 
@@ -151,6 +157,7 @@ class Group(DocItem, VisibleMixin, IContentItem):
             "matrix",
             "visible",
             "children",
+            "import_group_id",
         }
         extra = {k: v for k, v in data.items() if k not in known_keys}
 
@@ -158,6 +165,7 @@ class Group(DocItem, VisibleMixin, IContentItem):
         new_group.uid = data["uid"]
         new_group.matrix = Matrix.from_list(data["matrix"])
         new_group.visible = data.get("visible", True)
+        new_group.import_group_id = data.get("import_group_id")
         new_group.extra = extra
 
         for child_data in data.get("children", []):

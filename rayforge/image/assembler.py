@@ -212,6 +212,9 @@ class ItemAssembler:
             # it is still a group.
             if item.children or item.as_group:
                 group = Group(name=item.node_name or _("Group"))
+                # The id names the group in its source file, which is what
+                # lets a reload find it again once it has moved.
+                group.import_group_id = item.node_id
                 for child in item.children:
                     built = build(child)
                     if built is not None:

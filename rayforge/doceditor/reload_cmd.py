@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from raygeo.geo import Geometry, Matrix
 
+from ..core.group import Group
 from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
@@ -214,6 +215,29 @@ class _Fresh:
 
     workpiece: WorkPiece
     source_layer: SourceLayerInfo | None = None
+    group_key: tuple[str, ...] = ()
+
+    @property
+    def key(self) -> tuple[str | None, tuple[str, ...]]:
+        """What identifies the part in its file: its layer and groups.
+
+        A part's layer alone no longer names it: several parts can sit
+        on one layer, told apart by the groups they are in.
+        """
+        segment = self.workpiece.source_segment
+        layer_id = segment.layer_id if segment else None
+        return (layer_id, self.group_key)
+
+
+def _group_key(parent: DocItem | None) -> tuple[str, ...]:
+    """The imported groups a part sits in, outermost first."""
+    key: list[str] = []
+    while isinstance(parent, Group):
+        if parent.import_group_id:
+            key.append(parent.import_group_id)
+        parent = parent.parent
+    key.reverse()
+    return tuple(key)
 
 
 @dataclass
@@ -238,19 +262,38 @@ def _source_of(result: ImportResult) -> SourceAsset:
     return result.payload.source
 
 
-def _fresh_items(result: ImportResult) -> dict[str | None, _Fresh]:
-    items: dict[str | None, _Fresh] = {}
+def _fresh_items(
+    result: ImportResult,
+) -> dict[tuple[str | None, tuple], _Fresh]:
+    """The imported parts, addressed by the groups and layer they sit in.
+
+    A file that reports no groups of its own keeps using the layer, so
+    an import without structure reloads as it always did.
+    """
+    items: dict[tuple[str | None, tuple], _Fresh] = {}
     if not result.payload:
         return items
     layers_by_id = {
         info.layer_id: info for info in result.payload.source_layers
     }
-    for item in result.payload.items:
-        if isinstance(item, WorkPiece) and item.source_segment:
-            items[item.source_segment.layer_id] = _Fresh(
-                item, layers_by_id.get(item.source_segment.layer_id)
-            )
+    for item in _iter_workpieces(result.payload.items):
+        if not item.source_segment:
+            continue
+        layer_id = item.source_segment.layer_id
+        key = (layer_id, _group_key(item.parent))
+        items[key] = _Fresh(item, layers_by_id.get(layer_id), key[1])
     return items
+
+
+def _iter_workpieces(items: list[DocItem]) -> list[WorkPiece]:
+    """Every part in the given items, whatever groups it sits in."""
+    parts: list[WorkPiece] = []
+    for item in items:
+        if isinstance(item, WorkPiece):
+            parts.append(item)
+        elif isinstance(item, Group):
+            parts.extend(_iter_workpieces(item.children))
+    return parts
 
 
 def _page_bottom_mm(parse_result: ParsingResult) -> float:
@@ -497,12 +540,13 @@ class ReloadCmd:
         for wp in workpieces:
             assert wp.source_segment is not None
             layer_id = wp.source_segment.layer_id
-            old = old_items.get(layer_id)
+            key = (layer_id, _group_key(wp.parent))
+            old = old_items.get(key)
             if old is None:
                 report.skipped += 1
                 continue
             delta = wp.matrix @ old.workpiece.matrix.invert()
-            new = new_items.get(layer_id)
+            new = new_items.get(key)
             if new is None:
                 plan.removals.append(wp)
                 report.removed += 1
@@ -515,8 +559,8 @@ class ReloadCmd:
             report.updated += 1
 
         if reference is not None:
-            for layer_id, new in new_items.items():
-                if layer_id in old_items:
+            for key, new in new_items.items():
+                if key in old_items:
                     continue
                 self._plan_addition(
                     new, reference, anchor, asset, new_spec, plan
@@ -633,13 +677,47 @@ class ReloadCmd:
         mode = LayerImportMode.NEW_WORKFLOWS
         if isinstance(spec, PassthroughSpec):
             mode = spec.layer_import_mode
-        if ref_wp.parent is not None:
-            plan.additions.append((ref_wp.parent, wp))
+        owner = self._owner_for(ref_wp.parent, new.group_key)
+        if owner is not None:
+            plan.additions.append((owner, wp))
             if (
                 new.source_layer is not None
                 and mode == LayerImportMode.NEW_WORKFLOWS
             ):
                 plan.new_workflows.append((new.source_layer, wp))
+
+    @staticmethod
+    def _owner_for(
+        reference: DocItem | None,
+        group_key: tuple[str, ...],
+    ) -> DocItem | None:
+        """The item a newly added part belongs in.
+
+        A part joins the group its file puts it in, which is the group
+        the reference part's parent holds, or a group inside it. When
+        the file moved the part to a group the document does not have,
+        the nearest group the document does have takes it, so the part
+        still lands where the reference part sits.
+        """
+        owner = reference
+        for group_id in reversed(group_key):
+            group = ReloadCmd._find_group(owner, group_id)
+            if group is None:
+                break
+            owner = group
+        return owner
+
+    @staticmethod
+    def _find_group(owner: DocItem | None, group_id: str) -> Group | None:
+        """The imported group *group_id* at or below *owner*."""
+        if not isinstance(owner, Group):
+            return None
+        if owner.import_group_id == group_id:
+            return owner
+        for child in owner.children:
+            if isinstance(child, Group) and child.import_group_id == group_id:
+                return child
+        return None
 
     def _apply(self, asset: SourceAsset, plan: _Plan) -> None:
         name = _("Reload {name}").format(name=asset.name)
