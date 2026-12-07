@@ -597,6 +597,7 @@ msgid "Extra offset from walls"
 msgstr "Desplazamiento adicional desde las paredes"
 
 #: laser_essentials/steps/frame_step.py
+msgctxt "step type"
 msgid "Frame"
 msgstr "Marco"
 

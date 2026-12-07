@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from gettext import gettext as _
+from gettext import pgettext
 from typing import TYPE_CHECKING, Protocol, cast
 
 from raygeo.cnc.execution.specs import ComputePayload
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
 
 
 class FrameStep(LaserStep):
-    TYPELABEL = _("Frame")
+    TYPELABEL = pgettext("step type", "Frame")
     ICON = "step-frame-symbolic"
     REQUIRED_MACHINE_CAPS = frozenset({MachineCapability.LASER})
     ASSEMBLER_NAME = "frame"

@@ -31,8 +31,8 @@ msgstr "Hallo"
         entries = parse_po_file(po_file)
         assert len(entries) == 2
         assert entries[0][0] == ""
-        assert "Content-Type: text/plain; charset=UTF-8" in entries[0][1]
-        assert entries[1] == ("Hello", "Hallo")
+        assert "Content-Type: text/plain; charset=UTF-8" in entries[0][2]
+        assert entries[1] == ("", "Hello", "Hallo")
 
     def test_parse_multiple_entries(self, tmp_path: Path):
         """Test parsing multiple entries."""
@@ -51,8 +51,8 @@ msgstr "Auf Wiedersehen"
         entries = parse_po_file(po_file)
         assert len(entries) == 3
         assert entries[0][0] == ""
-        assert entries[1] == ("Hello", "Hallo")
-        assert entries[2] == ("Goodbye", "Auf Wiedersehen")
+        assert entries[1] == ("", "Hello", "Hallo")
+        assert entries[2] == ("", "Goodbye", "Auf Wiedersehen")
 
     def test_parse_multiline_string(self, tmp_path: Path):
         """Test parsing multi-line strings."""
@@ -70,8 +70,8 @@ msgstr "Dies ist eine "
         entries = parse_po_file(po_file)
         assert len(entries) == 2
         assert entries[0][0] == ""
-        assert entries[1][0] == "This is a multi-line string"
-        assert entries[1][1] == "Dies ist eine mehrzeilige Zeichenkette"
+        assert entries[1][1] == "This is a multi-line string"
+        assert entries[1][2] == "Dies ist eine mehrzeilige Zeichenkette"
 
     def test_parse_newlines_in_string(self, tmp_path: Path):
         """Test parsing strings with embedded newlines."""
@@ -87,8 +87,8 @@ msgstr "Zeile 1\\nZeile 2"
         entries = parse_po_file(po_file)
         assert len(entries) == 2
         assert entries[0][0] == ""
-        assert entries[1][0] == "Line 1\nLine 2"
-        assert entries[1][1] == "Zeile 1\nZeile 2"
+        assert entries[1][1] == "Line 1\nLine 2"
+        assert entries[1][2] == "Zeile 1\nZeile 2"
 
     def test_parse_with_comments(self, tmp_path: Path):
         """Test that comments are ignored."""
@@ -106,7 +106,7 @@ msgstr "Hallo"
         entries = parse_po_file(po_file)
         assert len(entries) == 2
         assert entries[0][0] == ""
-        assert entries[1] == ("Hello", "Hallo")
+        assert entries[1] == ("", "Hello", "Hallo")
 
     def test_parse_empty_msgid_included(self, tmp_path: Path):
         """Test that empty msgid (header) is included."""
@@ -123,8 +123,8 @@ msgstr "Hallo"
         entries = parse_po_file(po_file)
         assert len(entries) == 2
         assert entries[0][0] == ""
-        assert "Content-Type: text/plain; charset=UTF-8" in entries[0][1]
-        assert entries[1] == ("Hello", "Hallo")
+        assert "Content-Type: text/plain; charset=UTF-8" in entries[0][2]
+        assert entries[1] == ("", "Hello", "Hallo")
 
     def test_parse_empty_msgstr(self, tmp_path: Path):
         """Test parsing entries with empty translations."""
@@ -140,7 +140,43 @@ msgstr ""
         entries = parse_po_file(po_file)
         assert len(entries) == 2
         assert entries[0][0] == ""
-        assert entries[1] == ("Untranslated", "")
+        assert entries[1] == ("", "Untranslated", "")
+
+    def test_parse_msgctxt_entry(self, tmp_path: Path):
+        """A msgctxt line is parsed as the entry's context."""
+        po_content = """msgid ""
+msgstr ""
+
+msgctxt "step type"
+msgid "Frame"
+msgstr "Riquadro"
+"""
+        po_file = tmp_path / "test.po"
+        po_file.write_text(po_content)
+
+        entries = parse_po_file(po_file)
+        assert len(entries) == 2
+        assert entries[1] == ("step type", "Frame", "Riquadro")
+
+    def test_parse_msgctxt_does_not_leak_to_next_entry(self, tmp_path: Path):
+        """A contextual entry followed by a plain one keeps them apart."""
+        po_content = """msgid ""
+msgstr ""
+
+msgctxt "step type"
+msgid "Frame"
+msgstr "Riquadro"
+
+msgid "Frame"
+msgstr "Umrandung fahren"
+"""
+        po_file = tmp_path / "test.po"
+        po_file.write_text(po_content)
+
+        entries = parse_po_file(po_file)
+        assert len(entries) == 3
+        assert entries[1] == ("step type", "Frame", "Riquadro")
+        assert entries[2] == ("", "Frame", "Umrandung fahren")
 
 
 class TestWriteMoFile:
@@ -148,7 +184,7 @@ class TestWriteMoFile:
 
     def test_write_mo_header(self, tmp_path: Path):
         """Test that .mo file has correct header."""
-        entries = [("Hello", "Hallo")]
+        entries = [("", "Hello", "Hallo")]
         mo_file = tmp_path / "test.mo"
 
         write_mo_file(mo_file, entries)
@@ -163,7 +199,11 @@ class TestWriteMoFile:
 
     def test_write_mo_sorted_entries(self, tmp_path: Path):
         """Test that entries are sorted by msgid."""
-        entries = [("Zebra", "Zebra"), ("Apple", "Apfel"), ("Mango", "Mango")]
+        entries = [
+            ("", "Zebra", "Zebra"),
+            ("", "Apple", "Apfel"),
+            ("", "Mango", "Mango"),
+        ]
         mo_file = tmp_path / "test.mo"
 
         write_mo_file(mo_file, entries)
@@ -383,3 +423,32 @@ msgstr "Hallo, %s!"
         _ = translation.gettext
 
         assert _("Hello, %s!") % "World" == "Hallo, World!"
+
+    def test_mo_file_with_msgctxt(self, tmp_path: Path):
+        """A contextual entry compiles into a key gettext can pgettext."""
+        import gettext
+
+        po_content = """msgid ""
+msgstr ""
+
+msgid "Frame"
+msgstr "Umrandung fahren"
+
+msgctxt "step type"
+msgid "Frame"
+msgstr "Riquadro"
+"""
+        po_file = tmp_path / "test.po"
+        mo_file = tmp_path / "en" / "LC_MESSAGES" / "test.mo"
+        po_file.write_text(po_content)
+
+        result = compile_po_to_mo(po_file, mo_file)
+        assert result is True
+
+        translation = gettext.translation(
+            "test", localedir=tmp_path, languages=["en"], fallback=True
+        )
+
+        assert translation.gettext("Frame") == "Umrandung fahren"
+        assert translation.pgettext("step type", "Frame") == "Riquadro"
+        assert translation.pgettext("other", "Frame") == "Frame"

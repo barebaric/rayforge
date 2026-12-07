@@ -79,9 +79,9 @@ msgid ""
 "positive offset means more distance between the head and the material."
 msgstr ""
 "Prima metti a fuoco il laser come al solito. Il lavoro porta la testa al "
-"primo offset, incide una linea per ogni offset e riporta la testa all'altezza"
-" iniziale. Un offset positivo indica più distanza tra la testa e il "
-"materiale."
+"primo offset, incide una linea per ogni offset e riporta la testa "
+"all'altezza iniziale. Un offset positivo indica più distanza tra la testa e "
+"il materiale."
 
 #: laser_essentials/calibration/focus_test.py
 msgid ""
@@ -103,8 +103,8 @@ msgid ""
 msgstr ""
 "Solleva un'estremità di una striscia piana in modo che salga uniformemente "
 "sotto la linea. Il punto più sottile della linea indica il fuoco; le tacche "
-"mostrano la distanza lungo la linea, quindi l'altezza in quel punto si ricava"
-" dalla pendenza."
+"mostrano la distanza lungo la linea, quindi l'altezza in quel punto si "
+"ricava dalla pendenza."
 
 #: laser_essentials/calibration/focus_test.py
 msgid "A Focus Test needs at least two lines."
@@ -492,8 +492,8 @@ msgstr "Modalità potenza"
 
 #: laser_essentials/steps/laser_step.py
 msgid ""
-"Dynamic power (M4) scales power with head speed; constant power (M3) keeps it"
-" fixed. Use constant power if corners and curves burn too lightly"
+"Dynamic power (M4) scales power with head speed; constant power (M3) keeps "
+"it fixed. Use constant power if corners and curves burn too lightly"
 msgstr ""
 "La potenza dinamica (M4) adatta la potenza alla velocità della testa; la "
 "potenza costante (M3) la mantiene fissa. Usa la potenza costante se angoli e "
@@ -573,12 +573,12 @@ msgstr "Offset"
 
 #: laser_essentials/steps/shrinkwrap_step.py
 msgid ""
-"Shifts the contour inward/outward per Cut Side (none on Centerline). Defaults"
-" to kerf compensation for the head"
+"Shifts the contour inward/outward per Cut Side (none on Centerline). "
+"Defaults to kerf compensation for the head"
 msgstr ""
-"Sposta il contorno verso l'interno/esterno in base al lato di taglio (nessuno"
-" su linea centrale). Per impostazione predefinita usa la compensazione del "
-"kerf della testa"
+"Sposta il contorno verso l'interno/esterno in base al lato di taglio "
+"(nessuno su linea centrale). Per impostazione predefinita usa la "
+"compensazione del kerf della testa"
 
 #: laser_essentials/steps/wavefront_step.py
 msgid "Step Over"
@@ -593,6 +593,7 @@ msgid "Extra offset from walls"
 msgstr "Distanza aggiuntiva dalle pareti"
 
 #: laser_essentials/steps/frame_step.py
+msgctxt "step type"
 msgid "Frame"
 msgstr "Riquadro"
 
@@ -601,9 +602,9 @@ msgid ""
 "Shifts the frame inward/outward per Cut Side (none on Centerline). Defaults "
 "to kerf compensation for the head"
 msgstr ""
-"Sposta il riquadro verso l'interno/esterno in base al lato di taglio (nessuno "
-"su linea centrale). Per impostazione predefinita usa la compensazione del "
-"kerf della testa"
+"Sposta il riquadro verso l'interno/esterno in base al lato di taglio "
+"(nessuno su linea centrale). Per impostazione predefinita usa la "
+"compensazione del kerf della testa"
 
 #: laser_essentials/steps/frame_step.py
 msgid "Round Corners"
@@ -682,8 +683,8 @@ msgstr "Dimensione minima dettaglio"
 
 #: laser_essentials/steps/raster_step.py
 msgid ""
-"Smallest dot width in scan-line pixels. The auto value matches the laser spot"
-" size; smaller values allow finer but fainter dots"
+"Smallest dot width in scan-line pixels. The auto value matches the laser "
+"spot size; smaller values allow finer but fainter dots"
 msgstr ""
 "Larghezza minima del punto in pixel della linea di scansione. Il valore "
 "automatico corrisponde alla dimensione dello spot laser; valori più piccoli "
@@ -784,8 +785,8 @@ msgstr "Offset scansione bidirezionale"
 msgid ""
 "Corrects X misalignment between left-to-right and right-to-left raster passes"
 msgstr ""
-"Corregge il disallineamento in X tra le passate raster da sinistra a destra e"
-" da destra a sinistra"
+"Corregge il disallineamento in X tra le passate raster da sinistra a destra "
+"e da destra a sinistra"
 
 #: laser_essentials/steps/raster_step.py
 msgid "Number of Depth Levels"
