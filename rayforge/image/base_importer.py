@@ -459,20 +459,6 @@ class Importer(ABC):
         return spec.step_type_of_color
 
     @staticmethod
-    def _run_order(spec: VectorizationSpec) -> RunOrder | None:
-        """The order the import builds its workflow in, if it builds one.
-
-        Vectors the file carries are the layers the user chose, so a
-        passthrough import builds the workflow that runs them. A traced
-        bitmap has no layers to speak of and no run order to honour, so
-        it builds no workflow and the caller places the parts in one that
-        exists.
-        """
-        if isinstance(spec, PassthroughSpec):
-            return spec.run_order
-        return None
-
-    @staticmethod
     def _calculate_geometry_union(
         geometries: Iterable[Geometry],
     ) -> Rect | None:
@@ -619,12 +605,15 @@ class Importer(ABC):
         vectorization_spec: VectorizationSpec,
         source_asset: SourceAsset,
         parse_result: ParsingResult | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult:
         """
         Shared phases 2–5 of the import pipeline.
 
         Args:
             vectorization_spec: Resolved spec (never None).
+            run_order: The order the built workflow runs in, or None when
+                the import contributes no workflow.
             source_asset: The asset to reference in assembled items.
             parse_result: Optional pre-computed parse result.  When
                 omitted (or None) parse() is called automatically.
@@ -694,7 +683,7 @@ class Importer(ABC):
                     vec_result.source_parse_result.layers
                 )
             ],
-            run_order=self._run_order(spec),
+            run_order=run_order,
             step_type_of=self._step_type_of_color(spec),
         )
 
@@ -715,7 +704,9 @@ class Importer(ABC):
         )
 
     def get_doc_items(
-        self, vectorization_spec: VectorizationSpec | None = None
+        self,
+        vectorization_spec: VectorizationSpec | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         """
         Template method that orchestrates the full five-phase import pipeline.
@@ -768,7 +759,7 @@ class Importer(ABC):
         source_asset = self.create_source_asset(parse_result)
         self._stamp_importer_identity(source_asset)
 
-        return self._run_pipeline(spec, source_asset, parse_result)
+        return self._run_pipeline(spec, source_asset, parse_result, run_order)
 
     def _post_process_payload(self, payload: ImportPayload) -> ImportPayload:
         """
@@ -782,6 +773,7 @@ class Importer(ABC):
         self,
         existing_source_asset: SourceAsset,
         vectorization_spec: VectorizationSpec,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         """
         Re-run the import pipeline using an existing SourceAsset.
@@ -790,4 +782,8 @@ class Importer(ABC):
         SourceAsset so the UID stays stable.  The new segments will
         reference the same asset UID.
         """
-        return self._run_pipeline(vectorization_spec, existing_source_asset)
+        return self._run_pipeline(
+            vectorization_spec,
+            existing_source_asset,
+            run_order=run_order,
+        )

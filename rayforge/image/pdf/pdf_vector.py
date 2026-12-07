@@ -22,6 +22,7 @@ from ...core.vectorization_spec import (
 from ...core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -198,7 +199,9 @@ class PdfVectorImporter(Importer):
         )
 
     def get_doc_items(
-        self, vectorization_spec: VectorizationSpec | None = None
+        self,
+        vectorization_spec: VectorizationSpec | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         spec = vectorization_spec or PassthroughSpec()
         if isinstance(spec, TraceSpec):
@@ -215,12 +218,15 @@ class PdfVectorImporter(Importer):
         parse_result = self._to_parsing_result(result.parsed)
         source_asset = self.create_source_asset(parse_result)
         self._stamp_importer_identity(source_asset)
-        return self._assemble(result, parse_result, source_asset, spec)
+        return self._assemble(
+            result, parse_result, source_asset, spec, run_order
+        )
 
     def get_doc_items_for_reimport(
         self,
         existing_source_asset: SourceAsset,
         vectorization_spec: VectorizationSpec,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         spec = vectorization_spec
         if isinstance(spec, TraceSpec):
@@ -239,6 +245,7 @@ class PdfVectorImporter(Importer):
             parse_result,
             existing_source_asset,
             spec,
+            run_order,
         )
 
     def _run_import(self, spec: VectorizationSpec):
@@ -385,6 +392,7 @@ class PdfVectorImporter(Importer):
         parse_result: ParsingResult,
         source_asset: SourceAsset,
         spec: VectorizationSpec,
+        run_order: RunOrder | None = None,
     ) -> ImportResult:
         vectorization_result = self._to_vectorization_result(
             result.vectorized, parse_result
@@ -410,9 +418,7 @@ class PdfVectorImporter(Importer):
                 )
                 for index, layer in enumerate(parse_result.layers)
             ],
-            run_order=(
-                spec.run_order if isinstance(spec, PassthroughSpec) else None
-            ),
+            run_order=run_order,
         )
         payload = ImportPayload(
             source_asset,

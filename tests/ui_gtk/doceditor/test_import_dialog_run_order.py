@@ -9,6 +9,7 @@ gi.require_version("Adw", "1")
 import pytest
 from gi.repository import Gtk
 
+from rayforge.context import get_context
 from rayforge.core.vectorization_spec import (
     LayerImportMode,
     PassthroughSpec,
@@ -60,7 +61,7 @@ def test_a_new_workflow_is_the_default(editor, tmp_path):
 
     assert dialog.workflow_row.get_selected() == NEW_WORKFLOW
     assert dialog.run_order_row.get_visible()
-    assert _spec(dialog).run_order is RunOrder.LAYER_BY_LAYER
+    assert dialog._get_run_order() is RunOrder.LAYER_BY_LAYER
     dialog.destroy()
 
 
@@ -75,54 +76,33 @@ def test_the_run_order_row_hides_for_an_existing_workflow(editor, tmp_path):
 
     dialog.workflow_row.set_selected(1)
 
-    # The row hides because the chosen workflow runs in its own order;
-    # the spec still records the row's state, which is the default.
+    # The row hides because the chosen workflow runs in its own order.
     assert not dialog.run_order_row.get_visible()
-    assert _spec(dialog).run_order is RunOrder.LAYER_BY_LAYER
     assert _spec(dialog).layer_import_mode is LayerImportMode.MAP_TO_EXISTING
     dialog.destroy()
 
 
 @pytest.mark.ui
-def test_part_by_part_is_carried_in_the_spec(editor, tmp_path):
+def test_part_by_part_becomes_the_remembered_preference(editor, tmp_path):
+    """The choice is a user preference, not document state."""
     dialog = _make_dialog(editor, tmp_path)
 
     dialog.run_order_row.set_selected(1)
-    assert _spec(dialog).run_order is RunOrder.PART_BY_PART
+    assert dialog._get_run_order() is RunOrder.PART_BY_PART
+    assert get_context().config.import_run_order is RunOrder.PART_BY_PART
 
     dialog.run_order_row.set_selected(0)
-    assert _spec(dialog).run_order is RunOrder.LAYER_BY_LAYER
+    assert dialog._get_run_order() is RunOrder.LAYER_BY_LAYER
+    assert get_context().config.import_run_order is RunOrder.LAYER_BY_LAYER
     dialog.destroy()
 
 
 @pytest.mark.ui
-def test_the_run_order_comes_back_from_the_spec(editor, tmp_path):
+def test_the_remembered_preference_is_restored_on_open(editor, tmp_path):
+    get_context().config.set_import_run_order(RunOrder.PART_BY_PART)
+
     dialog = _make_dialog(editor, tmp_path)
 
-    dialog._apply_spec_to_widgets(
-        PassthroughSpec(run_order=RunOrder.PART_BY_PART)
-    )
-
-    assert dialog.workflow_row.get_selected() == NEW_WORKFLOW
     assert dialog.run_order_row.get_selected() == 1
-    assert dialog.run_order_row.get_visible()
-    dialog.destroy()
-
-
-@pytest.mark.ui
-def test_a_spec_from_an_older_document_shows_the_default_order(
-    editor, tmp_path
-):
-    """A spec recorded before the row existed reads as the default.
-
-    There is no "no run order" any more: an import always builds one
-    workflow, so a document without the field gets step by step.
-    """
-    dialog = _make_dialog(editor, tmp_path)
-
-    dialog._apply_spec_to_widgets(PassthroughSpec())
-
-    assert dialog.run_order_row.get_visible()
-    assert dialog.run_order_row.get_selected() == 0
-    assert _spec(dialog).run_order is RunOrder.LAYER_BY_LAYER
+    assert dialog._get_run_order() is RunOrder.PART_BY_PART
     dialog.destroy()

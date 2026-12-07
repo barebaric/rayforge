@@ -123,12 +123,6 @@ class PassthroughSpec(VectorizationSpec):
     flatten_z: bool = True
     repair_outlines: bool = False
     repair_tolerance_mm: float | None = None
-    #: The order the import's one workflow runs in. Step by step is the
-    #: default: one step per source layer, every part running through
-    #: each. There is no "no run order" any more -- an import always
-    #: builds exactly one workflow -- so a document written before this
-    #: field existed reads as the default rather than as a mode.
-    run_order: RunOrder = RunOrder.LAYER_BY_LAYER
     #: Resolves a colour to the step class a colour rule gives it.
     #: Runtime only, never serialized: the rules are application state,
     #: so the same document can be opened by a build with different ones.
@@ -148,7 +142,6 @@ class PassthroughSpec(VectorizationSpec):
             "flatten_z": self.flatten_z,
             "repair_outlines": self.repair_outlines,
             "repair_tolerance_mm": self.repair_tolerance_mm,
-            "run_order": self.run_order.value,
             "ppi": self.ppi,
         }
 
@@ -170,21 +163,8 @@ class PassthroughSpec(VectorizationSpec):
             flatten_z=data.get("flatten_z", True),
             repair_outlines=data.get("repair_outlines", False),
             repair_tolerance_mm=data.get("repair_tolerance_mm"),
-            run_order=run_order_from_value(data.get("run_order")),
             ppi=data.get("ppi", 96.0),
         )
-
-
-def run_order_from_value(value: Any) -> RunOrder:
-    """Maps a serialized run order back to a RunOrder.
-
-    A value this build does not know, or none at all, reads as the
-    default rather than failing to open the document.
-    """
-    try:
-        return RunOrder(value)
-    except (ValueError, TypeError):
-        return RunOrder.LAYER_BY_LAYER
 
 
 def color_attr_from_value(value: Any) -> ColorAttr:

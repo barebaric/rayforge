@@ -543,6 +543,7 @@ class TestCommitItemsToDocument:
     def _layered_import(
         file_cmd,
         spec: PassthroughSpec,
+        run_order: RunOrder = RunOrder.LAYER_BY_LAYER,
     ) -> tuple[list[WorkPiece], list[SourceLayerInfo], list]:
         """Commits two layers of one file and returns what it built."""
         cut, cut_info = TestCommitItemsToDocument._imported_workpiece(
@@ -564,7 +565,7 @@ class TestCommitItemsToDocument:
         built: list = []
         if spec.layer_import_mode is LayerImportMode.NEW_WORKFLOWS:
             plan = ItemAssembler.plan_workflow(
-                [cut, engrave], [cut_info, engrave_info], spec.run_order
+                [cut, engrave], [cut_info, engrave_info], run_order
             )
             built = [ItemAssembler.create_workflow(plan)]
         workflows = file_cmd._commit_items_to_document(
@@ -580,7 +581,6 @@ class TestCommitItemsToDocument:
     def test_a_run_order_builds_one_workflow(self, file_cmd):
         spec = PassthroughSpec(
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
-            run_order=RunOrder.LAYER_BY_LAYER,
         )
 
         _, _, workflows = self._layered_import(file_cmd, spec)
@@ -594,7 +594,6 @@ class TestCommitItemsToDocument:
     def test_a_run_order_limits_each_step_to_its_layer(self, file_cmd):
         spec = PassthroughSpec(
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
-            run_order=RunOrder.LAYER_BY_LAYER,
         )
 
         (cut, engrave), _, (workflow,) = self._layered_import(file_cmd, spec)
@@ -616,7 +615,6 @@ class TestCommitItemsToDocument:
         existing = doc.workflows[0]
         spec = PassthroughSpec(
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
-            run_order=RunOrder.LAYER_BY_LAYER,
         )
 
         _, _, (workflow,) = self._layered_import(file_cmd, spec)
@@ -689,7 +687,7 @@ class TestCommitItemsToDocument:
         second_info.target_uids = [group.uid]
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
         plan = ItemAssembler.plan_workflow(
-            [group], [first_info, second_info], spec.run_order
+            [group], [first_info, second_info], RunOrder.LAYER_BY_LAYER
         )
         built = [ItemAssembler.create_workflow(plan)]
 
@@ -1020,7 +1018,12 @@ class TestLoadFileFromPath:
             )
             wrapper = file_cmd._task_manager.add_coroutine.call_args.args[0]
             await wrapper(
-                MagicMock(), Path("part.gcode"), "text/x.gcode", None, None
+                MagicMock(),
+                Path("part.gcode"),
+                "text/x.gcode",
+                None,
+                None,
+                None,
             )
 
         send.assert_called_once()
@@ -1053,7 +1056,12 @@ class TestLoadFileFromPath:
             )
             wrapper = file_cmd._task_manager.add_coroutine.call_args.args[0]
             await wrapper(
-                MagicMock(), Path("empty.gcode"), "text/x.gcode", None, None
+                MagicMock(),
+                Path("empty.gcode"),
+                "text/x.gcode",
+                None,
+                None,
+                None,
             )
 
         send.assert_called_once()

@@ -9,6 +9,7 @@ from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -77,7 +78,9 @@ class SvgImporter(Importer):
         return manifest
 
     def get_doc_items(
-        self, vectorization_spec: VectorizationSpec | None = None
+        self,
+        vectorization_spec: VectorizationSpec | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         """
         Delegates the full import process to the appropriate strategy.
@@ -124,7 +127,7 @@ class SvgImporter(Importer):
             logger.debug("SvgImporter: Delegating to SvgVectorImporter.")
             delegate = SvgVectorImporter(self.raw_data, self.source_file)
 
-        import_result = delegate.get_doc_items(spec_to_use)
+        import_result = delegate.get_doc_items(spec_to_use, run_order)
 
         if (
             import_result
@@ -208,13 +211,14 @@ class SvgImporter(Importer):
         self,
         existing_source_asset: SourceAsset,
         vectorization_spec: VectorizationSpec,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         if isinstance(vectorization_spec, TraceSpec):
             delegate = SvgTraceImporter(self.raw_data, self.source_file)
         else:
             delegate = SvgVectorImporter(self.raw_data, self.source_file)
         result = delegate.get_doc_items_for_reimport(
-            existing_source_asset, vectorization_spec
+            existing_source_asset, vectorization_spec, run_order
         )
         if result:
             result.warnings.extend(self._warnings)

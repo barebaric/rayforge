@@ -12,7 +12,7 @@ from blinker import Signal
 from ..machine.models.machine import Machine
 from ..shared.util.atomic import atomic_write_yaml, load_yaml_with_backup
 from . import config_schema
-from .vectorization_spec import LayerSource
+from .vectorization_spec import LayerSource, RunOrder
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +104,10 @@ class Config:
         # value). None until the user picks one; while None, the
         # dialog falls back to its file-based heuristics.
         self.import_layer_source: LayerSource | None = None
+        # The order a new import's workflow runs in. A preference rather
+        # than document state: auto-reload must never change a workflow
+        # that already exists, so only a fresh import consults this.
+        self.import_run_order: RunOrder = RunOrder.LAYER_BY_LAYER
         # Cache budget for the raygeo pipeline (default 2 GiB)
         self.cache_budget_bytes: int = 2 * 1024 * 1024 * 1024
         # Language preference: None = system default, or a code like "de"
@@ -218,6 +222,13 @@ class Config:
         if self.import_layer_source == source:
             return
         self.import_layer_source = source
+        self.changed.send(self)
+
+    def set_import_run_order(self, order: RunOrder):
+        """Remembers the last-used run order for a new import."""
+        if self.import_run_order == order:
+            return
+        self.import_run_order = order
         self.changed.send(self)
 
     def set_cache_budget_bytes(self, budget: int):
@@ -415,6 +426,7 @@ class Config:
                 if self.import_layer_source
                 else None
             ),
+            "import_run_order": self.import_run_order.value,
             "cache_budget_bytes": self.cache_budget_bytes,
             "language": self.language,
             "default_stock_material_uid": self.default_stock_material_uid,
@@ -511,6 +523,17 @@ class Config:
                 logger.warning(
                     f"Invalid import layer source in config: "
                     f"{layer_source_str}. Ignoring."
+                )
+
+        # Load the remembered run order for new imports
+        run_order_str = data.get("import_run_order")
+        if run_order_str:
+            try:
+                config.import_run_order = RunOrder(run_order_str)
+            except ValueError:
+                logger.warning(
+                    f"Invalid import run order in config: "
+                    f"{run_order_str}. Ignoring."
                 )
 
         # Load cache budget

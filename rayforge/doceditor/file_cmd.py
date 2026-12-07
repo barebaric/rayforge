@@ -36,6 +36,7 @@ from ..core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -414,6 +415,7 @@ class FileCmd:
         filename: Path,
         mime_type: str | None,
         vectorization_spec: VectorizationSpec | None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         """
         Runs the blocking import function in a background thread and returns
@@ -426,7 +428,7 @@ class FileCmd:
         file_data = filename.read_bytes()
         importer = importer_cls(file_data, source_file=filename)
         return await asyncio.to_thread(
-            importer.get_doc_items, vectorization_spec
+            importer.get_doc_items, vectorization_spec, run_order
         )
 
     def resolve_import_mime_type(
@@ -953,6 +955,7 @@ class FileCmd:
         mime_type: str | None,
         vectorization_spec: VectorizationSpec | None,
         position_mm: Point | None = None,
+        run_order: RunOrder | None = None,
     ):
         """
         Public, synchronous method to launch a file import in the background.
@@ -975,7 +978,7 @@ class FileCmd:
 
         # This wrapper adapts our clean async method to the TaskManager,
         # which expects a coroutine that accepts a 'ctx' argument.
-        async def wrapper(ctx, fn, mt, vec_spec, pos_mm):
+        async def wrapper(ctx, fn, mt, vec_spec, pos_mm, order):
             try:
                 # Update task message for UI feedback
                 ctx.set_message(
@@ -984,7 +987,9 @@ class FileCmd:
 
                 # 1. Run blocking I/O and CPU work in a background thread.
                 mt = self.resolve_import_mime_type(fn, mt)
-                import_result = await self._load_file_async(fn, mt, vec_spec)
+                import_result = await self._load_file_async(
+                    fn, mt, vec_spec, order
+                )
 
                 # 2. Validate the result.
                 if not import_result or not import_result.payload:
@@ -1071,6 +1076,7 @@ class FileCmd:
             mime_type,
             vectorization_spec,
             position_mm,
+            run_order,
             key=f"import-{filename}",
         )
 

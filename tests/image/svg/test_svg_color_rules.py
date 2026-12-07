@@ -20,6 +20,7 @@ from rayforge.core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
     PassthroughSpec,
+    RunOrder,
 )
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.file_cmd import FileCmd
@@ -67,7 +68,7 @@ def _import_color_workflows(editor) -> list:
         layer_source=LayerSource.COLORS,
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
-    import_result = importer.get_doc_items(spec)
+    import_result = importer.get_doc_items(spec, RunOrder.LAYER_BY_LAYER)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None
@@ -163,7 +164,7 @@ async def test_rule_not_applied_to_layer_source_import(
         layer_source=LayerSource.LAYERS,
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
-    import_result = importer.get_doc_items(spec)
+    import_result = importer.get_doc_items(spec, RunOrder.LAYER_BY_LAYER)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None
@@ -216,7 +217,7 @@ async def test_color_rule_via_full_commit_flow(
         step_type_of_color=_step_type_of_color,
     )
     importer = SvgImporter(SVG_COLORS, Path("colors.svg"))
-    import_result = importer.get_doc_items(spec)
+    import_result = importer.get_doc_items(spec, RunOrder.LAYER_BY_LAYER)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None

@@ -146,7 +146,7 @@ class ImportDialog(PatchedDialogWindow):
             selected=0,
         )
         self.run_order_row.connect(
-            "notify::selected", self._schedule_preview_update
+            "notify::selected", self._on_run_order_changed
         )
 
         config = get_context().config
@@ -423,6 +423,15 @@ class ImportDialog(PatchedDialogWindow):
         preview_frame.set_child(self.preview_area)
 
         # Initial Load & State
+        config = get_context().config
+        self._in_update = True
+        try:
+            self.run_order_row.set_selected(
+                1 if config.import_run_order is RunOrder.PART_BY_PART else 0
+            )
+        finally:
+            self._in_update = False
+
         self._load_initial_data()
         if initial_spec:
             self._apply_spec_to_widgets(initial_spec)
@@ -645,6 +654,12 @@ class ImportDialog(PatchedDialogWindow):
     def _update_run_order_visibility(self) -> None:
         """Show the run order only when the import builds a workflow."""
         self.run_order_row.set_visible(self._get_target_workflow_uid() is None)
+
+    def _on_run_order_changed(self, row, *args):
+        """Remember the choice: it is a preference, not a document fact."""
+        if not self._in_update:
+            get_context().config.set_import_run_order(self._get_run_order())
+        self._schedule_preview_update()
 
     @staticmethod
     def _color_rules_exist() -> bool:
@@ -882,7 +897,6 @@ class ImportDialog(PatchedDialogWindow):
                 flatten_z=self.flatten_z_switch.get_active(),
                 repair_outlines=self.repair_switch.get_active(),
                 repair_tolerance_mm=self._repair_tolerance_mm(),
-                run_order=self._get_run_order(),
                 step_type_of_color=self._step_type_of_color,
                 ppi=ppi,
             )
@@ -924,7 +938,10 @@ class ImportDialog(PatchedDialogWindow):
                 else:
                     self.workflow_row.set_selected(0)
                 self.run_order_row.set_selected(
-                    1 if spec.run_order is RunOrder.PART_BY_PART else 0
+                    1
+                    if get_context().config.import_run_order
+                    is RunOrder.PART_BY_PART
+                    else 0
                 )
                 self._update_run_order_visibility()
                 self.flatten_z_switch.set_active(spec.flatten_z)
@@ -1218,5 +1235,10 @@ class ImportDialog(PatchedDialogWindow):
     def _on_import_clicked(self, button):
         final_spec = self._get_current_spec()
         logger.debug(f"_on_import_clicked: {final_spec}")
-        self.response.send(self, response_id="import", spec=final_spec)
+        self.response.send(
+            self,
+            response_id="import",
+            spec=final_spec,
+            run_order=self._get_run_order(),
+        )
         self.close()
