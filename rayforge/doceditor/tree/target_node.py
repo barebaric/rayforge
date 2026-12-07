@@ -10,6 +10,7 @@ class TargetNode(NodeRow):
 
     draggable = True
     movable = "part"
+    hover_reporting = True
 
     def menu_items(self):
         host = self._host

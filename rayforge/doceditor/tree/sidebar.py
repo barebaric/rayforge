@@ -42,7 +42,7 @@ class Sidebar(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.editor = editor
         self.item_selected = Signal()
-        self.group_hovered = Signal()
+        self.item_hovered = Signal()
         self.import_requested = Signal()
 
         self._doc: Doc | None = None
@@ -59,7 +59,7 @@ class Sidebar(Gtk.Box):
 
         self.tree.add_requested.connect(self._on_section_add_requested)
         self.tree.selection_changed.connect(self._on_selection_changed)
-        self.tree.group_hovered.connect(self._on_group_hovered)
+        self.tree.item_hovered.connect(self._on_item_hovered)
         self.tree.rename_requested.connect(self._on_rename_requested)
         self.tree.visibility_toggled.connect(self._on_visibility_toggled)
         self.tree.visibility_toggle_requested.connect(
@@ -275,8 +275,8 @@ class Sidebar(Gtk.Box):
             self._selected_ops_target = self.tree.target_assignment(specs[0])
         self.item_selected.send(self, items=items)
 
-    def _on_group_hovered(self, sender, group):
-        self.group_hovered.send(self, group=group)
+    def _on_item_hovered(self, sender, item):
+        self.item_hovered.send(self, item=item)
 
     def _on_rename_requested(self, sender, uid: str, name: str):
         if self._doc is None:

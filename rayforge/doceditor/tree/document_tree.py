@@ -49,7 +49,7 @@ class DocumentTree(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.selection_changed = Signal()
-        self.group_hovered = Signal()
+        self.item_hovered = Signal()
         self.add_requested = Signal()
         self.rename_requested = Signal()
         self.visibility_toggled = Signal()
@@ -297,11 +297,18 @@ class DocumentTree(Gtk.Box):
         return items
 
     def on_row_hover(self, spec: NodeSpec, hovered: bool):
-        """Reports a hovered group row so the canvas can outline it."""
+        """Reports a hovered row so the canvas can outline its item.
+
+        A part appears once under Parts and once under every step that
+        targets it, and all of those rows name the same item; the
+        canvas frames the one element the item has. Only the row kinds
+        that set ``hover_reporting`` call this, so an item is never
+        reported from a row that does not stand for it.
+        """
         item = self.find_item(spec.uid)
-        self.group_hovered.send(
+        self.item_hovered.send(
             self,
-            group=item if hovered else None,
+            item=item if hovered else None,
         )
 
     def _selected_specs(
