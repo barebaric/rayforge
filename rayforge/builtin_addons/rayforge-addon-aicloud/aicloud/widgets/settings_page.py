@@ -15,7 +15,7 @@ import aiohttp
 from gi.repository import Adw, Gtk
 
 from rayforge.shared.tasker import task_mgr
-from rayforge.ui_gtk.shared.addon_link import AddonPurchaseButton
+from rayforge.ui_gtk.addon_manager.link import AddonPurchaseButton
 
 from ..client import DepthClient, DepthServiceError
 from ..settings import Settings, load_settings, save_settings
