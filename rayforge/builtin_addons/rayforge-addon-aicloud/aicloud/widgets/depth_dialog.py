@@ -11,10 +11,9 @@ import logging
 from gettext import gettext as _
 
 import pyvips
-from gi.repository import Adw, Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from rayforge.shared.tasker import task_mgr
-from rayforge.ui_gtk.shared.addon_link import AddonSettingsLink
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
 from rayforge.ui_gtk.shared.slider import create_slider_row
 
@@ -56,6 +55,30 @@ class DepthMapDialog(PatchedDialogWindow):
 
         self._load_preview()
         track_depth_view()
+        self._load_plan()
+
+    def _load_plan(self) -> None:
+        """Shows the current plan, without making the user ask for it."""
+        settings = self._settings
+        if not settings.api_key:
+            self._plan_row.set_subtitle(_("Set up automatically on first use"))
+            return
+
+        future = asyncio.run_coroutine_threadsafe(
+            DepthClient(settings).check(), task_mgr.loop
+        )
+
+        def done(fut):
+            try:
+                message = fut.result()
+            except Exception:
+                logger.debug("Could not read the plan", exc_info=True)
+                return
+            task_mgr.schedule_on_main_thread(
+                self._plan_row.set_subtitle, message
+            )
+
+        future.add_done_callback(done)
 
     def _build_header(self) -> Adw.HeaderBar:
         header = Adw.HeaderBar()
@@ -70,48 +93,35 @@ class DepthMapDialog(PatchedDialogWindow):
         return header
 
     def _build_page(self) -> Gtk.Widget:
-        box = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=18,
-            margin_top=18,
-            margin_bottom=18,
-            margin_start=18,
-            margin_end=18,
-        )
+        """The dialog body, laid out like the other settings dialogs.
 
+        An Adw.PreferencesPage rather than a hand-rolled Gtk.Box: it
+        brings the same 24px margins, clamping and row spacing the step
+        settings dialog has, so this dialog does not look like it
+        belongs to a different application.
+        """
+        page = Adw.PreferencesPage()
+
+        preview_group = Adw.PreferencesGroup(
+            title=_("Preview"),
+            description=_("The part that will be converted."),
+        )
         self._preview = Gtk.Picture()
         self._preview.set_can_shrink(True)
         self._preview.set_content_fit(Gtk.ContentFit.CONTAIN)
         self._preview.set_size_request(-1, 220)
         frame = Gtk.Frame()
         frame.set_child(self._preview)
-        box.append(frame)
+        frame.add_css_class("card")
+        preview_group.add(frame)
+        page.add(preview_group)
 
-        self._status = Gtk.Label(
-            label=_("Converting %s") % self._workpiece.name,
-            wrap=True,
-            xalign=0.0,
+        group = Adw.PreferencesGroup(
+            title=_("Depth"),
+            description=_(
+                "How the height map is derived. Changes apply immediately."
+            ),
         )
-        self._status.add_css_class("caption")
-        box.append(self._status)
-
-        # The free plan has a daily cap, and the place to raise it is the
-        # addon's settings page. A quiet link here is enough: the dialog
-        # is not the place for a sales pitch, and the same link is what
-        # the quota message points at.
-        self._settings_link = AddonSettingsLink(
-            ADDON_NAME,
-            text=_("Free plan limits and API key"),
-            parent_window=self,
-        )
-        self._settings_link.add_css_class("caption")
-        box.append(self._settings_link)
-
-        self._progress = Gtk.ProgressBar()
-        self._progress.set_visible(False)
-        box.append(self._progress)
-
-        group = Adw.PreferencesGroup(title=_("Depth"))
         self._enhance_row = Adw.SwitchRow(
             title=_("Enhance Relief"),
             subtitle=_(
@@ -147,9 +157,15 @@ class DepthMapDialog(PatchedDialogWindow):
             lambda row, _p: self._clip_row.set_visible(row.get_active()),
         )
         group.add(self._clip_row)
-        box.append(group)
+        page.add(group)
 
-        detail = Adw.PreferencesGroup(title=_("Detail"))
+        detail = Adw.PreferencesGroup(
+            title=_("Detail"),
+            description=_(
+                "Pixels the model works at. Higher keeps finer surface "
+                "detail and costs more time."
+            ),
+        )
         self._res_adjustment = Gtk.Adjustment(
             value=float(self._settings.process_res),
             lower=float(MIN_PROCESS_RES),
@@ -160,16 +176,64 @@ class DepthMapDialog(PatchedDialogWindow):
         self._res_row, self._res_scale = create_slider_row(
             title=_("Resolution"),
             adjustment=self._res_adjustment,
-            subtitle=_(
-                "Pixels the model works at. Higher keeps finer surface "
-                "detail and costs more time."
-            ),
             digits=0,
         )
         detail.add(self._res_row)
-        box.append(detail)
+        page.add(detail)
 
-        return box
+        plan = Adw.PreferencesGroup(
+            title=_("Plan"),
+            description=_(
+                "The free plan includes a few conversions a day. A "
+                "licence raises the limit; the server checks it and "
+                "applies the new limit to your API key."
+            ),
+        )
+        self._plan_row = Adw.ActionRow(
+            title=_("Free plan"),
+            subtitle=_("Set up automatically on first use"),
+        )
+        # A flat button rather than a text link: inside a row suffix a
+        # wrapped label breaks mid-word ("Man-age"). The child label is
+        # told not to wrap for the same reason.
+        manage = Gtk.Button(
+            valign=Gtk.Align.CENTER,
+            has_frame=False,
+        )
+        manage.set_child(
+            Gtk.Label(
+                label=_("Manage"),
+                wrap=False,
+                ellipsize=Pango.EllipsizeMode.END,
+            )
+        )
+        manage.add_css_class("flat")
+        manage.connect("clicked", self._on_manage_clicked)
+        self._plan_row.add_suffix(manage)
+        plan.add(self._plan_row)
+        page.add(plan)
+
+        self._status = Gtk.Label(wrap=True, xalign=0.0, visible=False)
+        self._status.add_css_class("caption")
+        status_group = Adw.PreferencesGroup()
+        status_group.add(self._status)
+        page.add(status_group)
+
+        self._progress = Gtk.ProgressBar(visible=False)
+        progress_group = Adw.PreferencesGroup()
+        progress_group.add(self._progress)
+        page.add(progress_group)
+
+        return page
+
+    def _on_manage_clicked(self, _button) -> None:
+        """Opens the addon's settings page from the plan row."""
+        window = self.get_transient_for()
+        presenter = getattr(window, "present_addon_settings", None)
+        if presenter is None:
+            logger.warning("No window can open the addon settings page")
+            return
+        presenter(ADDON_NAME)
 
     def _load_preview(self):
         try:
@@ -213,16 +277,10 @@ class DepthMapDialog(PatchedDialogWindow):
             return
 
         settings = self._current_settings()
-        if not settings.configured:
-            self._show_error(
-                _("No API key configured. Add one under Settings - AI Depth.")
-            )
-            return
-
         save_settings(settings)
         self._running = True
         self._set_busy(True)
-        self._status.set_text(_("Generating depth map..."))
+        self._show_status(_("Preparing…"))
 
         future = asyncio.run_coroutine_threadsafe(
             self._generate(self._source_png, settings), task_mgr.loop
@@ -230,7 +288,15 @@ class DepthMapDialog(PatchedDialogWindow):
         future.add_done_callback(self._on_done)
 
     async def _generate(self, png: bytes, settings):
+        """Converts, obtaining a free API key first if there is none."""
         client = DepthClient(settings)
+        if not settings.api_key:
+            issued = await client.request_key(label=_("AI Depth"))
+            settings.api_key = str(issued["api_key"])
+            save_settings(settings)
+            task_mgr.schedule_on_main_thread(
+                self._show_status, _("Generating depth map…")
+            )
         return await client.generate(png)
 
     def _on_done(self, future):
@@ -269,9 +335,16 @@ class DepthMapDialog(PatchedDialogWindow):
         self._set_busy(False)
         self._show_error(message)
 
+    def _show_status(self, message: str) -> None:
+        """Shows a neutral status line, clearing any previous error."""
+        self._status.remove_css_class("error")
+        self._status.set_text(message)
+        self._status.set_visible(True)
+
     def _show_error(self, message: str):
         self._status.set_text(message)
         self._status.add_css_class("error")
+        self._status.set_visible(True)
 
     def _set_busy(self, busy: bool):
         self._progress.set_visible(busy)

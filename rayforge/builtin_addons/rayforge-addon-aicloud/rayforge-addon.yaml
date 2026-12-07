@@ -11,8 +11,10 @@ long_description: |
   - Works with any image already in the document; existing image edits
     such as Invert or Adjust are applied first
 
-  Conversion runs on a Rayforge server. Add an API key under
-  **Settings - AI Depth** to use it.
+  Conversion runs on a Rayforge server. It sets itself up on first
+  use; a licence key under **Settings - AI Depth** raises the limit.
+screenshots:
+  - website/static/screenshots/addon-aicloud-depth.webp
 api_version: 26
 author:
   name: "Samuel Abels"

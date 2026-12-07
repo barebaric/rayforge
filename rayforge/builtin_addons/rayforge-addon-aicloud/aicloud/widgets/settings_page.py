@@ -39,37 +39,57 @@ class AICloudPage(Adw.PreferencesPage):
             icon_name="ai-symbolic",
             **kwargs,
         )
-        self.connect("map", lambda *_: track_settings_view())
+        self.connect("map", self._on_map)
         self._settings = load_settings()
 
         group = Adw.PreferencesGroup(
-            title=_("AI Depth"),
-            description=_("Server used to convert photos into depth maps."),
+            title=_("Connection"),
+            description=_(
+                "The server that converts photos into depth maps. "
+                "Changes apply immediately."
+            ),
         )
 
         self._url_row = Adw.EntryRow(title=_("Server URL"))
         self._url_row.set_text(self._settings.server_url)
+        self._url_row.connect("changed", self._on_url_changed)
         group.add(self._url_row)
 
-        self._key_row = Adw.PasswordEntryRow(title=_("API Key"))
-        self._key_row.set_text(self._settings.api_key)
-        group.add(self._key_row)
-
-        self._status = Adw.ActionRow(title=_("Not checked yet"))
+        self._status = Adw.ActionRow(
+            title=_("API Key"),
+            subtitle=_("Not checked yet"),
+        )
         test_button = Gtk.Button(label=_("Test"), valign=Gtk.Align.CENTER)
         test_button.connect("clicked", lambda *_: self._test())
         self._status.add_suffix(test_button)
         group.add(self._status)
 
-        save_button = Gtk.Button(label=_("Save"))
-        save_button.add_css_class("suggested-action")
-        save_button.connect("clicked", lambda *_: self._save())
-        save_row = Adw.ActionRow()
-        save_row.add_suffix(save_button)
-        group.add(save_row)
-
         self.add(group)
         self.add(self._build_tier_group())
+
+    def _on_url_changed(self, row) -> None:
+        """Applies the server URL as it is edited.
+
+        Instant apply rather than a Save button: the value is a single
+        text field, and a settings page that silently discards edits
+        unless a button is pressed is the behaviour this page used to
+        have.
+        """
+        settings = self._current()
+        save_settings(settings)
+        self._settings = settings
+
+    def _on_map(self, _widget) -> None:
+        """Refreshes the plan when the page is shown.
+
+        Run on every map rather than once, so switching to the page
+        after activating a licence shows the new tier. It only queries
+        when a key already exists: provisioning one is an explicit step,
+        not something that happens because a page was displayed.
+        """
+        track_settings_view()
+        if self._settings.api_key:
+            self._test()
 
     def _build_tier_group(self) -> Adw.PreferencesGroup:
         """The paid tier, which only the server can decide."""
@@ -89,6 +109,7 @@ class AICloudPage(Adw.PreferencesPage):
 
         self._license_row = Adw.PasswordEntryRow(title=_("Licence Key"))
         self._license_row.set_text(self._settings.license_key)
+        self._license_row.connect("changed", self._on_license_changed)
         group.add(self._license_row)
 
         activate_button = Gtk.Button(
@@ -99,19 +120,25 @@ class AICloudPage(Adw.PreferencesPage):
 
         # Rayforge decides whether there is an upgrade to offer, from the
         # manifest's purchase_url. With it empty the button hides itself,
-        # so the addon does not have to know whether the tier is for sale.
+        # the row hides with it, and the addon never has to know whether
+        # the tier is for sale.
+        self._buy_row = Adw.ActionRow()
         self._buy_button = AddonPurchaseButton(ADDON_NAME)
-        buy_row = Adw.ActionRow()
-        buy_row.add_suffix(self._buy_button)
-        buy_row.set_visible(self._buy_button.get_visible())
-        group.add(buy_row)
+        self._buy_row.add_suffix(self._buy_button)
+        self._buy_row.set_visible(self._buy_button.get_visible())
+        group.add(self._buy_row)
 
         return group
+
+    def _on_license_changed(self, row) -> None:
+        """Stores the licence key as it is typed."""
+        settings = self._current()
+        save_settings(settings)
+        self._settings = settings
 
     def _current(self) -> Settings:
         settings = load_settings()
         settings.server_url = self._url_row.get_text().strip()
-        settings.api_key = self._key_row.get_text().strip()
         settings.license_key = self._license_row.get_text().strip()
         return settings
 
@@ -169,19 +196,21 @@ class AICloudPage(Adw.PreferencesPage):
 
     def _save(self):
         save_settings(self._current())
-        self._status.set_title(_("Saved"))
+        self._status.set_subtitle(_("Saved"))
 
     def _test(self):
-        settings = self._current()
-        if not settings.api_key:
-            self._status.set_title(_("Enter an API key first."))
-            return
+        """Checks the connection, provisioning a key if there is none.
 
+        The user should never have to obtain an API key by hand: the
+        server issues free ones, so the page asks for one when it is
+        missing and then reports the limits it got.
+        """
+        settings = self._current()
         save_settings(settings)
-        self._status.set_title(_("Checking..."))
+        self._status.set_subtitle(_("Checking…"))
 
         async def run():
-            return await DepthClient(settings).check()
+            return await self._provision_and_check(settings)
 
         future = asyncio.run_coroutine_threadsafe(run(), task_mgr.loop)
 
@@ -195,6 +224,34 @@ class AICloudPage(Adw.PreferencesPage):
             except Exception as error:
                 logger.exception("Connection test failed")
                 message = _("Could not connect: %s") % error
-            task_mgr.schedule_on_main_thread(self._status.set_title, message)
+            task_mgr.schedule_on_main_thread(
+                self._status.set_subtitle, message
+            )
 
         future.add_done_callback(done)
+
+    async def _provision_and_check(self, settings: Settings) -> str:
+        """Returns a status line, issuing a key first when needed."""
+        client = DepthClient(settings)
+        if not settings.api_key:
+            issued = await client.request_key(label=_("AI Depth"))
+            settings.api_key = str(issued["api_key"])
+            save_settings(settings)
+            task_mgr.schedule_on_main_thread(
+                self._on_key_issued, settings.api_key
+            )
+            # The response already carries the limits, so there is no
+            # need for a second round trip just to print them.
+            limits = issued.get("limits") or {}
+            return _(
+                "Connected on the free plan, %(requests)s conversions a day."
+            ) % {"requests": limits.get("daily_requests", 0)}
+
+        return await client.check()
+
+    def _on_key_issued(self, api_key: str) -> None:
+        """Shows that a key now exists without revealing it."""
+        self._settings = load_settings()
+        self._status.set_subtitle(
+            _("API key issued automatically (%s…)") % api_key[:6]
+        )

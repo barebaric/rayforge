@@ -31,6 +31,7 @@ REQUEST_TIMEOUT_SECONDS = 600
 DEPTH_ENDPOINT = "/depth/v1"
 USAGE_ENDPOINT = "/me"
 LICENSE_ENDPOINT = "/license/v1"
+KEYS_ENDPOINT = "/keys/v1"
 
 
 class DepthServiceError(Exception):
@@ -90,6 +91,41 @@ class DepthClient:
     @property
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._settings.api_key}"}
+
+    async def request_key(self, label: str = "") -> dict:
+        """Asks the server for a free API key.
+
+        No API key is required for this call: the point is that a client
+        without one can become usable without the user visiting a CLI.
+        """
+        timeout = aiohttp.ClientTimeout(total=30)
+        try:
+            async with (
+                aiohttp.ClientSession(timeout=timeout) as session,
+                session.post(
+                    self._url(KEYS_ENDPOINT),
+                    json={"label": label},
+                ) as response,
+            ):
+                body = await _read_body(response)
+                if response.status != 200:
+                    raise DepthServiceError(
+                        _error_message(response.status, body)
+                    )
+        except aiohttp.ClientError as error:
+            raise DepthServiceError(
+                _("Could not reach the depth server at %s.")
+                % self._settings.server_url
+            ) from error
+        except TimeoutError as error:
+            raise DepthServiceError(
+                _("The depth server took too long to respond.")
+            ) from error
+
+        key = str((body or {}).get("api_key") or "")
+        if not key:
+            raise DepthServiceError(_("The server did not return an API key."))
+        return body
 
     async def generate(
         self, image_png: bytes, *, process_res: int | None = None
