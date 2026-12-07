@@ -53,7 +53,7 @@ def test_single_item_creation(assembler, source, spec, mock_geo):
     ]
     geometries: dict[str | None, Geometry] = {"some_layer": mock_geo}
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", geometries
     )
 
@@ -97,7 +97,7 @@ def test_split_layers_creation(assembler, source, mock_geo):
         "LayerB": mock_geo_b,
     }
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", geometries
     )
 
@@ -168,7 +168,7 @@ def test_grouped_items_stay_in_one_group(assembler, source):
         ),
     ]
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", {}
     )
 
@@ -217,7 +217,7 @@ def test_flattened_groups_stay_at_the_top_level(assembler, source):
         ),
     ]
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", {}
     )
 
@@ -251,7 +251,7 @@ def _colors_by_layer(
     geometries = {layer_id: MagicMock(spec=Geometry) for layer_id in active}
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
-    _, source_layers = assembler.create_items(
+    _, _workflows, source_layers = assembler.create_items(
         source,
         plan,
         spec,
@@ -308,7 +308,7 @@ def test_an_explicit_layer_color_wins(assembler, source):
     geometries = {"A": MagicMock(spec=Geometry), "B": MagicMock(spec=Geometry)}
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
-    _, source_layers = assembler.create_items(
+    _, _workflows, source_layers = assembler.create_items(
         source,
         plan,
         spec,

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from gettext import gettext as _
 from typing import Any
 
@@ -12,10 +13,19 @@ from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step_registry import step_registry
 from ..core.vectorization_spec import (
+    RunOrder,
     VectorizationSpec,
 )
+from ..core.workflow import Workflow
+from ..core.workflow_types import WorkflowByPart, WorkflowByStep
 from ..core.workpiece import WorkPiece
-from .structures import LayoutItem, SourceLayer, SourceLayerInfo
+from .structures import (
+    LayerStep,
+    LayoutItem,
+    SourceLayer,
+    SourceLayerInfo,
+    WorkflowPlan,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -24,8 +34,16 @@ class ItemAssembler:
     """
     Phase 5: Object Assembly.
 
-    Factory that instantiates Rayforge domain objects (WorkPieces)
-    based on the LayoutPlan calculated by the NormalizationEngine.
+    Factory that instantiates Rayforge domain objects (groups, parts and
+    the workflow with its steps) based on the LayoutPlan calculated by
+    the NormalizationEngine.
+
+    This phase builds the whole of what an import contributes to a
+    document. It never reads the machine, a recipe or the editor: a layer
+    the file configures gives its step its settings, so everything here
+    is a function of the file. What does need the application -- merging
+    the work into an existing workflow, and filling recipe defaults into
+    steps the file left unconfigured -- is ``rayforge.doceditor``'s.
 
     Coordinate System Contract:
     --------------------------
@@ -51,6 +69,147 @@ class ItemAssembler:
     NormalizationEngine. Invalid inputs may produce undefined results.
     """
 
+    @classmethod
+    def plan_workflow(
+        cls,
+        items: list[DocItem],
+        source_layers: list[SourceLayerInfo],
+        run_order: RunOrder,
+        step_type_of: Callable[[str], str | None] | None = None,
+    ) -> WorkflowPlan:
+        """The workflow an import with this run order builds.
+
+        ``step_type_of`` resolves a colour to the step class the user's
+        colour rules give it. Those rules live in the application, not
+        the file, so the caller supplies the lookup; without it a layer's
+        step class follows the file's own settings.
+
+        A layer is an operation, so the plan has one step per source
+        layer. ``AUTO`` runs part by part when a group holds parts from
+        more than one layer, and layer by layer otherwise.
+
+        Args:
+            items: The items just assembled, groups included.
+            source_layers: The layers the import found, each listing the
+                           targets it covers.
+            run_order: The order the user chose, or ``AUTO``.
+        """
+        steps = [
+            LayerStep(
+                layer_id=layer.layer_id or "",
+                name=layer.name,
+                target_uids=list(layer.target_uids),
+                engraving=cls._is_engraving(layer),
+                settings=layer.settings,
+                step_type=(
+                    step_type_of(layer.color)
+                    if step_type_of is not None and layer.color
+                    else None
+                ),
+            )
+            for layer in source_layers
+            if layer.target_uids
+        ]
+        order = cls._resolve_run_order(run_order, items)
+        return WorkflowPlan(steps=cls._ordered(steps, order), run_order=order)
+
+    @staticmethod
+    def _resolve_run_order(
+        run_order: RunOrder,
+        items: list[DocItem],
+    ) -> RunOrder:
+        """Turns ``AUTO`` into the order that suits the imported content."""
+        if run_order is not RunOrder.AUTO:
+            return run_order
+        return (
+            RunOrder.PART_BY_PART
+            if ItemAssembler._a_group_spans_layers(items)
+            else RunOrder.LAYER_BY_LAYER
+        )
+
+    @staticmethod
+    def _a_group_spans_layers(items: list[DocItem]) -> bool:
+        """Whether one group holds parts from more than one source layer."""
+        for item in ItemAssembler._walk_items(items):
+            if not isinstance(item, Group):
+                continue
+            layers = {
+                part.source_segment.layer_id
+                for part in item.all_workpieces
+                if part.source_segment is not None
+            }
+            if len(layers) > 1:
+                return True
+        return False
+
+    @staticmethod
+    def _walk_items(items: list[DocItem]):
+        """Every item, groups included, depth first."""
+        for item in items:
+            yield item
+            if isinstance(item, Group):
+                yield from ItemAssembler._walk_items(item.children)
+
+    @staticmethod
+    def _ordered(steps: list[LayerStep], order: RunOrder) -> list[LayerStep]:
+        """Engraving first, then the cutting layers, in import order."""
+        if order is RunOrder.PART_BY_PART:
+            return steps
+        engraving = [step for step in steps if step.engraving]
+        cutting = [step for step in steps if not step.engraving]
+        return engraving + cutting
+
+    @staticmethod
+    def _is_engraving(layer: SourceLayerInfo) -> bool:
+        """Whether a layer is engraving work rather than cutting.
+
+        What the work is comes from the source, not from the geometry: an
+        image layer engraves, and a color rule says which step a color's
+        work belongs to. Anything else cuts. Guessing from the geometry
+        would need the part's outline, which an import does not have
+        before the document provides its context.
+        """
+        return bool(layer.settings and layer.settings.get("_is_image_layer"))
+
+    @staticmethod
+    def create_workflow(plan: WorkflowPlan) -> Workflow:
+        """Builds the workflow a plan describes, steps and all.
+
+        The class follows the plan's run order, and each step starts from
+        the settings its layer's file provides.
+
+        A layer the file says nothing about still gets its step, but one
+        with default settings: which recipe a machine cuts with is not a
+        fact about the file, so ``doceditor`` applies it afterwards. The
+        step exists here all the same, so the workflow this import
+        contributes is complete rather than half-built.
+        """
+        cls = (
+            WorkflowByPart
+            if plan.run_order is RunOrder.PART_BY_PART
+            else WorkflowByStep
+        )
+        workflow = cls(_("Imported"))
+        for layer_step in plan.steps:
+            ItemAssembler._add_layer_step(workflow, layer_step)
+        return workflow
+
+    @staticmethod
+    def _add_layer_step(workflow: Workflow, layer_step: LayerStep) -> None:
+        """Adds one layer's work to the workflow as its own step."""
+        before = set(workflow.steps)
+        ItemAssembler.apply_settings_to_workflow(
+            workflow,
+            layer_step.name,
+            layer_step.settings or {},
+            layer_step.step_type,
+        )
+        for step in workflow.steps:
+            if step in before:
+                continue
+            step.set_name(layer_step.name)
+            step.set_target_uids(list(layer_step.target_uids))
+
     def create_items(
         self,
         source_asset: SourceAsset,
@@ -60,14 +219,20 @@ class ItemAssembler:
         geometries: dict[str | None, Geometry],
         document_bounds: Rect | None = None,
         layers: list[SourceLayer] | None = None,
-    ) -> tuple[list[DocItem], list[SourceLayerInfo]]:
+        run_order: RunOrder | None = None,
+        step_type_of: Callable[[str], str | None] | None = None,
+    ) -> tuple[list[DocItem], list[Workflow], list[SourceLayerInfo]]:
         """
-        Creates WorkPieces from the layout plan.
+        Creates the document's items from the layout plan.
 
-        Instantiates WorkPieces based on the LayoutItem configurations
-        calculated by the NormalizationEngine. For imports that split
-        per source layer, the source layers' metadata is returned
-        alongside so the caller can create a workflow per source layer.
+        Instantiates groups and parts from the LayoutItem tree the
+        NormalizationEngine calculated, and -- when a run order is given
+        -- the workflow those parts belong to, with one step per source
+        layer.
+
+        ``run_order`` decides the workflow's class. None means this
+        import contributes no workflow -- a traced bitmap has no layers
+        to build steps from -- and the caller places its parts instead.
 
         Coordinate System:
         ------------------
@@ -91,6 +256,11 @@ class ItemAssembler:
                         Geometry is in Native Coordinates.
             document_bounds: Optional document bounds in Native Coordinates.
                             Used for debugging and reference.
+            layers: What each source layer is called and holds.
+            run_order: The order the built workflow runs in, or None to
+                       build no workflow.
+            step_type_of: Resolves a colour to the step class a colour
+                          rule gives it, for a color-keyed import.
             layer_order: Every source layer of the file, in the order the
                          source defines them, active or not. A layer's
                          color is assigned from this order rather than
@@ -118,7 +288,7 @@ class ItemAssembler:
         Invalid inputs may produce undefined results.
         """
         if not layout_plan:
-            return [], []
+            return [], [], []
 
         items: list[DocItem] = []
         source_layers: list[SourceLayerInfo] = []
@@ -256,7 +426,13 @@ class ItemAssembler:
             source_layers_by_id,
             colors,
         )
-        return items, source_layers
+        workflows: list[Workflow] = []
+        if run_order is not None:
+            plan = self.plan_workflow(
+                items, source_layers, run_order, step_type_of
+            )
+            workflows.append(self.create_workflow(plan))
+        return items, workflows, source_layers
 
     @classmethod
     def _layer_targets(
@@ -408,14 +584,19 @@ class ItemAssembler:
 
     @staticmethod
     def apply_settings_to_workflow(
-        workflow, name: str, settings: dict[str, Any]
+        workflow,
+        name: str,
+        settings: dict[str, Any],
+        step_type: str | None = None,
     ) -> None:
         """Create a configured step on the workflow from importer
         settings.
 
-        Source layers tagged ``_is_image_layer`` (e.g. LightBurn
-        ``CutSetting_Img``) get an ``EngraveStep``; everything else gets
-        a ``ContourStep``.
+        The step class comes from ``step_type`` when the caller supplies
+        one -- a colour rule names the class a colour's work needs. With
+        no ``step_type``, a source layer tagged ``_is_image_layer`` (e.g.
+        LightBurn ``CutSetting_Img``) gets an ``EngraveStep`` and
+        everything else a ``ContourStep``.
 
         The settings dict uses the step's own attribute names
         (canonicalised by the importer); the step applies the domain
@@ -423,8 +604,9 @@ class ItemAssembler:
         the structural ``passes`` value (a transformer config) is
         handled here.
         """
-        is_image = bool(settings.get("_is_image_layer"))
-        if is_image:
+        if step_type:
+            step_name, typelabel = step_type, _typelabel_of(step_type)
+        elif settings.get("_is_image_layer"):
             step_name, typelabel = "EngraveStep", "Engrave"
         else:
             step_name, typelabel = "ContourStep", "Contour"
@@ -582,3 +764,14 @@ def _layer_settings(
     """The settings the source file gives a layer."""
     layer = layers_by_id.get(layer_id)
     return layer.settings if layer is not None else None
+
+
+def _typelabel_of(step_type: str) -> str:
+    """The human label of a step class name, for a step built from it.
+
+    "EngraveStep" reads "Engrave" to a user; a name this build does not
+    know is used as it is.
+    """
+    if step_type.endswith("Step"):
+        return step_type[: -len("Step")]
+    return step_type

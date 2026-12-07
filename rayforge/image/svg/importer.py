@@ -1,5 +1,6 @@
 import gzip
 import logging
+from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 from typing import ClassVar
@@ -112,14 +113,12 @@ class SvgImporter(Importer):
                     logger.debug(
                         f"Populating spec with all layers: {all_layer_ids}"
                     )
-                    # Create a new spec object that matches the UI's default.
-                    # A caller that reached further than the layers it asked
-                    # for gets the merged strategy, unless it chose one.
-                    spec_to_use = PassthroughSpec(
-                        active_layer_ids=all_layer_ids,
-                        layer_import_mode=spec_to_use.layer_import_mode,
-                        layer_source=spec_to_use.layer_source,
-                        color_attr=spec_to_use.color_attr,
+                    # Fill in the layers the caller left open, keeping
+                    # every other choice it made: the run order, the
+                    # repair settings and the colour-rule lookup are all
+                    # part of the spec and must survive.
+                    spec_to_use = replace(
+                        spec_to_use, active_layer_ids=all_layer_ids
                     )
 
             logger.debug("SvgImporter: Delegating to SvgVectorImporter.")

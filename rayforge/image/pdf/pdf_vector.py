@@ -38,6 +38,7 @@ from ..structures import (
     ParsingResult,
     Shape,
     ShapeGroup,
+    SourceLayer,
     VectorizationResult,
 )
 from .renderer import PDF_RENDERER
@@ -390,16 +391,34 @@ class PdfVectorImporter(Importer):
         )
         layout_plan = [self._to_layout_item(item) for item in result.layout]
         assembler = ItemAssembler()
-        items, source_layers = assembler.create_items(
+        items, workflows, source_layers = assembler.create_items(
             source_asset=source_asset,
             layout_plan=layout_plan,
             spec=spec,
             source_name=self.source_file.stem,
             geometries=vectorization_result.geometries_by_layer,
             document_bounds=parse_result.document_bounds,
+            layers=[
+                SourceLayer(
+                    layer_id=layer.layer_id,
+                    name=layer.name,
+                    color=layer.color,
+                    settings=vectorization_result.layer_settings.get(
+                        layer.layer_id
+                    ),
+                    order=index,
+                )
+                for index, layer in enumerate(parse_result.layers)
+            ],
+            run_order=(
+                spec.run_order if isinstance(spec, PassthroughSpec) else None
+            ),
         )
         payload = ImportPayload(
-            source_asset, items, source_layers=source_layers
+            source_asset,
+            items,
+            workflows=workflows,
+            source_layers=source_layers,
         )
         return ImportResult(
             payload=payload,

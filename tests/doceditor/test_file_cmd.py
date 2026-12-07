@@ -35,6 +35,7 @@ from rayforge.image import (
     LayerInfo,
     ParsingResult,
 )
+from rayforge.image.assembler import ItemAssembler
 from rayforge.image.dxf.importer import DxfImporter
 from rayforge.image.gcode.importer import GcodeImporter
 from rayforge.image.lightburn.importer import LightBurnImporter
@@ -557,12 +558,22 @@ class TestCommitItemsToDocument:
             original_data=b"<svg></svg>",
             renderer=SVG_RENDERER,
         )
+        # Phase 5 builds the workflow; this mirrors what the pipeline
+        # hands the commit path. An import that asks to join an existing
+        # workflow contributes none.
+        built: list = []
+        if spec.layer_import_mode is LayerImportMode.NEW_WORKFLOWS:
+            plan = ItemAssembler.plan_workflow(
+                [cut, engrave], [cut_info, engrave_info], spec.run_order
+            )
+            built = [ItemAssembler.create_workflow(plan)]
         workflows = file_cmd._commit_items_to_document(
             [cut, engrave],
             source,
             Path("two-layers.svg"),
             vectorization_spec=spec,
             source_layers=[cut_info, engrave_info],
+            workflows=built,
         )
         return [cut, engrave], [cut_info, engrave_info], workflows
 
@@ -591,12 +602,14 @@ class TestCommitItemsToDocument:
         targets = {step.name: step.target_uids for step in workflow.steps}
         assert targets == {"Cut": [cut.uid], "Engrave": [engrave.uid]}
 
-    def test_no_run_order_still_builds_one_workflow_per_layer(self, file_cmd):
+    def test_an_import_always_builds_one_workflow(self, file_cmd):
+        """There is no one-workflow-per-layer any more."""
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
         _, _, workflows = self._layered_import(file_cmd, spec)
 
-        assert len(workflows) == 2
+        assert len(workflows) == 1
+        assert [step.name for step in workflows[0].steps] == ["Cut", "Engrave"]
 
     def test_a_run_order_reuses_the_empty_workflow(self, file_cmd):
         doc = file_cmd._editor.doc
@@ -675,6 +688,10 @@ class TestCommitItemsToDocument:
         first_info.target_uids = [group.uid]
         second_info.target_uids = [group.uid]
         spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        plan = ItemAssembler.plan_workflow(
+            [group], [first_info, second_info], spec.run_order
+        )
+        built = [ItemAssembler.create_workflow(plan)]
 
         file_cmd._commit_items_to_document(
             [group],
@@ -682,15 +699,16 @@ class TestCommitItemsToDocument:
             Path("layers.svg"),
             vectorization_spec=spec,
             source_layers=[first_info, second_info],
+            workflows=built,
         )
 
         doc = file_cmd._editor.doc
-        workflows = doc.workflows
-        assert len(workflows) == 2
+        (workflow,) = doc.workflows
         assert group in doc.children
         # Each layer's step targets the group itself.
-        assert group.uid in _step_uids(workflows[0])
-        assert group.uid in _step_uids(workflows[1])
+        assert len(workflow.steps) == 2
+        for step in workflow.steps:
+            assert group.uid in step.target_uids
 
     def test_commit_preserves_manually_named_workflow(self, file_cmd):
         """Map to Existing keeps the name of a manually renamed
@@ -764,8 +782,8 @@ class TestCommitItemsToDocument:
         assert wp in doc.children
         assert wp.uid in _step_uids(workflows[0])
 
-    def test_commit_new_workflows_scopes_existing_workflow(self, file_cmd):
-        """Existing parts stay in their workflow, imported parts do not."""
+    def test_a_merged_import_adds_to_the_existing_step(self, file_cmd):
+        """Joining a workflow keeps its steps and adds the new parts."""
         doc = file_cmd._editor.doc
         existing = WorkPiece("Existing")
         doc.add_child(existing)
@@ -773,7 +791,9 @@ class TestCommitItemsToDocument:
         existing_step.set_target_uids([existing.uid])
         doc.workflows[0].add_step(existing_step)
         wp, info = self._imported_workpiece("chaveiro")
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING
+        )
 
         file_cmd._commit_items_to_document(
             [wp],
@@ -783,11 +803,8 @@ class TestCommitItemsToDocument:
             source_layers=[info],
         )
 
-        workflows = doc.workflows
-        assert _step_uids(workflows[0]) == {existing.uid}
-        assert workflows[1].name == "chaveiro"
-        assert wp.uid in _step_uids(workflows[1])
-        assert wp.uid not in _step_uids(workflows[0])
+        (workflow,) = doc.workflows
+        assert _step_uids(workflow) == {existing.uid, wp.uid}
 
 
 class TestFinalizeImportOnMainThread:

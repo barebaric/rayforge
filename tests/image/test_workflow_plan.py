@@ -1,4 +1,4 @@
-"""Tests for how an import's work becomes a workflow."""
+"""Tests for the workflow plan Phase 5 builds a workflow from."""
 
 from raygeo.geo import Geometry
 
@@ -10,11 +10,7 @@ from rayforge.core.vectorization_spec import (
     RunOrder,
 )
 from rayforge.core.workpiece import WorkPiece
-from rayforge.doceditor.import_plan import (
-    ImportPlan,
-    describe_plan,
-    plan_import,
-)
+from rayforge.image.assembler import ItemAssembler
 from rayforge.image.structures import SourceLayerInfo
 
 
@@ -60,12 +56,15 @@ def _layer(
     )
 
 
-def test_without_a_run_order_the_import_keeps_one_workflow_per_layer():
+def test_a_layer_with_no_targets_gets_no_step():
+    """A plan has one step per layer that actually covers something."""
     part = _part("Cut", "cut", _outline())
-    plan = plan_import([part], [_layer("cut", "Cut", part)], None)
+    plan = ItemAssembler.plan_workflow(
+        [part], [_layer("cut", "Cut", part)], RunOrder.LAYER_BY_LAYER
+    )
 
-    assert plan.one_workflow is False
-    assert plan.steps == []
+    assert [step.name for step in plan.steps] == ["Cut"]
+    assert plan.run_order is RunOrder.LAYER_BY_LAYER
 
 
 def test_each_layer_becomes_one_step():
@@ -73,9 +72,10 @@ def test_each_layer_becomes_one_step():
     engrave = _part("Engrave", "engrave", _outline())
     layers = [_layer("cut", "Cut", cut), _layer("engrave", "Engrave", engrave)]
 
-    plan = plan_import([cut, engrave], layers, RunOrder.LAYER_BY_LAYER)
+    plan = ItemAssembler.plan_workflow(
+        [cut, engrave], layers, RunOrder.LAYER_BY_LAYER
+    )
 
-    assert plan.one_workflow is True
     assert [step.name for step in plan.steps] == ["Cut", "Engrave"]
     assert [step.target_uids for step in plan.steps] == [
         [cut.uid],
@@ -92,7 +92,9 @@ def test_engraving_layers_run_before_cutting_ones():
         _layer("engrave", "Engrave", engrave, engraving=True),
     ]
 
-    plan = plan_import([cut, engrave], layers, RunOrder.LAYER_BY_LAYER)
+    plan = ItemAssembler.plan_workflow(
+        [cut, engrave], layers, RunOrder.LAYER_BY_LAYER
+    )
 
     assert [step.name for step in plan.steps] == ["Engrave", "Cut"]
     assert [step.engraving for step in plan.steps] == [True, False]
@@ -100,7 +102,7 @@ def test_engraving_layers_run_before_cutting_ones():
 
 def test_a_layer_the_source_does_not_call_engraving_is_cut():
     part = _part("Both", "both", _outline())
-    plan = plan_import(
+    plan = ItemAssembler.plan_workflow(
         [part], [_layer("both", "Both", part)], RunOrder.LAYER_BY_LAYER
     )
 
@@ -115,7 +117,7 @@ def test_auto_runs_layer_by_layer_when_no_group_spans_layers():
     group.add_child(engrave)
     layers = [_layer("cut", "Cut", cut, engrave)]
 
-    plan = plan_import([group], layers, RunOrder.AUTO)
+    plan = ItemAssembler.plan_workflow([group], layers, RunOrder.AUTO)
 
     assert plan.run_order is RunOrder.LAYER_BY_LAYER
 
@@ -128,7 +130,7 @@ def test_auto_runs_part_by_part_when_a_group_spans_layers():
     group.add_child(other)
     layers = [_layer("cut", "Cut", part), _layer("engrave", "Engrave", other)]
 
-    plan = plan_import([group], layers, RunOrder.PART_BY_PART)
+    plan = ItemAssembler.plan_workflow([group], layers, RunOrder.PART_BY_PART)
 
     assert plan.run_order is RunOrder.PART_BY_PART
 
@@ -141,7 +143,7 @@ def test_auto_picks_part_by_part_for_a_group_that_spans_layers():
     group.add_child(other)
     layers = [_layer("cut", "Cut", part), _layer("engrave", "Engrave", other)]
 
-    plan = plan_import([group], layers, RunOrder.AUTO)
+    plan = ItemAssembler.plan_workflow([group], layers, RunOrder.AUTO)
 
     assert plan.run_order is RunOrder.PART_BY_PART
 
@@ -150,19 +152,13 @@ def test_a_layer_without_parts_gets_no_step():
     part = _part("Cut", "cut", _outline())
     layers = [_layer("cut", "Cut", part), _layer("empty", "Empty")]
 
-    plan = plan_import([part], layers, RunOrder.LAYER_BY_LAYER)
+    plan = ItemAssembler.plan_workflow([part], layers, RunOrder.LAYER_BY_LAYER)
 
     assert [step.layer_id for step in plan.steps] == ["cut"]
 
 
 def test_a_part_without_a_layer_is_not_a_step_of_its_own():
     part = _part("Loose", None, _outline())
-    plan = plan_import([part], [], RunOrder.LAYER_BY_LAYER)
+    plan = ItemAssembler.plan_workflow([part], [], RunOrder.LAYER_BY_LAYER)
 
     assert plan.steps == []
-
-
-def test_the_plan_describes_itself_for_the_dialog():
-    assert describe_plan(ImportPlan(run_order=RunOrder.LAYER_BY_LAYER))
-    assert describe_plan(ImportPlan(run_order=RunOrder.PART_BY_PART))
-    assert describe_plan(ImportPlan(one_workflow=False))

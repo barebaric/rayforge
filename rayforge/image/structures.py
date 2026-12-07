@@ -6,11 +6,13 @@ from raygeo.geo.types import Rect
 from raygeo.sketch.document import FillStyle
 
 from ..core.color import ColorRGBA
+from ..core.vectorization_spec import RunOrder
 
 if TYPE_CHECKING:
     from ..core.asset import IAsset
     from ..core.item import DocItem
     from ..core.source_asset import SourceAsset
+    from ..core.workflow import Workflow
 
 #: The layer a format uses when the file itself names none. It holds the
 #: whole file, so a reader that finds no layers still has one to report.
@@ -19,7 +21,16 @@ DEFAULT_LAYER_ID = "__default__"
 
 @dataclass
 class FillRenderData:
-    """Data needed to render a fill region."""
+    """Phase 3 (Vectorize) output: one fill region, carried for rendering.
+
+    Nested in ``VectorizationResult.fills_by_layer``. No later phase reads
+    it: the assembler builds parts from their outlines, and a part
+    recomputes its fills from its geometry provider. It travels with the
+    result so a renderer can draw the fills the reader found.
+
+    Also constructed outside the importer, by ``rayforge.core.workpiece``
+    and by the sketcher and barcode addons, which need the same shape.
+    """
 
     geometry: Geometry
     style: FillStyle
@@ -31,10 +42,10 @@ class FillRenderData:
 @dataclass
 class LayerInfo:
     """
-    A lightweight descriptor for a single layer discovered in a file scan.
+    Phase 1 (Scan) output: one layer a scan found, as the dialog lists it.
 
-    This class is part of Phase 1 (Scan) of the import pipeline. It provides
-    metadata about layers without requiring full parsing of the file content.
+    A lightweight descriptor, so the dialog can offer layers before the
+    file is fully parsed.
 
     Attributes:
         id: Unique identifier for the layer within the file.
@@ -57,7 +68,8 @@ class ImportManifest:
     The result of Phase 1 (Scan) of the import pipeline.
 
     Describes the file's contents and structure without performing a full
-    import. This is used for UI previews and layer selection dialogs.
+    import. Read by the import dialog and by the reload path, both in
+    ``rayforge.doceditor``.
 
     Coordinate System:
     ------------------
@@ -95,8 +107,11 @@ class ImportManifest:
 @dataclass
 class LayerGeometry:
     """
-    Describes the geometric properties of a specific layer within a parsed
-    file.
+    Phase 2 (Parse) output: the bounds of one layer within a parsed file.
+
+    Read again by Phase 3 for its layer keys and by Phase 4 for the frame
+    of a layer's content. Also constructed by the sketcher addon, which
+    imports through the same phases.
 
     Coordinate System:
     ------------------
@@ -134,7 +149,9 @@ class ParsingResult:
     """
     The result of Phase 2 (Parse) of the import pipeline.
 
-    Contains pure geometric facts about the file without any layout decisions.
+    Contains pure geometric facts about the file without any layout
+    decisions. Phase 3 reads it to vectorize and Phase 4 to place the
+    result; ``rayforge.doceditor`` reads it for the preview frame.
 
     Coordinate System:
     ------------------
@@ -200,10 +217,11 @@ class ParsingResult:
 
 @dataclass
 class Shape:
-    """One shape of the source file: a leaf of the import tree.
+    """Phase 3 (Vectorize) output: a leaf of the import tree.
 
-    A shape becomes a WorkPiece. It carries no layer of its own: which
-    layers cover it is said by those layers, through
+    Read by Phase 4, which turns it into a ``LayoutItem`` and then a
+    part. A shape becomes a WorkPiece. It carries no layer of its own:
+    which layers cover it is said by those layers, through
     ``VectorizationResult.layer_node_ids``, which lists the nodes each
     layer covers. Pointing the reference this way is what lets one node
     be covered by several layers.
@@ -222,7 +240,11 @@ class Shape:
 
 @dataclass
 class ShapeGroup:
-    """One group of the source file, with the nodes inside it.
+    """Phase 3 (Vectorize) output: one group of the source file.
+
+    Read by Phase 4, which lays it out as a group of layout items, and
+    then by Phase 5, which turns it into a ``Group``. It holds the nodes
+    inside it as the file nests them.
 
     This is the file's own nesting, kept as it is: a group holds the
     shapes it draws and the groups inside it, in file order. It becomes
@@ -251,7 +273,9 @@ class VectorizationResult:
     The result of Phase 3 (Vectorize) of the import pipeline.
 
     Contains the final vector geometry that will be used for layout and
-    assembly.
+    assembly. Phase 4 reads ``nodes`` and ``layer_node_ids`` to build the
+    layout tree; ``rayforge.doceditor`` reads ``geometries_by_layer`` to
+    draw the preview's content frame.
 
     Coordinate System:
     ------------------
@@ -315,10 +339,11 @@ class VectorizationResult:
 @dataclass
 class LayoutItem:
     """
-    A single instruction for Phase 5 (Assemble).
+    Phase 4 (Layout) output, and the input Phase 5 assembles from.
 
     Represents one resulting WorkPiece configuration as calculated by the
-    NormalizationEngine.
+    NormalizationEngine. An item with ``children`` is a group: the tree
+    the file has is the tree the document gets.
 
     Coordinate System:
     ------------------
@@ -391,20 +416,24 @@ class LayoutItem:
 
 @dataclass
 class SourceLayer:
-    """What an import knows about one source-file layer.
+    """Phase 5 (Assemble) input: what an import knows about one layer.
 
-    This is the input the assembler needs to build a layer's
-    ``SourceLayerInfo``: its place in the file's layer order, its name,
-    and the settings the file gives it. Keeping them together means the
-    assembler takes one argument per layer rather than three parallel
-    lists that have to stay in step.
+    This is what the assembler needs to build a layer's
+    ``SourceLayerInfo``: its name, its color and the settings the file
+    gives it. Keeping them together means the assembler takes one
+    argument per layer rather than three parallel lists that have to stay
+    in step.
+
+    A layer's place in the file is its position in the list, not a field
+    of its own, so hiding a layer does not shift the others' colors.
 
     Attributes:
         layer_id: The source file's layer identifier.
         name: Human-readable layer name.
         color: The layer color, if the source defines one.
         settings: Importer settings dict for the layer, if any.
-        order: The layer's position in the file, for assigning colors.
+        order: The position the caller listed it at. Kept for callers that
+               want to report it; the assembler reads list order instead.
     """
 
     layer_id: str | None
@@ -416,13 +445,16 @@ class SourceLayer:
 
 @dataclass
 class SourceLayerInfo:
-    """One source-file layer, and the parts it covers.
+    """Phase 5 (Assemble) output: one source-file layer and what it covers.
+
+    Read by ``rayforge.doceditor``, which uses it to merge an import into
+    an existing workflow and to fill in recipe defaults.
 
     This is the layer-to-node reference carried into the document stage:
     the layer says which parts it covers, so a part can be covered by
-    several layers and a layer can cover parts from several groups. The
-    document stage builds a step per layer over the parts listed here,
-    which is why a part does not need a single owning layer of its own.
+    several layers and a layer can cover parts from several groups. A
+    layer's step runs the targets listed here, which is why a part does
+    not need a single owning layer of its own.
 
     Attributes:
         layer_id: The source file's layer identifier.
@@ -443,6 +475,62 @@ class SourceLayerInfo:
 
 
 @dataclass
+class LayerStep:
+    """Phase 5 (Assemble) input: one step the import creates.
+
+    A source layer becomes one step, because a layer is an operation on
+    the drawing. What the step's targets are and whether the layer
+    engraves or cuts both come from the file, so Phase 5 can build the
+    step without any application state.
+
+    Attributes:
+        layer_id: The source layer this step comes from.
+        name: The layer's name, which becomes the step's name.
+        target_uids: The targets the step runs for, as the layer named
+                     them: a group stands for its parts whenever the
+                     layer covers all of them.
+        engraving: True when the layer is engraving work, which makes it
+                   run before the cutting layers.
+        settings: The settings the source file gives the layer. Empty
+                  when the file says nothing, in which case ``doceditor``
+                  fills them in from the machine's recipes.
+        step_type: The step class the layer's work needs, when something
+                   outside the file decides it: a colour rule names one
+                   for a color-keyed import. ``None`` means the file's
+                   own settings decide, through ``settings``.
+    """
+
+    layer_id: str
+    name: str
+    target_uids: list[str] = field(default_factory=list)
+    engraving: bool = False
+    settings: dict[str, Any] | None = None
+    step_type: str | None = None
+
+
+@dataclass
+class WorkflowPlan:
+    """Phase 5 (Assemble) input: the workflow an import builds.
+
+    A file's layers are its operations, so an import that builds a
+    workflow gives it one step per layer. This says which steps, in what
+    order; building them is the assembler's job.
+
+    Whether the import builds a workflow at all, and whether it is merged
+    into an existing one instead, is the document's decision rather than
+    the file's, so it is not part of this plan.
+
+    Attributes:
+        steps: One step per source layer, in the order they will run.
+        run_order: Which axis the workflow visits first, which decides
+                   the class of the workflow that is built.
+    """
+
+    steps: list[LayerStep] = field(default_factory=list)
+    run_order: RunOrder = RunOrder.LAYER_BY_LAYER
+
+
+@dataclass
 class ImportPayload:
     """
     A container for the complete result of Phase 5 (Assemble).
@@ -457,7 +545,11 @@ class ImportPayload:
 
     Attributes:
         source: The SourceAsset representing the imported file.
-        items: List of DocItems (WorkPieces) ready for insertion.
+        items: The groups and parts, ready for insertion.
+        workflows: The workflows the import built, with their steps. Empty
+                   when the import keeps one workflow per layer instead,
+                   and never filled when the work is merged into an
+                   existing workflow -- that is doceditor's job.
         assets: Optional list of IAsset objects (e.g., Sketches) for special
                 importers that need to create reusable asset definitions.
         source_layers: Metadata of the source layers the items belong
@@ -471,6 +563,7 @@ class ImportPayload:
 
     source: "SourceAsset"
     items: list["DocItem"]
+    workflows: list["Workflow"] = field(default_factory=list)
     assets: list["IAsset"] = field(default_factory=list)
     source_layers: list["SourceLayerInfo"] = field(default_factory=list)
 
@@ -478,10 +571,12 @@ class ImportPayload:
 @dataclass
 class ImportResult:
     """
-    The complete result of the five-phase import pipeline.
+    The whole pipeline's result, returned after Phase 5 completes.
 
-    Contains both the final payload and intermediate results for contextual
-    use (like previews).
+    Not itself a phase artifact: it aggregates the payload Phase 5 built
+    with the Phase 2 and Phase 3 results, because callers need all of
+    them -- the preview draws from the vectorization result while the
+    document is built from the payload.
 
     Coordinate System:
     ------------------

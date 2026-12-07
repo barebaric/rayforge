@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
@@ -122,10 +123,18 @@ class PassthroughSpec(VectorizationSpec):
     flatten_z: bool = True
     repair_outlines: bool = False
     repair_tolerance_mm: float | None = None
-    #: The order the import's workflow runs in, or None for an import
-    #: that builds one workflow per layer instead of a single one. The
-    #: default keeps every released build reading the spec as it does.
-    run_order: RunOrder | None = None
+    #: The order the import's one workflow runs in. Step by step is the
+    #: default: one step per source layer, every part running through
+    #: each. There is no "no run order" any more -- an import always
+    #: builds exactly one workflow -- so a document written before this
+    #: field existed reads as the default rather than as a mode.
+    run_order: RunOrder = RunOrder.LAYER_BY_LAYER
+    #: Resolves a colour to the step class a colour rule gives it.
+    #: Runtime only, never serialized: the rules are application state,
+    #: so the same document can be opened by a build with different ones.
+    step_type_of_color: Callable[[str], str | None] | None = field(
+        default=None, compare=False
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -139,9 +148,7 @@ class PassthroughSpec(VectorizationSpec):
             "flatten_z": self.flatten_z,
             "repair_outlines": self.repair_outlines,
             "repair_tolerance_mm": self.repair_tolerance_mm,
-            "run_order": self.run_order.value
-            if self.run_order is not None
-            else None,
+            "run_order": self.run_order.value,
             "ppi": self.ppi,
         }
 
@@ -168,17 +175,16 @@ class PassthroughSpec(VectorizationSpec):
         )
 
 
-def run_order_from_value(value: Any) -> RunOrder | None:
+def run_order_from_value(value: Any) -> RunOrder:
     """Maps a serialized run order back to a RunOrder.
 
-    A value this build does not know reads as None, which an import
-    handles as it did before run orders existed, rather than failing to
-    open the document.
+    A value this build does not know, or none at all, reads as the
+    default rather than failing to open the document.
     """
     try:
         return RunOrder(value)
     except (ValueError, TypeError):
-        return None
+        return RunOrder.LAYER_BY_LAYER
 
 
 def color_attr_from_value(value: Any) -> ColorAttr:

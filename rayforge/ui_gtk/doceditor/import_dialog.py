@@ -10,6 +10,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, GLib, Gtk
 from raygeo.geo import Matrix
 
 from ...context import get_context
+from ...core.color_preset import get_color_preset_mgr
 from ...core.group import Group
 from ...core.item import DocItem
 from ...core.source_asset import SourceAsset
@@ -823,14 +824,25 @@ class ImportDialog(PatchedDialogWindow):
             return self._workflow_uids[idx]
         return None
 
-    def _get_run_order(self) -> RunOrder | None:
-        """The order a workflow this import creates runs its work in.
+    @staticmethod
+    def _step_type_of_color(color: str) -> str | None:
+        """The step class the user's colour rules give a colour.
 
-        An existing workflow already runs in its own order, so the row
-        only means something for a workflow the import builds.
+        Phase 5 builds the steps and needs this to build the right one;
+        the rules are application state, so the dialog supplies the
+        lookup rather than the importer reaching for it.
         """
-        if self._get_target_workflow_uid() is not None:
-            return None
+        preset = get_color_preset_mgr().get_preset(color)
+        return preset.step_type if preset is not None else None
+
+    def _get_run_order(self) -> RunOrder:
+        """The order the import's workflow runs its work in.
+
+        The spec always carries one. When the import is merged into an
+        existing workflow this is not what governs the run -- that
+        workflow runs in its own order -- but the spec still records the
+        row's state, so re-opening the dialog shows what the user chose.
+        """
         if self.run_order_row.get_selected() == 1:
             return RunOrder.PART_BY_PART
         return RunOrder.LAYER_BY_LAYER
@@ -871,6 +883,7 @@ class ImportDialog(PatchedDialogWindow):
                 repair_outlines=self.repair_switch.get_active(),
                 repair_tolerance_mm=self._repair_tolerance_mm(),
                 run_order=self._get_run_order(),
+                step_type_of_color=self._step_type_of_color,
                 ppi=ppi,
             )
         else:

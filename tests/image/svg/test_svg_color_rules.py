@@ -50,6 +50,12 @@ def color_rules(tmp_path, monkeypatch):
     reset_color_preset_mgr()
 
 
+def _step_type_of_color(color: str) -> str | None:
+    """The step class the colour rules give a colour."""
+    preset = get_color_preset_mgr().get_preset(color)
+    return preset.step_type if preset is not None else None
+
+
 def _step_type_names(workflow) -> list:
     return [type(s).__name__ for s in workflow.steps]
 
@@ -202,9 +208,12 @@ async def test_color_rule_via_full_commit_flow(
         ColorPreset(color="#ff0000", step_type="EngraveStep")
     )
 
+    # The dialog supplies the colour-rule lookup; a spec built by hand
+    # must do the same, or the rule never reaches phase 5.
     spec = PassthroughSpec(
         layer_source=LayerSource.COLORS,
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        step_type_of_color=_step_type_of_color,
     )
     importer = SvgImporter(SVG_COLORS, Path("colors.svg"))
     import_result = importer.get_doc_items(spec)
@@ -217,9 +226,9 @@ async def test_color_rule_via_full_commit_flow(
         payload, Path("colors.svg"), None, spec
     )
 
-    workflows = list(doc_editor.doc.workflows)
-    by_name = {workflow.name: workflow for workflow in workflows}
-    # The unmatched layer joins the document's existing workflow, so
-    # only the ruled one gets a layer of its own.
-    assert _step_type_names(by_name["Color #ff0000"]) == ["EngraveStep"]
-    assert _step_type_names(by_name["Workflow 1"]) == ["ContourStep"]
+    (workflow,) = doc_editor.doc.workflows
+    by_name = {step.name: step for step in workflow.steps}
+    # One workflow holds a step per colour; the rule decides that
+    # colour's step type, and the unmatched colour keeps the default.
+    assert type(by_name["Color #ff0000"]).__name__ == "EngraveStep"
+    assert type(by_name["Color #00ff00"]).__name__ == "ContourStep"

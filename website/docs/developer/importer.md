@@ -120,15 +120,23 @@ Each `LayoutItem` contains:
 
 **Class:** `ItemAssembler`
 
-Instantiates Rayforge domain objects (`WorkPiece`, `Layer`) based on the layout plan.
+Instantiates the document's items from the layout plan: the groups and parts, and — when the spec
+asks for one — the workflow with one step per source layer.
 
 **Output:** `ImportPayload`
 
 - `source`: The `SourceAsset`
 - `items`: List of `DocItem` ready for insertion
-- `sketches`: Optional list of `Sketch` objects
+- `workflows`: The workflows the import built, with their steps
+- `source_layers`: One entry per source layer, naming the targets it covers
+- `assets`: Optional list of reusable assets, e.g. a `Sketch`
 
 **Coordinate System:** All DocItems in World Coordinates (mm, Y-Up)
+
+**Application state:** none. A layer the file configures gives its step its settings, and a colour
+rule reaches the phase as a lookup on the spec. Merging the work into an existing workflow, and
+filling recipe defaults into steps the file left unconfigured, happen afterwards in
+`rayforge.doceditor`.
 
 ---
 

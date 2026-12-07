@@ -75,8 +75,10 @@ def test_the_run_order_row_hides_for_an_existing_workflow(editor, tmp_path):
 
     dialog.workflow_row.set_selected(1)
 
+    # The row hides because the chosen workflow runs in its own order;
+    # the spec still records the row's state, which is the default.
     assert not dialog.run_order_row.get_visible()
-    assert _spec(dialog).run_order is None
+    assert _spec(dialog).run_order is RunOrder.LAYER_BY_LAYER
     assert _spec(dialog).layer_import_mode is LayerImportMode.MAP_TO_EXISTING
     dialog.destroy()
 
@@ -108,15 +110,17 @@ def test_the_run_order_comes_back_from_the_spec(editor, tmp_path):
 
 
 @pytest.mark.ui
-def test_a_spec_without_a_run_order_keeps_the_row_visible(editor, tmp_path):
-    """A new workflow still needs an order, even from an old document.
+def test_a_spec_from_an_older_document_shows_the_default_order(
+    editor, tmp_path
+):
+    """A spec recorded before the row existed reads as the default.
 
-    An import recorded without a run order predates the row, so the
-    dialog shows it with the default rather than hiding the choice.
+    There is no "no run order" any more: an import always builds one
+    workflow, so a document without the field gets step by step.
     """
     dialog = _make_dialog(editor, tmp_path)
 
-    dialog._apply_spec_to_widgets(PassthroughSpec(run_order=None))
+    dialog._apply_spec_to_widgets(PassthroughSpec())
 
     assert dialog.run_order_row.get_visible()
     assert dialog.run_order_row.get_selected() == 0
