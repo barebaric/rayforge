@@ -1,3 +1,6 @@
+from ..core.registration import RegistryEntry, register_registry
+
+
 class CommandRegistry:
     """
     Registry for editor command classes.
@@ -91,3 +94,13 @@ class CommandRegistry:
 
 
 command_registry = CommandRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_commands",
+        "command_registry",
+        command_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

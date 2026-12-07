@@ -9,6 +9,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from ..context import get_context
 from ..core.group import Group
 from ..core.item import DocItem
+from ..core.registration import RegistryEntry, register_registry
 from ..core.source_asset import SourceAsset
 from ..core.stock import StockItem
 from ..core.workpiece import WorkPiece
@@ -1099,3 +1100,14 @@ def _has_assigned_step(doc, workpiece: WorkPiece) -> bool:
     return any(
         workflow.covers_workpiece(workpiece.uid) for workflow in doc.workflows
     )
+
+
+register_registry(
+    RegistryEntry(
+        None,
+        "action_extension_registry",
+        action_extension_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

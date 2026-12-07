@@ -5,6 +5,7 @@ from typing import Any
 
 from blinker import Signal
 
+from ...core.registration import RegistryEntry, register_registry
 from .model import GestureContext, GestureSlot, GestureSpec
 
 logger = logging.getLogger(__name__)
@@ -160,3 +161,13 @@ class GestureRegistry:
 
 
 gesture_registry = GestureRegistry()
+
+register_registry(
+    RegistryEntry(
+        None,
+        "gesture_registry",
+        gesture_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from .registration import RegistryEntry, register_registry
+
 if TYPE_CHECKING:
     from .capability import MachineCapability
     from .step import Step
@@ -165,3 +167,13 @@ class StepRegistry:
 
 
 step_registry = StepRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_steps",
+        "step_registry",
+        step_registry,
+        worker_ok=True,
+        needs_window=False,
+    )
+)

@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from ...core.registration import RegistryEntry, register_registry
+
 if TYPE_CHECKING:
     from .base import OpsTransformer
 
@@ -122,3 +124,13 @@ class TransformerRegistry:
 
 
 transformer_registry = TransformerRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_transformers",
+        "transformer_registry",
+        transformer_registry,
+        worker_ok=True,
+        needs_window=False,
+    )
+)

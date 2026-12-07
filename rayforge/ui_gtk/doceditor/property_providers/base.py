@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from gi.repository import Gtk
 
 from ....core.item import DocItem
+from ....core.registration import RegistryEntry, register_registry
 
 if TYPE_CHECKING:
     from ....doceditor.editor import DocEditor
@@ -154,3 +155,14 @@ class PropertyProvider(ABC):
         reflect the properties of the currently selected items.
         """
         ...
+
+
+register_registry(
+    RegistryEntry(
+        None,
+        "property_provider_registry",
+        property_provider_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

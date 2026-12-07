@@ -2,6 +2,8 @@ from typing import TYPE_CHECKING
 
 from blinker import Signal
 
+from ...core.registration import RegistryEntry, register_registry
+
 if TYPE_CHECKING:
     from .base import LayoutStrategy
 
@@ -141,3 +143,14 @@ def register_builtin_layout_strategies():
         name="pixel-perfect",
         addon_name="core",
     )
+
+
+register_registry(
+    RegistryEntry(
+        "register_layout_strategies",
+        "layout_registry",
+        layout_registry,
+        worker_ok=True,
+        needs_window=False,
+    )
+)

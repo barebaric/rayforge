@@ -3,6 +3,8 @@
 import logging
 from typing import TYPE_CHECKING
 
+from ....core.registration import RegistryEntry, register_registry
+
 if TYPE_CHECKING:
     from rayforge.ui_gtk.doceditor.step_settings.pages.base import (
         StepSettingsPage,
@@ -86,3 +88,13 @@ class StepSettingsPageRegistry:
 
 
 step_settings_page_registry = StepSettingsPageRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_step_settings_pages",
+        "step_settings_page_registry",
+        step_settings_page_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

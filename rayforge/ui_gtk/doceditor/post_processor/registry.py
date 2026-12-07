@@ -3,6 +3,8 @@
 import logging
 from typing import TYPE_CHECKING
 
+from ....core.registration import RegistryEntry, register_registry
+
 if TYPE_CHECKING:
     from rayforge.pipeline.transformer.base import OpsTransformer
 
@@ -85,3 +87,13 @@ class TransformerWidgetRegistry:
 
 
 transformer_widget_registry = TransformerWidgetRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_transformer_widgets",
+        "transformer_widget_registry",
+        transformer_widget_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

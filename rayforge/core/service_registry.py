@@ -13,6 +13,8 @@ protocol so a service is removed automatically when its addon unloads.
 import logging
 from typing import Any
 
+from .registration import RegistryEntry, register_registry
+
 logger = logging.getLogger(__name__)
 
 
@@ -58,3 +60,13 @@ class ServiceRegistry:
 
 
 service_registry = ServiceRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_services",
+        "service_registry",
+        service_registry,
+        worker_ok=True,
+        needs_window=False,
+    )
+)

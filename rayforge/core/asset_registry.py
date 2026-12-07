@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from .registration import RegistryEntry, register_registry
+
 if TYPE_CHECKING:
     from .asset import IAsset
 
@@ -118,3 +120,13 @@ class AssetTypeRegistry:
 
 
 asset_type_registry = AssetTypeRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_asset_types",
+        "asset_type_registry",
+        asset_type_registry,
+        worker_ok=True,
+        needs_window=False,
+    )
+)

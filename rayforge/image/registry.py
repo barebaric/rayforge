@@ -3,6 +3,7 @@ import mimetypes
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..core.registration import RegistryEntry, register_registry
 from .base_exporter import BaseExporter
 from .base_importer import Importer, ImporterFeature
 from .base_renderer import Renderer
@@ -305,3 +306,34 @@ class ExporterRegistry:
 importer_registry = ImporterRegistry()
 renderer_registry = RendererRegistry()
 exporter_registry = ExporterRegistry()
+
+# Three registries share one module, so each registers itself here
+# rather than in a central table that would have to know this module's
+# contents.
+register_registry(
+    RegistryEntry(
+        "register_importers",
+        "importer_registry",
+        importer_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)
+register_registry(
+    RegistryEntry(
+        "register_renderers",
+        "renderer_registry",
+        renderer_registry,
+        worker_ok=True,
+        needs_window=False,
+    )
+)
+register_registry(
+    RegistryEntry(
+        "register_exporters",
+        "exporter_registry",
+        exporter_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

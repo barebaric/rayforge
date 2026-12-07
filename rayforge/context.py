@@ -178,6 +178,12 @@ class RayforgeContext:
         if self._addon_mgr is None:
             return
 
+        # Importing the registry modules is what fills the hook table;
+        # each one registers itself. Must happen before the table is
+        # read, which is right below.
+        from .registries import load_registries
+
+        load_registries()
         from .core.registration import (
             call_registration_hooks,
             get_registries,

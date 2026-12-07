@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Optional
 
 from gi.repository import Gdk, Gio, GLib, Gtk
 
+from ...core.registration import RegistryEntry, register_registry
 from ..shared.keyboard import PRIMARY_ACCEL
 
 if TYPE_CHECKING:
@@ -275,3 +276,14 @@ def show_background_context_menu(
     )
     menu.append_item(move_item)
     _show_popover(surface, x, y, menu)
+
+
+register_registry(
+    RegistryEntry(
+        None,
+        "context_menu_extension_registry",
+        context_menu_extension_registry,
+        worker_ok=False,
+        needs_window=False,
+    )
+)

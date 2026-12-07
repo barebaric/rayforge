@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..registration import RegistryEntry, register_registry
 from .base import ImageEditOp
 
 
@@ -42,3 +43,13 @@ class ImageEditRegistry:
 
 
 image_edit_registry = ImageEditRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_image_edits",
+        "image_edit_registry",
+        image_edit_registry,
+        worker_ok=True,
+        needs_window=False,
+    )
+)

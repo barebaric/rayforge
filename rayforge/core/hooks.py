@@ -499,6 +499,82 @@ class RayforgeSpecs:
         """
 
     @hookspec
+    def register_activations(self, activation_registry):
+        """
+        Called to let an addon register an activation callback.
+
+        Activation is the point at which an addon starts being in
+        effect. Use it for the setup an addon needs before it is
+        useful: asking for an API key, choosing preferences, or showing
+        a first-run page. It fires at startup for enabled addons and
+        again whenever the user enables the addon, which the plain
+        lifecycle hooks cannot express because they run only once.
+
+        The callback receives a
+        ``rayforge.addon_mgr.activation.ActivationContext`` and runs on
+        the main thread. It must be quick; present a dialog rather than
+        blocking on input.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_activations(activation_registry):
+                activation_registry.register("my_addon", on_activate)
+
+        Registering here rather than implementing a hook method is what
+        keeps activation per-addon: pluggy hooks broadcast to every
+        plugin, so a hook cannot address a single addon.
+
+        .. versionadded:: 26
+
+        Args:
+            activation_registry: The global ActivationRegistry instance.
+        """
+
+    @hookspec
+    def register_ai_provider_kinds(self, ai_provider_kind_registry):
+        """
+        Called to let an addon add a kind of AI provider.
+
+        A kind is a named factory plus the configuration fields and
+        capabilities that go with it. Registering one makes it appear in
+        the AI settings type list and lets providers of that kind be
+        configured there, exactly like the built-in OpenAI-compatible
+        kind.
+
+        Use this when a service does not fit the chat interface: an
+        image-to-image service, for instance, declares
+        ``AICapability.IMAGE_TO_IMAGE`` and implements
+        ``transform_image`` instead of forcing itself into ``chat``.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_ai_provider_kinds(registry):
+                registry.register(
+                    AIProviderKind(
+                        id="my_service",
+                        label=_("My Service"),
+                        factory=MyProvider,
+                        capabilities=frozenset(
+                            {AICapability.IMAGE_TO_IMAGE}
+                        ),
+                        addon_name="my_addon",
+                    )
+                )
+
+        A provider configured for a kind that is no longer registered is
+        skipped with a warning, so disabling the addon removes its
+        provider without breaking the others.
+
+        .. versionadded:: 26
+
+        Args:
+            ai_provider_kind_registry: The global
+                AIProviderKindRegistry instance.
+        """
+
+    @hookspec
     def main_window_ready(self, main_window):
         """
         Called when the main window is fully initialized.

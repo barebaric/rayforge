@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 from blinker import Signal
 from gi.repository import Gio, Gtk
 
+from ..core.registration import RegistryEntry, register_registry
+
 if TYPE_CHECKING:
     from .actions import ActionManager
 
@@ -247,3 +249,13 @@ class ActionRegistry:
 
 
 action_registry = ActionRegistry()
+
+register_registry(
+    RegistryEntry(
+        "register_actions",
+        "action_registry",
+        action_registry,
+        worker_ok=False,
+        needs_window=True,
+    )
+)

@@ -23,7 +23,12 @@ class AIConfigManager:
         self.save()
 
     def save(self):
-        """Save AI configuration to file."""
+        """Save AI configuration to file.
+
+        The file holds API keys in plaintext, so it is written
+        owner-only. Anything that can read it can spend the user's
+        credit with the provider.
+        """
         if self._saving:
             return
 
@@ -33,11 +38,27 @@ class AIConfigManager:
             data = self.ai_service.to_dict()
             with open(self.filepath, "w") as f:
                 yaml.safe_dump(data, f, default_flow_style=False)
+            self._restrict_permissions()
             logger.debug(f"Saved AI config to {self.filepath}")
         except OSError as e:
             logger.error(f"Failed to save AI config: {e}")
         finally:
             self._saving = False
+
+    def _restrict_permissions(self) -> None:
+        """Making the file owner-only is best-effort.
+
+        A filesystem without POSIX permissions (or a config dir shared
+        on purpose) must not stop the save from succeeding.
+        """
+        try:
+            self.filepath.chmod(0o600)
+        except OSError:
+            logger.debug(
+                "Could not restrict permissions on %s",
+                self.filepath,
+                exc_info=True,
+            )
 
     def load(self):
         """Load AI configuration from file."""

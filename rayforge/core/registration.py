@@ -1,4 +1,24 @@
-import importlib
+"""The registry table: which registries exist and which hook fills them.
+
+A registry module registers itself here when it is imported, so this
+module knows nothing about any concrete registry. That matters for two
+reasons.
+
+Layering: a table that named modules directly would make the lower
+layers point upwards. ``rayforge.addon_mgr.activation`` in particular
+imports ``addon_manager``, which imports this module, so naming it here
+would close a cycle the moment the string was followed.
+
+Extensibility: a new registry adds one call in its own module instead of
+an edit here, so nobody has to remember to update a central list, and
+two people adding registries do not conflict.
+
+Who imports the registry modules is a separate question, answered by
+``rayforge.registries``: importing them is what triggers registration.
+"""
+
+from __future__ import annotations
+
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -8,164 +28,57 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class RegistryEntry:
+    """One registry, and the hook an addon uses to fill it.
+
+    Attributes:
+        hook_name: The pluggy hook that populates this registry, or
+            None for a registry addons fill as a side effect of another
+            hook. Those still belong here, so that unloading an addon
+            can clean them.
+        param_name: The keyword the hook is called with.
+        registry: The registry instance itself. Held directly rather
+            than as a module path, because the module registering itself
+            already has its instance.
+        worker_ok: Whether the registry is usable in worker processes,
+            where no GUI exists.
+        needs_window: Whether the hook needs the main window. These are
+            called only once the window exists, which is later than the
+            other hooks and again when an addon is enabled at runtime.
+    """
+
     hook_name: str | None
     param_name: str
-    module_path: str
-    attr_name: str
+    registry: Any
     worker_ok: bool
     needs_window: bool
 
 
-REGISTRY_TABLE = [
-    RegistryEntry(
-        "register_steps",
-        "step_registry",
-        "rayforge.core.step_registry",
-        "step_registry",
-        worker_ok=True,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_services",
-        "service_registry",
-        "rayforge.core.service_registry",
-        "service_registry",
-        worker_ok=True,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_transformers",
-        "transformer_registry",
-        "rayforge.pipeline.transformer.registry",
-        "transformer_registry",
-        worker_ok=True,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_layout_strategies",
-        "layout_registry",
-        "rayforge.doceditor.layout.registry",
-        "layout_registry",
-        worker_ok=True,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_asset_types",
-        "asset_type_registry",
-        "rayforge.core.asset_registry",
-        "asset_type_registry",
-        worker_ok=True,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_renderers",
-        "renderer_registry",
-        "rayforge.image",
-        "renderer_registry",
-        worker_ok=True,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_commands",
-        "command_registry",
-        "rayforge.doceditor.command_registry",
-        "command_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_exporters",
-        "exporter_registry",
-        "rayforge.image",
-        "exporter_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_image_edits",
-        "image_edit_registry",
-        "rayforge.core.image_edit",
-        "image_edit_registry",
-        worker_ok=True,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_importers",
-        "importer_registry",
-        "rayforge.image",
-        "importer_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_actions",
-        "action_registry",
-        "rayforge.ui_gtk.action_registry",
-        "action_registry",
-        worker_ok=False,
-        needs_window=True,
-    ),
-    RegistryEntry(
-        "register_settings_pages",
-        "settings_page_registry",
-        "rayforge.ui_gtk.settings.registry",
-        "settings_page_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_transformer_widgets",
-        "transformer_widget_registry",
-        "rayforge.ui_gtk.doceditor.post_processor.registry",
-        "transformer_widget_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        "register_step_settings_pages",
-        "step_settings_page_registry",
-        "rayforge.ui_gtk.doceditor.step_settings.page_registry",
-        "step_settings_page_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    # Extension registries have no dedicated hook: addons populate them
-    # as a side effect of other registration hooks. They are still
-    # listed here so the addon manager can clean them up on unload.
-    RegistryEntry(
-        None,
-        "action_extension_registry",
-        "rayforge.ui_gtk.actions",
-        "action_extension_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        None,
-        "context_menu_extension_registry",
-        "rayforge.ui_gtk.canvas2d.context_menu",
-        "context_menu_extension_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        None,
-        "property_provider_registry",
-        "rayforge.ui_gtk.doceditor.property_providers",
-        "property_provider_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-    RegistryEntry(
-        None,
-        "gesture_registry",
-        "rayforge.ui_gtk.gestures",
-        "gesture_registry",
-        worker_ok=False,
-        needs_window=False,
-    ),
-]
+_ENTRIES: list[RegistryEntry] = []
 
+
+def register_registry(entry: RegistryEntry) -> None:
+    """Adds a registry to the table.
+
+    Called at import time by each registry module. Registering the same
+    ``param_name`` twice replaces the earlier entry: a reloaded module
+    is still one registry, and the newest instance is the live one.
+    """
+    for index, existing in enumerate(_ENTRIES):
+        if existing.param_name == entry.param_name:
+            _ENTRIES[index] = entry
+            logger.debug("Replaced registry %r", entry.param_name)
+            return
+    _ENTRIES.append(entry)
+
+
+def get_registry_entries() -> list[RegistryEntry]:
+    """The registered entries, in the order the modules were imported."""
+    return list(_ENTRIES)
+
+
+#: Managers that are not registries but are filled by a hook all the
+#: same. They are resolved lazily because building one is expensive and
+#: most sessions never touch it.
 LAZY_MANAGERS = {
     "library_manager": (
         "register_material_libraries",
@@ -178,24 +91,13 @@ LAZY_MANAGERS = {
 }
 
 
-def _import_registry(entry: RegistryEntry) -> Any:
-    module = importlib.import_module(entry.module_path)
-    return getattr(module, entry.attr_name)
-
-
 def get_registries(headless: bool = False) -> dict[str, Any]:
-    """
-    Import and return a dict of all active registries.
-
-    The returned dict maps param_name -> registry instance for all
-    registries appropriate for the given mode.
-    """
-    result: dict[str, Any] = {}
-    for entry in REGISTRY_TABLE:
-        if headless and not entry.worker_ok:
-            continue
-        result[entry.param_name] = _import_registry(entry)
-    return result
+    """Every usable registry, keyed by the hook's parameter name."""
+    return {
+        entry.param_name: entry.registry
+        for entry in _ENTRIES
+        if not (headless and not entry.worker_ok)
+    }
 
 
 def call_registration_hooks(
@@ -204,45 +106,36 @@ def call_registration_hooks(
     registries: dict[str, Any] | None = None,
     window_required: bool = False,
 ):
-    """
-    Call all appropriate registration hooks on the plugin manager.
+    """Calls the registration hooks for the registered entries.
 
     This is the single entry point for registration hook invocation,
     used during app startup, addon enable/reload, and worker init.
 
     Args:
         plugin_mgr: The pluggy PluginManager instance.
-        headless: If True, skip GUI-only registries (worker mode).
-        registries: Optional dict of pre-loaded registries. Entries not
-            found here will be imported from their module_path.
-        window_required: If True, call only hooks that register
-            actions and other UI elements that depend on the main
-            window being available (e.g. during addon enable/reload
-            at runtime). If False, call all other hooks (startup and
-            worker init).
+        headless: If True, skip registries that need a GUI.
+        registries: Optional pre-resolved registries. Anything missing
+            here falls back to the registered instance.
+        window_required: If True, call only the hooks that need the main
+            window (e.g. during addon enable/reload at runtime). If
+            False, call the rest (startup and worker init).
     """
-    registries = registries or {}
-    for entry in REGISTRY_TABLE:
+    resolved = registries or {}
+    for entry in _ENTRIES:
         if entry.hook_name is None:
             continue
-        if window_required and not entry.needs_window:
-            continue
-        if not window_required and entry.needs_window:
+        if window_required != entry.needs_window:
             continue
         if headless and not entry.worker_ok:
             continue
-        registry = registries.get(entry.param_name)
-        if registry is None:
-            try:
-                registry = _import_registry(entry)
-            except (ImportError, AttributeError):
-                continue
+        registry = resolved.get(entry.param_name, entry.registry)
         getattr(plugin_mgr.hook, entry.hook_name)(
             **{entry.param_name: registry}
         )
+
     if not window_required:
         for key, (hook_name, param_name) in LAZY_MANAGERS.items():
-            registry = registries.get(key)
+            registry = resolved.get(key)
             if registry is not None:
                 logger.debug(f"Calling {hook_name} hook")
                 getattr(plugin_mgr.hook, hook_name)(**{param_name: registry})
