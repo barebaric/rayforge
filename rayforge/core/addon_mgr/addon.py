@@ -115,7 +115,7 @@ class AddonTier:
         return bool(self.purchase_url.strip())
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "AddonTier | None":
+    def from_dict(cls, data: object) -> "AddonTier | None":
         """Parses one tier, or None when it has no usable identifier."""
         if not isinstance(data, dict):
             return None
@@ -131,9 +131,9 @@ class AddonTier:
             patreon_tier_ids=_str_list(data.get("patreon_tier_ids")),
         )
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, object]:
         """Serializes the tier, omitting empty fields."""
-        result: dict[str, Any] = {"id": self.id}
+        result: dict[str, object] = {"id": self.id}
         if self.name:
             result["name"] = self.name
         if self.purchase_url:
@@ -146,7 +146,7 @@ class AddonTier:
             result["patreon_tier_ids"] = self.patreon_tier_ids
         return result
 
-    def as_license_config(self) -> dict[str, Any]:
+    def as_license_config(self) -> dict[str, object]:
         """The shape :class:`LicenseValidator` expects for this tier."""
         return {
             "product_id": self.product_id,
@@ -155,7 +155,7 @@ class AddonTier:
         }
 
 
-def _str_list(raw: Any) -> list[str]:
+def _str_list(raw: object) -> list[str]:
     """Coerces a YAML value into a list of strings."""
     if raw is None:
         return []
@@ -164,7 +164,7 @@ def _str_list(raw: Any) -> list[str]:
     return [str(item) for item in raw if item]
 
 
-def _parse_tiers(raw: Any) -> list[AddonTier]:
+def _parse_tiers(raw: object) -> list[AddonTier]:
     """Parses the ``license.tiers`` list, dropping unusable entries.
 
     A tier without an id cannot be matched by an addon, so it is
