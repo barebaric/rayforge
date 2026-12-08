@@ -1,7 +1,8 @@
 """The Generate Depth Map dialog.
 
 Shows the part being converted, lets the user adjust the two settings
-that matter for engraving, and inserts the result as a new part.
+that matter for engraving, and previews the resulting depth map before
+it is added to the document as a new part.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from rayforge.shared.tasker import task_mgr
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
 from rayforge.ui_gtk.shared.slider import create_slider_row
 
-from ..client import DepthServiceError
+from ..client import DepthResponse, DepthServiceError
 from ..provider import (
     RayforgeCloudProvider,
     ensure_provider_config,
@@ -48,6 +49,8 @@ class DepthMapDialog(PatchedDialogWindow):
         self._workpiece = workpiece
         self._settings = load_settings()
         self._source_png: bytes | None = None
+        self._result: DepthResponse | None = None
+        self._params: dict = {}
         self._running = False
 
         self.set_title(_("Generate Depth Map"))
@@ -99,7 +102,9 @@ class DepthMapDialog(PatchedDialogWindow):
 
         self._generate_button = Gtk.Button(label=_("Generate"))
         self._generate_button.add_css_class("suggested-action")
-        self._generate_button.connect("clicked", lambda *_: self._start())
+        self._generate_button.connect(
+            "clicked", self._on_generate_button_clicked
+        )
         header.pack_end(self._generate_button)
         return header
 
@@ -115,14 +120,26 @@ class DepthMapDialog(PatchedDialogWindow):
 
         preview_group = Adw.PreferencesGroup(
             title=_("Preview"),
-            description=_("The part that will be converted."),
+            description=_(
+                "The part that will be converted, then the depth map "
+                "it produces."
+            ),
         )
         self._preview = Gtk.Picture()
         self._preview.set_can_shrink(True)
         self._preview.set_content_fit(Gtk.ContentFit.CONTAIN)
         self._preview.set_size_request(-1, 220)
+        # The spinner takes over the preview area while the request is
+        # in flight, and the depth map replaces the source image once
+        # it arrives.
+        self._spinner = Gtk.Spinner()
+        self._spinner.set_size_request(36, 36)
+        self._spinner.set_visible(False)
+        overlay = Gtk.Overlay()
+        overlay.set_child(self._preview)
+        overlay.add_overlay(self._spinner)
         frame = Gtk.Frame()
-        frame.set_child(self._preview)
+        frame.set_child(overlay)
         frame.add_css_class("card")
         preview_group.add(frame)
         page.add(preview_group)
@@ -230,11 +247,6 @@ class DepthMapDialog(PatchedDialogWindow):
         status_group.add(self._status)
         page.add(status_group)
 
-        self._progress = Gtk.ProgressBar(visible=False)
-        progress_group = Adw.PreferencesGroup()
-        progress_group.add(self._progress)
-        page.add(progress_group)
-
         return page
 
     def _on_manage_clicked(self, _button) -> None:
@@ -283,13 +295,20 @@ class DepthMapDialog(PatchedDialogWindow):
         settings.process_res = int(self._res_adjustment.get_value())
         return settings
 
+    def _on_generate_button_clicked(self, _button) -> None:
+        """Generates, or — once a result is previewed — inserts it."""
+        if self._result is not None:
+            self._insert_result()
+            return
+        self._start()
+
     def _start(self):
         if self._running or self._source_png is None:
             return
 
         settings = self._current_settings()
         save_settings(settings)
-        params = {
+        self._params = {
             "process_res": settings.process_res,
             "enhance": settings.enhance,
             "invert": settings.invert,
@@ -300,7 +319,7 @@ class DepthMapDialog(PatchedDialogWindow):
         self._show_status(_("Preparing…"))
 
         future = asyncio.run_coroutine_threadsafe(
-            self._generate(self._source_png, params), task_mgr.loop
+            self._generate(self._source_png, self._params), task_mgr.loop
         )
         future.add_done_callback(self._on_done)
 
@@ -336,8 +355,29 @@ class DepthMapDialog(PatchedDialogWindow):
         task_mgr.schedule_on_main_thread(self._on_success, result)
 
     def _on_success(self, result):
+        """Previews the depth map, and offers it for insertion.
+
+        The document is not touched yet: the preview is the point. The
+        header button becomes the insert action, so adding the part
+        stays one click away once the result looks right.
+        """
         self._running = False
         self._set_busy(False)
+        self._result = result
+
+        texture = self._texture_from(result.png)
+        if texture is not None:
+            self._preview.set_paintable(texture)
+        self._generate_button.set_label(_("Add to Document"))
+        self._generate_button.set_sensitive(True)
+        self._cancel_button.set_label(_("Close"))
+        self._show_status(_("Check the preview, then add it to the document."))
+
+    def _insert_result(self):
+        """Adds the previewed depth map to the document, and closes."""
+        if self._result is None:
+            return
+        result = self._result
         try:
             insert_depth_part(self._editor, result.png, self._workpiece)
         except Exception as error:
@@ -345,7 +385,9 @@ class DepthMapDialog(PatchedDialogWindow):
             self._show_error(_("Could not add the result: %s") % error)
             return
 
-        track_depth_generated(enhanced=True, model=result.model)
+        track_depth_generated(
+            enhanced=bool(self._params.get("enhance")), model=result.model
+        )
         self._editor.notification_requested.send(
             self,
             message=_("Added %s") % (self._workpiece.name + " (depth)"),
@@ -369,8 +411,11 @@ class DepthMapDialog(PatchedDialogWindow):
         self._status.set_visible(True)
 
     def _set_busy(self, busy: bool):
-        self._progress.set_visible(busy)
+        """Runs the spinner inside the preview area while converting."""
         if busy:
-            self._progress.pulse()
+            self._spinner.start()
+        else:
+            self._spinner.stop()
+        self._spinner.set_visible(busy)
+        self._preview.set_visible(not busy)
         self._generate_button.set_sensitive(not busy)
-        self._cancel_button.set_sensitive(not busy)

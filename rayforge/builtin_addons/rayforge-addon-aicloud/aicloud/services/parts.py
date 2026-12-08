@@ -52,7 +52,11 @@ def build_depth_part(
     source, so the caller must add the asset itself.
 
     The geometry is a plain unit rectangle: the image is what gets
-    rasterised, so tracing an outline would be wrong here.
+    rasterised, so tracing an outline would be wrong here. The part's
+    matrix carries the mm extent, the same way the import assembler
+    builds every other part — ``natural_size`` alone is metadata, and a
+    part whose transform is left at identity measures 1x1mm on the
+    canvas.
     """
     asset = SourceAsset(
         source_file=Path(f"{source_name}.png"),
@@ -70,6 +74,7 @@ def build_depth_part(
     )
 
     workpiece = WorkPiece(name=source_name, source_segment=segment)
+    workpiece.matrix = Matrix.scale(width_mm, height_mm)
     workpiece.natural_width_mm = width_mm
     workpiece.natural_height_mm = height_mm
     return workpiece, asset
@@ -98,10 +103,13 @@ def insert_depth_part(
     first and removed last, so the part always has a source while it is
     in the document.
     """
-    # Natural size is the physical extent in mm; ``size`` is the local
-    # matrix scale, which is 1.0 for an unscaled part and would place
-    # the depth map on top of the original.
-    width_mm, height_mm = source_workpiece.natural_size
+    # ``size`` is the part's world-space extent in mm — what the user
+    # sees on the canvas. ``natural_size`` is the size the content was
+    # authored at, which imported images leave at zero: they carry
+    # their physical size in the transformation matrix instead.
+    width_mm, height_mm = source_workpiece.size
+    if width_mm < 1e-6 or height_mm < 1e-6:
+        raise ValueError(_("The source part has no size yet"))
     display_name = name or _("%s (depth)") % source_workpiece.name
 
     workpiece, asset = build_depth_part(

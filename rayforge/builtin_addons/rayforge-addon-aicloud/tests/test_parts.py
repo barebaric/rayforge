@@ -45,7 +45,11 @@ def _rect() -> Geometry:
 
 
 def _source_part(doc: Doc, width_mm: float, height_mm: float) -> WorkPiece:
-    """A document part with a raster source, like an imported photo."""
+    """A document part with a raster source, like an imported photo.
+
+    Sized the way the import assembler sizes every part: the mm extent
+    lives in the world matrix, and ``natural_size`` repeats it.
+    """
     asset = SourceAsset(
         source_file=Path("photo.png"),
         original_data=_png(),
@@ -62,6 +66,7 @@ def _source_part(doc: Doc, width_mm: float, height_mm: float) -> WorkPiece:
         vectorization_spec=PassthroughSpec(),
     )
     workpiece = WorkPiece(name="photo", source_segment=segment)
+    workpiece.matrix = Matrix.scale(width_mm, height_mm)
     workpiece.natural_width_mm = width_mm
     workpiece.natural_height_mm = height_mm
     doc.add_workpiece(workpiece)
@@ -128,18 +133,33 @@ def test_insert_keeps_the_source_size():
 
 
 def test_insert_matches_the_source_footprint():
-    """The depth map must cover exactly the source's area.
-
-    ``natural_size`` is the physical extent in mm; ``size`` is the local
-    matrix scale and is 1.0 for an unscaled part, so the footprint is
-    naturally-sized at scale 1.
-    """
+    """The depth map must cover exactly the source's area."""
     doc = Doc()
     source = _source_part(doc, 75.0, 55.0)
     depth = insert_depth_part(_FakeEditor(doc), _png(), source)
 
-    assert depth.natural_size == pytest.approx(source.natural_size)
-    assert depth.size == pytest.approx((1.0, 1.0))
+    assert depth.natural_size == pytest.approx((75.0, 55.0))
+    assert depth.size == pytest.approx((75.0, 55.0))
+
+
+def test_insert_matches_an_imported_part_whose_natural_size_is_zero():
+    """A real import carries its size in the transform, not natural_size.
+
+    The assembler leaves ``natural_size`` at zero for image content
+    whose physical size lives in the world matrix; the depth map must
+    still come out at the size the user sees on the canvas, not at the
+    1x1mm zero fallback.
+    """
+    doc = Doc()
+    source = _source_part(doc, 75.0, 55.0)
+    source.natural_width_mm = 0.0
+    source.natural_height_mm = 0.0
+
+    depth = insert_depth_part(_FakeEditor(doc), _png(), source)
+
+    assert depth.size == pytest.approx((75.0, 55.0))
+    assert depth.natural_size == pytest.approx((75.0, 55.0))
+    assert depth.pos[0] >= source.pos[0] + 75.0
 
 
 def test_insert_adds_asset_and_part_to_the_document():

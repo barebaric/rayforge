@@ -140,7 +140,13 @@ def _selected_part(action_manager):
 
 
 def _can_convert(action_manager) -> bool:
-    return _selected_part(action_manager) is not None
+    part = _selected_part(action_manager)
+    if part is None:
+        return False
+    # A part with no size yet would convert into a 1x1mm sliver; the
+    # depth service cannot do anything useful with it either.
+    width_mm, height_mm = part.size
+    return width_mm > 1e-6 and height_mm > 1e-6
 
 
 @hookimpl
