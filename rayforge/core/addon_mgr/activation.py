@@ -12,9 +12,10 @@ state cannot drift apart.
 
 Why a registry and not a hookspec: pluggy's ``PluginManager.hook``
 broadcasts to every registered plugin, so a plain hook cannot address
-one addon. ``on_unload`` shows the consequence — disabling one addon
-runs every addon's cleanup. Activation is inherently per-addon, so it
-is dispatched by name instead, and this class implements the same
+one addon — the reason the old ``on_unload`` hook tore down every
+addon whenever one was disabled, and the reason it became the unload
+registry. Activation is inherently per-addon too, so it is dispatched
+by name instead, and this class implements the same
 ``unregister_all_from_addon`` protocol as the other registries so an
 unloaded addon's callbacks disappear with it.
 

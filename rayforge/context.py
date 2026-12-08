@@ -2,12 +2,13 @@ import logging
 import threading
 from typing import TYPE_CHECKING, Optional
 
+from .core.addon_mgr.addon_manager import AddonManager
+
 if TYPE_CHECKING:
     import pluggy
 
     from .camera.manager import CameraManager
     from .core.addon_config import AddonConfig
-    from .core.addon_mgr.addon_manager import AddonManager
     from .core.ai.ai_service import AIService
     from .core.ai.config import AIConfigManager
     from .core.color_preset import ColorPresetManager
@@ -151,7 +152,6 @@ class RayforgeContext:
                 BUILTIN_ADDONS_DIR,
                 PRIVATE_ADDONS_DIR,
             )
-            from .core.addon_mgr.addon_manager import AddonManager
             from .shared.tasker import task_mgr
 
             self._addon_mgr = AddonManager(

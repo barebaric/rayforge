@@ -177,6 +177,14 @@ REGISTRY_TABLE = [
         needs_window=False,
     ),
     RegistryEntry(
+        "register_unloads",
+        "unload_registry",
+        "rayforge.core.addon_mgr.unload",
+        "unload_registry",
+        worker_ok=True,
+        needs_window=False,
+    ),
+    RegistryEntry(
         "register_ai_provider_kinds",
         "ai_provider_kind_registry",
         "rayforge.core.ai.kinds",

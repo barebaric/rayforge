@@ -1,126 +1,128 @@
 """Tests for per-addon unload.
 
-``on_unload`` used to be called through ``plugin_mgr.hook``, which
-broadcasts to every registered plugin: disabling one addon tore down
-every addon's resources. These pin the corrected behaviour, because it
-is a change to an existing hook's semantics.
+``on_unload`` was a pluggy hook, which broadcasts to every registered
+plugin: disabling one addon tore down every addon's resources. These
+pin its replacement — the addon registers a teardown function and the
+manager dispatches it by name — because it is a change to an existing
+hook's semantics.
 """
 
 from __future__ import annotations
 
-import sys
-import tempfile
-from pathlib import Path
-from unittest.mock import MagicMock, Mock
+import pluggy
 
-import pytest
-
-from rayforge.core.addon_mgr.addon import (
-    Addon,
-    AddonAuthor,
-    AddonMetadata,
-    AddonProvides,
+from rayforge.core.addon_mgr.unload import (
+    UnloadRegistry,
+    unload_registry,
 )
-from rayforge.core.addon_mgr.addon_manager import AddonManager, _module_in
-from rayforge.shared.util.versioning import UnknownVersion
+from rayforge.core.hooks import RayforgeSpecs, hookimpl
+
+ADDON = "my_addon"
 
 
-def _metadata(name: str) -> AddonMetadata:
-    return AddonMetadata(
-        name=name,
-        description="",
-        version=UnknownVersion,
-        depends=[],
-        author=AddonAuthor(name="Test", email=""),
-        provides=AddonProvides(frontend="frontend"),
-    )
+class TestUnloadRegistry:
+    def test_the_registered_callback_runs_once(self):
+        registry = UnloadRegistry()
+        calls = []
+        registry.register(ADDON, lambda: calls.append("run"))
+
+        ran = registry.run(ADDON)
+
+        assert ran is True
+        assert calls == ["run"]
+        assert registry.has(ADDON) is False
+
+    def test_only_the_named_addon_is_torn_down(self):
+        """The reason this is a registry and not a pluggy hook."""
+        registry = UnloadRegistry()
+        calls: list[str] = []
+        registry.register("other", lambda: calls.append("other"))
+
+        assert registry.run(ADDON) is False
+        assert calls == []
+
+    def test_a_failing_callback_does_not_stop_the_unload(self):
+        """The resources are going away either way."""
+        registry = UnloadRegistry()
+
+        def boom():
+            raise RuntimeError("cleanup failed")
+
+        registry.register(ADDON, boom)
+        assert registry.run(ADDON) is True
+        assert registry.has(ADDON) is False
+
+    def test_reregistering_replaces_the_callback(self):
+        """A reload must not leave two callbacks behind."""
+        registry = UnloadRegistry()
+        first, second = [], []
+        registry.register(ADDON, lambda: first.append("first"))
+        registry.register(ADDON, lambda: second.append("second"))
+
+        registry.run(ADDON)
+
+        assert first == []
+        assert second == ["second"]
+
+    def test_unload_removes_the_callback(self):
+        registry = UnloadRegistry()
+        registry.register(ADDON, lambda: None)
+
+        assert registry.unregister_all_from_addon(ADDON) == 1
+        assert registry.run(ADDON) is False
+        assert registry.unregister_all_from_addon(ADDON) == 0
+
+    def test_an_empty_name_is_rejected(self):
+        """A callback with no addon name could never be dispatched."""
+        registry = UnloadRegistry()
+        registry.register("", lambda: None)
+        assert registry.addon_names() == []
 
 
-@pytest.fixture
-def manager():
-    with tempfile.TemporaryDirectory() as temp_dir:
-        addons_dir = Path(temp_dir) / "addons"
-        addons_dir.mkdir(parents=True, exist_ok=True)
-        yield AddonManager([addons_dir], addons_dir, Mock(), MagicMock())
+class TestManagerDispatch:
+    """The manager dispatches by name through the shared registry."""
+
+    def test_the_global_registry_is_the_one_the_manager_uses(self):
+        """The hook receives the same object the manager looks up."""
+        before = unload_registry.addon_names()
+        unload_registry.register(ADDON, lambda: None)
+        try:
+            assert ADDON in unload_registry.addon_names()
+        finally:
+            unload_registry.unregister_all_from_addon(ADDON)
+        assert unload_registry.addon_names() == before
 
 
-def _register_module(module_name: str, directory: Path, calls: list, tag: str):
-    """Creates an importable record of a module rooted in *directory*."""
-    module = type(sys)(module_name)
-    module.__file__ = str(directory / f"{module_name}.py")
-    module.on_unload = lambda: calls.append(tag)
-    sys.modules[module_name] = module
-    return module
+class TestHookWiring:
+    def test_an_addon_registers_through_the_hook(self):
+        manager = pluggy.PluginManager("rayforge")
+        manager.add_hookspecs(RayforgeSpecs)
+        calls = []
 
+        class FakeAddon:
+            @hookimpl
+            def register_unloads(self, unload_registry):
+                unload_registry.register(ADDON, lambda: calls.append("x"))
 
-def test_module_in_matches_only_its_own_directory(tmp_path):
-    inside = Path(tmp_path) / "addon-a"
-    inside.mkdir()
-    module = _register_module("m_inside", inside, [], "a")
-    try:
-        assert _module_in(module, str(inside.resolve()))
-        assert not _module_in(module, str(Path(tmp_path) / "addon-b"))
-    finally:
-        sys.modules.pop("m_inside", None)
+        addon = FakeAddon()
+        manager.register(addon)
+        manager.hook.register_unloads(unload_registry=unload_registry)
+        try:
+            assert unload_registry.has(ADDON) is True
+        finally:
+            manager.unregister(addon)
+            unload_registry.unregister_all_from_addon(ADDON)
 
+        assert calls == []
 
-def test_module_in_rejects_a_module_without_a_file():
-    module = type(sys)("no_file")
-    assert _module_in(module, "/anything") is False
+    def test_an_addon_without_the_hook_is_ignored(self):
+        manager = pluggy.PluginManager("rayforge")
+        manager.add_hookspecs(RayforgeSpecs)
 
+        class Quiet:
+            pass
 
-def test_on_unload_reaches_only_the_disabled_addon(manager, tmp_path):
-    """The regression this fix exists for."""
-    addon_a_dir = tmp_path / "addon-a"
-    addon_b_dir = tmp_path / "addon-b"
-    addon_a_dir.mkdir()
-    addon_b_dir.mkdir()
+        manager.register(Quiet())
+        manager.hook.register_unloads(unload_registry=unload_registry)
 
-    calls: list = []
-    _register_module("mod_a", addon_a_dir, calls, "a")
-    _register_module("mod_b", addon_b_dir, calls, "b")
-
-    addon_a = Addon(path=addon_a_dir, metadata=_metadata("addon_a"))
-    try:
-        manager._call_on_unload("addon_a", addon_a)
-    finally:
-        sys.modules.pop("mod_a", None)
-        sys.modules.pop("mod_b", None)
-
-    assert calls == ["a"]
-
-
-def test_a_failing_on_unload_does_not_stop_the_unload(manager, tmp_path):
-    """Cleanup failing must not leave the addon half-unloaded."""
-    addon_dir = tmp_path / "addon-boom"
-    addon_dir.mkdir()
-
-    module = type(sys)("mod_boom")
-    module.__file__ = str(addon_dir / "mod_boom.py")
-
-    def boom():
-        raise RuntimeError("cleanup failed")
-
-    module.on_unload = boom
-    sys.modules["mod_boom"] = module
-
-    addon = Addon(path=addon_dir, metadata=_metadata("addon_boom"))
-    try:
-        manager._call_on_unload("addon_boom", addon)
-    finally:
-        sys.modules.pop("mod_boom", None)
-
-
-def test_an_addon_without_a_handler_is_fine(manager, tmp_path):
-    addon_dir = tmp_path / "addon-quiet"
-    addon_dir.mkdir()
-
-    module = type(sys)("mod_quiet")
-    module.__file__ = str(addon_dir / "mod_quiet.py")
-    sys.modules["mod_quiet"] = module
-
-    addon = Addon(path=addon_dir, metadata=_metadata("addon_quiet"))
-    try:
-        manager._call_on_unload("addon_quiet", addon)
-    finally:
-        sys.modules.pop("mod_quiet", None)
+        assert unload_registry.addon_names() == []

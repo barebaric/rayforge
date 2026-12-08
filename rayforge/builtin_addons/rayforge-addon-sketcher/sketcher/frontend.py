@@ -30,9 +30,14 @@ def main_window_ready(main_window):
 
 
 @hookimpl
-def on_unload():
-    """Clean up sketch studio when addon is disabled."""
-    logger.info("on_unload hook called, tearing down sketch page")
+def register_unloads(unload_registry):
+    """Ask to be told when the addon is unloaded."""
+    unload_registry.register(ADDON_NAME, _teardown)
+
+
+def _teardown():
+    """Clean up sketch studio when the addon is disabled."""
+    logger.info("Addon disabled, tearing down sketch page")
     from .ui_gtk import teardown_sketch_page
 
     teardown_sketch_page()

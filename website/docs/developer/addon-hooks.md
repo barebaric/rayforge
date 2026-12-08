@@ -50,20 +50,29 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-Rayforge calls this when your addon is being disabled or unloaded. Use it to clean up resources,
-close connections, or unregister handlers.
+Registers a callback that runs when your addon is disabled or unloaded. Use it to clean up
+resources, close connections, or unregister handlers.
 
-Only the addon being unloaded receives this call. Other addons are unaffected, so it is safe to tear
-down anything you created at setup.
+Only the addon being unloaded has its callback called. Other addons are unaffected, so it is safe
+to tear down anything you created at setup. The callback runs on the main thread and must not
+assume any other addon is still loaded.
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Clean up any resources here
+    # Close connections, destroy windows, unsubscribe handlers
 ```
+
+This replaces the old `on_unload` hook, which was a broadcast: disabling one addon ran every
+addon's cleanup. An `api_version: 25` addon that still defines `on_unload` keeps loading, but the
+function is never called — migrate it and set `api_version: 26`.
 
 ### `register_activations(activation_registry)`
 

@@ -452,3 +452,30 @@ from rayforge.config import get_addon_data_dir
 
 SETTINGS = get_addon_data_dir("my_addon") / "settings.yaml"
 ```
+
+## Unload Registry
+
+The unload registry (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) holds one teardown
+callback per addon, which Rayforge runs when that addon is disabled or unloaded. It replaces the
+old `on_unload` hook, which was a broadcast: disabling one addon ran every addon's cleanup.
+
+### Registering an Unload Callback
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+The callback runs on the main thread. A callback that raises is logged, and the unload continues:
+the resources are going away either way. Callbacks are removed automatically when the addon's
+modules are unloaded, through the same `unregister_all_from_addon` protocol the other registries
+use.
+

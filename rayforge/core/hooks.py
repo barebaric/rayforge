@@ -28,8 +28,20 @@ and is configured there like the built-in OpenAI-compatible kind;
 providers declare what they can do through ``AICapability``, so
 consumers ask for a provider by capability rather than by type.
 
-This is additive: ``MINIMUM_API_VERSION`` stays at 25, so addons
-declaring ``api_version: 25`` keep loading. Set 26 to use either hook.
+Also added the ``register_unloads`` hook and the global
+``unload_registry`` (``rayforge.core.addon_mgr.unload``), and **removed
+the ``on_unload`` hook**. A broadcast hook cannot address the addon
+being disabled — ``on_unload`` ran for every addon whenever any addon
+was unloaded, so addons tore one another down. Implement
+``register_unloads`` and register the teardown function instead; it
+runs when that addon, and only that addon, is unloaded. An
+``api_version: 25`` addon keeps loading, but an ``on_unload`` it leaves
+behind no longer runs — migrate it to ``register_unloads`` and set
+``api_version: 26``.
+
+This is otherwise additive: ``MINIMUM_API_VERSION`` stays at 25, so
+addons declaring ``api_version: 25`` keep loading. Set 26 to use the
+new hooks.
 
 Version 25
 ----------
@@ -243,7 +255,7 @@ Initial plugin API release. Includes core hooks for addon lifecycle,
 resource registration, and UI integration:
 
 - ``rayforge_init``: Called when application context is initialized
-- ``on_unload``: Called when addon is disabled or unloaded
+- ``on_unload``: Called when addon is disabled or unloaded (removed v26)
 - ``register_machines``: Register new machine drivers
 - ``register_steps``: Register custom step types
 - ``register_producers``: Register custom ops producers (removed v18)
@@ -273,13 +285,27 @@ class RayforgeSpecs:
         """
 
     @hookspec
-    def on_unload(self):
+    def register_unloads(self, unload_registry):
         """
-        Called when an addon is being disabled or unloaded.
-        Use this to clean up resources, close connections, unregister
-        handlers, etc.
+        Called to let an addon register an unload callback.
 
-        .. versionadded:: 1
+        Teardown is per-addon: the callback runs when that addon is
+        disabled or unloaded, and never for any other addon. Use it to
+        close connections, destroy windows, or unsubscribe handlers.
+
+        The callback runs on the main thread. It must be quick; it must
+        not assume any other addon is still loaded.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_unloads(unload_registry):
+                unload_registry.register("my_addon", _teardown)
+
+        .. versionadded:: 26
+
+        Args:
+            unload_registry: The global UnloadRegistry instance.
         """
 
     @hookspec
