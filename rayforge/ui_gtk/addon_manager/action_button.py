@@ -6,9 +6,9 @@ from gettext import gettext as _
 from gi.repository import Gtk
 
 from ... import __version__
-from ...addon_mgr.addon import AddonMetadata
-from ...addon_mgr.addon_manager import UpdateStatus
 from ...context import get_context
+from ...core.addon_mgr.addon import AddonMetadata
+from ...core.addon_mgr.addon_manager import UpdateStatus
 
 
 def is_license_valid(addon: AddonMetadata) -> bool:

@@ -4,8 +4,8 @@ from gettext import gettext as _
 
 from gi.repository import Adw, GLib, Gtk
 
-from ...addon_mgr.addon import AddonMetadata, is_official_addon_url
 from ...context import get_context
+from ...core.addon_mgr.addon import AddonMetadata, is_official_addon_url
 from ..icons import get_icon
 from ..shared.patched_dialog_window import PatchedDialogWindow
 from .action_button import build_action_button, get_product_ids

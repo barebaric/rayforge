@@ -6,7 +6,7 @@ key via the ``register_services`` hook; consumers look them up by key.
 This lets one addon expose functionality to another without a direct
 cross-package import.
 
-Implements the :class:`~rayforge.addon_mgr.addon_manager.AddonRegistry`
+Implements the :class:`~rayforge.core.addon_mgr.addon_manager.AddonRegistry`
 protocol so a service is removed automatically when its addon unloads.
 """
 

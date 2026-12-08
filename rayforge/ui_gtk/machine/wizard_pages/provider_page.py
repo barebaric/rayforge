@@ -13,7 +13,7 @@ from gettext import gettext as _
 from gi.repository import Adw
 
 from ....context import get_context
-from ....core.ai.provider import AIProviderConfig, AIProviderType
+from ....core.ai.provider import OPENAI_COMPATIBLE, AIProviderConfig
 from ....machine.device.profile import DeviceProfile
 from . import WizardPage, _makePreferencesGroup
 
@@ -87,7 +87,7 @@ class AIProviderPage(WizardPage):
         config = AIProviderConfig(
             id=str(uuid.uuid4())[:8],
             name=name,
-            provider_type=AIProviderType.OPENAI_COMPATIBLE,
+            provider_type=OPENAI_COMPATIBLE,
             api_key=api_key,
             base_url=base_url,
             default_model=default_model,

@@ -11,9 +11,9 @@ import semver
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from ... import __version__
-from ...addon_mgr.addon import AddonMetadata
 from ...const import GITHUB_URL
 from ...context import get_context
+from ...core.addon_mgr.addon import AddonMetadata
 from ...shared.util.versioning import UnknownVersion
 from ..icons import get_icon
 from ..shared.async_image import AsyncImage

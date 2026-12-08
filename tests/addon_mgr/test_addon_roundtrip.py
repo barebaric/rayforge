@@ -3,11 +3,11 @@
 import sys
 from unittest.mock import MagicMock, patch
 
-from rayforge.addon_mgr.addon_manager import (
+from rayforge.context import RayforgeContext
+from rayforge.core.addon_mgr.addon_manager import (
     AddonManager,
     UpdateStatus,
 )
-from rayforge.context import RayforgeContext
 from rayforge.core.hooks import PLUGIN_API_VERSION
 
 

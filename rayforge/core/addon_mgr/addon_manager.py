@@ -26,21 +26,22 @@ from blinker import Signal
 
 from rayforge.shared.util.localized import register_addon_domain
 
-from .. import __version__
-from ..config import ADDON_REGISTRY_URL
-from ..core.addon_config import AddonConfig
-from ..core.addon_config import AddonState as ConfigAddonState
-from ..core.hooks import PLUGIN_API_VERSION
-from ..core.registration import call_registration_hooks
-from ..license import LicenseValidator
-from ..shared.util.po_compiler import compile_po_to_mo, needs_compilation
-from ..shared.util.versioning import (
+from ... import __version__
+from ...config import ADDON_REGISTRY_URL
+from ...license import LicenseValidator
+from ...shared.util.po_compiler import compile_po_to_mo, needs_compilation
+from ...shared.util.versioning import (
     UnknownVersion,
     check_rayforge_compatibility,
     get_git_tag_version,
     is_newer_version,
     parse_requirement,
 )
+from ..addon_config import AddonConfig
+from ..addon_config import AddonState as ConfigAddonState
+from ..hooks import PLUGIN_API_VERSION
+from ..registration import call_registration_hooks
+from .activation import ActivationReason, ActivationRegistry
 from .addon import (
     Addon,
     AddonAuthor,
@@ -49,9 +50,10 @@ from .addon import (
     AddonValidationError,
     VersionType,
 )
+from .unload import UnloadRegistry
 
 if TYPE_CHECKING:
-    from ..shared.tasker.manager import TaskManager
+    from ...shared.tasker.manager import TaskManager
 
 logger = logging.getLogger(__name__)
 
@@ -1455,9 +1457,23 @@ class AddonManager:
                 self.plugin_mgr, registries=self.registries
             )
             logger.info(f"Addon '{addon_name}' enabled and loaded")
+            self.activate_addon(addon_name, ActivationReason.ENABLED)
 
         self.addon_state_changed.send(self, addon_name=addon_name)
         return True
+
+    def activate_addon(
+        self, addon_name: str, reason: ActivationReason
+    ) -> bool:
+        """Runs an addon's activation callback, if it registered one.
+
+        Kept separate so every path that makes an addon effective —
+        startup and enable — uses the same dispatch.
+        """
+        registry = self.registries.get("activation_registry")
+        if not isinstance(registry, ActivationRegistry):
+            return False
+        return registry.run(addon_name, reason)
 
     def disable_addon(self, addon_name: str) -> bool:
         """
@@ -1509,7 +1525,7 @@ class AddonManager:
                     "skipping unload."
                 )
 
-        self.plugin_mgr.hook.on_unload()
+        self._call_on_unload(addon_name)
 
         for module_name in modules_to_unload:
             module = sys.modules.get(module_name)
@@ -1529,6 +1545,20 @@ class AddonManager:
         self.disabled_addons[addon_name] = addon
         self._pending_unloads.discard(addon_name)
         logger.info(f"Addon '{addon_name}' disabled")
+
+    def _call_on_unload(self, addon_name: str) -> None:
+        """Runs only the disabled addon's unload callback.
+
+        The addon registered it through the ``register_unloads`` hook;
+        teardown is dispatched by name because a pluggy hook broadcasts
+        to every plugin, and disabling one addon must not tear down any
+        other.
+        """
+        registry = self.registries.get("unload_registry")
+        if not isinstance(registry, UnloadRegistry):
+            return
+        if registry.run(addon_name):
+            logger.debug("Ran the unload callback for addon %r", addon_name)
 
     def _unregister_addon_items(self, addon_name: str):
         """Unregister all items registered by an addon."""
@@ -1773,6 +1803,7 @@ class AddonManager:
             call_registration_hooks(
                 self.plugin_mgr, registries=self.registries
             )
+            self.activate_addon(addon_name, ActivationReason.ENABLED)
             return True, "License validated, addon loaded successfully"
 
         return False, "Failed to load addon after license validation"

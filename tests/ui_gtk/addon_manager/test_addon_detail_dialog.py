@@ -15,7 +15,7 @@ import pytest
 import pyvips
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from rayforge.addon_mgr.addon import (
+from rayforge.core.addon_mgr.addon import (
     AddonAuthor,
     AddonMetadata,
     AddonProvides,

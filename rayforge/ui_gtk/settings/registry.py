@@ -19,7 +19,8 @@ class SettingsPageRegistry:
     :class:`~rayforge.ui_gtk.settings.settings_dialog.SettingsWindow`
     instantiates each registered class when it is built.
 
-    Implements the :class:`~rayforge.addon_mgr.addon_manager.AddonRegistry`
+    Implements the
+    :class:`~rayforge.core.addon_mgr.addon_manager.AddonRegistry`
     protocol so that pages are removed automatically when their addon is
     unloaded.
 
@@ -58,6 +59,14 @@ class SettingsPageRegistry:
     def get_pages(self) -> list[Callable[[], object]]:
         """Return all registered page classes in insertion order."""
         return [cls for cls, _ in self._pages]
+
+    def get_registered_pages(self) -> list[tuple[Callable[[], object], str]]:
+        """Return page classes paired with the addon that registered them.
+
+        Needed to open Settings on a particular addon's page: the page
+        class does not know its addon, but the registry does.
+        """
+        return list(self._pages)
 
     def unregister_all_from_addon(self, addon_name: str) -> int:
         """

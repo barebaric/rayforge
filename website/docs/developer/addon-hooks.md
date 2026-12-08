@@ -50,17 +50,59 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-Rayforge calls this when your addon is being disabled or unloaded. Use it to clean up resources,
-close connections, or unregister handlers.
+Registers a callback that runs when your addon is disabled or unloaded. Use it to clean up
+resources, close connections, or unregister handlers.
+
+Only the addon being unloaded has its callback called. Other addons are unaffected, so it is safe
+to tear down anything you created at setup. The callback runs on the main thread and must not
+assume any other addon is still loaded.
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Clean up any resources here
+    # Close connections, destroy windows, unsubscribe handlers
 ```
+
+This replaces the old `on_unload` hook, which was a broadcast: disabling one addon ran every
+addon's cleanup. An `api_version: 25` addon that still defines `on_unload` keeps loading, but the
+function is never called — migrate it and set `api_version: 26`.
+
+### `register_activations(activation_registry)`
+
+Registers a callback that runs when your addon starts being in effect. Use it for the setup an addon
+needs before it is useful: asking for an API key, choosing preferences, or showing a first-run page.
+
+It fires **at startup** for an already-enabled addon, and **again whenever the user enables the
+addon** in the Addon Manager. That second case is why it exists: `rayforge_init` and
+`main_window_ready` run only once at startup, so an addon enabled later would otherwise never get a
+chance to configure itself.
+
+Registering a callback rather than implementing a hook method is deliberate. Pluggy hooks broadcast
+to every addon, so they cannot address a single one.
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason is one of STARTUP, ENABLED.
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+Keep the callback quick and present a dialog rather than blocking on input. A callback that raises
+is logged, and the addon stays loaded: it has already been imported and registered, so a failure
+here must not leave the application half-configured.
 
 ### `main_window_ready(main_window)`
 
@@ -339,6 +381,35 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+Register a new kind of AI provider. A kind tells the AI settings page how to present a provider
+(it supplies the label and the extra configuration fields) and how to build the provider object
+from the saved values. The built-in OpenAI-compatible kind is registered the same way.
+
+```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+Providers declare what they can do through `capabilities`; consumers ask the service for a
+provider by capability rather than by type, so a provider implemented by an addon is used exactly
+like a built-in one.
 
 ## UI Extension Hooks
 
