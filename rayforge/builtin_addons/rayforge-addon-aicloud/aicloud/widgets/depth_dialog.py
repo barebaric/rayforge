@@ -1,8 +1,10 @@
 """The Generate Depth Map dialog.
 
-Shows the part being converted, lets the user adjust the two settings
-that matter for engraving, and previews the resulting depth map before
-it is added to the document as a new part.
+Shows the part being converted on the left and the conversion settings
+on the right, laid out like the camera image settings dialog. A
+dedicated Preview button runs the conversion so the depth map can be
+judged in place; the header's accept button adds the result to the
+document as a new part.
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ import logging
 from gettext import gettext as _
 
 import pyvips
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 from rayforge.context import get_context
 from rayforge.shared.tasker import task_mgr
@@ -23,7 +25,6 @@ from ..client import DepthResponse, DepthServiceError
 from ..provider import (
     RayforgeCloudProvider,
     ensure_provider_config,
-    find_provider_config,
 )
 from ..services.parts import insert_depth_part
 from ..services.source_image import preview_texture_bytes, workpiece_to_png
@@ -37,14 +38,20 @@ from ..telemetry import track_depth_generated, track_depth_view
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_WIDTH = 640
+DEFAULT_WIDTH = 1150
+DEFAULT_HEIGHT = 750
 
 
 class DepthMapDialog(PatchedDialogWindow):
     """Converts the selected part into a grayscale depth map."""
 
     def __init__(self, parent, editor, workpiece):
-        super().__init__(transient_for=parent, skip_usage_tracking=True)
+        super().__init__(
+            transient_for=parent,
+            skip_usage_tracking=True,
+            default_width=DEFAULT_WIDTH,
+            default_height=DEFAULT_HEIGHT,
+        )
         self._editor = editor
         self._workpiece = workpiece
         self._settings = load_settings()
@@ -54,45 +61,23 @@ class DepthMapDialog(PatchedDialogWindow):
         self._running = False
 
         self.set_title(_("Generate Depth Map"))
-        self.set_default_size(DEFAULT_WIDTH, -1)
 
-        view = Adw.ToolbarView()
-        view.add_top_bar(self._build_header())
-        view.set_content(self._build_page())
-        self.set_content(view)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.set_content(content)
+        content.append(self._build_header())
+
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+        body.set_margin_start(32)
+        body.set_margin_end(32)
+        body.set_margin_top(12)
+        body.set_margin_bottom(12)
+        content.append(body)
+
+        body.append(self._build_preview_pane())
+        body.append(self._build_settings_pane())
 
         self._load_preview()
         track_depth_view()
-        self._load_plan()
-
-    def _load_plan(self) -> None:
-        """Shows the current plan, without making the user ask for it."""
-        config = find_provider_config()
-        if config is None:
-            self._plan_row.set_subtitle(_("Set up automatically on first use"))
-            return
-        if not config.api_key:
-            self._plan_row.set_subtitle(
-                _("A key is issued automatically on first use")
-            )
-            return
-
-        provider = RayforgeCloudProvider(config)
-        future = asyncio.run_coroutine_threadsafe(
-            provider.check(), task_mgr.loop
-        )
-
-        def done(fut):
-            try:
-                message = fut.result()
-            except Exception:
-                logger.debug("Could not read the plan", exc_info=True)
-                return
-            task_mgr.schedule_on_main_thread(
-                self._plan_row.set_subtitle, message
-            )
-
-        future.add_done_callback(done)
 
     def _build_header(self) -> Adw.HeaderBar:
         header = Adw.HeaderBar()
@@ -100,54 +85,85 @@ class DepthMapDialog(PatchedDialogWindow):
         self._cancel_button.connect("clicked", lambda *_: self.close())
         header.pack_start(self._cancel_button)
 
-        self._generate_button = Gtk.Button(label=_("Generate"))
-        self._generate_button.add_css_class("suggested-action")
-        self._generate_button.connect(
-            "clicked", self._on_generate_button_clicked
-        )
-        header.pack_end(self._generate_button)
+        # The header button accepts: it is what adds the previewed
+        # result to the document and closes. Generating has its own
+        # button next to the preview.
+        self._add_button = Gtk.Button(label=_("Add to Document"))
+        self._add_button.add_css_class("suggested-action")
+        self._add_button.set_sensitive(False)
+        self._add_button.connect("clicked", lambda *_: self._insert_result())
+        header.pack_end(self._add_button)
         return header
 
-    def _build_page(self) -> Gtk.Widget:
-        """The dialog body, laid out like the other settings dialogs.
+    def _build_preview_pane(self) -> Gtk.Widget:
+        """The image, the Preview button, and the status line.
 
-        An Adw.PreferencesPage rather than a hand-rolled Gtk.Box: it
-        brings the same 24px margins, clamping and row spacing the step
-        settings dialog has, so this dialog does not look like it
-        belongs to a different application.
+        The picture never collapses: the spinner is drawn over it while
+        the request is in flight, so the layout keeps its height and
+        the source stays visible under the spinner.
         """
-        page = Adw.PreferencesPage()
+        left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        left_box.set_hexpand(True)
+        left_box.set_vexpand(True)
 
-        preview_group = Adw.PreferencesGroup(
-            title=_("Preview"),
-            description=_(
-                "The part that will be converted, then the depth map "
-                "it produces."
-            ),
-        )
         self._preview = Gtk.Picture()
         self._preview.set_can_shrink(True)
         self._preview.set_content_fit(Gtk.ContentFit.CONTAIN)
-        self._preview.set_size_request(-1, 220)
-        # The spinner takes over the preview area while the request is
-        # in flight, and the depth map replaces the source image once
-        # it arrives.
+        self._preview.set_size_request(-1, 320)
+        self._preview.set_hexpand(True)
+        self._preview.set_vexpand(True)
+        self._preview.set_halign(Gtk.Align.FILL)
+
         self._spinner = Gtk.Spinner()
-        self._spinner.set_size_request(36, 36)
+        self._spinner.set_size_request(48, 48)
         self._spinner.set_visible(False)
+        self._spinner.set_halign(Gtk.Align.CENTER)
+        self._spinner.set_valign(Gtk.Align.CENTER)
+
         overlay = Gtk.Overlay()
         overlay.set_child(self._preview)
         overlay.add_overlay(self._spinner)
+        overlay.set_hexpand(True)
+        overlay.set_vexpand(True)
+
         frame = Gtk.Frame()
         frame.set_child(overlay)
         frame.add_css_class("card")
-        preview_group.add(frame)
-        page.add(preview_group)
+        left_box.append(frame)
+
+        self._preview_button = Gtk.Button(label=_("Preview"))
+        self._preview_button.set_halign(Gtk.Align.CENTER)
+        self._preview_button.set_size_request(160, -1)
+        self._preview_button.connect("clicked", lambda *_: self._start())
+        left_box.append(self._preview_button)
+
+        self._status = Gtk.Label(wrap=True, xalign=0.5, visible=False)
+        self._status.add_css_class("caption")
+        self._status.set_halign(Gtk.Align.CENTER)
+        left_box.append(self._status)
+        return left_box
+
+    def _build_settings_pane(self) -> Gtk.Widget:
+        """The conversion settings, as a scrolled column on the right."""
+        right_scroll = Gtk.ScrolledWindow()
+        right_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+
+        settings_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=12,
+            width_request=500,
+            hexpand=False,
+        )
+        settings_box.set_margin_start(12)
+        settings_box.set_margin_top(4)
+        settings_box.set_margin_bottom(12)
+        right_scroll.set_child(settings_box)
 
         group = Adw.PreferencesGroup(
             title=_("Depth"),
             description=_(
-                "How the height map is derived. Changes apply immediately."
+                "How the height map is derived. Changes apply to the "
+                "next preview."
             ),
         )
         self._enhance_row = Adw.SwitchRow(
@@ -185,7 +201,7 @@ class DepthMapDialog(PatchedDialogWindow):
             lambda row, _p: self._clip_row.set_visible(row.get_active()),
         )
         group.add(self._clip_row)
-        page.add(group)
+        settings_box.append(group)
 
         detail = Adw.PreferencesGroup(
             title=_("Detail"),
@@ -207,56 +223,8 @@ class DepthMapDialog(PatchedDialogWindow):
             digits=0,
         )
         detail.add(self._res_row)
-        page.add(detail)
-
-        plan = Adw.PreferencesGroup(
-            title=_("Plan"),
-            description=_(
-                "The free plan includes a few conversions a day. A "
-                "licence raises the limit; the server checks it and "
-                "applies the new limit to your API key."
-            ),
-        )
-        self._plan_row = Adw.ActionRow(
-            title=_("Free plan"),
-            subtitle=_("Set up automatically on first use"),
-        )
-        # A flat button rather than a text link: inside a row suffix a
-        # wrapped label breaks mid-word ("Man-age"). The child label is
-        # told not to wrap for the same reason.
-        manage = Gtk.Button(
-            valign=Gtk.Align.CENTER,
-            has_frame=False,
-        )
-        manage.set_child(
-            Gtk.Label(
-                label=_("Manage"),
-                wrap=False,
-                ellipsize=Pango.EllipsizeMode.END,
-            )
-        )
-        manage.add_css_class("flat")
-        manage.connect("clicked", self._on_manage_clicked)
-        self._plan_row.add_suffix(manage)
-        plan.add(self._plan_row)
-        page.add(plan)
-
-        self._status = Gtk.Label(wrap=True, xalign=0.0, visible=False)
-        self._status.add_css_class("caption")
-        status_group = Adw.PreferencesGroup()
-        status_group.add(self._status)
-        page.add(status_group)
-
-        return page
-
-    def _on_manage_clicked(self, _button) -> None:
-        """Opens the AI settings page from the plan row."""
-        window = self.get_transient_for()
-        presenter = getattr(window, "open_app_settings", None)
-        if presenter is None:
-            logger.warning("No window can open the application settings")
-            return
-        presenter("ai")
+        settings_box.append(detail)
+        return right_scroll
 
     def _load_preview(self):
         try:
@@ -269,7 +237,7 @@ class DepthMapDialog(PatchedDialogWindow):
             # thing to the user, so they share one message.
             logger.warning("Could not render the part: %s", error)
             self._show_error(_("This part cannot be converted: %s") % error)
-            self._generate_button.set_sensitive(False)
+            self._preview_button.set_sensitive(False)
             return
 
         texture = self._texture_from(self._source_png)
@@ -295,14 +263,8 @@ class DepthMapDialog(PatchedDialogWindow):
         settings.process_res = int(self._res_adjustment.get_value())
         return settings
 
-    def _on_generate_button_clicked(self, _button) -> None:
-        """Generates, or — once a result is previewed — inserts it."""
-        if self._result is not None:
-            self._insert_result()
-            return
-        self._start()
-
     def _start(self):
+        """Runs the conversion, replacing the preview with the result."""
         if self._running or self._source_png is None:
             return
 
@@ -355,12 +317,7 @@ class DepthMapDialog(PatchedDialogWindow):
         task_mgr.schedule_on_main_thread(self._on_success, result)
 
     def _on_success(self, result):
-        """Previews the depth map, and offers it for insertion.
-
-        The document is not touched yet: the preview is the point. The
-        header button becomes the insert action, so adding the part
-        stays one click away once the result looks right.
-        """
+        """Shows the depth map, and arms the accept button."""
         self._running = False
         self._set_busy(False)
         self._result = result
@@ -368,9 +325,7 @@ class DepthMapDialog(PatchedDialogWindow):
         texture = self._texture_from(result.png)
         if texture is not None:
             self._preview.set_paintable(texture)
-        self._generate_button.set_label(_("Add to Document"))
-        self._generate_button.set_sensitive(True)
-        self._cancel_button.set_label(_("Close"))
+        self._add_button.set_sensitive(True)
         self._show_status(_("Check the preview, then add it to the document."))
 
     def _insert_result(self):
@@ -411,11 +366,15 @@ class DepthMapDialog(PatchedDialogWindow):
         self._status.set_visible(True)
 
     def _set_busy(self, busy: bool):
-        """Runs the spinner inside the preview area while converting."""
+        """Spins the preview while converting, without collapsing it.
+
+        The picture stays visible under the spinner; only the controls
+        lock, so the layout keeps its height throughout.
+        """
         if busy:
             self._spinner.start()
         else:
             self._spinner.stop()
         self._spinner.set_visible(busy)
-        self._preview.set_visible(not busy)
-        self._generate_button.set_sensitive(not busy)
+        self._preview.set_opacity(0.4 if busy else 1.0)
+        self._preview_button.set_sensitive(not busy)
