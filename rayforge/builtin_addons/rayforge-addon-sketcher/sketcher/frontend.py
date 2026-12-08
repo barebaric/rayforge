@@ -8,6 +8,8 @@ import logging
 
 from rayforge.core.hooks import hookimpl
 
+from .ui_gtk import teardown_sketch_page
+
 logger = logging.getLogger(__name__)
 
 ADDON_NAME = "sketcher"
@@ -38,6 +40,5 @@ def register_unloads(unload_registry):
 def _teardown():
     """Clean up sketch studio when the addon is disabled."""
     logger.info("Addon disabled, tearing down sketch page")
-    from .ui_gtk import teardown_sketch_page
 
     teardown_sketch_page()

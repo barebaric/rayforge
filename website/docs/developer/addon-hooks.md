@@ -389,10 +389,11 @@ Register a new kind of AI provider. A kind tells the AI settings page how to pre
 from the saved values. The built-in OpenAI-compatible kind is registered the same way.
 
 ```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
 @hookimpl
 def register_ai_provider_kinds(ai_provider_kind_registry):
-    from rayforge.core.ai import AIProviderKind, FieldSpec
-
     ai_provider_kind_registry.register(
         AIProviderKind(
             id="my_ai",
