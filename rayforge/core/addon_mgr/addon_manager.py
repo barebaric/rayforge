@@ -868,7 +868,7 @@ class AddonManager:
 
         return active_id
 
-    def get_tier(self, addon_name: str, tier_id: str):
+    def get_tier(self, addon_name: str, tier_id: str) -> "AddonTier | None":
         """Looks up one of an addon's declared tiers by id."""
         addon = self.loaded_addons.get(addon_name) or self.disabled_addons.get(
             addon_name
