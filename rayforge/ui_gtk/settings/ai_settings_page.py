@@ -361,9 +361,9 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self.add(self.model_row)
 
         # Rows for the selected kind's extra fields, rebuilt on a type
-        # change. Kept in a container so they can be removed wholesale.
-        self._extra_container = Adw.PreferencesGroup()
-        self.add(self._extra_container)
+        # change. They are added to this group directly: a nested
+        # PreferencesGroup renders as its own card, which would
+        # disconnect them from the rows above.
         self._extra_rows: dict[str, Adw.EntryRow] = {}
 
         self.test_row = Adw.ActionRow(
@@ -455,24 +455,26 @@ class ProviderEditorWidget(Adw.PreferencesGroup):
         self._on_field_changed()
 
     def _rebuild_extra_rows(self) -> None:
-        """Shows the rows the selected kind declares, and no others."""
+        """Shows the rows the selected kind declares, and no others.
+
+        The rows are appended to this group with the connection test
+        re-added behind them, so the test stays the last row.
+        """
         for row in self._extra_rows.values():
-            self._extra_container.remove(row)
+            self.remove(row)
         self._extra_rows.clear()
+        self.remove(self.test_row)
 
         kind = self._selected_kind()
-        if kind is None:
-            self._extra_container.set_visible(False)
-            return
+        if kind is not None:
+            for spec in kind.extra_fields:
+                row = Adw.EntryRow(title=spec.label)
+                row.set_text(self._extra_value_text(spec))
+                row.connect("changed", self._on_field_changed)
+                self.add(row)
+                self._extra_rows[spec.key] = row
 
-        for spec in kind.extra_fields:
-            row = Adw.EntryRow(title=spec.label)
-            row.set_text(self._extra_value_text(spec))
-            row.connect("changed", self._on_field_changed)
-            self._extra_container.add(row)
-            self._extra_rows[spec.key] = row
-
-        self._extra_container.set_visible(bool(kind.extra_fields))
+        self.add(self.test_row)
 
     def _extra_value_text(self, spec: FieldSpec) -> str:
         """The current value of one extra field, as row text."""
