@@ -120,6 +120,10 @@ class RayforgeCloudProvider(AIProvider):
         """Key status as a short human-readable message."""
         return await self.client().check()
 
+    async def usage(self) -> tuple[str, int, int]:
+        """The key's plan, today's count, and the daily limit."""
+        return await self.client().usage()
+
     async def claim_license(self) -> str:
         """Trades the configured licence key for a server tier."""
         return await self.client().claim_license(

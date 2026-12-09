@@ -185,6 +185,17 @@ class DepthClient:
 
     async def check(self) -> str:
         """Verifies the key and returns a short status description."""
+        plan, used, total = await self.usage()
+        return _(
+            "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
+        ) % {"plan": plan, "used": used, "total": total}
+
+    async def usage(self) -> tuple[str, int, int]:
+        """Verifies the key and returns (plan, used, total) for today.
+
+        The server reports both the limit and today's count, so the
+        caller can show what is left without knowing the plan rules.
+        """
 
         if not self._settings.api_key:
             raise DepthServiceError(_("No API key configured."))
@@ -218,13 +229,11 @@ class DepthClient:
         tier = (data.get("tier") or {}).get("name") or ""
         limits = data.get("limits") or {}
         today = data.get("today") or {}
-        return _(
-            "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-        ) % {
-            "plan": tier or plan,
-            "used": today.get("requests", 0),
-            "total": limits.get("daily_requests", 0),
-        }
+        return (
+            str(tier or plan),
+            int(today.get("requests", 0)),
+            int(limits.get("daily_requests", 0)),
+        )
 
     async def claim_license(self, product_id: str, license_key: str) -> str:
         """Trades a store licence for a server tier.

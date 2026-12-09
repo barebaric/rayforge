@@ -25,6 +25,7 @@ from ..client import DepthResponse, DepthServiceError
 from ..provider import (
     RayforgeCloudProvider,
     ensure_provider_config,
+    find_provider_config,
 )
 from ..services.parts import insert_depth_part
 from ..services.source_image import preview_texture_bytes, workpiece_to_png
@@ -77,6 +78,7 @@ class DepthMapDialog(PatchedDialogWindow):
         body.append(self._build_settings_pane())
 
         self._load_preview()
+        self._refresh_status()
         track_depth_view()
 
     def _build_header(self) -> Adw.HeaderBar:
@@ -96,13 +98,13 @@ class DepthMapDialog(PatchedDialogWindow):
         return header
 
     def _build_preview_pane(self) -> Gtk.Widget:
-        """The image, the Preview button, and the status line.
+        """The image.
 
         The picture never collapses: the spinner is drawn over it while
         the request is in flight, so the layout keeps its height and
         the source stays visible under the spinner.
         """
-        left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         left_box.set_hexpand(True)
         left_box.set_vexpand(True)
 
@@ -130,17 +132,6 @@ class DepthMapDialog(PatchedDialogWindow):
         frame.set_child(overlay)
         frame.add_css_class("card")
         left_box.append(frame)
-
-        self._preview_button = Gtk.Button(label=_("Preview"))
-        self._preview_button.set_halign(Gtk.Align.CENTER)
-        self._preview_button.set_size_request(160, -1)
-        self._preview_button.connect("clicked", lambda *_: self._start())
-        left_box.append(self._preview_button)
-
-        self._status = Gtk.Label(wrap=True, xalign=0.5, visible=False)
-        self._status.add_css_class("caption")
-        self._status.set_halign(Gtk.Align.CENTER)
-        left_box.append(self._status)
         return left_box
 
     def _build_settings_pane(self) -> Gtk.Widget:
@@ -224,6 +215,25 @@ class DepthMapDialog(PatchedDialogWindow):
         )
         detail.add(self._res_row)
         settings_box.append(detail)
+
+        action_group = Adw.PreferencesGroup()
+        self._preview_row = Adw.ActionRow(
+            title=_("Preview"),
+            subtitle=_("Runs the conversion and shows the result here."),
+        )
+        self._preview_button = Gtk.Button(label=_("Preview"))
+        self._preview_button.set_valign(Gtk.Align.CENTER)
+        self._preview_button.connect("clicked", lambda *_: self._start())
+        self._preview_row.add_suffix(self._preview_button)
+        self._preview_row.set_activatable_widget(self._preview_button)
+        action_group.add(self._preview_row)
+
+        self._status_row = Adw.ActionRow(
+            title=_("Status"),
+            subtitle=_("Checking your plan…"),
+        )
+        action_group.add(self._status_row)
+        settings_box.append(action_group)
         return right_scroll
 
     def _load_preview(self):
@@ -326,7 +336,53 @@ class DepthMapDialog(PatchedDialogWindow):
         if texture is not None:
             self._preview.set_paintable(texture)
         self._add_button.set_sensitive(True)
-        self._show_status(_("Check the preview, then add it to the document."))
+        self._refresh_status()
+
+    def _refresh_status(self) -> None:
+        """Shows the plan and how many conversions are left today.
+
+        Without a key there is nothing to ask the server, so the row
+        explains that a key is issued on first use instead. A part that
+        failed to render keeps its error in the row.
+        """
+        if self._source_png is None:
+            return
+        config = find_provider_config()
+        if config is None or not config.api_key:
+            self._show_status(_("A key is issued automatically on first use."))
+            return
+
+        provider = RayforgeCloudProvider(config)
+        future = asyncio.run_coroutine_threadsafe(
+            provider.usage(), task_mgr.loop
+        )
+
+        def done(fut):
+            try:
+                plan, used, total = fut.result()
+            except DepthServiceError as error:
+                task_mgr.schedule_on_main_thread(self._show_status, str(error))
+                return
+            except Exception:
+                logger.debug("Could not read the usage", exc_info=True)
+                return
+            task_mgr.schedule_on_main_thread(
+                self._show_usage, plan, used, total
+            )
+
+        future.add_done_callback(done)
+
+    def _show_usage(self, plan: str, used: int, total: int) -> None:
+        """Renders the remaining conversions for the status row."""
+        remaining = max(total - used, 0)
+        self._show_status(
+            _("%(plan)s plan: %(left)s of %(total)s conversions left today.")
+            % {
+                "plan": str(plan).capitalize(),
+                "left": remaining,
+                "total": total,
+            }
+        )
 
     def _insert_result(self):
         """Adds the previewed depth map to the document, and closes."""
@@ -355,15 +411,13 @@ class DepthMapDialog(PatchedDialogWindow):
         self._show_error(message)
 
     def _show_status(self, message: str) -> None:
-        """Shows a neutral status line, clearing any previous error."""
-        self._status.remove_css_class("error")
-        self._status.set_text(message)
-        self._status.set_visible(True)
+        """Shows a neutral status message in the status row."""
+        self._status_row.remove_css_class("error")
+        self._status_row.set_subtitle(message)
 
     def _show_error(self, message: str):
-        self._status.set_text(message)
-        self._status.add_css_class("error")
-        self._status.set_visible(True)
+        self._status_row.set_subtitle(message)
+        self._status_row.add_css_class("error")
 
     def _set_busy(self, busy: bool):
         """Spins the preview while converting, without collapsing it.
