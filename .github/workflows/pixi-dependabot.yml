@@ -55,8 +55,15 @@ jobs:
       - name: Generate dependency diff
         run: |
           set -o pipefail
-          git show HEAD:pixi.lock \
-            | pixi exec pixi-diff --after pixi.lock --manifest-path pixi.toml \
+          # pixi-diff strips fields that did not change from its JSON
+          # output, which the markdown renderer reports as "unknown".
+          # clean_pixi_diff.py restores them from the lock files and
+          # drops rebuilds that do not change a version.
+          git show HEAD:pixi.lock > "$RUNNER_TEMP/before.lock"
+          pixi exec pixi-diff --before "$RUNNER_TEMP/before.lock" \
+            --after pixi.lock --manifest-path pixi.toml \
+            | python3 scripts/clean_pixi_diff.py \
+              --before "$RUNNER_TEMP/before.lock" --after pixi.lock \
             | pixi exec pixi-diff-to-markdown > diff.md
 
       - name: Create pull request
