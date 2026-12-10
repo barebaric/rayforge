@@ -60,14 +60,14 @@ Every importer takes one `ImportSpec` (`rayforge.core.import_spec`). It holds th
 document rather than the geometry:
 
 - `active_layer_ids`: the layers of the file to import, or `None` for all of them
-- `layer_import_mode` and `target_workflow_uid`: whether the parts join one existing workflow or
-  get one per source layer
+- `layer_import_mode` and `target_workflow_uid`: whether the parts join one existing workflow or get
+  one per source layer
 - `run_order`: the order a built workflow runs in, or `None` when the import contributes none
 - `step_type_of_color`: how a colour resolves to a step class through the user's colour rules
 
 Only the vectorization phase is geometry-facing, and it receives `spec.vectorization` and nothing
-else. That keeps the phase that produces the vectors independent of any document choice: the
-layer selection is applied to the vectorized result afterwards, by the pipeline.
+else. That keeps the phase that produces the vectors independent of any document choice: the layer
+selection is applied to the vectorized result afterwards, by the pipeline.
 
 ### Phase 1: Parse
 
@@ -98,8 +98,8 @@ information.
 **Method:** `Importer.vectorize()`
 
 Converts parsed data into vector `Geometry` objects according to the `VectorizationSpec`
-(`spec.vectorization`). Tracing settings, passthrough parsing and the units the file is read in
-live here; which layers are imported and how they join the document's workflows do not.
+(`spec.vectorization`). Tracing settings, passthrough parsing and the units the file is read in live
+here; which layers are imported and how they join the document's workflows do not.
 
 **Output:** `VectorizationResult`
 
@@ -226,18 +226,18 @@ methods and declare their capabilities via the `features` attribute.
 
 ### Data Structures
 
-| Class                 | Phase     | Purpose                    |
-| --------------------- | --------- | -------------------------- |
+| Class                 | Phase     | Purpose                      |
+| --------------------- | --------- | ---------------------------- |
 | `ImportSpec`          | Input     | What the import is asked for |
-| `VectorizationSpec`   | Input     | How vectors are generated  |
-| `LayerInfo`           | Scan      | Lightweight layer metadata |
-| `ImportManifest`      | Scan      | Scan phase result          |
-| `LayerGeometry`       | Parse     | Geometric layer info       |
-| `ParsingResult`       | Parse     | Geometric facts            |
-| `VectorizationResult` | Vectorize | Vector geometry            |
-| `LayoutItem`          | Layout    | Transformation config      |
-| `ImportPayload`       | Assemble  | Final output               |
-| `ImportResult`        | Final     | Complete result wrapper    |
+| `VectorizationSpec`   | Input     | How vectors are generated    |
+| `LayerInfo`           | Scan      | Lightweight layer metadata   |
+| `ImportManifest`      | Scan      | Scan phase result            |
+| `LayerGeometry`       | Parse     | Geometric layer info         |
+| `ParsingResult`       | Parse     | Geometric facts              |
+| `VectorizationResult` | Vectorize | Vector geometry              |
+| `LayoutItem`          | Layout    | Transformation config        |
+| `ImportPayload`       | Assemble  | Final output                 |
+| `ImportResult`        | Final     | Complete result wrapper      |
 
 ### Supporting Components
 

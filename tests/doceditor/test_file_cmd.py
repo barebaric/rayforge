@@ -1063,6 +1063,34 @@ class TestGeneratePreviewImpl:
             # Should still call the generator, which can handle empty items
             mock_gen.assert_called_once()
 
+    def test_preview_impl_leaves_out_the_run_order(
+        self, file_cmd, sample_import_result
+    ):
+        """A preview draws the parts; it builds no workflow."""
+        seen = {}
+
+        def fake_get_doc_items(self, spec=None):
+            seen["spec"] = spec
+            return sample_import_result
+
+        with (
+            patch(
+                "rayforge.image.base_importer.Importer.get_doc_items",
+                fake_get_doc_items,
+            ),
+            patch.object(file_cmd, "_generate_rich_preview_result"),
+        ):
+            file_cmd._generate_preview_impl(
+                b"data",
+                "test.png",
+                "image/png",
+                ImportSpec(TraceSpec(), run_order=RunOrder.LAYER_BY_LAYER),
+                256,
+            )
+
+        assert seen["spec"].run_order is None
+        assert isinstance(seen["spec"].vectorization, TraceSpec)
+
 
 class TestLoadFileAsync:
     """Tests for _load_file_async method."""

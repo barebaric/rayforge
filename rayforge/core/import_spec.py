@@ -1,3 +1,10 @@
+"""The specification of one import.
+
+An ``ImportSpec`` is Rayforge's request for an import. It is not
+``raygeo.importing.ImportSpec``, which describes what one reader does
+with a file.
+"""
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -58,7 +65,9 @@ class ImportSpec:
             ``layer_import_mode`` is ``MAP_TO_EXISTING``. None means the
             document has no workflow to add to, so one is created.
         run_order: The order a built workflow runs in, or None when the
-            import contributes no workflow.
+            import contributes no workflow. Import-time only: a reload
+            and a reimport keep the document's workflows, so a segment
+            does not store it.
         step_type_of_color: Resolves a colour to the step class a colour
             rule gives it. Runtime only, never serialized: the rules are
             application state, so the same document can be opened by a
@@ -75,18 +84,25 @@ class ImportSpec:
     )
 
     def to_dict(self) -> dict[str, Any]:
-        """Serializes the specification to a dictionary."""
+        """Serializes the specification to a dictionary.
+
+        ``run_order`` is left out: it decides the workflow an import
+        builds, and neither a reload nor a reimport builds one.
+        """
         return {
             "vectorization": self.vectorization.to_dict(),
             "active_layer_ids": self.active_layer_ids,
             "layer_import_mode": self.layer_import_mode.value,
             "target_workflow_uid": self.target_workflow_uid,
-            "run_order": self.run_order.value if self.run_order else None,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ImportSpec:
-        """Factory to create an ImportSpec from a dictionary."""
+        """Factory to create an ImportSpec from a dictionary.
+
+        A stored ``run_order`` is still read, so a document written
+        before the order stopped being stored keeps its choice.
+        """
         return cls(
             vectorization=VectorizationSpec.from_dict(data["vectorization"]),
             active_layer_ids=data.get("active_layer_ids"),

@@ -632,18 +632,21 @@ def _migrate_v6_to_v7(data: dict[str, Any]) -> dict[str, Any]:
                 if isinstance(legacy, dict):
                     segment = dict(segment)
                     vectorization = dict(legacy)
+                    active_layer_ids = vectorization.pop(
+                        "active_layer_ids", None
+                    )
+                    layer_import_mode = vectorization.pop(
+                        "layer_import_mode", "map_to_existing"
+                    )
+                    target_workflow_uid = vectorization.pop(
+                        "target_workflow_uid", None
+                    )
                     segment.pop("vectorization_spec", None)
                     segment["import_spec"] = {
                         "vectorization": vectorization,
-                        "active_layer_ids": vectorization.pop(
-                            "active_layer_ids", None
-                        ),
-                        "layer_import_mode": vectorization.pop(
-                            "layer_import_mode", "map_to_existing"
-                        ),
-                        "target_workflow_uid": vectorization.pop(
-                            "target_workflow_uid", None
-                        ),
+                        "active_layer_ids": active_layer_ids,
+                        "layer_import_mode": layer_import_mode,
+                        "target_workflow_uid": target_workflow_uid,
                     }
                     item["source_segment"] = segment
             _rewrite(item.get("children") or [])

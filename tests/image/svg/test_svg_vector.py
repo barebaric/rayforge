@@ -606,3 +606,43 @@ class TestLayerSourceLeavesGroupsAlone:
         """Flat decides the steps, so the parts still say where they are."""
         _, payload = self._tree(LayerSource.FLAT)
         assert payload.source_layers
+
+
+SVG_TWO_CORNERS = b"""
+<svg width="100mm" height="100mm" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <g inkscape:groupmode="layer" id="L1" inkscape:label="Left">
+    <rect x="10" y="10" width="10" height="10"/>
+  </g>
+  <g inkscape:groupmode="layer" id="L2" inkscape:label="Right">
+    <rect x="80" y="80" width="20" height="20"/>
+  </g>
+</svg>
+"""
+
+
+class TestHiddenLayerNarrowsTheFrame:
+    """Hiding a layer narrows the frame preview and layout share."""
+
+    @staticmethod
+    def _frame(active_layer_ids):
+        importer = SvgVectorImporter(SVG_TWO_CORNERS, Path("corners.svg"))
+        result = importer.get_doc_items(
+            ImportSpec(PassthroughSpec(), active_layer_ids=active_layer_ids)
+        )
+        assert result is not None and result.parse_result is not None
+        return result.parse_result
+
+    def test_a_hidden_layer_no_longer_sets_the_frame(self):
+        frame = self._frame(["L1"])
+
+        assert frame.document_bounds == pytest.approx((10, 10, 10, 10))
+        assert frame.world_frame_of_reference == pytest.approx(
+            (10, 10, 10, 10)
+        )
+
+    def test_the_frame_covers_the_content_of_the_selected_layers(self):
+        frame = self._frame(["L1", "L2"])
+
+        assert frame.document_bounds == pytest.approx((10, 10, 90, 90))

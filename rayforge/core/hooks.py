@@ -22,6 +22,18 @@ stores the spec that produced it in ``SourceAssetSegment.import_spec``
 instead of ``vectorization_spec``, and older projects are migrated on
 load.
 
+The fields that describe the document moved from ``PassthroughSpec`` to
+``ImportSpec``: ``active_layer_ids``, ``layer_import_mode``,
+``target_workflow_uid`` and ``step_type_of_color``.
+``LayerImportMode`` and ``RunOrder`` moved from
+``rayforge.core.vectorization_spec`` to ``rayforge.core.import_spec``.
+``Importer.get_doc_items_for_reimport`` takes the spec too, and
+``NormalizationEngine.calculate_layout`` now expects an ``ImportSpec``.
+
+``ImportSpec`` is Rayforge's request for an import;
+``raygeo.importing.ImportSpec`` with the same name is a reader's own
+options and is not the same type.
+
 This is a breaking change: ``MINIMUM_API_VERSION`` is raised to 27, so
 addons declaring an older ``api_version`` no longer load. Addons that
 call ``get_doc_items``, subclass ``Importer``, or build a
