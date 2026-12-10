@@ -42,15 +42,13 @@ class ReplaceWorkflowCommand(Command):
         self.old = old
         self.new = new
         self.parent = old.parent
-        self.index = (
-            self.parent.children.index(old) if self.parent is not None else 0
-        )
 
-    def _swap(self, old: Workflow, new: Workflow) -> None:
-        if self.parent is None or new not in self.parent.children:
+    def _swap(self, incoming: Workflow, outgoing: Workflow) -> None:
+        """Puts *incoming* where *outgoing* sits, keeping its position."""
+        if self.parent is None or outgoing not in self.parent.children:
             return
         children = list(self.parent.children)
-        children[children.index(new)] = old
+        children[children.index(outgoing)] = incoming
         self.parent.set_children(children)
 
     def execute(self) -> None:
@@ -85,13 +83,19 @@ class WorkflowCmd:
         workflow.setup_uid = setup.uid
         if source_layer.settings:
             ItemAssembler.apply_settings_to_workflow(
-                workflow, source_layer.name, source_layer.settings
+                workflow,
+                source_layer.name,
+                source_layer.settings,
+                name_is_color=source_layer.name_is_color,
             )
         else:
             self._editor.step.add_default_steps_for_workflow(workflow, targets)
         if not workflow.steps:
             ItemAssembler.apply_settings_to_workflow(
-                workflow, source_layer.name, {}
+                workflow,
+                source_layer.name,
+                {},
+                name_is_color=source_layer.name_is_color,
             )
         uids = [target.uid for target in targets]
         for step in workflow.steps:
@@ -250,6 +254,11 @@ class WorkflowCmd:
         if type(workflow) is workflow_cls:
             return
         converted = workflow_cls.from_workflow(workflow)
+        # The replacement takes the old steps' place, so it keeps their
+        # uids: tree state, an open step dialog and cached keys still
+        # name the same step.
+        for old_step, new_step in zip(workflow.steps, converted.steps):
+            new_step.uid = old_step.uid
         cmd = ReplaceWorkflowCommand(
             old=workflow,
             new=converted,

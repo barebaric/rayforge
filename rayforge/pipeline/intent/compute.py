@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from raygeo.pipeline.stage import StageSpec
 
 from .context import BuildContextMixin, canonical, hash_int
-from .keys import command_key, workpiece_key
+from .keys import command_key, step_key, workpiece_key
 
 if TYPE_CHECKING:
     from raygeo.pipeline.request import NodeRequest
@@ -22,6 +23,21 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True)
+class StepRun:
+    """One run of a step: the parts it covers and its compute inputs.
+
+    A step-by-step workflow runs each step once. A part-by-part workflow
+    runs the same step once per target, so a step can appear several
+    times with different parts. ``key`` names this run's aggregate node.
+    """
+
+    workflow: Workflow
+    step: Step
+    key: str
+    inputs: list[tuple[str, int, WorkPiece | None]]
+
+
 class ComputeStageMixin(BuildContextMixin):
     """Builds workpiece/command compute nodes and their tokens."""
 
@@ -29,14 +45,14 @@ class ComputeStageMixin(BuildContextMixin):
         self,
         workflows: list[Workflow],
         nodes: list[NodeRequest],
-    ) -> dict[str, list[tuple[str, int, WorkPiece | None]]]:
-        """Builds the compute node inputs of every visible step.
+    ) -> list[StepRun]:
+        """Builds the compute node inputs of every step run.
 
-        Returns the upstream compute inputs per step uid.
+        Returns one :class:`StepRun` per (step, parts) entry of the
+        workflows' execution plans, in run order. A step that runs more
+        than once shares its per-part compute nodes between the runs.
         """
-        step_compute_inputs: dict[
-            str, list[tuple[str, int, WorkPiece | None]]
-        ] = {}
+        plan: list[tuple[Workflow, Step, tuple[WorkPiece, ...]]] = []
         for workflow in workflows:
             # The workflow decides which steps run and for which parts,
             # because a structure may bind a step to one target and run
@@ -44,9 +60,7 @@ class ComputeStageMixin(BuildContextMixin):
             # out of that decision.
             for step, workpieces in workflow.execution_plan():
                 if not step.needs_workpieces:
-                    step_compute_inputs[step.uid] = self._build_command_node(
-                        step, nodes
-                    )
+                    plan.append((workflow, step, ()))
                     continue
                 if not workpieces:
                     logger.warning(
@@ -56,10 +70,43 @@ class ComputeStageMixin(BuildContextMixin):
                         step.target_uids,
                     )
                     continue
-                step_compute_inputs[step.uid] = self._build_workpiece_nodes(
-                    step, workpieces, nodes
-                )
-        return step_compute_inputs
+                plan.append((workflow, step, tuple(workpieces)))
+
+        command_inputs: dict[str, list[tuple[str, int, WorkPiece | None]]] = {}
+        part_inputs: dict[
+            tuple[str, str], tuple[str, int, WorkPiece | None]
+        ] = {}
+        for _workflow, step, workpieces in plan:
+            if not step.needs_workpieces:
+                if step.uid not in command_inputs:
+                    command_inputs[step.uid] = self._build_command_node(
+                        step, nodes
+                    )
+                continue
+            missing = [
+                wp
+                for wp in workpieces
+                if (step.uid, wp.uid) not in part_inputs
+            ]
+            if not missing:
+                continue
+            triples = self._build_workpiece_nodes(step, missing, nodes)
+            for wp, triple in zip(missing, triples):
+                part_inputs[(step.uid, wp.uid)] = triple
+
+        runs: list[StepRun] = []
+        occurrences: dict[str, int] = {}
+        for workflow, step, workpieces in plan:
+            index = occurrences.get(step.uid, 0)
+            occurrences[step.uid] = index + 1
+            if not step.needs_workpieces:
+                inputs = command_inputs[step.uid]
+            else:
+                inputs = [part_inputs[(step.uid, wp.uid)] for wp in workpieces]
+            runs.append(
+                StepRun(workflow, step, step_key(step.uid, index), inputs)
+            )
+        return runs
 
     def _build_workpiece_nodes(
         self,

@@ -122,14 +122,12 @@ en quoi l’import divise le fichier — ses calques propres, ses couleurs ou ri
 viennent les workflows. Les pièces conservent toujours la structure que le fichier possède.
 
 Avec une source de calques ou de couleurs, la boîte de dialogue liste ces calques avec un
-interrupteur pour chacun. Toutes les pièces d’un calque source restent dans le même workflow. Un
-workflow réutilisé conserve sa couleur existante.
+interrupteur pour chacun. Un calque source devient une étape, donc toutes les pièces d’un calque
+s’exécutent ensemble. Un workflow réutilisé conserve sa couleur existante.
 
-**Nouveaux workflows** décide où vont les pièces : activé, chaque calque source reçoit son propre
-workflow ; désactivé, les pièces sont ajoutées aux workflows existants dans l’ordre.
-
-**Workflow** décide où vont les pièces : **Nouveau workflow** donne à chaque calque source un
-workflow propre, et choisir un workflow existant y ajoute toutes les pièces importées.
+**Workflow** décide où vont les pièces : **Nouveau workflow** crée un workflow dont les étapes
+suivent les calques source du fichier, et choisir un workflow existant y ajoute toutes les pièces
+importées.
 
 Tant que **Nouveau workflow** est choisi, **Ordre d'exécution** apparaît à côté : **Étape par
 étape** exécute un calque sur tout le dessin avant le suivant, et **Pièce par pièce** termine chaque

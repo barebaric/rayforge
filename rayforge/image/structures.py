@@ -465,6 +465,9 @@ class SourceLayerInfo:
                      WorkPiece or a Group, so a layer can cover a whole
                      group and the document stage targets that group
                      rather than every part inside it.
+        name_is_color: True when the layer was split by colour, so its
+                       name is the generated "Color #rrggbb" and a step
+                       can be named after the operation instead.
     """
 
     layer_id: str | None
@@ -472,6 +475,7 @@ class SourceLayerInfo:
     color: str | None = None
     settings: dict[str, Any] | None = None
     target_uids: list[str] = field(default_factory=list)
+    name_is_color: bool = False
 
 
 @dataclass
@@ -498,6 +502,9 @@ class LayerStep:
                    outside the file decides it: a colour rule names one
                    for a color-keyed import. ``None`` means the file's
                    own settings decide, through ``settings``.
+        name_is_color: True when the layer's name is the generated
+                       "Color #rrggbb", so the step is named after its
+                       operation instead.
     """
 
     layer_id: str
@@ -506,6 +513,7 @@ class LayerStep:
     engraving: bool = False
     settings: dict[str, Any] | None = None
     step_type: str | None = None
+    name_is_color: bool = False
 
 
 @dataclass

@@ -120,30 +120,24 @@ genaue Zahl ein.
 
 ## Import-Zuordnung
 
-Beim Importieren einer Vektordatei mit benannten Ebenen bietet der Import-Dialog vier Wege, die
-Quell-Ebenen in Workflows zu überführen:
+Der **Ebenenquelle**-Eintrag im Import-Dialog entscheidet, wonach die Importfunktion die Datei
+aufteilt — nach den Ebenen der Datei, nach ihren Farben oder nach gar nichts — und das bestimmt die
+Workflows. Die Teile behalten immer die Struktur, die die Datei hat.
 
-- **Ein Workflow** — ein einziger Workflow, dessen Schritte die Quell-Ebenen sind, ein Schritt pro
-  Ebene, Gravur-Ebenen zuerst. Dies ist die Standardeinstellung.
-- **Bestehenden zuordnen** — die Quell-Ebenen nach Position bestehenden Workflows zuordnen. Die
-  erste Quell-Ebene geht in den ersten Workflow, die zweite in den zweiten, und so weiter.
-- **Ein Workflow pro Ebene** — für jede Quell-Ebene einen Workflow erstellen.
-- **Abflachen** — alles in einen Workflow mit einem einzigen Werkstück importieren.
+Bei einer Ebenen- oder Farbquelle listet der Dialog diese Ebenen mit je einem Schalter auf. Eine
+Quell-Ebene wird ein Schritt, sodass alle Teile einer Ebene zusammen laufen. Ein wiederverwendeter
+Workflow behält seine vorhandene Farbe.
 
-Bei **Ein Workflow** erscheint daneben die **Ausführungsreihenfolge**: **Ebene für Ebene** läuft
+**Workflow** entscheidet, wohin die Teile gehen: **Neuer Workflow** baut einen Workflow, dessen
+Schritte den Quell-Ebenen der Datei folgen, und ein gewählter bestehender Workflow nimmt alle
+importierten Teile auf.
+
+Bei **Neuer Workflow** erscheint daneben die **Ausführungsreihenfolge**: **Ebene für Ebene** läuft
 eine Ebene über die ganze Zeichnung, bevor die nächste beginnt, und **Teil für Teil** stellt jedes
 Teil durch alle seine Ebenen fertig. Teil für Teil passt zu Dateien, die die Ebenen jedes Teils
 zusammengruppieren, weil die Maschine dann ein Teil fertigstellt, statt jedes Teil einer Ebene
-loszuschneiden, bevor irgendetwas graviert wird.
-
-Die anderen Auswahlmöglichkeiten listen die Quell-Ebenen mit je einem Schalter auf. Alle Teile einer
-Quell-Ebene bleiben im selben Workflow. Ein wiederverwendeter Workflow behält seine Farbe.
-
-Aktiviere **Importierte Ebenen gruppieren** im Dialog, um alle importierten Teile in eine Gruppe zu
-packen. Die Gruppe lässt sich als Einheit verschieben, skalieren, ausrichten und spiegeln, und beim
-Aufheben der Gruppierung bleibt jedes Teil auf seinem Workflow. Das ist unabhängig von den Gruppen,
-die eine Datei selbst mitbringt; diese bleiben als verschachtelte Gruppen erhalten und werden beim
-Neuladen der Datei wieder zugeordnet.
+loszuschneiden, bevor irgendetwas graviert wird. Die Gruppen, die eine Datei selbst mitbringt,
+bleiben in beiden Fällen erhalten und werden beim Neuladen wieder zugeordnet.
 
 ## Den Typ eines Workflows ändern
 

@@ -634,6 +634,100 @@ class TestCommitItemsToDocument:
 
         assert workflow.name == "Workflow 2"
 
+    def test_a_new_workflow_gets_the_documents_setup(self, file_cmd):
+        """An imported workflow runs in a setup like every other one."""
+        doc = file_cmd._editor.doc
+        doc.workflows[0].add_step(Step(typelabel="Contour", name="Existing"))
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        )
+
+        _, _, (workflow,) = self._layered_import(file_cmd, spec)
+
+        assert workflow.setup_uid == doc.setups[0].uid
+
+    def test_undoing_the_import_removes_the_adopted_steps(self, file_cmd):
+        """The steps that move into an empty workflow are undoable."""
+        doc = file_cmd._editor.doc
+        empty = doc.workflows[0]
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        )
+
+        self._layered_import(file_cmd, spec)
+        assert len(empty.steps) == 2
+
+        file_cmd._editor.history_manager.undo()
+
+        assert empty.steps == []
+        assert doc.all_workpieces == []
+
+    def test_a_layerless_import_joins_the_existing_workflow(self, file_cmd):
+        """A file with no layers adds its part to the existing steps."""
+        doc = file_cmd._editor.doc
+        existing = WorkPiece("Existing")
+        doc.add_child(existing)
+        existing_step = Step(typelabel="Contour", name="Cut")
+        existing_step.set_target_uids([existing.uid])
+        doc.workflows[0].add_step(existing_step)
+        wp, _info = self._imported_workpiece("Traced", "traced")
+        source = SourceAsset(
+            source_file=Path("traced.png"),
+            original_data=b"\x89PNG",
+            renderer=SVG_RENDERER,
+        )
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        )
+
+        file_cmd._commit_items_to_document(
+            [wp],
+            source,
+            Path("traced.png"),
+            vectorization_spec=spec,
+            source_layers=[],
+            workflows=[],
+        )
+
+        assert len(doc.workflows) == 1
+        assert len(doc.workflows[0].steps) == 1
+        assert doc.workflows[0].steps[0].target_uids == [
+            existing.uid,
+            wp.uid,
+        ]
+
+    def test_mapping_to_an_empty_workflow_uses_the_files_steps(self, file_cmd):
+        """Mapping keeps the operation the file configured."""
+        doc = file_cmd._editor.doc
+        wp, info = self._imported_workpiece("Cut", "cut")
+        info.settings = {"cut_speed": 321.0}
+        plan = ItemAssembler.plan_workflow(
+            [wp], [info], RunOrder.LAYER_BY_LAYER
+        )
+        built = [ItemAssembler.create_workflow(plan)]
+        source = SourceAsset(
+            source_file=Path("one-layer.svg"),
+            original_data=b"<svg></svg>",
+            renderer=SVG_RENDERER,
+        )
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
+        )
+
+        (workflow,) = file_cmd._commit_items_to_document(
+            [wp],
+            source,
+            Path("one-layer.svg"),
+            vectorization_spec=spec,
+            source_layers=[info],
+            workflows=built,
+        )
+
+        assert workflow is doc.workflows[0]
+        assert len(workflow.steps) == 1
+        assert workflow.steps[0].cut_speed == 321.0
+        assert workflow.steps[0].target_uids == [wp.uid]
+
     def test_commit_maps_to_existing(self, file_cmd):
         """Map to Existing assigns parts without renaming the workflow."""
         source = SourceAsset(

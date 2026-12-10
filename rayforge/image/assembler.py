@@ -13,6 +13,8 @@ from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step_registry import step_registry
 from ..core.vectorization_spec import (
+    LayerSource,
+    PassthroughSpec,
     RunOrder,
     VectorizationSpec,
 )
@@ -94,22 +96,26 @@ class ItemAssembler:
                            targets it covers.
             run_order: The order the user chose, or ``AUTO``.
         """
-        steps = [
-            LayerStep(
-                layer_id=layer.layer_id or "",
-                name=layer.name,
-                target_uids=list(layer.target_uids),
-                engraving=cls._is_engraving(layer),
-                settings=layer.settings,
-                step_type=(
-                    step_type_of(layer.color)
-                    if step_type_of is not None and layer.color
-                    else None
-                ),
+        steps: list[LayerStep] = []
+        for layer in source_layers:
+            if not layer.target_uids:
+                continue
+            step_type = (
+                step_type_of(layer.color)
+                if step_type_of is not None and layer.color
+                else None
             )
-            for layer in source_layers
-            if layer.target_uids
-        ]
+            steps.append(
+                LayerStep(
+                    layer_id=layer.layer_id or "",
+                    name=layer.name,
+                    target_uids=list(layer.target_uids),
+                    engraving=cls._is_engraving(layer, step_type),
+                    settings=layer.settings,
+                    step_type=step_type,
+                    name_is_color=layer.name_is_color,
+                )
+            )
         order = cls._resolve_run_order(run_order, items)
         return WorkflowPlan(steps=cls._ordered(steps, order), run_order=order)
 
@@ -160,16 +166,21 @@ class ItemAssembler:
         return engraving + cutting
 
     @staticmethod
-    def _is_engraving(layer: SourceLayerInfo) -> bool:
+    def _is_engraving(
+        layer: SourceLayerInfo, resolved_step_type: str | None = None
+    ) -> bool:
         """Whether a layer is engraving work rather than cutting.
 
         What the work is comes from the source, not from the geometry: a
-        layer can name the step class its work needs, and an engraving
-        step runs first. Anything else cuts. Guessing from the geometry
-        would need the part's outline, which an import does not have
-        before the document provides its context.
+        layer can name the step class its work needs, and a colour rule
+        can name it for the layer's colour. An engraving step runs
+        first. Anything else cuts. Guessing from the geometry would
+        need the part's outline, which an import does not have before
+        the document provides its context.
         """
-        step_type = (layer.settings or {}).get("step_type")
+        step_type = resolved_step_type or (layer.settings or {}).get(
+            "step_type"
+        )
         return step_type == "EngraveStep"
 
     @staticmethod
@@ -207,6 +218,7 @@ class ItemAssembler:
             layer_step.name,
             layer_step.settings or {},
             layer_step.step_type,
+            layer_step.name_is_color,
         )
         for step in workflow.steps:
             if step in before:
@@ -429,12 +441,28 @@ class ItemAssembler:
             source_layers_by_id,
             colors,
         )
+        # A colour split names its layers after the colour it found, so
+        # a step built from one can be named after its operation instead.
+        name_is_color = (
+            isinstance(spec, PassthroughSpec)
+            and spec.layer_source is LayerSource.COLORS
+        )
+        for info in source_layers:
+            info.name_is_color = name_is_color
+        flat = (
+            isinstance(spec, PassthroughSpec)
+            and spec.layer_source is LayerSource.FLAT
+        )
         workflows: list[Workflow] = []
-        if run_order is not None:
+        if run_order is not None and not flat:
             plan = self.plan_workflow(
                 items, source_layers, run_order, step_type_of
             )
-            workflows.append(self.create_workflow(plan))
+            # A file with no layers has no steps to build. Returning no
+            # workflow lets the caller assign the imported parts, which
+            # is what an import without a division of its own needs.
+            if plan.steps:
+                workflows.append(self.create_workflow(plan))
         return items, workflows, source_layers
 
     @classmethod
@@ -591,6 +619,7 @@ class ItemAssembler:
         name: str,
         settings: dict[str, Any],
         step_type: str | None = None,
+        name_is_color: bool = False,
     ) -> None:
         """Create a configured step on the workflow from importer
         settings.
@@ -600,6 +629,10 @@ class ItemAssembler:
         no ``step_type``, the layer's own settings can name one; without
         that an image layer gets an ``EngraveStep`` and everything else
         a ``ContourStep``.
+
+        ``name_is_color`` says the layer name is the generated
+        "Color #rrggbb", so the step is named after its operation
+        instead of carrying the colour's source name.
 
         The settings dict uses the step's own attribute names
         (canonicalised by the importer); the step applies the domain
@@ -614,7 +647,10 @@ class ItemAssembler:
 
         typelabel = cls.TYPELABEL or step_name
         try:
-            step = cls(typelabel=typelabel, name=_step_name(typelabel, name))
+            step = cls(
+                typelabel=typelabel,
+                name=(_step_name(typelabel, name) if name_is_color else name),
+            )
             per_wp, per_step = cls.get_default_transformers_dicts()
             step.per_workpiece_transformers_dicts = per_wp
             step.per_step_transformers_dicts = per_step

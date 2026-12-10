@@ -81,9 +81,9 @@ así que una importación siempre trae algo.
 ### Flujos de trabajo
 
 **Flujo de trabajo** decide adónde van las piezas importadas. **Nuevo flujo de trabajo** es el valor
-predeterminado: cada capa de origen recibe uno propio, de modo que el contenido importado queda
-separado del resto del documento. Si se elige un flujo existente, todas las piezas importadas se
-añaden a él.
+predeterminado: la importación crea un flujo propio con un paso por capa de origen, de modo que el
+contenido importado queda separado del resto del documento. Si se elige un flujo existente, todas
+las piezas importadas se añaden a él.
 
 **Orden de ejecución** aparece mientras está elegido **Nuevo flujo de trabajo**, porque describe el
 flujo que crea la importación; un flujo existente ya se ejecuta en su propio orden. Decide si las

@@ -123,14 +123,12 @@ divide la importación el archivo — sus capas propias, sus colores o nada — 
 de trabajo. Las piezas siempre conservan la estructura que tiene el archivo.
 
 Con un origen de capas o de colores, el diálogo lista esas capas con un interruptor para cada una.
-Todas las piezas de una capa de origen permanecen en el mismo flujo de trabajo. Un flujo de trabajo
-reutilizado conserva su color existente.
+Una capa de origen se convierte en un paso, así que todas las piezas de una capa se ejecutan juntas.
+Un flujo de trabajo reutilizado conserva su color existente.
 
-**Nuevos flujos de trabajo** decide adónde van las piezas: activado, cada capa de origen recibe su
-propio flujo de trabajo; desactivado, las piezas se añaden a los flujos existentes por orden.
-
-**Flujo de trabajo** decide adónde van las piezas: **Nuevo flujo de trabajo** da a cada capa de
-origen un flujo propio, y elegir un flujo existente añade todas las piezas importadas a él.
+**Flujo de trabajo** decide adónde van las piezas: **Nuevo flujo de trabajo** crea un flujo nuevo
+cuyos pasos siguen las capas de origen del archivo, y elegir un flujo existente añade todas las
+piezas importadas a él.
 
 Mientras está elegido **Nuevo flujo de trabajo**, al lado aparece **Orden de ejecución**: **Paso a
 paso** ejecuta una capa en todo el dibujo antes de la siguiente, y **Pieza por pieza** termina cada

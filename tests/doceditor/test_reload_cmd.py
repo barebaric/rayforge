@@ -660,6 +660,9 @@ class TestReloadGroups:
         blue = _by_layer_id(editor.doc, asset)["#0000ff"]
         assert all(blue.uid in step.target_uids for step in new_steps)
 
+        editor.history_manager.undo()
+        assert workflow.steps == steps_before
+
     def test_the_group_id_survives_a_save(self):
         import_group = Group(name="Plate")
         import_group.import_group_id = "dxf-insert-0"

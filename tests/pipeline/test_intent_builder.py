@@ -17,6 +17,7 @@ from raygeo.pipeline.stage import StageSpec
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.setup import Setup
+from rayforge.core.workflow import WorkflowByPart
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.machine_panel import PanelOrientation
 from rayforge.pipeline.intent.keys import (
@@ -95,6 +96,52 @@ def test_keys_are_stable_across_rebuilds(isolated_machine):
     n1 = IntentBuilder(machine=isolated_machine).build(doc)
     n2 = IntentBuilder(machine=isolated_machine).build(doc)
     assert [n.key for n in n1] == [n.key for n in n2]
+
+
+def test_part_by_part_runs_a_step_once_per_target(isolated_machine):
+    """A part-major workflow runs each step once per target, in order."""
+    doc = Doc()
+    workflow = WorkflowByPart("Partwise")
+    workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow)
+    wp1 = WorkPiece(name="wp1")
+    wp2 = WorkPiece(name="wp2")
+    doc.add_child(wp1)
+    doc.add_child(wp2)
+    step = _TestStep(name="s1")
+    step.set_target_uids([wp1.uid, wp2.uid])
+    workflow.add_step(step)
+
+    nodes = IntentBuilder(machine=isolated_machine).build(doc)
+
+    run_keys = [step_key(step.uid, 0), step_key(step.uid, 1)]
+    step_nodes = [n for n in nodes if n.key in run_keys]
+    assert [n.key for n in step_nodes] == run_keys
+    run_parts = [
+        [
+            inp.source_key
+            for group in node.stage.spec.groups
+            for inp in group.inputs
+        ]
+        for node in step_nodes
+    ]
+    assert run_parts == [
+        [workpiece_key(wp1.uid, step.uid)],
+        [workpiece_key(wp2.uid, step.uid)],
+    ]
+
+    job_node = next(n for n in nodes if n.key == job_key())
+    job_inputs = [
+        inp.source_key
+        for group in job_node.stage.spec.groups
+        for inp in group.inputs
+    ]
+    assert job_inputs == run_keys
+
+    # The parts share one compute node; only the step runs are separate.
+    keys = [n.key for n in nodes]
+    assert keys.count(workpiece_key(wp1.uid, step.uid)) == 1
+    assert keys.count(workpiece_key(wp2.uid, step.uid)) == 1
 
 
 def test_rotary_layer_rejects_rotated_panel(isolated_machine):

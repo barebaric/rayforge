@@ -9,6 +9,7 @@ from rayforge.core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
     PassthroughSpec,
+    RunOrder,
 )
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
@@ -68,6 +69,60 @@ def test_single_item_creation(assembler, source, spec, mock_geo):
         assert wp.source_segment.crop_window_px == (0, 0, 100, 100)
         assert wp.source_segment.pristine_geometry is not None
         assert wp.source_segment.pristine_geometry is not mock_geo
+
+
+def test_a_layerless_import_builds_no_workflow(
+    assembler, source, spec, mock_geo
+):
+    """A file with no layers leaves the workflow to the caller."""
+    plan = [
+        LayoutItem(
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 100, 100),
+        )
+    ]
+
+    items, workflows, source_layers = assembler.create_items(
+        source,
+        plan,
+        spec,
+        "TestFile",
+        {"some_layer": mock_geo},
+        run_order=RunOrder.LAYER_BY_LAYER,
+    )
+
+    assert len(items) == 1
+    assert source_layers == []
+    assert workflows == []
+
+
+def test_a_flat_import_leaves_the_workflow_to_the_caller(
+    assembler, source, mock_geo
+):
+    """Flat import merges the layers, so the file gives no steps."""
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    plan = [
+        LayoutItem(
+            layer_ids=["LayerA"],
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 10, 10),
+        )
+    ]
+
+    items, workflows, source_layers = assembler.create_items(
+        source,
+        plan,
+        spec,
+        "TestFile",
+        {"LayerA": mock_geo},
+        run_order=RunOrder.LAYER_BY_LAYER,
+    )
+
+    assert len(items) == 1
+    assert source_layers
+    assert workflows == []
 
 
 def test_split_layers_creation(assembler, source, mock_geo):

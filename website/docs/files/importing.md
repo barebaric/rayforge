@@ -84,9 +84,9 @@ import always brings something in.
 
 ### Workflows
 
-**Workflow** decides where the imported parts go. **New Workflow** is the default: each source layer
-gets a workflow of its own, so imported content stays separate from what is already in the document.
-Choosing an existing workflow instead adds every imported part to it.
+**Workflow** decides where the imported parts go. **New Workflow** is the default: the import builds
+its own workflow with one step per source layer, so imported content stays separate from what is
+already in the document. Choosing an existing workflow instead adds every imported part to it.
 
 **Run order** appears while **New Workflow** is chosen, because it describes the workflow the import
 builds; an existing workflow already runs in its own order. It decides whether the layers run one

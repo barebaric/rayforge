@@ -6,6 +6,7 @@ from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -49,7 +50,9 @@ class PdfImporter(Importer):
         return PdfVectorImporter(self.raw_data, self.source_file).scan()
 
     def get_doc_items(
-        self, vectorization_spec: VectorizationSpec | None = None
+        self,
+        vectorization_spec: VectorizationSpec | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         spec_to_use = vectorization_spec
         if spec_to_use is None:
@@ -62,7 +65,7 @@ class PdfImporter(Importer):
             logger.debug("PdfImporter: Delegating to PdfVectorImporter.")
             delegate = PdfVectorImporter(self.raw_data, self.source_file)
 
-        import_result = delegate.get_doc_items(spec_to_use)
+        import_result = delegate.get_doc_items(spec_to_use, run_order)
 
         if (
             import_result
@@ -98,13 +101,14 @@ class PdfImporter(Importer):
         self,
         existing_source_asset: SourceAsset,
         vectorization_spec: VectorizationSpec,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         if isinstance(vectorization_spec, TraceSpec):
             delegate = PdfTraceImporter(self.raw_data, self.source_file)
         else:
             delegate = PdfVectorImporter(self.raw_data, self.source_file)
         result = delegate.get_doc_items_for_reimport(
-            existing_source_asset, vectorization_spec
+            existing_source_asset, vectorization_spec, run_order
         )
         if result:
             result.warnings.extend(self._warnings)

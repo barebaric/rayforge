@@ -308,8 +308,18 @@ class Workflow(DocItem, VisibleMixin, ABC):
         raise NotImplementedError
 
     def has_runnable_steps(self) -> bool:
-        """Whether the workflow produces at least one run."""
-        return bool(self.execution_plan())
+        """Whether the workflow produces at least one run.
+
+        A step with parts runs when at least one of its targets still
+        resolves, which is what the execution plans test. Checking the
+        steps directly avoids expanding every group for what is asked
+        on every UI refresh and pipeline build.
+        """
+        return any(
+            step.enabled
+            and (not step.needs_workpieces or self.step_workpieces(step))
+            for step in self.steps
+        )
 
     @classmethod
     def conversion_warnings(cls) -> list[str]:
@@ -334,6 +344,11 @@ class Workflow(DocItem, VisibleMixin, ABC):
         converted.enabled = source.enabled
         converted.post_processors_dicts = list(source.post_processors_dicts)
         converted.extra = dict(source.extra)
+        # The type is a fact about the class, not an extra setting. A
+        # name kept for an unknown type must not survive a conversion,
+        # or the converted workflow would load as the unknown type
+        # again.
+        converted.extra.pop("workflow_type", None)
         converted._adopt(source)
         return converted
 
@@ -493,6 +508,15 @@ class WorkflowByStep(Workflow):
     TYPE_ICON = "layers-symbolic"
     RUN_ORDER = RunOrder.LAYER_BY_LAYER
 
+    @classmethod
+    def conversion_warnings(cls) -> list[str]:
+        return [
+            _(
+                "Each part's steps are regrouped, so the overall run "
+                "order can change."
+            ),
+        ]
+
     def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
         """The ordered (step, parts) runs, one whole step after another."""
         plan: list[tuple[Step, tuple[WorkPiece, ...]]] = []
@@ -516,6 +540,12 @@ class _UnknownWorkflow(WorkflowByStep):
     back unchanged, so opening the file in the build that knows the
     class restores it.
     """
+
+    TYPELABEL = _("Unknown")
+    DESCRIPTION = _(
+        "This build does not know this workflow's type; it runs step by step"
+    )
+    TYPE_ICON = "dialog-warning-symbolic"
 
 
 class WorkflowByPart(Workflow):

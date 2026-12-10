@@ -58,6 +58,13 @@ class WorkflowPostProcessorGroup(Adw.PreferencesGroup):
 
     # ── State helpers ─────────────────────────────────────────────
 
+    def set_workflow(self, workflow: "Workflow") -> None:
+        """Shows and edits a different workflow's post processors."""
+        if workflow is self.workflow:
+            return
+        self.workflow = workflow
+        self._build()
+
     def _machine(self) -> "Machine | None":
         from ...context import get_context
 

@@ -14,13 +14,14 @@ from raygeo.cnc.execution.specs import (
 from raygeo.geo import Matrix
 from raygeo.pipeline.stage import StageSpec
 
+from .compute import StepRun
 from .context import (
     BuildContextMixin,
     canonical,
     hash_int,
     workpiece_placement_matrix,
 )
-from .keys import job_key, step_key
+from .keys import job_key
 
 if TYPE_CHECKING:
     from raygeo.pipeline.request import NodeRequest
@@ -36,49 +37,47 @@ class AggregateStageMixin(BuildContextMixin):
 
     def _build_step_aggregates(
         self,
-        workflows: list[Workflow],
-        step_compute_inputs: dict[
-            str, list[tuple[str, int, WorkPiece | None]]
-        ],
+        runs: list[StepRun],
         nodes: list[NodeRequest],
-    ) -> dict[str, int]:
-        """Builds the per-step aggregate nodes and returns their tokens."""
-        step_tokens: dict[str, int] = {}
-        for workflow in workflows:
-            for step in workflow.steps:
-                if not step.enabled:
-                    continue
-                upstream = step_compute_inputs.get(step.uid, [])
-                if not upstream:
-                    continue
-                self._build_step_node(step, upstream, nodes)
-                step_tokens[step.uid] = self._aggregate_token(step, upstream)
-        return step_tokens
+    ) -> list[tuple[StepRun, int]]:
+        """Builds one aggregate node per step run and returns the tokens.
+
+        A step that runs once per target gets one aggregate per target,
+        in run order, so each run concatenates only its own parts.
+        """
+        results: list[tuple[StepRun, int]] = []
+        for run in runs:
+            if not run.step.enabled:
+                continue
+            if not run.inputs:
+                continue
+            token = self._aggregate_token(run.step, run.inputs)
+            self._build_step_node(run, token, nodes)
+            results.append((run, token))
+        return results
 
     def _build_step_node(
         self,
-        step: Step,
-        upstream: list[tuple[str, int, WorkPiece | None]],
+        run: StepRun,
+        token: int,
         out: list[NodeRequest],
     ) -> None:
-        key = step_key(step.uid)
-        token = self._aggregate_token(step, upstream)
-        stage = self._step_stage(step, upstream)
+        stage = self._step_stage(run.step, run.inputs)
         # The step aggregate output is only consumed by the job
         # aggregate during a single run, so it is not worth caching:
         # caching would retain a full extra copy of the step's command
         # buffer between builds.
-        out.append(self._make_request(key, token, stage, cacheable=False))
+        out.append(self._make_request(run.key, token, stage, cacheable=False))
 
     def _build_job_node(
         self,
         doc: Doc,
         out: list[NodeRequest],
-        step_tokens: dict[str, int],
+        runs: list[tuple[StepRun, int]],
     ) -> None:
         key = job_key()
-        token = self._job_token(doc, step_tokens)
-        stage = self._job_stage(doc, step_tokens)
+        token = self._job_token(doc, runs)
+        stage = self._job_stage(doc, runs)
         # The job ops are the final pipeline output: the caller holds
         # them in the JobArtifact, so a cached copy would only retain
         # a duplicate of the job's command buffer between builds.
@@ -125,36 +124,42 @@ class AggregateStageMixin(BuildContextMixin):
             payload["stock_rev"] = self._stock_revision()
         return hash_int(payload)
 
-    def _job_token(self, doc: Doc, step_tokens: dict[str, int]) -> int:
+    def _job_token(self, doc: Doc, runs: list[tuple[StepRun, int]]) -> int:
         # The job aggregate concatenates the step aggregates' outputs
         # verbatim (identity placement at the job level). Its token
-        # therefore folds in the per-step aggregate tokens so that any
+        # therefore folds in the per-run aggregate tokens so that any
         # upstream change (workpiece move, transformer edit, step
         # param change) propagates through to the job/encode cache.
         payload: dict[str, Any] = {
             "kind": "job",
-            "steps": self._job_token_steps(doc, step_tokens),
+            "steps": self._job_token_steps(runs),
         }
         return hash_int(payload)
 
     @staticmethod
     def _job_token_steps(
-        doc: Doc, step_tokens: dict[str, int]
+        runs: list[tuple[StepRun, int]],
     ) -> list[dict[str, Any]]:
-        """The per-step payloads folded into the job token."""
+        """The per-run payloads folded into the job token.
+
+        Each run carries its own aggregate key, so a step that runs
+        more than once contributes one entry per run and a change to
+        any run invalidates the job.
+        """
         payloads = []
-        for workflow in doc.workflows_in(None):
-            for step in workflow.steps:
-                if not step.enabled or step.uid not in step_tokens:
-                    continue
-                payloads.append(
-                    {
-                        "step_uid": step.uid,
-                        "step_token": step_tokens.get(step.uid, 0),
-                        "step_params": step.get_cache_params(),
-                        "spxf": canonical(step.per_step_transformers_dicts),
-                    }
-                )
+        for run, token in runs:
+            step = run.step
+            if not step.enabled:
+                continue
+            payloads.append(
+                {
+                    "step_uid": step.uid,
+                    "step_key": run.key,
+                    "step_token": token,
+                    "step_params": step.get_cache_params(),
+                    "spxf": canonical(step.per_step_transformers_dicts),
+                }
+            )
         return payloads
 
     def _link_mode(self, step: Step) -> LinkMode:
@@ -251,17 +256,17 @@ class AggregateStageMixin(BuildContextMixin):
 
     @staticmethod
     def _workflow_group(
-        workflow: Workflow, step_tokens: dict[str, int]
+        workflow: Workflow, runs: list[tuple[StepRun, int]]
     ) -> AggregateGroup | None:
         """One aggregate group per workflow, or None when it is empty."""
         step_inputs = [
             AggregateInput(
-                source_key=step_key(step.uid),
+                source_key=run.key,
                 placement_matrix=Matrix.identity().to_4x4_list(),
-                uid=step.uid,
+                uid=run.step.uid,
             )
-            for step in workflow.steps
-            if step.enabled and step.uid in step_tokens
+            for run, _token in runs
+            if run.workflow is workflow and run.step.enabled
         ]
         if not step_inputs:
             return None
@@ -272,24 +277,25 @@ class AggregateStageMixin(BuildContextMixin):
         )
 
     def _job_stage(
-        self, doc: Doc, step_tokens: dict[str, int]
+        self, doc: Doc, runs: list[tuple[StepRun, int]]
     ) -> StageSpec.Aggregate:
         """
         Build the final job aggregate :class:`StageSpec.Aggregate`.
 
         One :class:`AggregateGroup` per workflow, wrapped by
         ``LayerStart`` / ``LayerEnd`` markers keyed by the workflow's
-        uid, containing one :class:`AggregateInput` per visible step
-        in that workflow that has workpiece compute nodes upstream
-        (i.e. is present in *step_tokens*). The whole aggregate is
-        wrapped by ``JobStart`` / ``JobEnd`` markers. ``MachineParams``
-        is populated from the resolved machine so the aggregate's time
-        estimate is correct.
+        uid, containing one :class:`AggregateInput` per step run in that
+        workflow. A step that runs once per target contributes one input
+        per target, in run order, so the job follows the workflow's
+        execution plan. The whole aggregate is wrapped by ``JobStart`` /
+        ``JobEnd`` markers. ``MachineParams`` is populated from the
+        resolved machine so the aggregate's time estimate is correct.
         """
+        workflows = list(dict.fromkeys(run.workflow for run, _t in runs))
         groups = [
             group
-            for workflow in doc.workflows_in(self._setup_uids)
-            for group in [self._workflow_group(workflow, step_tokens)]
+            for workflow in workflows
+            for group in [self._workflow_group(workflow, runs)]
             if group is not None
         ]
         spec = AggregateSpec(

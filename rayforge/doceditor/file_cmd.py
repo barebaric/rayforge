@@ -31,10 +31,10 @@ from ..core.group import Group
 from ..core.item import DocItem, IContentItem
 from ..core.setup import Setup
 from ..core.source_asset import SourceAsset
-from ..core.undo import ListItemCommand
+from ..core.step import Step
+from ..core.undo import ChangePropertyCommand, ListItemCommand
 from ..core.vectorization_spec import (
     LayerImportMode,
-    LayerSource,
     PassthroughSpec,
     RunOrder,
     TraceSpec,
@@ -141,6 +141,28 @@ class ImportAction(Enum):
     DIRECT_LOAD = auto()
     INTERACTIVE_CONFIG = auto()
     UNSUPPORTED = auto()
+
+
+@dataclass
+class _CommitPlan:
+    """What an import adds to the document, as undoable commands.
+
+    Resolving where imported content goes must not change the document:
+    the caller runs every entry as a command inside one history
+    transaction, so a single undo removes the whole import.
+
+    Attributes:
+        pairs: (owner, item) additions, for items and whole workflows.
+        steps: (workflow, step) additions, for steps that move into an
+               existing workflow.
+        targets: (step, uids) target-list changes.
+        workflows: The workflows that received imported content.
+    """
+
+    pairs: list[tuple[DocItem, DocItem]] = field(default_factory=list)
+    steps: list[tuple[Workflow, Step]] = field(default_factory=list)
+    targets: list[tuple[Step, list[str]]] = field(default_factory=list)
+    workflows: list[Workflow] = field(default_factory=list)
 
 
 class FileCmd:
@@ -524,68 +546,81 @@ class FileCmd:
         workflows: list[Workflow],
         mode: LayerImportMode,
         source_layers: list[SourceLayerInfo] | None = None,
-        layer_source: LayerSource = LayerSource.LAYERS,
         target_workflow_uid: str | None = None,
-    ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
+    ) -> _CommitPlan:
         """
-        Resolve each imported item to a (owner, item) pair.
+        Plan where the imported items and workflows go.
 
         The pipeline has already built the workflow an import contributes
         when one was asked for. This decides only where it goes, which is
         the document's decision rather than the file's:
 
-        - a FLAT layer source puts everything on the first workflow
         - a built workflow is added to the document as it is
-        - otherwise the imported targets are merged into an existing
-          workflow, and the machine's recipes fill in the steps the file
-          left unconfigured
+        - otherwise the imported targets join an existing workflow, and
+          the machine's recipes fill in the steps the file left
+          unconfigured
 
-        Returns (pairs, dest_workflows): the flat list of
-        (destination_owner, item_to_add) tuples and the workflows that
-        received imported items.
+        Nothing is changed here; the caller runs the plan inside one
+        history transaction.
+
+        Returns the plan: item and workflow additions, step moves, target
+        changes, and the workflows that received imported items.
         """
         doc = self._editor.doc
         target_setup = doc.setups[0]
-        pairs: list[tuple[DocItem, DocItem]] = [(doc, item) for item in items]
+        plan = _CommitPlan(pairs=[(doc, item) for item in items])
+        built = [workflow for workflow in workflows if workflow.steps]
         if mode is LayerImportMode.MAP_TO_EXISTING:
-            workflow = self._merge_into_existing(
-                target_setup,
-                items,
-                source_layers,
-                target_workflow_uid,
+            plan.workflows = [
+                self._merge_into_existing(
+                    plan,
+                    target_setup,
+                    items,
+                    source_layers,
+                    target_workflow_uid,
+                    built,
+                )
+            ]
+            return plan
+        if built:
+            plan.workflows = self._adopt_workflows(
+                doc, plan, target_setup, built
             )
-            return pairs, [workflow]
-        if workflows:
-            return self._adopt_workflows(doc, pairs, workflows)
-        workflow = self._flatten(target_setup, items)
-        return pairs + [(doc, workflow)], [workflow]
+            return plan
+        plan.workflows = [self._flatten(plan, target_setup, items)]
+        return plan
 
     @staticmethod
     def _adopt_workflows(
         doc: Doc,
-        pairs: list[tuple[DocItem, DocItem]],
+        plan: _CommitPlan,
+        target_setup: Setup,
         workflows: list[Workflow],
-    ) -> tuple[list[tuple[DocItem, DocItem]], list[Workflow]]:
+    ) -> list[Workflow]:
         """Adds the imported workflows to the document.
 
         A document that starts with an empty workflow keeps it: the
-        import's work moves into it rather than leaving an empty
-        workflow behind and adding a second one.
+        import's steps move into it rather than leaving an empty
+        workflow behind and adding a second one. The moves are part of
+        the plan, so undoing the import takes the steps out again.
         """
         empty = [wf for wf in doc.workflows if not wf.steps]
         adopted: list[Workflow] = []
         reserved: list[str] = []
         for workflow in workflows:
+            if workflow.setup_uid is None:
+                workflow.setup_uid = target_setup.uid
             if empty:
                 target = empty.pop(0)
-                target.set_children(list(workflow.steps))
+                for step in list(workflow.steps):
+                    plan.steps.append((target, step))
                 adopted.append(target)
             else:
                 workflow.name = doc.next_workflow_name(reserved)
                 reserved.append(workflow.name)
-                pairs.append((doc, workflow))
+                plan.pairs.append((doc, workflow))
                 adopted.append(workflow)
-        return pairs, adopted
+        return adopted
 
     @staticmethod
     def _iter_targets(items: list[DocItem]) -> list[IContentItem]:
@@ -665,56 +700,6 @@ class FileCmd:
         return by_layer
 
     @staticmethod
-    def _assign(workflow: Workflow, targets: list[IContentItem]) -> None:
-        """Extends every step's target selection with imported targets."""
-        uids = [target.uid for target in targets]
-        for step in workflow.steps:
-            step.set_target_uids(list(step.target_uids) + uids)
-
-    def _ensure_step(
-        self,
-        workflow: Workflow,
-        info: SourceLayerInfo | None,
-        targets: list[IContentItem],
-    ) -> None:
-        """Creates a default step when a workflow has no steps yet."""
-        if workflow.steps:
-            return
-        if info is not None and info.settings:
-            ItemAssembler.apply_settings_to_workflow(
-                workflow, info.name, info.settings
-            )
-            return
-        before = set(workflow.steps)
-        self._editor.step.add_default_steps_for_workflow(workflow, targets)
-        for step in workflow.steps:
-            if step not in before:
-                step.set_target_uids([])
-
-    def _create_workflow(
-        self,
-        target_setup: Setup,
-        info: SourceLayerInfo | None,
-        targets: list[IContentItem],
-        index: int,
-    ) -> Workflow:
-        """Builds a new workflow for a source layer without a match."""
-        if info is not None:
-            workflow = self._editor.workflow.create_for_source_layer(
-                target_setup, info, targets
-            )
-            if workflow is not None:
-                return workflow
-        workflow = default_workflow(
-            _("Workflow {number}").format(number=index + 1)
-        )
-        workflow.setup_uid = target_setup.uid
-        self._ensure_step(workflow, None, targets)
-        self._assign(workflow, targets)
-        return workflow
-
-    @staticmethod
-    @staticmethod
     def _layer_import_mode(
         vectorization_spec: VectorizationSpec | None,
     ) -> LayerImportMode:
@@ -733,57 +718,71 @@ class FileCmd:
             return vectorization_spec.target_workflow_uid
         return None
 
-    @staticmethod
-    def _layer_source(
-        vectorization_spec: VectorizationSpec | None,
-    ) -> LayerSource:
-        """Returns the layer source of the given spec."""
-        source = LayerSource.FLAT
-        if isinstance(vectorization_spec, PassthroughSpec):
-            source = vectorization_spec.layer_source
-        return source
-
-    @staticmethod
-    def _scope_existing_workflows(
-        doc,
-    ) -> tuple[list[Workflow], Workflow | None]:
-        """Collects empty workflows that can take imported source layers.
-
-        Returns the reusable workflows and the document's first
-        workflow.
-        """
-        existing = doc.workflows
-        reusable = [workflow for workflow in existing if not workflow.steps]
-        return reusable, existing[0] if existing else None
-
-    def _take_reusable_workflow(
+    def _build_steps_for(
         self,
-        reusable: list[Workflow],
         info: SourceLayerInfo | None,
         targets: list[IContentItem],
-    ) -> Workflow | None:
-        """Takes the next reusable workflow and assigns a source layer."""
-        if not reusable:
-            return None
-        workflow = reusable.pop(0)
-        if info is not None:
-            workflow.set_steps([])
-        self._ensure_step(workflow, info, targets)
-        self._assign(workflow, targets)
-        if info is not None and info.color:
-            # The source layer's color describes the operation, so it
-            # colors the step rather than the workflow.
-            for step in workflow.steps:
-                if step.color is None:
-                    step.set_color(info.color)
-        return workflow
+    ) -> list[Step]:
+        """Builds steps for an import, detached from any document.
+
+        A layer with importer settings gives its step those settings.
+        Without them the step follows the machine's recipes, which the
+        document stage fills in. The steps are built on a scratch
+        workflow so the caller can add them through the undo history.
+        """
+        scratch = default_workflow("temporary")
+        if info is not None and info.settings:
+            ItemAssembler.apply_settings_to_workflow(
+                scratch,
+                info.name,
+                info.settings,
+                name_is_color=info.name_is_color,
+            )
+        else:
+            self._editor.step.add_default_steps_for_workflow(scratch, targets)
+        steps = list(scratch.steps)
+        scratch.set_children([])
+        return steps
+
+    @staticmethod
+    def _plan_assign(
+        plan: _CommitPlan,
+        steps: list[Step],
+        targets: list[IContentItem],
+    ) -> None:
+        """Plans adding the imported targets to each step's target list."""
+        uids = [target.uid for target in targets]
+        for step in steps:
+            merged = list(dict.fromkeys([*step.target_uids, *uids]))
+            if merged != step.target_uids:
+                plan.targets.append((step, merged))
+
+    def _imported_targets(
+        self,
+        items: list[DocItem],
+        source_layers: list[SourceLayerInfo] | None,
+    ) -> list[IContentItem]:
+        """The imported targets, as the source layers name them.
+
+        A layer can cover parts inside a group, which naming only the
+        top-level items would miss. An importer that reports no layers
+        falls back to the items themselves.
+        """
+        if source_layers:
+            grouped = self._group_by_source_layer(items, source_layers)
+            targets = [target for each in grouped.values() for target in each]
+            if targets:
+                return list(dict.fromkeys(targets))
+        return self._iter_targets(items)
 
     def _merge_into_existing(
         self,
+        plan: _CommitPlan,
         target_setup: Setup,
         items: list[DocItem],
         source_layers: list[SourceLayerInfo] | None,
         target_workflow_uid: str | None,
+        built_workflows: list[Workflow],
     ) -> Workflow:
         """Adds the imported items to one workflow of the document.
 
@@ -791,9 +790,10 @@ class FileCmd:
         picked the parts go to the document's first workflow, which is
         what a single destination has always meant.
 
-        This is the only place an import needs the application: a step
-        the file left unconfigured is filled in from the machine's
-        recipes here.
+        A workflow without steps adopts the file's steps, so the file's
+        settings survive the merge. A workflow that already has steps
+        keeps them and gains the imported targets: mapping to an
+        existing workflow means using its operations.
         """
         doc = self._editor.doc
         workflow = next(
@@ -804,29 +804,56 @@ class FileCmd:
             ),
             doc.workflows[0] if doc.workflows else None,
         )
-        targets = self._iter_targets(items)
+        targets = self._imported_targets(items, source_layers)
         if workflow is None:
-            workflow = self._create_workflow(target_setup, None, targets, 0)
-            self._editor.step.add_default_steps_for_workflow(workflow, targets)
+            workflow = default_workflow(_("Workflow 1"))
+            workflow.setup_uid = target_setup.uid
+            plan.pairs.append((doc, workflow))
+        if workflow.steps:
+            self._plan_assign(plan, list(workflow.steps), targets)
+            return workflow
+        built_steps = [
+            step for built in built_workflows for step in built.steps
+        ]
+        if built_steps:
+            new_steps = built_steps
         else:
-            self._ensure_step(workflow, None, targets)
-        self._assign(workflow, targets)
+            info = next(
+                (each for each in (source_layers or []) if each.settings),
+                None,
+            )
+            new_steps = self._build_steps_for(info, targets)
+            self._plan_assign(plan, new_steps, targets)
+        plan.steps.extend((workflow, step) for step in new_steps)
         return workflow
 
     def _flatten(
         self,
+        plan: _CommitPlan,
         target_setup: Setup,
         items: list[DocItem],
     ) -> Workflow:
-        """Assigns every imported item to the first workflow."""
+        """Assigns every imported item to the first workflow.
+
+        This is the import that brings no steps of its own: a traced
+        bitmap or a file without layers. The destination's steps gain
+        the imported targets, or receive one default step when the
+        workflow has none.
+        """
         doc = self._editor.doc
         workflow = doc.workflows[0] if doc.workflows else None
         imported_targets = self._iter_targets(items)
         if workflow is None:
             workflow = default_workflow(_("Workflow 1"))
             workflow.setup_uid = target_setup.uid
-        self._ensure_step(workflow, None, imported_targets)
-        self._assign(workflow, imported_targets)
+            plan.pairs.append((doc, workflow))
+        new_steps: list[Step] = []
+        if not workflow.steps:
+            new_steps = self._build_steps_for(None, imported_targets)
+            plan.steps.extend((workflow, step) for step in new_steps)
+        self._plan_assign(
+            plan, [*workflow.steps, *new_steps], imported_targets
+        )
         return workflow
 
     def _commit_items(
@@ -836,7 +863,6 @@ class FileCmd:
         mode: LayerImportMode,
         cmd_name: str,
         source_layers: list[SourceLayerInfo] | None = None,
-        layer_source: LayerSource = LayerSource.LAYERS,
         target_workflow_uid: str | None = None,
     ) -> list[Workflow]:
         """
@@ -845,21 +871,20 @@ class FileCmd:
 
         The pipeline built any workflow the import contributes; this
         decides where it goes and, when it built none, which existing
-        workflow the items join.
+        workflow the items join. The whole plan is one undo step.
 
         Returns the workflows that received items.
         """
-        pairs, dest_workflows = self._resolve_destinations(
+        plan = self._resolve_destinations(
             items,
             workflows,
             mode,
             source_layers,
-            layer_source,
             target_workflow_uid,
         )
 
         with self._editor.history_manager.transaction(cmd_name) as t:
-            for owner, item in pairs:
+            for owner, item in plan.pairs:
                 t.execute(
                     ListItemCommand(
                         owner_obj=owner,
@@ -868,8 +893,26 @@ class FileCmd:
                         redo_command="add_child",
                     )
                 )
+            for workflow, step in plan.steps:
+                t.execute(
+                    ListItemCommand(
+                        owner_obj=workflow,
+                        item=step,
+                        undo_command="remove_child",
+                        redo_command="add_child",
+                    )
+                )
+            for step, uids in plan.targets:
+                t.execute(
+                    ChangePropertyCommand(
+                        target=step,
+                        property_name="target_uids",
+                        new_value=uids,
+                        setter_method_name="set_target_uids",
+                    )
+                )
 
-        return dest_workflows
+        return plan.workflows
 
     def _commit_items_to_document(
         self,
@@ -902,7 +945,6 @@ class FileCmd:
             mode,
             cmd_name,
             source_layers,
-            self._layer_source(vectorization_spec),
             self._target_workflow_uid(vectorization_spec),
         )
 
@@ -1710,7 +1752,6 @@ class FileCmd:
             mode,
             _("Re-Import"),
             payload.source_layers,
-            self._layer_source(vectorization_spec),
             self._target_workflow_uid(vectorization_spec),
         )
         if dest_workflows:

@@ -3,6 +3,9 @@
 import pytest
 
 from rayforge.core.doc import Doc
+from rayforge.core.step import Step
+from rayforge.core.workflow import WorkflowByPart
+from rayforge.doceditor.editor import DocEditor
 from rayforge.ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
@@ -55,3 +58,30 @@ def test_edits_name_color_and_enabled(ui_context_initializer):
     dialog.enabled_row.set_active(False)
     assert workflow.enabled is False
     dialog.destroy()
+
+
+@pytest.mark.ui
+def test_converting_rebinds_the_whole_dialog(
+    ui_context_initializer, ui_task_mgr
+):
+    """The dialog follows the workflow that replaces the converted one."""
+    editor = DocEditor(
+        task_manager=ui_task_mgr, context=ui_context_initializer
+    )
+    workflow = editor.doc.workflows[0]
+    workflow.add_step(Step(typelabel="Contour", name="S"))
+    dialog = WorkflowSettingsDialog(
+        workflow=workflow, transient_for=None, editor=editor
+    )
+
+    dialog._apply_workflow_type(WorkflowByPart)
+
+    assert isinstance(editor.doc.workflows[0], WorkflowByPart)
+    assert dialog.workflow is editor.doc.workflows[0]
+    assert dialog.workflow.parent is editor.doc
+    assert dialog.step_list is not None
+    assert dialog.step_list.workflow is dialog.workflow
+    assert dialog.post_processor_group.workflow is dialog.workflow
+
+    dialog.destroy()
+    editor.cleanup()

@@ -100,6 +100,38 @@ def test_engraving_layers_run_before_cutting_ones():
     assert [step.engraving for step in plan.steps] == [True, False]
 
 
+def test_a_color_rule_can_make_a_layer_engraving():
+    """A colour rule naming an engrave class moves that layer first."""
+    cut = _part("Cut", "#00ff00", _outline())
+    engrave = _part("Engrave", "#ff0000", _outline())
+    layers = [
+        SourceLayerInfo(
+            layer_id="#00ff00",
+            name="Color #00ff00",
+            color="#00ff00",
+            target_uids=[cut.uid],
+        ),
+        SourceLayerInfo(
+            layer_id="#ff0000",
+            name="Color #ff0000",
+            color="#ff0000",
+            target_uids=[engrave.uid],
+        ),
+    ]
+
+    plan = ItemAssembler.plan_workflow(
+        [cut, engrave],
+        layers,
+        RunOrder.LAYER_BY_LAYER,
+        step_type_of=lambda color: (
+            "EngraveStep" if color == "#ff0000" else None
+        ),
+    )
+
+    assert [step.layer_id for step in plan.steps] == ["#ff0000", "#00ff00"]
+    assert [step.engraving for step in plan.steps] == [True, False]
+
+
 def test_a_layer_the_source_does_not_call_engraving_is_cut():
     part = _part("Both", "both", _outline())
     plan = ItemAssembler.plan_workflow(

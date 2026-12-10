@@ -131,6 +131,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             model=Gtk.StringList.new(labels),
         )
         current_name = type(self.workflow).__name__
+        self.workflow_type_row.set_selected(Gtk.INVALID_LIST_POSITION)
         for index, workflow_cls in enumerate(self._workflow_types):
             if workflow_cls.__name__ == current_name:
                 self.workflow_type_row.set_selected(index)
@@ -314,6 +315,10 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         """Shows what the selected workflow class does, under its name."""
         index = self.workflow_type_row.get_selected()
         if not 0 <= index < len(self._workflow_types):
+            self.workflow_type_row.set_subtitle(
+                self.workflow.DESCRIPTION
+                or _("In what order this workflow runs its work")
+            )
             return
         description = self._workflow_types[index].DESCRIPTION
         self.workflow_type_row.set_subtitle(
@@ -343,25 +348,38 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         self._confirm_conversion(workflow_cls, warnings)
 
     def _apply_workflow_type(self, workflow_cls: type[Workflow]):
-        """Converts the workflow and follows the object that replaces it."""
+        """Converts the workflow and follows the object that replaces it.
+
+        The old workflow leaves the document, so its parent is read
+        before the conversion. Every part of the dialog that holds a
+        workflow reference is rebound to the replacement; otherwise the
+        open dialog would keep editing a detached object.
+        """
         editor = self.editor
         if editor is None:
             return
-        editor.workflow.set_workflow_type(self.workflow, workflow_cls)
-        parent = self.workflow.parent
+        old = self.workflow
+        parent = old.parent
         if parent is None:
             return
+        editor.workflow.set_workflow_type(old, workflow_cls)
         replacement = next(
             (
                 child
                 for child in parent.children
-                if child.uid == self.workflow.uid
-                and child is not self.workflow
+                if child.uid == old.uid and child is not old
             ),
             None,
         )
-        if isinstance(replacement, Workflow):
-            self.workflow = replacement
+        if not isinstance(replacement, Workflow):
+            return
+        self._disconnect_workflow_signals()
+        self.workflow = replacement
+        self._connect_workflow_signals()
+        if self.step_list is not None:
+            self.step_list.set_workflow(replacement)
+        self.post_processor_group.set_workflow(replacement)
+        self._sync_steps_state()
 
     @staticmethod
     def _build_warnings(warnings: list[str]) -> Gtk.Widget:
@@ -399,6 +417,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         """Puts the combo back on the workflow's actual class."""
         self._is_initializing = True
         current_name = type(self.workflow).__name__
+        self.workflow_type_row.set_selected(Gtk.INVALID_LIST_POSITION)
         for index, workflow_cls in enumerate(self._workflow_types):
             if workflow_cls.__name__ == current_name:
                 self.workflow_type_row.set_selected(index)

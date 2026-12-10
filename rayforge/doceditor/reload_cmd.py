@@ -12,10 +12,12 @@ from typing import TYPE_CHECKING, Any
 
 from raygeo.geo import Geometry, Matrix
 
+from ..core.color_preset import get_color_preset_mgr
 from ..core.group import Group
 from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
+from ..core.step import Step
 from ..core.tab import Tab
 from ..core.undo import Command, ListItemCommand
 from ..core.vectorization_spec import (
@@ -24,7 +26,7 @@ from ..core.vectorization_spec import (
     PassthroughSpec,
     VectorizationSpec,
 )
-from ..core.workflow import Workflow
+from ..core.workflow import Workflow, default_workflow
 from ..core.workpiece import WorkPiece
 from ..image import importer_registry
 from ..image.assembler import ItemAssembler
@@ -738,39 +740,53 @@ class ReloadCmd:
                     return workflow
         return None
 
-    def _add_layer_step(
+    def _build_layer_steps(
         self,
-        workflow: Workflow,
         source_layer: SourceLayerInfo,
         wp: WorkPiece,
-    ) -> None:
-        """Adds a step for a layer a reload brought into an existing workflow.
+    ) -> list[Step]:
+        """Builds the steps a reloaded layer adds, detached for the history.
 
         The step gets the same operation a new workflow for that layer
-        would — the importer's settings, or the defaults for its parts —
-        so a layer added by a reload behaves like one present when the
-        document was created.
+        would — the importer's settings, a colour rule, or the defaults
+        for its parts — so a layer added by a reload behaves like one
+        present when the document was created. The caller adds the steps
+        inside the reload transaction, which keeps the reload one undo
+        step.
         """
-        before = set(workflow.steps)
+        scratch = default_workflow("temporary")
+        step_type = None
+        color = source_layer.color if source_layer.name_is_color else None
+        if color:
+            preset = get_color_preset_mgr().get_preset(color)
+            if preset is not None:
+                step_type = preset.step_type
         if source_layer.settings:
             ItemAssembler.apply_settings_to_workflow(
-                workflow, source_layer.name, source_layer.settings
+                scratch,
+                source_layer.name,
+                source_layer.settings,
+                step_type,
+                source_layer.name_is_color,
             )
         else:
             self._editor.step.add_default_steps_for_workflow(
-                workflow, [wp], force=True
+                scratch, [wp], force=True
             )
-        for step in workflow.steps:
-            if step in before:
-                continue
+        steps = list(scratch.steps)
+        for step in steps:
             step.set_target_uids([wp.uid])
+            if color and not step.color:
+                step.set_color(color)
+        scratch.set_children([])
+        return steps
 
     def _apply(self, asset: SourceAsset, plan: _Plan) -> None:
         name = _("Reload {name}").format(name=asset.name)
         assert plan.source_values is not None
         new_workflows = []
         workflow_pairs = []
-        new_steps: list[tuple[Workflow, SourceLayerInfo, WorkPiece]] = []
+        new_steps: list[tuple[Workflow, list[Step]]] = []
         doc = self._editor.doc
         target_setup = doc.setups[0]
         for source_layer, wp, reference, mode in plan.new_layers:
@@ -778,7 +794,12 @@ class ReloadCmd:
                 continue
             workflow = self._workflow_holding(reference)
             if workflow is not None:
-                new_steps.append((workflow, source_layer, wp))
+                new_steps.append(
+                    (
+                        workflow,
+                        self._build_layer_steps(source_layer, wp),
+                    )
+                )
                 continue
             workflow = self._editor.workflow.create_for_source_layer(
                 target_setup, source_layer, [wp]
@@ -788,8 +809,6 @@ class ReloadCmd:
                 workflow_pairs.append((doc, workflow))
         if new_workflows:
             self._editor.step.add_default_steps_for_workflows(new_workflows)
-        for workflow, source_layer, wp in new_steps:
-            self._add_layer_step(workflow, source_layer, wp)
         with self._editor.history_manager.transaction(name) as t:
             t.execute(ReplaceSourceDataCommand(asset, plan.source_values))
             for wp, state in plan.updates:
@@ -821,3 +840,13 @@ class ReloadCmd:
                         redo_command="add_child",
                     )
                 )
+            for workflow, steps in new_steps:
+                for step in steps:
+                    t.execute(
+                        ListItemCommand(
+                            owner_obj=workflow,
+                            item=step,
+                            undo_command="remove_child",
+                            redo_command="add_child",
+                        )
+                    )

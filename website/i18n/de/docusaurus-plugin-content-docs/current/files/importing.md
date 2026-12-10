@@ -80,9 +80,9 @@ abschalten, sodass ein Import immer etwas hereimbringt.
 ### Workflows
 
 **Workflow** legt fest, wohin die importierten Teile wandern. **Neuer Workflow** ist die
-Voreinstellung: Jede Quellebene bekommt einen eigenen Workflow, sodass importierte Inhalte vom
-übrigen Dokument getrennt bleiben. Wird stattdessen ein vorhandener Workflow gewählt, wandern alle
-importierten Teile dorthin.
+Voreinstellung: Der Import baut einen eigenen Workflow mit einem Schritt pro Quellebene, sodass
+importierte Inhalte vom übrigen Dokument getrennt bleiben. Wird stattdessen ein vorhandener Workflow
+gewählt, wandern alle importierten Teile dorthin.
 
 **Ausführungsreihenfolge** erscheint, solange **Neuer Workflow** gewählt ist, weil sie den Workflow
 beschreibt, den der Import anlegt; ein vorhandener Workflow läuft bereits in seiner eigenen

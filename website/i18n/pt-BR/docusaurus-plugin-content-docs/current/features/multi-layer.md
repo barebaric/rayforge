@@ -120,14 +120,12 @@ importação divide o arquivo — suas camadas próprias, suas cores ou nada —
 de trabalho. As peças sempre mantêm a estrutura que o arquivo tem.
 
 Com uma origem de camadas ou de cores, o diálogo lista essas camadas com um interruptor para cada
-uma. Todas as peças de uma camada de origem permanecem no mesmo fluxo de trabalho. Um fluxo de
-trabalho reutilizado mantém sua cor existente.
+uma. Uma camada de origem se torna um passo, então todas as peças de uma camada são executadas
+juntas. Um fluxo de trabalho reutilizado mantém sua cor existente.
 
-**Novos fluxos de trabalho** decide para onde vão as peças: ativado, cada camada de origem recebe
-seu próprio fluxo de trabalho; desativado, as peças são adicionadas aos fluxos existentes em ordem.
-
-**Fluxo de trabalho** decide para onde vão as peças: **Novo fluxo de trabalho** dá a cada camada de
-origem um fluxo próprio, e escolher um fluxo existente adiciona todas as peças importadas a ele.
+**Fluxo de trabalho** decide para onde vão as peças: **Novo fluxo de trabalho** cria um fluxo novo
+cujos passos seguem as camadas de origem do arquivo, e escolher um fluxo existente adiciona todas as
+peças importadas a ele.
 
 Enquanto **Novo fluxo de trabalho** está escolhido, **Ordem de execução** aparece ao lado: **Passo a
 passo** executa uma camada em todo o desenho antes da próxima, e **Peça por peça** conclui cada peça

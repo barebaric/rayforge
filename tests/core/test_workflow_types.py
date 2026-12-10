@@ -192,6 +192,37 @@ def test_an_unknown_workflow_type_keeps_its_name(doc):
     assert loaded.to_dict()["workflow_type"] == "SomeFutureWorkflow"
 
 
+def test_an_unknown_workflow_type_calls_itself_unknown(doc):
+    """The tree must not present the fallback class as the default one."""
+    data = WorkflowByStep("W").to_dict()
+    data["workflow_type"] = "SomeFutureWorkflow"
+
+    loaded = Workflow.from_dict(data)
+
+    assert loaded.TYPELABEL != WorkflowByStep.TYPELABEL
+    assert loaded.TYPE_ICON != WorkflowByStep.TYPE_ICON
+    assert loaded.DESCRIPTION
+
+
+def test_converting_drops_an_unknown_type_name(doc):
+    """A conversion makes the workflow the class it was converted to."""
+    data = WorkflowByPart("W").to_dict()
+    data["workflow_type"] = "SomeFutureWorkflow"
+    loaded = Workflow.from_dict(data)
+    loaded.add_step(Step(typelabel="Contour", name="S"))
+
+    converted = WorkflowByStep.from_workflow(loaded)
+
+    assert "workflow_type" not in converted.extra
+    assert converted.to_dict()["workflow_type"] == "WorkflowByStep"
+
+
+@pytest.mark.parametrize("cls", BUILTIN_WORKFLOWS)
+def test_every_workflow_class_warns_when_it_changes_the_run_order(cls):
+    """Converting either way can regroup the work, so both warn."""
+    assert cls.conversion_warnings()
+
+
 def test_each_workflow_class_round_trips_through_its_own_type(doc):
     """Saving and loading keeps the class rather than the base one."""
     for cls in BUILTIN_WORKFLOWS:

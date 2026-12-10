@@ -91,7 +91,7 @@ class _PostScriptImporter(PdfImporter):
     ) -> ImportResult | None:
         if not self._ensure_pdf():
             return self._failed_result()
-        result = super().get_doc_items(vectorization_spec)
+        result = super().get_doc_items(vectorization_spec, run_order)
         source = result.payload.source if result and result.payload else None
         if source is not None and self._converted_from is not None:
             source.set_source_file_fingerprint(self._converted_from)
@@ -106,7 +106,7 @@ class _PostScriptImporter(PdfImporter):
         if not self._ensure_pdf():
             return self._failed_result()
         return super().get_doc_items_for_reimport(
-            existing_source_asset, vectorization_spec
+            existing_source_asset, vectorization_spec, run_order
         )
 
 

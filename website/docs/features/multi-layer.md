@@ -114,11 +114,12 @@ The import dialog's **Layer Source** decides what the import divides the file in
 layers, its colors, or nothing at all — and that decides the workflows. The parts always keep the
 structure the file has.
 
-With a layer or color source, the dialog lists those layers with a switch for each one. All parts of
-one source layer stay in the same workflow. Reusing a workflow keeps its existing color.
+With a layer or color source, the dialog lists those layers with a switch for each one. A source
+layer becomes one step, so all parts of one source layer run together. Reusing a workflow keeps its
+existing color.
 
-**Workflow** decides where the parts go: **New Workflow** gives every source layer a workflow of its
-own, and choosing an existing workflow adds every imported part to it.
+**Workflow** decides where the parts go: **New Workflow** builds a new workflow whose steps follow
+the file's source layers, and choosing an existing workflow adds every imported part to it.
 
 While **New Workflow** is chosen, a **Run order** row appears next to it: **Step by Step** runs one
 layer across the drawing before the next, and **Part by Part** finishes each part through all of its

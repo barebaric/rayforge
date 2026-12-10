@@ -436,7 +436,7 @@ class ImportDialog(PatchedDialogWindow):
         self._in_update = True
         try:
             self.run_order_row.set_selected(
-                1 if config.import_run_order is RunOrder.PART_BY_PART else 0
+                self._run_order_index(config.import_run_order)
             )
         finally:
             self._in_update = False
@@ -859,6 +859,13 @@ class ImportDialog(PatchedDialogWindow):
         preset = get_color_preset_mgr().get_preset(color)
         return preset.step_type if preset is not None else None
 
+    def _run_order_index(self, run_order: RunOrder) -> int:
+        """The row index of the workflow class that performs *run_order*."""
+        for index, workflow_cls in enumerate(self._run_order_workflows):
+            if workflow_cls.RUN_ORDER is run_order:
+                return index
+        return 0
+
     def _get_run_order(self) -> RunOrder:
         """The order the import's workflow runs its work in.
 
@@ -950,10 +957,9 @@ class ImportDialog(PatchedDialogWindow):
                 else:
                     self.workflow_row.set_selected(0)
                 self.run_order_row.set_selected(
-                    1
-                    if get_context().config.import_run_order
-                    is RunOrder.PART_BY_PART
-                    else 0
+                    self._run_order_index(
+                        get_context().config.import_run_order
+                    )
                 )
                 self._update_run_order_visibility()
                 self.flatten_z_switch.set_active(spec.flatten_z)

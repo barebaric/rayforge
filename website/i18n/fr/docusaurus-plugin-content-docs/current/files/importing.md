@@ -84,8 +84,9 @@ désactivé, de sorte qu'un import apporte toujours quelque chose.
 ### Workflows
 
 **Workflow** décide où vont les pièces importées. **Nouveau workflow** est la valeur par défaut :
-chaque calque source reçoit le sien, de sorte que le contenu importé reste séparé du reste du
-document. Choisir un workflow existant y ajoute toutes les pièces importées.
+l’importation crée son propre workflow avec une étape par calque source, de sorte que le contenu
+importé reste séparé du reste du document. Choisir un workflow existant y ajoute toutes les pièces
+importées.
 
 **Ordre d'exécution** apparaît tant que **Nouveau flux de travail** est choisi, car il décrit le
 flux que l'importation crée ; un flux existant s'exécute déjà dans son propre ordre. Il décide si
