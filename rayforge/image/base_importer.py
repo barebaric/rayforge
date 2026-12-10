@@ -17,6 +17,7 @@ from raygeo.geo.types import Rect
 from ..core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
 )
 from .assembler import ItemAssembler
@@ -83,8 +84,15 @@ class Importer(ABC):
     4. **Layout (Phase 4)**: Calculate transformations for positioning.
        NormalizationEngine produces LayoutItem with transformation matrices.
 
-    5. **Assemble (Phase 5)**: Create final DocItems.
-       ItemAssembler produces WorkPieces and Layers ready for insertion.
+    5. **Assemble (Phase 5)**: Create the document's items.
+       ItemAssembler produces the groups and parts, and -- when the spec
+       asks for one -- the workflow with one step per source layer.
+
+    Phase 5 needs nothing from the application: a layer the file
+    configures gives its step its settings, and a colour rule arrives as
+    a lookup on the spec. What does need the application -- merging the
+    work into an existing workflow and filling recipe defaults into
+    steps the file left unconfigured -- is ``rayforge.doceditor``'s.
 
     Coordinate System Contract:
     --------------------------
@@ -438,6 +446,19 @@ class Importer(ABC):
         )
 
     @staticmethod
+    def _step_type_of_color(spec: VectorizationSpec):
+        """How a colour resolves to a step class, or None to leave it.
+
+        The user's colour rules live in the application rather than the
+        file, so the importer cannot read them. It publishes the answer
+        it can: the colour a layer came from. The application attaches
+        the lookup through ``set_color_rule_lookup``.
+        """
+        if not isinstance(spec, PassthroughSpec):
+            return None
+        return spec.step_type_of_color
+
+    @staticmethod
     def _calculate_geometry_union(
         geometries: Iterable[Geometry],
     ) -> Rect | None:
@@ -584,12 +605,15 @@ class Importer(ABC):
         vectorization_spec: VectorizationSpec,
         source_asset: SourceAsset,
         parse_result: ParsingResult | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult:
         """
         Shared phases 2–5 of the import pipeline.
 
         Args:
             vectorization_spec: Resolved spec (never None).
+            run_order: The order the built workflow runs in, or None when
+                the import contributes no workflow.
             source_asset: The asset to reference in assembled items.
             parse_result: Optional pre-computed parse result.  When
                 omitted (or None) parse() is called automatically.
@@ -640,7 +664,7 @@ class Importer(ABC):
 
         # Phase 5: Assemble
         assembler = ItemAssembler()
-        items, source_layers = assembler.create_items(
+        items, workflows, source_layers = assembler.create_items(
             source_asset=source_asset,
             layout_plan=plan,
             spec=spec,
@@ -659,10 +683,15 @@ class Importer(ABC):
                     vec_result.source_parse_result.layers
                 )
             ],
+            run_order=run_order,
+            step_type_of=self._step_type_of_color(spec),
         )
 
         payload = ImportPayload(
-            source_asset, items, source_layers=source_layers
+            source_asset,
+            items,
+            workflows=workflows,
+            source_layers=source_layers,
         )
         final_payload = self._post_process_payload(payload)
 
@@ -675,7 +704,9 @@ class Importer(ABC):
         )
 
     def get_doc_items(
-        self, vectorization_spec: VectorizationSpec | None = None
+        self,
+        vectorization_spec: VectorizationSpec | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         """
         Template method that orchestrates the full five-phase import pipeline.
@@ -728,7 +759,7 @@ class Importer(ABC):
         source_asset = self.create_source_asset(parse_result)
         self._stamp_importer_identity(source_asset)
 
-        return self._run_pipeline(spec, source_asset, parse_result)
+        return self._run_pipeline(spec, source_asset, parse_result, run_order)
 
     def _post_process_payload(self, payload: ImportPayload) -> ImportPayload:
         """
@@ -742,6 +773,7 @@ class Importer(ABC):
         self,
         existing_source_asset: SourceAsset,
         vectorization_spec: VectorizationSpec,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         """
         Re-run the import pipeline using an existing SourceAsset.
@@ -750,4 +782,8 @@ class Importer(ABC):
         SourceAsset so the UID stays stable.  The new segments will
         reference the same asset UID.
         """
-        return self._run_pipeline(vectorization_spec, existing_source_asset)
+        return self._run_pipeline(
+            vectorization_spec,
+            existing_source_asset,
+            run_order=run_order,
+        )

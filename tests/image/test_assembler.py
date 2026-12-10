@@ -9,6 +9,7 @@ from rayforge.core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
     PassthroughSpec,
+    RunOrder,
 )
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
@@ -53,7 +54,7 @@ def test_single_item_creation(assembler, source, spec, mock_geo):
     ]
     geometries: dict[str | None, Geometry] = {"some_layer": mock_geo}
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", geometries
     )
 
@@ -68,6 +69,60 @@ def test_single_item_creation(assembler, source, spec, mock_geo):
         assert wp.source_segment.crop_window_px == (0, 0, 100, 100)
         assert wp.source_segment.pristine_geometry is not None
         assert wp.source_segment.pristine_geometry is not mock_geo
+
+
+def test_a_layerless_import_builds_no_workflow(
+    assembler, source, spec, mock_geo
+):
+    """A file with no layers leaves the workflow to the caller."""
+    plan = [
+        LayoutItem(
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 100, 100),
+        )
+    ]
+
+    items, workflows, source_layers = assembler.create_items(
+        source,
+        plan,
+        spec,
+        "TestFile",
+        {"some_layer": mock_geo},
+        run_order=RunOrder.LAYER_BY_LAYER,
+    )
+
+    assert len(items) == 1
+    assert source_layers == []
+    assert workflows == []
+
+
+def test_a_flat_import_leaves_the_workflow_to_the_caller(
+    assembler, source, mock_geo
+):
+    """Flat import merges the layers, so the file gives no steps."""
+    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    plan = [
+        LayoutItem(
+            layer_ids=["LayerA"],
+            world_matrix=Matrix.identity(),
+            normalization_matrix=Matrix.identity(),
+            crop_window=(0, 0, 10, 10),
+        )
+    ]
+
+    items, workflows, source_layers = assembler.create_items(
+        source,
+        plan,
+        spec,
+        "TestFile",
+        {"LayerA": mock_geo},
+        run_order=RunOrder.LAYER_BY_LAYER,
+    )
+
+    assert len(items) == 1
+    assert source_layers
+    assert workflows == []
 
 
 def test_split_layers_creation(assembler, source, mock_geo):
@@ -97,7 +152,7 @@ def test_split_layers_creation(assembler, source, mock_geo):
         "LayerB": mock_geo_b,
     }
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", geometries
     )
 
@@ -168,7 +223,7 @@ def test_grouped_items_stay_in_one_group(assembler, source):
         ),
     ]
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", {}
     )
 
@@ -217,7 +272,7 @@ def test_flattened_groups_stay_at_the_top_level(assembler, source):
         ),
     ]
 
-    items, source_layers = assembler.create_items(
+    items, _workflows, source_layers = assembler.create_items(
         source, plan, spec, "TestFile", {}
     )
 
@@ -251,7 +306,7 @@ def _colors_by_layer(
     geometries = {layer_id: MagicMock(spec=Geometry) for layer_id in active}
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
-    _, source_layers = assembler.create_items(
+    _, _workflows, source_layers = assembler.create_items(
         source,
         plan,
         spec,
@@ -308,7 +363,7 @@ def test_an_explicit_layer_color_wins(assembler, source):
     geometries = {"A": MagicMock(spec=Geometry), "B": MagicMock(spec=Geometry)}
     spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
 
-    _, source_layers = assembler.create_items(
+    _, _workflows, source_layers = assembler.create_items(
         source,
         plan,
         spec,

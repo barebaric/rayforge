@@ -3,7 +3,7 @@
 import pytest
 
 from rayforge.core.setup import Setup
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.doceditor.setup_cmd import SetupCmd
 
 
@@ -44,7 +44,7 @@ def test_delete_setup_refuses_when_used_by_workflow(setup_cmd):
     doc = setup_cmd._editor.doc
     setup = Setup("Second")
     doc.add_setup(setup)
-    workflow = Workflow("Second workflow")
+    workflow = WorkflowByStep("Second workflow")
     workflow.setup_uid = setup.uid
     doc.add_child(workflow)
     children = list(doc.children)

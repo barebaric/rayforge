@@ -78,6 +78,25 @@ ses paramètres, l’activer ou le désactiver, ou le supprimer. Le bouton **+**
 ajoute un workflow avec la couleur suivante de la palette ; la pastille de couleur à côté permet
 d’abord de choisir une couleur personnalisée.
 
+### Types de workflow
+
+Le type d’un workflow détermine dans quel ordre la machine effectue son travail. **Ordre
+d’exécution** dans les paramètres du workflow en propose deux :
+
+- **Étape par étape** — chaque étape s’exécute pour les pièces qu’elle nomme, avant que la suivante
+  ne commence. C’est la valeur par défaut, et elle fonctionne comme avant.
+- **Pièce par pièce** — chaque pièce est terminée avant que la suivante ne commence, en exécutant
+  les étapes qui la nomment.
+
+Les deux types gardent les cibles sur les étapes : chaque étape nomme ses propres pièces, de sorte
+qu’une étape peut couvrir trois pièces et la suivante une seule. Choisir Pièce par pièce change
+uniquement l’ordre dans lequel les étapes s’exécutent ; cela ne déplace pas les pièces vers une
+liste partagée.
+
+Convertir un workflow vers un autre type conserve ses étapes, ses pièces, sa couleur, sa
+configuration et son identité. La boîte de dialogue avertit lorsque la conversion change l’ordre
+d’exécution global, et la conversion s’annule en une seule étape.
+
 ### Paramètres du workflow
 
 Sélectionnez un workflow et ouvrez **Paramètres du workflow…** depuis son menu contextuel, ou
@@ -103,11 +122,19 @@ en quoi l’import divise le fichier — ses calques propres, ses couleurs ou ri
 viennent les workflows. Les pièces conservent toujours la structure que le fichier possède.
 
 Avec une source de calques ou de couleurs, la boîte de dialogue liste ces calques avec un
-interrupteur pour chacun. Toutes les pièces d’un calque source restent dans le même workflow. Un
-workflow réutilisé conserve sa couleur existante.
+interrupteur pour chacun. Un calque source devient une étape, donc toutes les pièces d’un calque
+s’exécutent ensemble. Un workflow réutilisé conserve sa couleur existante.
 
-**Nouveaux workflows** décide où vont les pièces : activé, chaque calque source reçoit son propre
-workflow ; désactivé, les pièces sont ajoutées aux workflows existants dans l’ordre.
+**Workflow** décide où vont les pièces : **Nouveau workflow** crée un workflow dont les étapes
+suivent les calques source du fichier, et choisir un workflow existant y ajoute toutes les pièces
+importées.
+
+Tant que **Nouveau workflow** est choisi, **Ordre d'exécution** apparaît à côté : **Étape par
+étape** exécute un calque sur tout le dessin avant le suivant, et **Pièce par pièce** termine chaque
+pièce sur tous ses calques d'abord. Pièce par pièce convient à un fichier qui regroupe les calques
+de chaque pièce, car la machine termine alors une pièce au lieu de découper toutes les pièces d'un
+calque avant d'en graver une. Les groupes que le fichier porte lui-même sont conservés dans les deux
+cas et à nouveau associés au rechargement du fichier.
 
 ## Ordre d’exécution et hooks
 

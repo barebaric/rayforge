@@ -15,7 +15,7 @@ from rayforge.context import get_context
 from rayforge.core.color import ColorSet
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.node import CheckMenuItem
 from rayforge.doceditor.tree.target_node import TargetNode
@@ -505,7 +505,7 @@ def test_drop_part_on_step_assigns_it(app_and_window):
 def test_drop_part_on_workflow_without_steps_is_rejected(app_and_window):
     _app, win = app_and_window
     doc = win.doc_editor.doc
-    workflow = Workflow("Empty")
+    workflow = WorkflowByStep("Empty")
     workflow.setup_uid = doc.setups[0].uid
     doc.add_child(workflow)
     part = WorkPiece("Part")
@@ -1024,7 +1024,7 @@ def test_workflow_color_change_refreshes_the_canvas_view(app_and_window):
         (1.0, 0.0, 0.0)
     )
 
-    added = Workflow("Workflow 2")
+    added = WorkflowByStep("Workflow 2")
     added.set_color("#00ff00")
     win.doc_editor.workflow.add_workflow(doc.active_setup, added)
     process_events_for_duration(0.3)

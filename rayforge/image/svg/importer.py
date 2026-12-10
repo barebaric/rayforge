@@ -1,5 +1,6 @@
 import gzip
 import logging
+from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 from typing import ClassVar
@@ -8,6 +9,7 @@ from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -76,7 +78,9 @@ class SvgImporter(Importer):
         return manifest
 
     def get_doc_items(
-        self, vectorization_spec: VectorizationSpec | None = None
+        self,
+        vectorization_spec: VectorizationSpec | None = None,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         """
         Delegates the full import process to the appropriate strategy.
@@ -112,20 +116,18 @@ class SvgImporter(Importer):
                     logger.debug(
                         f"Populating spec with all layers: {all_layer_ids}"
                     )
-                    # Create a new spec object that matches the UI's default.
-                    # A caller that reached further than the layers it asked
-                    # for gets the merged strategy, unless it chose one.
-                    spec_to_use = PassthroughSpec(
-                        active_layer_ids=all_layer_ids,
-                        layer_import_mode=spec_to_use.layer_import_mode,
-                        layer_source=spec_to_use.layer_source,
-                        color_attr=spec_to_use.color_attr,
+                    # Fill in the layers the caller left open, keeping
+                    # every other choice it made: the run order, the
+                    # repair settings and the colour-rule lookup are all
+                    # part of the spec and must survive.
+                    spec_to_use = replace(
+                        spec_to_use, active_layer_ids=all_layer_ids
                     )
 
             logger.debug("SvgImporter: Delegating to SvgVectorImporter.")
             delegate = SvgVectorImporter(self.raw_data, self.source_file)
 
-        import_result = delegate.get_doc_items(spec_to_use)
+        import_result = delegate.get_doc_items(spec_to_use, run_order)
 
         if (
             import_result
@@ -209,13 +211,14 @@ class SvgImporter(Importer):
         self,
         existing_source_asset: SourceAsset,
         vectorization_spec: VectorizationSpec,
+        run_order: RunOrder | None = None,
     ) -> ImportResult | None:
         if isinstance(vectorization_spec, TraceSpec):
             delegate = SvgTraceImporter(self.raw_data, self.source_file)
         else:
             delegate = SvgVectorImporter(self.raw_data, self.source_file)
         result = delegate.get_doc_items_for_reimport(
-            existing_source_asset, vectorization_spec
+            existing_source_asset, vectorization_spec, run_order
         )
         if result:
             result.warnings.extend(self._warnings)

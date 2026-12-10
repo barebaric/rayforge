@@ -21,7 +21,7 @@ from raygeo.ops.types import RasterMode, SectionType
 
 from rayforge.core.doc import Doc
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.machine.driver.ruidarpa.rpa_encoder import RuidaRPAEncoder
 from rayforge.machine.models.laser import Laser
 from rayforge.machine.models.machine import Machine
@@ -70,11 +70,11 @@ def build_representative_job():
     cut_workflow = doc.workflows[0]
     cut_workflow.name = "Cut"
     cut_workflow.set_color("#ff6600")
-    engrave_workflow = Workflow("Engrave")
+    engrave_workflow = WorkflowByStep("Engrave")
     engrave_workflow.setup_uid = setup.uid
     engrave_workflow.set_color("#33cc33")
     doc.add_child(engrave_workflow)
-    default_workflow = Workflow("Default")
+    default_workflow = WorkflowByStep("Default")
     default_workflow.setup_uid = setup.uid
     default_workflow.set_color("#00ccff")
     doc.add_child(default_workflow)

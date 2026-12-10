@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
@@ -35,6 +36,18 @@ class LayerSource(Enum):
     LAYERS = "layers"
     COLORS = "colors"
     FLAT = "flat"
+
+
+class RunOrder(Enum):
+    """The order a derived workflow runs its work in.
+
+    AUTO lets the import decide: part by part when one group spans more
+    than one layer, otherwise layer by layer.
+    """
+
+    AUTO = "auto"
+    PART_BY_PART = "part_by_part"
+    LAYER_BY_LAYER = "layer_by_layer"
 
 
 @dataclass
@@ -110,6 +123,12 @@ class PassthroughSpec(VectorizationSpec):
     flatten_z: bool = True
     repair_outlines: bool = False
     repair_tolerance_mm: float | None = None
+    #: Resolves a colour to the step class a colour rule gives it.
+    #: Runtime only, never serialized: the rules are application state,
+    #: so the same document can be opened by a build with different ones.
+    step_type_of_color: Callable[[str], str | None] | None = field(
+        default=None, compare=False
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return {

@@ -13,7 +13,7 @@ from rayforge.core.vectorization_spec import (
     LayerImportMode,
     PassthroughSpec,
 )
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
 from rayforge.image.dither import DitherAlgorithm
@@ -394,7 +394,7 @@ class TestLightBurnImporter:
         """Builds detached workflows exactly like FileCmd does on import."""
         workflows = []
         for info in payload.source_layers:
-            workflow = Workflow(name=info.name)
+            workflow = WorkflowByStep(name=info.name)
             if info.color:
                 workflow.set_color(info.color)
             if info.settings:
@@ -687,9 +687,9 @@ class TestLightBurnImporter:
         vec = importer.vectorize(parse_result, PassthroughSpec())
         assert "0" in vec.layer_settings
         s = vec.layer_settings["0"]
-        # The fixture uses CutSetting_Img, so the layer must be tagged
-        # so the assembler knows to create an EngraveStep for it.
-        assert s["_is_image_layer"] is True
+        # The fixture uses CutSetting_Img, so the layer names its step
+        # class for the assembler.
+        assert s["step_type"] == "EngraveStep"
         # Fixture has dotWidth=0.08; importer halves to 0.04 (LightBurn
         # stores the total shortening, raygeo applies at each end).
         assert s["dot_width_correction_mm"] == 0.04
@@ -820,7 +820,7 @@ class TestApplySettingsDispatch:
     def test_image_layer_creates_engrave_step(self):
         contour_cls, engrave_cls = self._step_classes()
 
-        workflow = Workflow("img")
+        workflow = WorkflowByStep("img")
         ItemAssembler.apply_settings_to_workflow(
             workflow,
             "img",
@@ -832,7 +832,7 @@ class TestApplySettingsDispatch:
                 "dot_width_correction_mm": 0.04,
                 "line_interval_mm": 0.04,
                 "scan_angle": 45.0,
-                "_is_image_layer": True,
+                "step_type": "EngraveStep",
             },
         )
         wf = workflow
@@ -852,7 +852,7 @@ class TestApplySettingsDispatch:
     def test_vector_layer_creates_contour_step(self):
         contour_cls, engrave_cls = self._step_classes()
 
-        workflow = Workflow("cut")
+        workflow = WorkflowByStep("cut")
         ItemAssembler.apply_settings_to_workflow(
             workflow,
             "cut",
@@ -871,16 +871,16 @@ class TestApplySettingsDispatch:
         assert step.cut_speed == 400
 
     def test_image_layer_without_dot_width_still_uses_engrave_step(self):
-        # _is_image_layer alone — without dot_width_correction_mm — must
-        # still route to EngraveStep. offset is a vector concept but should
-        # be tolerated on image layers without crashing.
+        # A layer-named step_type alone — without dot_width_correction_mm
+        # — must still route to EngraveStep. offset is a vector concept
+        # but should be tolerated on image layers without crashing.
         _contour_cls, engrave_cls = self._step_classes()
 
-        workflow = Workflow("img")
+        workflow = WorkflowByStep("img")
         ItemAssembler.apply_settings_to_workflow(
             workflow,
             "img",
-            {"_is_image_layer": True, "offset_mm": 0.0},
+            {"step_type": "EngraveStep", "offset_mm": 0.0},
         )
         wf = workflow
         assert wf is not None and wf.has_steps()

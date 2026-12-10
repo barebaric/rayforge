@@ -19,7 +19,7 @@ from rayforge.core.doc import Doc
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
 from rayforge.ui_gtk.icons import get_icon
@@ -82,7 +82,7 @@ def test_a_new_row_is_inserted_in_order():
     """A newly added workflow appears at the end, not at the top."""
     tree, doc, _step, _part = _make_tree()
 
-    added = Workflow("Added")
+    added = WorkflowByStep("Added")
     added.setup_uid = doc.setups[0].uid
     doc.add_child(added)
 

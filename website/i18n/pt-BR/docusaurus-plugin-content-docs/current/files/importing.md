@@ -82,13 +82,25 @@ modo que uma importação sempre traz algo.
 ### Fluxos de trabalho
 
 **Fluxo de trabalho** decide para onde vão as peças importadas. **Novo fluxo de trabalho** é o
-padrão: cada camada de origem ganha um fluxo próprio, de modo que o conteúdo importado fica separado
-do que já existe no documento. Escolher um fluxo existente em vez disso adiciona todas as peças
-importadas a ele.
+padrão: a importação cria um fluxo próprio com um passo por camada de origem, de modo que o conteúdo
+importado fica separado do que já existe no documento. Escolher um fluxo existente em vez disso
+adiciona todas as peças importadas a ele.
+
+**Ordem de execução** aparece enquanto **Novo fluxo de trabalho** está escolhido, porque descreve o
+fluxo que a importação cria; um fluxo existente já roda na própria ordem. Ela decide se as camadas
+rodam uma após a outra (**Passo a passo**) ou se cada peça é concluída em todas as suas camadas
+antes de a próxima começar (**Peça por peça**). Passo a passo combina com um arquivo cujas camadas
+são etapas de um mesmo trabalho, como cortar e gravar o mesmo desenho. Peça por peça combina com um
+arquivo cujos grupos reúnem as camadas de cada peça.
 
 O diálogo é o mesmo para todos os formatos. O que muda é o que cada formato consegue expressar: um
 arquivo vetorial oferece suas camadas, um bitmap oferece as configurações de traçado, e um formato
 sem escolha própria esconde o grupo de configurações por completo.
+
+Arquivos que trazem seus próprios grupos, como blocos DXF e arquivos LightBurn, são importados com
+essa estrutura: a árvore do documento mostra os grupos aninhados como no arquivo, e cada peça
+aparece sob o grupo a que pertence. Mover ou escalar um grupo move tudo dentro dele. Recarregar o
+arquivo após uma edição mantém os grupos e associa cada peça à sua equivalente na nova versão.
 
 ### Método 1: Menu Arquivo
 

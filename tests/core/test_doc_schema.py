@@ -159,6 +159,7 @@ def test_current_schema_keeps_explicit_part_lists():
             {
                 "uid": "wf-1",
                 "type": "workflow",
+                "workflow_type": "WorkflowByStep",
                 "name": "Workflow",
                 "matrix": IDENTITY,
                 "setup_uid": "setup-1",
@@ -424,6 +425,47 @@ def test_migrate_v3_folds_the_single_workpiece_key():
     step = migrated_workflow["children"][-1]
     assert step["target_uids"] == ["wp-only"]
     assert "generated_workpiece_uid" not in step
+
+
+def test_migrate_v5_gives_every_workflow_its_type():
+    data = {
+        "uid": "doc",
+        "type": "doc",
+        "schema_version": 5,
+        "children": [
+            {
+                "uid": "wf-1",
+                "type": "workflow",
+                "name": "Workflow 1",
+                "children": [],
+            }
+        ],
+    }
+
+    migrated = migrate(copy.deepcopy(data))
+
+    assert migrated["children"][0]["workflow_type"] == "WorkflowByStep"
+
+
+def test_migrate_v5_keeps_an_unknown_workflow_type():
+    data = {
+        "uid": "doc",
+        "type": "doc",
+        "schema_version": 5,
+        "children": [
+            {
+                "uid": "wf-1",
+                "type": "workflow",
+                "workflow_type": "SomeFutureWorkflow",
+                "name": "Workflow 1",
+                "children": [],
+            }
+        ],
+    }
+
+    migrated = migrate(copy.deepcopy(data))
+
+    assert migrated["children"][0]["workflow_type"] == "SomeFutureWorkflow"
 
 
 def test_migrate_v3_leaves_a_stepless_step_alone():

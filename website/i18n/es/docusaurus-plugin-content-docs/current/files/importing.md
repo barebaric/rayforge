@@ -81,13 +81,26 @@ así que una importación siempre trae algo.
 ### Flujos de trabajo
 
 **Flujo de trabajo** decide adónde van las piezas importadas. **Nuevo flujo de trabajo** es el valor
-predeterminado: cada capa de origen recibe uno propio, de modo que el contenido importado queda
-separado del resto del documento. Si se elige un flujo existente, todas las piezas importadas se
-añaden a él.
+predeterminado: la importación crea un flujo propio con un paso por capa de origen, de modo que el
+contenido importado queda separado del resto del documento. Si se elige un flujo existente, todas
+las piezas importadas se añaden a él.
+
+**Orden de ejecución** aparece mientras está elegido **Nuevo flujo de trabajo**, porque describe el
+flujo que crea la importación; un flujo existente ya se ejecuta en su propio orden. Decide si las
+capas se ejecutan una tras otra (**Paso a paso**) o si cada pieza se termina en todas sus capas
+antes de empezar la siguiente (**Pieza por pieza**). Paso a paso encaja con un archivo cuyas capas
+son etapas de un mismo trabajo, como cortar y grabar el mismo dibujo. Pieza por pieza encaja con un
+archivo cuyos grupos reúnen las capas de cada pieza.
 
 El diálogo se ve igual para todos los formatos. Lo que cambia es lo que cada formato puede expresar:
 un archivo vectorial ofrece sus capas, un mapa de bits ofrece los ajustes de trazado, y un formato
 sin opciones propias oculta el grupo de ajustes por completo.
+
+Los archivos que traen sus propios grupos, como los bloques DXF y los archivos LightBurn, se
+importan con esa estructura: el árbol del documento muestra los grupos anidados tal como están en el
+archivo, y cada pieza aparece bajo el grupo al que pertenece. Mover o escalar un grupo mueve todo lo
+que contiene. Al recargar el archivo tras una edición se conservan los grupos y cada pieza se
+empareja con su equivalente en la nueva versión.
 
 ### Método 1: Menú Archivo
 

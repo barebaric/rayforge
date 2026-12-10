@@ -12,10 +12,12 @@ from typing import TYPE_CHECKING, Any
 
 from raygeo.geo import Geometry, Matrix
 
+from ..core.color_preset import get_color_preset_mgr
 from ..core.group import Group
 from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
+from ..core.step import Step
 from ..core.tab import Tab
 from ..core.undo import Command, ListItemCommand
 from ..core.vectorization_spec import (
@@ -24,8 +26,10 @@ from ..core.vectorization_spec import (
     PassthroughSpec,
     VectorizationSpec,
 )
+from ..core.workflow import Workflow, default_workflow
 from ..core.workpiece import WorkPiece
 from ..image import importer_registry
+from ..image.assembler import ItemAssembler
 from ..image.base_importer import Importer
 from ..image.structures import (
     ImportResult,
@@ -248,8 +252,8 @@ class _Plan:
     )
     removals: list[WorkPiece] = field(default_factory=list)
     additions: list[tuple[DocItem, DocItem]] = field(default_factory=list)
-    new_workflows: list[tuple[SourceLayerInfo, WorkPiece]] = field(
-        default_factory=list
+    new_layers: list[tuple[SourceLayerInfo, WorkPiece, WorkPiece, str]] = (
+        field(default_factory=list)
     )
 
 
@@ -680,11 +684,10 @@ class ReloadCmd:
         owner = self._owner_for(ref_wp.parent, new.group_key)
         if owner is not None:
             plan.additions.append((owner, wp))
-            if (
-                new.source_layer is not None
-                and mode == LayerImportMode.NEW_WORKFLOWS
-            ):
-                plan.new_workflows.append((new.source_layer, wp))
+            if new.source_layer is not None:
+                plan.new_layers.append(
+                    (new.source_layer, wp, ref_wp, mode.value)
+                )
 
     @staticmethod
     def _owner_for(
@@ -719,14 +722,85 @@ class ReloadCmd:
                 return child
         return None
 
+    def _workflow_holding(self, reference: WorkPiece) -> Workflow | None:
+        """The workflow a part already belongs to, if any.
+
+        A part inside a group belongs to whichever workflow runs that
+        group or one of its parts, which is the workflow a layer added
+        next to it belongs in.
+        """
+        doc = self._editor.doc
+        related: list[DocItem] = [reference]
+        group = reference.parent
+        if isinstance(group, Group):
+            related.append(group)
+        for workflow in doc.workflows:
+            for item in related:
+                if workflow.covers_workpiece(item.uid):
+                    return workflow
+        return None
+
+    def _build_layer_steps(
+        self,
+        source_layer: SourceLayerInfo,
+        wp: WorkPiece,
+    ) -> list[Step]:
+        """Builds the steps a reloaded layer adds, detached for the history.
+
+        The step gets the same operation a new workflow for that layer
+        would — the importer's settings, a colour rule, or the defaults
+        for its parts — so a layer added by a reload behaves like one
+        present when the document was created. The caller adds the steps
+        inside the reload transaction, which keeps the reload one undo
+        step.
+        """
+        scratch = default_workflow("temporary")
+        step_type = None
+        color = source_layer.color if source_layer.name_is_color else None
+        if color:
+            preset = get_color_preset_mgr().get_preset(color)
+            if preset is not None:
+                step_type = preset.step_type
+        if source_layer.settings:
+            ItemAssembler.apply_settings_to_workflow(
+                scratch,
+                source_layer.name,
+                source_layer.settings,
+                step_type,
+                source_layer.name_is_color,
+            )
+        else:
+            self._editor.step.add_default_steps_for_workflow(
+                scratch, [wp], force=True
+            )
+        steps = list(scratch.steps)
+        for step in steps:
+            step.set_target_uids([wp.uid])
+            if color and not step.color:
+                step.set_color(color)
+        scratch.set_children([])
+        return steps
+
     def _apply(self, asset: SourceAsset, plan: _Plan) -> None:
         name = _("Reload {name}").format(name=asset.name)
         assert plan.source_values is not None
         new_workflows = []
         workflow_pairs = []
+        new_steps: list[tuple[Workflow, list[Step]]] = []
         doc = self._editor.doc
         target_setup = doc.setups[0]
-        for source_layer, wp in plan.new_workflows:
+        for source_layer, wp, reference, mode in plan.new_layers:
+            if mode != LayerImportMode.NEW_WORKFLOWS.value:
+                continue
+            workflow = self._workflow_holding(reference)
+            if workflow is not None:
+                new_steps.append(
+                    (
+                        workflow,
+                        self._build_layer_steps(source_layer, wp),
+                    )
+                )
+                continue
             workflow = self._editor.workflow.create_for_source_layer(
                 target_setup, source_layer, [wp]
             )
@@ -766,3 +840,13 @@ class ReloadCmd:
                         redo_command="add_child",
                     )
                 )
+            for workflow, steps in new_steps:
+                for step in steps:
+                    t.execute(
+                        ListItemCommand(
+                            owner_obj=workflow,
+                            item=step,
+                            undo_command="remove_child",
+                            redo_command="add_child",
+                        )
+                    )

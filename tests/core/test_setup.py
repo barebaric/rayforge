@@ -4,7 +4,7 @@ from rayforge.core.doc import Doc
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 
 
@@ -101,7 +101,7 @@ def test_setups_are_not_run_order():
     first = doc.setups[0]
     second = Setup("Second")
     doc.add_setup(second)
-    second_workflow = Workflow("Second workflow")
+    second_workflow = WorkflowByStep("Second workflow")
     second_workflow.setup_uid = second.uid
     doc.add_child(second_workflow)
 

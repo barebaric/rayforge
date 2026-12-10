@@ -81,6 +81,25 @@ umzubenennen, seine Einstellungen zu öffnen, ihn zu aktivieren oder zu deaktivi
 löschen. Die **+**-Schaltfläche im Bereichskopf fügt einen Workflow mit der nächsten Farbe der
 Palette hinzu; das Farbfeld daneben lässt dich zuerst eine eigene Farbe wählen.
 
+### Workflow-Typen
+
+Der Typ eines Workflows bestimmt, in welcher Reihenfolge die Maschine ihre Arbeit erledigt.
+**Ausführungsreihenfolge** in den Workflow-Einstellungen bietet zwei Möglichkeiten:
+
+- **Schritt für Schritt** — jeder Schritt läuft für die Teile, die er nennt, bevor der nächste
+  beginnt. Das ist die Standardeinstellung und funktioniert wie bisher.
+- **Teil für Teil** — jedes Teil wird fertiggestellt, bevor das nächste beginnt, indem die Schritte
+  laufen, die es nennen.
+
+Beide Typen halten die Ziele an den Schritten: jeder Schritt nennt seine eigenen Teile, sodass ein
+Schritt drei Teile und der nächste ein einziges abdecken kann. Die Wahl von „Teil für Teil“ ändert
+nur die Reihenfolge, in der die Schritte laufen; sie verschiebt die Teile nicht in eine gemeinsame
+Liste.
+
+Das Umwandeln eines Workflows in einen anderen Typ behält seine Schritte, Teile, Farbe, Setup und
+Identität. Der Dialog warnt, wenn die Umwandlung die Gesamtausführungsreihenfolge ändert, und die
+Umwandlung lässt sich in einem Schritt rückgängig machen.
+
 ### Workflow-Einstellungen
 
 Wähle einen Workflow und öffne **Workflow-Einstellungen…** im Kontextmenü oder klicke auf die
@@ -101,22 +120,30 @@ genaue Zahl ein.
 
 ## Import-Zuordnung
 
-Beim Importieren einer Vektordatei mit benannten Ebenen bietet der Importdialog drei Möglichkeiten,
-die Quell-Ebenen dem Dokument zuzuordnen:
+Der **Ebenenquelle**-Eintrag im Import-Dialog entscheidet, wonach die Importfunktion die Datei
+aufteilt — nach den Ebenen der Datei, nach ihren Farben oder nach gar nichts — und das bestimmt die
+Workflows. Die Teile behalten immer die Struktur, die die Datei hat.
 
-- **Vorhandenen zuordnen** — ordnet die Quell-Ebenen vorhandenen Workflows nach Position zu. Die
-  erste Quell-Ebene kommt in den ersten Workflow, die zweite in den zweiten und so weiter.
-- **Neue Workflows** — erstellt für jede Quell-Ebene einen Workflow.
-- **Flach zusammenführen** — importiert alles in einen Workflow.
+Bei einer Ebenen- oder Farbquelle listet der Dialog diese Ebenen mit je einem Schalter auf. Eine
+Quell-Ebene wird ein Schritt, sodass alle Teile einer Ebene zusammen laufen. Ein wiederverwendeter
+Workflow behält seine vorhandene Farbe.
 
-Bei **Vorhandenen zuordnen** und **Neue Workflows** listet der Dialog die Quell-Ebenen mit einem
-Schalter für jede auf. Alle Teile einer Quell-Ebene bleiben im selben Workflow. Ein
-wiederverwendeter Workflow behält seine vorhandene Farbe.
+**Workflow** entscheidet, wohin die Teile gehen: **Neuer Workflow** baut einen Workflow, dessen
+Schritte den Quell-Ebenen der Datei folgen, und ein gewählter bestehender Workflow nimmt alle
+importierten Teile auf.
 
-Aktiviere im Dialog **Importierte Ebenen gruppieren**, um die Workflows pro Ebene beizubehalten und
-trotzdem alle importierten Teile in einer Gruppe zusammenzufassen. Die Gruppe lässt sich als Einheit
-verschieben, skalieren, ausrichten und spiegeln; nach dem Aufheben der Gruppierung bleibt jedes Teil
-in seinem Workflow.
+Bei **Neuer Workflow** erscheint daneben die **Ausführungsreihenfolge**: **Ebene für Ebene** läuft
+eine Ebene über die ganze Zeichnung, bevor die nächste beginnt, und **Teil für Teil** stellt jedes
+Teil durch alle seine Ebenen fertig. Teil für Teil passt zu Dateien, die die Ebenen jedes Teils
+zusammengruppieren, weil die Maschine dann ein Teil fertigstellt, statt jedes Teil einer Ebene
+loszuschneiden, bevor irgendetwas graviert wird. Die Gruppen, die eine Datei selbst mitbringt,
+bleiben in beiden Fällen erhalten und werden beim Neuladen wieder zugeordnet.
+
+## Den Typ eines Workflows ändern
+
+**Ausführungsreihenfolge** in den Workflow-Einstellungen ändert, wie ein bestehender Workflow seine
+Arbeit ausführt. Die Umwandlung fragt nach, wenn sie die Gesamtausführungsreihenfolge ändert, und
+ein Rückgängig stellt den alten Typ wieder her.
 
 ## Ausführungsreihenfolge und Hooks
 

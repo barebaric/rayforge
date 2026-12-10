@@ -26,7 +26,7 @@ from ruida_pa.ruidadriver.rd_gluescript import GlueScript
 
 from rayforge.core.doc import Doc
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.machine.driver.ruidarpa import rpa_encoder
 from rayforge.machine.driver.ruidarpa.rpa_encoder import RuidaRPAEncoder
 from rayforge.machine.models.laser import Laser
@@ -85,7 +85,7 @@ def doc():
 
 
 def _add_workflow(doc, name: str):
-    workflow = Workflow(name)
+    workflow = WorkflowByStep(name)
     workflow.setup_uid = doc.setups[0].uid
     doc.add_child(workflow)
     return workflow
@@ -1129,7 +1129,7 @@ class TestPowerCompensation:
         step1 = CutStep()
         step1.power = 0.5
         step1.extra["min_power"] = 0.35
-        setup2 = Workflow("Layer 2")
+        setup2 = WorkflowByStep("Layer 2")
         setup2.setup_uid = doc.setups[0].uid
         doc.add_child(setup2)
         setup2.extra["min_power"] = 0.4
@@ -1137,7 +1137,7 @@ class TestPowerCompensation:
 
         step2 = CutStep()
         step2.power = 0.5
-        setup3 = Workflow("Layer 3")
+        setup3 = WorkflowByStep("Layer 3")
         setup3.setup_uid = doc.setups[0].uid
         doc.add_child(setup3)
         setup3.extra["min_power"] = 0.4
@@ -2288,7 +2288,7 @@ class TestErrorHandling:
 
 def _plan_job(doc):
     """Return Ops for a small two-layer plan test job."""
-    workflow2 = Workflow("Layer 2")
+    workflow2 = WorkflowByStep("Layer 2")
     workflow2.setup_uid = doc.setups[0].uid
     doc.add_child(workflow2)
     ops = Ops()

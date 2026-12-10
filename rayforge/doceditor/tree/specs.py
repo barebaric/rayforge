@@ -338,14 +338,15 @@ def setup_spec(setup: Setup, depth: int, state: TreeState) -> NodeSpec:
 def workflow_spec(
     workflow: Workflow, depth: int, state: TreeState
 ) -> NodeSpec:
-    """The row for one workflow, with its colour and step summary."""
+    """The row for one workflow, with its class and colour."""
     return NodeSpec(
         kind="workflow",
         uid=workflow.uid,
         depth=depth,
         label=workflow.name,
+        icon=workflow.TYPE_ICON,
         color=workflow.color,
-        subtitle=_steps_subtitle(workflow),
+        subtitle=workflow.TYPELABEL,
         eye=True,
         on=workflow.visible,
         disabled=not workflow.enabled,
@@ -358,31 +359,6 @@ def workflow_spec(
 def workflow_children(workflow: Workflow) -> list[Step]:
     """The steps of *workflow*, in run order."""
     return list(workflow.steps)
-
-
-_MAX_SUBTITLE_STEPS = 3
-
-
-def _step_label(step: Step) -> str:
-    mode = step.get_operation_mode_short()
-    if not mode:
-        return step.name
-    return _("{name} ({mode})").format(name=step.name, mode=mode)
-
-
-def _steps_subtitle(workflow: Workflow) -> str:
-    if not workflow.steps:
-        return _("No steps")
-    steps = [step for step in workflow.steps if step.enabled]
-    if not steps:
-        return _("No enabled steps")
-    labels = [_step_label(step) for step in steps]
-    if len(labels) <= _MAX_SUBTITLE_STEPS:
-        return ", ".join(labels)
-    shown = ", ".join(labels[:_MAX_SUBTITLE_STEPS])
-    return _("{steps}, … [{n} more]").format(
-        steps=shown, n=len(labels) - _MAX_SUBTITLE_STEPS
-    )
 
 
 def step_spec(step: Step, depth: int, state: TreeState) -> NodeSpec:
@@ -432,8 +408,9 @@ def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
     """
     if not step.needs_workpieces:
         return []
+    uids = step.target_uids
     targets: list[Group | WorkPiece] = []
-    for uid in step.target_uids:
+    for uid in uids:
         item = doc.find_descendant_by_uid(uid)
         if isinstance(item, (Group, WorkPiece)):
             targets.append(item)
@@ -457,7 +434,7 @@ def target_spec(
         detail = ngettext("{n} part", "{n} parts", members).format(n=members)
         icon = _GROUP_ICON
     else:
-        detail = ""
+        detail = _target_detail(target)
         icon = _WORKPIECE_ICON
     return NodeSpec(
         kind="target",
@@ -474,3 +451,16 @@ def target_spec(
         multi_selectable=True,
         selected=state.selected_uid(target.uid),
     )
+
+
+def _target_detail(target: WorkPiece) -> str:
+    """What tells one part-target row from its siblings.
+
+    The parts of an imported file are named after their layer, so every
+    part in a group can be called CUT. A part inside a group names that
+    group instead, which is the name the user sees in the file.
+    """
+    parent = target.parent
+    if isinstance(parent, Group):
+        return parent.name
+    return ""

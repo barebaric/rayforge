@@ -44,8 +44,14 @@ def parse_workpiece_key(key: str) -> tuple[str, str] | None:
     return (parts[1], parts[2])
 
 
-def step_key(step_uid: str) -> str:
-    return SEP.join((_KIND_STEP, step_uid))
+def step_key(step_uid: str, run_index: int = 0) -> str:
+    """The aggregate node key of one run of a step.
+
+    A workflow may run the same step once per target, so the key carries
+    the run's position among that step's runs. The first run is index
+    zero, which is the only run a step-by-step workflow has.
+    """
+    return SEP.join((_KIND_STEP, step_uid, str(run_index)))
 
 
 def command_key(step_uid: str) -> str:
@@ -78,9 +84,16 @@ def parse_stock_key(key: str) -> str | None:
 
 
 def parse_step_key(key: str) -> str | None:
-    """Parse a step aggregate key into its step uid."""
+    """Parse a step aggregate key into its step uid.
+
+    The run index is not part of the answer: every run of a step belongs
+    to the same step. Two-part keys are accepted as the form written
+    before a step could run more than once.
+    """
     parts = key.split(SEP)
-    if len(parts) != 2 or parts[0] != _KIND_STEP or not parts[1]:
+    if len(parts) not in (2, 3) or parts[0] != _KIND_STEP or not parts[1]:
+        return None
+    if len(parts) == 3 and not parts[2].isdigit():
         return None
     return parts[1]
 

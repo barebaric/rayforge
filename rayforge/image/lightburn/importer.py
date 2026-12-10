@@ -946,7 +946,7 @@ class LightBurnImporter(Importer):
             if not config:
                 continue
             if self._cut_setting_kinds.get(layer_idx) == "image":
-                config["_is_image_layer"] = True
+                config["step_type"] = "EngraveStep"
                 # EngraveStep modulates between min_power_level /
                 # max_power_level; LightBurn's power is the raster
                 # ceiling, so mirror it into max_power_level as well.

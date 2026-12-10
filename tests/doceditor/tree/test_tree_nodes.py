@@ -7,7 +7,7 @@ from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByPart, WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.nodes import build_rows, node_registry
 from rayforge.doceditor.tree.specs import (
@@ -87,7 +87,11 @@ def find_step_row(doc, step):
 def doc() -> Doc:
     doc = Doc()
 
-    parts_workflow = doc.workflows[0]
+    # Steps name their own targets, which these tests scope differently.
+    parts_workflow = WorkflowByStep("Parts")
+    parts_workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(parts_workflow)
+    doc.remove_child(doc.workflows[0])
     ribs = Group("Ribs")
     doc.add_child(ribs)
     rib_left = WorkPiece("Rib L")
@@ -107,7 +111,7 @@ def doc() -> Doc:
     inner.set_target_uids([rib_left.uid, rib_right.uid])
     parts_workflow.add_step(inner)
 
-    names_workflow = Workflow("Names")
+    names_workflow = WorkflowByStep("Names")
     names_workflow.setup_uid = doc.setups[0].uid
     doc.add_child(names_workflow)
     name = WorkPiece("Fuselage name")
@@ -181,11 +185,15 @@ def test_workpiece_spec(doc):
 
 
 def test_step_targets_respects_step_scoping(doc):
+    """A step that names its own targets runs for only those."""
     workflow = doc.workflows[0]
     assert workflow is not None
     outer, inner = workflow.steps
+    outer.set_target_uids(
+        [wp.uid for wp in doc.all_workpieces if wp.name != "Fuselage name"]
+    )
+    inner.set_target_uids([wp.uid for wp in doc.all_workpieces[:2]])
 
-    # A step without a filter applies to all of the workflow's parts.
     assert [item.name for item in step_targets(outer, doc)] == [
         "Rib L",
         "Rib R",
@@ -195,6 +203,27 @@ def test_step_targets_respects_step_scoping(doc):
         "Rib L",
         "Rib R",
     ]
+
+
+def test_a_new_step_targets_every_part_of_its_workflow():
+    """A step added without targets takes the workflow's own."""
+    doc = Doc()
+    doc.remove_child(doc.workflows[0])
+    part = WorkPiece("P")
+    doc.add_child(part)
+    workflow = WorkflowByStep("Stepwise")
+    workflow.setup_uid = doc.setups[0].uid
+    doc.add_child(workflow)
+    first = CutStep(name="First")
+    second = CutStep(name="Second")
+    workflow.add_step(first)
+    workflow.add_step(second)
+
+    assert first.target_uids == [part.uid]
+    assert second.target_uids == [part.uid]
+
+    assert [item.name for item in step_targets(first, doc)] == ["P"]
+    assert [item.name for item in step_targets(second, doc)] == ["P"]
 
 
 def test_step_targets_is_empty_for_geometry_less_steps(doc):
@@ -247,10 +276,11 @@ def test_workflow_spec(doc):
     workflow = parts.workflows[0]
     spec = workflow_spec(workflow, 1, _state(doc))
     assert spec.kind == "workflow"
-    assert spec.label == "Workflow 1"
+    assert spec.label == "Parts"
     assert spec.color == workflow.color
     assert spec.detail == ""
-    assert spec.subtitle == "Contour outer, Contour inner"
+    assert spec.subtitle == "Step by Step"
+    assert spec.icon == "layers-symbolic"
     assert spec.multi_selectable is False
     assert spec.has_children is True
     # A workflow starts unfolded, like it always has in the tree.
@@ -267,23 +297,14 @@ def test_workflow_spec(doc):
     assert spec.disabled is True
 
 
-def test_workflow_spec_truncates_the_step_subtitle(doc):
-    workflow = doc.workflows[0]
-    workflow.add_step(CutStep(name="Third"))
-    workflow.add_step(CutStep(name="Fourth"))
+def test_workflow_spec_shows_the_run_order(doc):
+    partwise = WorkflowByPart("Partwise")
+    doc.add_child(partwise)
 
-    spec = workflow_spec(workflow, 1, _state(doc))
+    spec = workflow_spec(partwise, 1, _state(doc))
 
-    assert spec.subtitle == ("Contour outer, Contour inner, Third, … [1 more]")
-
-
-def test_workflow_spec_includes_the_operation_mode(doc):
-    workflow = doc.workflows[1]
-    workflow.set_steps([DitherEngraveStep(name="Engrave")])
-
-    spec = workflow_spec(workflow, 1, _state(doc))
-
-    assert spec.subtitle == "Engrave (Dither)"
+    assert spec.subtitle == "Part by Part"
+    assert spec.icon == "batch-symbolic"
 
 
 def test_workflow_spec_without_steps_has_no_children(doc):
@@ -310,7 +331,9 @@ def test_target_spec(doc):
     assert spec.icon == "model-symbolic"
     assert spec.eye is True and spec.on is True
     assert spec.multi_selectable is True
-    assert spec.detail == ""
+    # A part row says which group holds it: imported parts are all
+    # named after their layer, so the group is what tells them apart.
+    assert spec.detail == "Ribs"
 
     spec = target_spec(
         (workflow.steps[0], fuselage),
@@ -331,6 +354,21 @@ def test_target_spec(doc):
         ).on
         is False
     )
+
+
+def test_a_target_inside_a_group_names_its_group(doc):
+    """Every part of one layer is called CUT, so the group tells them apart."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    part = doc.all_workpieces[0]
+    group = Group("Plate")
+    doc.add_child(group)
+    group.add_child(part)
+
+    spec = target_spec((step, part), 2, _state(doc, expanded=[step.uid]))
+
+    assert spec.label == part.name
+    assert spec.detail == "Plate"
 
 
 def test_target_spec_selection(doc):

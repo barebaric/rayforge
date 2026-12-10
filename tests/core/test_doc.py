@@ -13,7 +13,7 @@ from rayforge.core.step import Step
 from rayforge.core.step_registry import step_registry
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.registry import renderer_registry
 from rayforge.image.svg.renderer import SvgRenderer
@@ -843,7 +843,7 @@ def test_get_laser_uid_for_step_returns_none_for_unknown_uid(doc):
 
 def test_get_laser_uid_for_step_finds_step_in_second_workflow(doc):
     workflow1 = doc.workflows[0]
-    workflow2 = Workflow("Workflow 2")
+    workflow2 = WorkflowByStep("Workflow 2")
     workflow2.setup_uid = doc.setups[0].uid
     doc.add_child(workflow2)
 
@@ -872,7 +872,7 @@ def test_get_workflow_uid_for_step_returns_none_for_unknown_uid(doc):
 
 def test_get_workflow_uid_for_step_distinguishes_workflows(doc):
     workflow1 = doc.workflows[0]
-    workflow2 = Workflow("Workflow 2")
+    workflow2 = WorkflowByStep("Workflow 2")
     workflow2.setup_uid = doc.setups[0].uid
     doc.add_child(workflow2)
 
@@ -998,7 +998,7 @@ def test_coloring_spans_every_workflow_not_one():
     doc = Doc()
     workflows = []
     for index in range(4):
-        workflow = Workflow(f"W{index}")
+        workflow = WorkflowByStep(f"W{index}")
         workflow.setup_uid = doc.setups[0].uid
         workflows.append(workflow)
 

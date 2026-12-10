@@ -7,14 +7,18 @@ from rayforge.core.color import pick_contrasting_color
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import (
+    Workflow,
+    WorkflowByStep,
+    default_workflow,
+)
 from rayforge.core.workpiece import WorkPiece
 
 
 @pytest.fixture
 def workflow():
     """Provides a real, but detached, Workflow for unit testing."""
-    return Workflow("Test Workflow")
+    return WorkflowByStep("Test Workflow")
 
 
 def test_add_step_to_workflow(workflow):
@@ -103,7 +107,7 @@ def test_step_change_fires_workflow_descendant_updated_signal(workflow):
 
 def test_workflow_to_dict_serialization():
     """Tests serializing a Workflow to a dictionary."""
-    workflow = Workflow("Test Workflow")
+    workflow = WorkflowByStep("Test Workflow")
 
     step1 = Step("Step 1")
     step2 = Step("Step 2")
@@ -127,7 +131,7 @@ def test_workflow_ignores_a_saved_matrix():
     so a legacy value is dropped rather than preserved in ``extra`` and
     written back on the next save.
     """
-    data = Workflow("W").to_dict()
+    data = WorkflowByStep("W").to_dict()
     data["matrix"] = Matrix.translation(5, 10).to_list()
 
     restored = Workflow.from_dict(data)
@@ -139,7 +143,7 @@ def test_workflow_ignores_a_saved_matrix():
 
 def test_workflow_visibility_roundtrip():
     """Workflow visibility is independent from its enabled flag."""
-    workflow = Workflow("Hidden Workflow")
+    workflow = WorkflowByStep("Hidden Workflow")
     workflow.set_visible(False)
     workflow.set_enabled(False)
 
@@ -154,6 +158,7 @@ def test_workflow_from_dict_deserialization():
     workflow_dict = {
         "uid": "test-workflow-uid",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "name": "Deserialized Workflow",
         "matrix": [[1, 0, 10], [0, 1, 20], [0, 0, 1]],
         "children": [],
@@ -172,6 +177,7 @@ def test_workflow_from_dict_with_no_children():
     workflow_dict = {
         "uid": "empty-workflow-uid",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "name": "Empty Workflow",
         "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "children": [],
@@ -190,6 +196,7 @@ def test_workflow_from_dict_ignores_non_step_children():
     workflow_dict = {
         "uid": "mixed-workflow-uid",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "children": [
             {
@@ -227,7 +234,7 @@ def test_workflow_roundtrip_serialization():
     including the properties of child steps.
     """
     # Create a workflow with steps
-    original = Workflow("Roundtrip Workflow")
+    original = WorkflowByStep("Roundtrip Workflow")
 
     step1 = Step("Step 1")
     step1.set_cut_speed(2000)
@@ -267,6 +274,7 @@ def test_workflow_forward_compatibility_with_extra_fields():
     workflow_dict = {
         "uid": "workflow-forward-456",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "name": "Future Workflow",
         "matrix": Matrix.identity().to_list(),
         "children": [],
@@ -297,6 +305,7 @@ def test_workflow_backward_compatibility_with_missing_optional_fields():
     minimal_dict = {
         "uid": "workflow-backward-789",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "matrix": Matrix.identity().to_list(),
         "children": [],
     }
@@ -410,12 +419,17 @@ def test_a_new_step_inherits_the_groups_not_their_parts():
     assert second.target_uids == [group.uid]
 
 
-def test_the_base_workflow_keeps_targets_on_its_steps():
-    _doc, workflow, _group, _left = _doc_with_group()
+def test_a_workflow_keeps_targets_on_its_steps():
+    """Assigning a target to the workflow writes it to every step."""
+    _doc, workflow, group, _left = _doc_with_group()
+    step = Step(typelabel="Contour", name="Cut")
+    workflow.add_child(step)
 
-    assert workflow.can_hold_targets() is False
-    with pytest.raises(NotImplementedError):
-        workflow.add_target("x")
+    workflow.add_target(group.uid)
+    assert group.uid in step.target_uids
+
+    workflow.remove_target(group.uid)
+    assert group.uid not in step.target_uids
 
 
 def test_loading_steps_in_bulk_colors_them_all_differently():
@@ -426,7 +440,8 @@ def test_loading_steps_in_bulk_colors_them_all_differently():
     which showed up as identical toolpaths in a freshly opened file.
     """
     doc = Doc()
-    workflow = doc.workflows[0]
+    workflow = default_workflow("W")
+    doc.add_child(workflow)
     steps = [Step(typelabel="Contour", name=f"S{i}") for i in range(4)]
 
     workflow.set_children(steps)
@@ -439,7 +454,8 @@ def test_loading_steps_in_bulk_colors_them_all_differently():
 def test_a_bulk_load_keeps_colors_the_file_already_had():
     """A colored step was chosen, so a load must not recolor it."""
     doc = Doc()
-    workflow = doc.workflows[0]
+    workflow = default_workflow("W")
+    doc.add_child(workflow)
     chosen = Step(typelabel="Contour", name="Chosen")
     chosen.set_color("#123456")
     fresh = Step(typelabel="Contour", name="Fresh")
@@ -467,7 +483,7 @@ def test_a_detached_workflow_leaves_coloring_to_the_document():
     pick the same first color as every other layer. It defers instead,
     and the document colors them all once they are attached.
     """
-    workflow = Workflow("Detached")
+    workflow = WorkflowByStep("Detached")
     step = Step(typelabel="Contour", name="S")
     workflow.add_step(step)
 

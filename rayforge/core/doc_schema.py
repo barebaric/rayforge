@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 5
+CURRENT_DOC_SCHEMA_VERSION = 6
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -594,12 +594,33 @@ def _migrate_v4_to_v5(data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _migrate_v5_to_v6(data: dict[str, Any]) -> dict[str, Any]:
+    """Gives every workflow an explicit ``workflow_type``.
+
+    Before this version a workflow had no class of its own: every one
+    ran step by step. Writing the class here keeps the model free of a
+    migration branch and lets an unknown type from a newer build stay in
+    ``extra``.
+    """
+    result = copy.deepcopy(data)
+
+    def _add_type(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            if item.get("type") == "workflow" and "workflow_type" not in item:
+                item["workflow_type"] = "WorkflowByStep"
+            _add_type(item.get("children") or [])
+
+    _add_type(result.get("children") or [])
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
     4: _migrate_v3_to_v4,
     5: _migrate_v4_to_v5,
+    6: _migrate_v5_to_v6,
 }
 
 

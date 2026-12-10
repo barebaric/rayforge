@@ -80,6 +80,24 @@ ajustes, activarlo o desactivarlo, o eliminarlo. El botón **+** de la cabecera 
 un flujo de trabajo con el siguiente color de la paleta; la muestra de color de al lado te permite
 elegir primero un color personalizado.
 
+### Tipos de flujo de trabajo
+
+El tipo de un flujo de trabajo decide en qué orden la máquina hace su trabajo. **Orden de
+ejecución** en los ajustes del flujo de trabajo elige entre dos:
+
+- **Paso a paso** — cada paso se ejecuta para las piezas que nombra, antes de que empiece el
+  siguiente. Es la opción predeterminada y sigue funcionando como siempre.
+- **Pieza a pieza** — cada pieza se termina antes de que empiece la siguiente, ejecutando los pasos
+  que la nombran.
+
+Ambos tipos mantienen los objetivos en los pasos: cada paso nombra sus propias piezas, de modo que
+un paso puede cubrir tres piezas y el siguiente una sola. Elegir Pieza a pieza solo cambia el orden
+en que se ejecutan los pasos; no mueve las piezas a una lista compartida.
+
+Convertir un flujo de trabajo a otro tipo conserva sus pasos, piezas, color, configuración e
+identidad. El diálogo avisa cuando la conversión cambia el orden de ejecución general, y la
+conversión se deshace en un solo paso.
+
 ### Ajustes del flujo de trabajo
 
 Selecciona un flujo de trabajo y abre **Ajustes del flujo de trabajo…** desde su menú contextual, o
@@ -105,11 +123,19 @@ divide la importación el archivo — sus capas propias, sus colores o nada — 
 de trabajo. Las piezas siempre conservan la estructura que tiene el archivo.
 
 Con un origen de capas o de colores, el diálogo lista esas capas con un interruptor para cada una.
-Todas las piezas de una capa de origen permanecen en el mismo flujo de trabajo. Un flujo de trabajo
-reutilizado conserva su color existente.
+Una capa de origen se convierte en un paso, así que todas las piezas de una capa se ejecutan juntas.
+Un flujo de trabajo reutilizado conserva su color existente.
 
-**Nuevos flujos de trabajo** decide adónde van las piezas: activado, cada capa de origen recibe su
-propio flujo de trabajo; desactivado, las piezas se añaden a los flujos existentes por orden.
+**Flujo de trabajo** decide adónde van las piezas: **Nuevo flujo de trabajo** crea un flujo nuevo
+cuyos pasos siguen las capas de origen del archivo, y elegir un flujo existente añade todas las
+piezas importadas a él.
+
+Mientras está elegido **Nuevo flujo de trabajo**, al lado aparece **Orden de ejecución**: **Paso a
+paso** ejecuta una capa en todo el dibujo antes de la siguiente, y **Pieza por pieza** termina cada
+pieza pasando por todas sus capas primero. Pieza por pieza encaja con un archivo que agrupa las
+capas de cada pieza, porque así la máquina completa una pieza en lugar de cortar sueltas todas las
+piezas de una capa antes de grabar ninguna. Los grupos que el propio archivo trae se conservan en
+ambos casos y se vuelven a emparejar al recargar el archivo.
 
 ## Orden de ejecución y hooks
 

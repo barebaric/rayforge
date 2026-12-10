@@ -640,6 +640,29 @@ class TestReloadGroups:
         assert report.error is None
         assert report.updated == 1
 
+    def test_a_new_layer_becomes_a_step_of_the_workflow(
+        self, editor, tmp_path
+    ):
+        """A layer the file gained runs in the workflow that has the rest."""
+        path = _write(tmp_path / "a.svg", PAGE_80, RED_RECT)
+        asset = _import(editor, path, _color_spec())
+        (workflow,) = editor.doc.workflows
+        steps_before = list(workflow.steps)
+
+        _write(path, PAGE_80, RED_RECT, BLUE_CIRCLE)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        assert report.added == 1
+        assert list(workflow.steps)[: len(steps_before)] == steps_before
+        new_steps = workflow.steps[len(steps_before) :]
+        assert new_steps
+        blue = _by_layer_id(editor.doc, asset)["#0000ff"]
+        assert all(blue.uid in step.target_uids for step in new_steps)
+
+        editor.history_manager.undo()
+        assert workflow.steps == steps_before
+
     def test_the_group_id_survives_a_save(self):
         import_group = Group(name="Plate")
         import_group.import_group_id = "dxf-insert-0"

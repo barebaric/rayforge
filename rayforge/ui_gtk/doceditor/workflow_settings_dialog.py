@@ -7,6 +7,7 @@ from blinker import Signal
 from gi.repository import Adw, Gtk
 
 from ...core.workflow import Workflow
+from ...core.workflow_registry import workflow_registry
 from ..icons import get_icon
 from ..shared.color_row import ColorRow
 from ..shared.patched_dialog_window import PatchedDialogWindow
@@ -15,7 +16,13 @@ from .workflow_post_processors import WorkflowPostProcessorGroup
 from .workflow_step_list import WorkflowStepList
 
 if TYPE_CHECKING:
+    from ...core.workflow import Workflow as WorkflowType
     from ...doceditor.editor import DocEditor
+
+
+def _workflow_type_label(workflow_cls: type["WorkflowType"]) -> str:
+    """The short name a workflow class is listed under."""
+    return workflow_cls.TYPELABEL or workflow_cls.__name__
 
 
 class WorkflowSettingsDialog(PatchedDialogWindow):
@@ -111,6 +118,30 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
                 )
         self.setup_row.connect("notify::selected", self._on_setup_changed)
         general_group.add(self.setup_row)
+
+        self._workflow_types: list[type[Workflow]] = list(
+            workflow_registry.all()
+        )
+        labels = [
+            _workflow_type_label(workflow_cls)
+            for workflow_cls in self._workflow_types
+        ]
+        self.workflow_type_row = Adw.ComboRow(
+            title=_("Run order"),
+            model=Gtk.StringList.new(labels),
+        )
+        current_name = type(self.workflow).__name__
+        self.workflow_type_row.set_selected(Gtk.INVALID_LIST_POSITION)
+        for index, workflow_cls in enumerate(self._workflow_types):
+            if workflow_cls.__name__ == current_name:
+                self.workflow_type_row.set_selected(index)
+                break
+        self._update_workflow_type_subtitle()
+        self.workflow_type_row.set_sensitive(self.editor is not None)
+        self.workflow_type_row.connect(
+            "notify::selected", self._on_workflow_type_changed
+        )
+        general_group.add(self.workflow_type_row)
 
         self.color_row = ColorRow(
             title=_("Workflow Color"),
@@ -279,3 +310,117 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
             self.editor.workflow.set_workflow_enabled(self.workflow, enabled)
         else:
             self.workflow.set_enabled(enabled)
+
+    def _update_workflow_type_subtitle(self):
+        """Shows what the selected workflow class does, under its name."""
+        index = self.workflow_type_row.get_selected()
+        if not 0 <= index < len(self._workflow_types):
+            self.workflow_type_row.set_subtitle(
+                self.workflow.DESCRIPTION
+                or _("In what order this workflow runs its work")
+            )
+            return
+        description = self._workflow_types[index].DESCRIPTION
+        self.workflow_type_row.set_subtitle(
+            description or _("In what order this workflow runs its work")
+        )
+
+    def _on_workflow_type_changed(self, row: Adw.ComboRow, _param):
+        """Swaps the workflow for a converted one of another class.
+
+        A conversion changes how the same work runs, so the warnings say
+        what changes before it happens. The dialog follows the new
+        workflow, because the old object is no longer in the document.
+        """
+        if self._is_initializing or self.editor is None:
+            return
+        index = row.get_selected()
+        if not 0 <= index < len(self._workflow_types):
+            return
+        self._update_workflow_type_subtitle()
+        workflow_cls = self._workflow_types[index]
+        if type(self.workflow) is workflow_cls:
+            return
+        warnings = workflow_cls.conversion_warnings()
+        if not warnings:
+            self._apply_workflow_type(workflow_cls)
+            return
+        self._confirm_conversion(workflow_cls, warnings)
+
+    def _apply_workflow_type(self, workflow_cls: type[Workflow]):
+        """Converts the workflow and follows the object that replaces it.
+
+        The old workflow leaves the document, so its parent is read
+        before the conversion. Every part of the dialog that holds a
+        workflow reference is rebound to the replacement; otherwise the
+        open dialog would keep editing a detached object.
+        """
+        editor = self.editor
+        if editor is None:
+            return
+        old = self.workflow
+        parent = old.parent
+        if parent is None:
+            return
+        editor.workflow.set_workflow_type(old, workflow_cls)
+        replacement = next(
+            (
+                child
+                for child in parent.children
+                if child.uid == old.uid and child is not old
+            ),
+            None,
+        )
+        if not isinstance(replacement, Workflow):
+            return
+        self._disconnect_workflow_signals()
+        self.workflow = replacement
+        self._connect_workflow_signals()
+        if self.step_list is not None:
+            self.step_list.set_workflow(replacement)
+        self.post_processor_group.set_workflow(replacement)
+        self._sync_steps_state()
+
+    @staticmethod
+    def _build_warnings(warnings: list[str]) -> Gtk.Widget:
+        """The conversion's warnings, one wrapped row each."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        for warning in warnings:
+            label = Gtk.Label(label=warning, wrap=True, xalign=0)
+            box.append(label)
+        return box
+
+    def _confirm_conversion(
+        self, workflow_cls: type[Workflow], warnings: list[str]
+    ):
+        """Asks before a conversion that changes the overall run order."""
+        dialog = Adw.AlertDialog(heading=_("Change the run order?"))
+        dialog.set_extra_child(self._build_warnings(warnings))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("change", _("Change"))
+        dialog.set_response_appearance(
+            "change", Adw.ResponseAppearance.SUGGESTED
+        )
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+
+        def on_response(_dialog, response_id: str):
+            if response_id == "change":
+                self._apply_workflow_type(workflow_cls)
+            else:
+                self._select_current_workflow_type()
+
+        dialog.connect("response", on_response)
+        dialog.present(self)
+
+    def _select_current_workflow_type(self):
+        """Puts the combo back on the workflow's actual class."""
+        self._is_initializing = True
+        current_name = type(self.workflow).__name__
+        self.workflow_type_row.set_selected(Gtk.INVALID_LIST_POSITION)
+        for index, workflow_cls in enumerate(self._workflow_types):
+            if workflow_cls.__name__ == current_name:
+                self.workflow_type_row.set_selected(index)
+                break
+        self._update_workflow_type_subtitle()
+        self._is_initializing = False

@@ -10,6 +10,7 @@ from gi.repository import Adw, Gio, GLib
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -59,12 +60,13 @@ def _start_interactive_import(
 
     # Define the handler locally to capture context from its closure.
     def on_dialog_response(
-        sender, *, response_id: str, spec: VectorizationSpec
+        sender, *, response_id: str, spec: VectorizationSpec, run_order=None
     ):
         _on_import_dialog_response(
             sender,
             response_id,
             spec,
+            run_order,
             win,
             editor,
             file_path,
@@ -81,6 +83,7 @@ def _on_import_dialog_response(
     dialog,
     response_id: str,
     spec: VectorizationSpec,
+    run_order: RunOrder | None,
     win: MainWindow,
     editor: DocEditor,
     file_path: Path,
@@ -94,7 +97,7 @@ def _on_import_dialog_response(
             f"Executing final import for {file_path} with spec: {spec}"
         )
         editor.file.load_file_from_path(
-            file_path, mime_type, spec, position_mm
+            file_path, mime_type, spec, position_mm, run_order
         )
         win.item_revealer.set_reveal_child(False)
 

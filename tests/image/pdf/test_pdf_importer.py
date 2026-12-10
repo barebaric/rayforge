@@ -9,9 +9,14 @@ from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
-from rayforge.core.vectorization_spec import PassthroughSpec, TraceSpec
+from rayforge.core.vectorization_spec import (
+    PassthroughSpec,
+    RunOrder,
+    TraceSpec,
+)
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.pdf.importer import PdfImporter
+from rayforge.image.pdf.pdf_vector import PdfVectorImporter
 from rayforge.image.pdf.renderer import PDF_RENDERER
 
 
@@ -175,6 +180,23 @@ class TestPdfImporter:
         wp = cast(WorkPiece, import_result.payload.items[0])
         assert wp.boundaries is not None
         assert not wp.boundaries.is_empty()
+
+    def test_facade_forwards_the_run_order_to_the_delegate(self, monkeypatch):
+        """The importer entry point passes the run order positionally."""
+        seen = {}
+
+        def fake(self, spec=None, run_order=None):
+            seen["run_order"] = run_order
+
+        monkeypatch.setattr(PdfVectorImporter, "get_doc_items", fake)
+        importer = PdfImporter(b"")
+
+        result = importer.get_doc_items(
+            PassthroughSpec(), RunOrder.LAYER_BY_LAYER
+        )
+
+        assert result is None
+        assert seen["run_order"] is RunOrder.LAYER_BY_LAYER
 
     def test_facade_delegates_to_trace_importer_with_trace_spec(
         self, shapes_pdf_data: bytes

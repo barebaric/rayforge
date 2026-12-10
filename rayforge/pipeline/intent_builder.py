@@ -92,25 +92,27 @@ class IntentBuilder(
         workflows = doc.workflows_in(self._setup_uids)
         nodes: list[NodeRequest] = []
 
-        step_compute_inputs = self._build_compute_nodes(workflows, nodes)
+        runs = self._build_compute_nodes(workflows, nodes)
 
         # Collect every workpiece compute key alongside its workpiece
         # so each stock fold node can depend on the workpiece compute
-        # nodes whose world AABB intersects the stock.
-        wp_compute_keys: list[tuple[str, WorkPiece]] = [
-            (wp_key, wp)
-            for inputs in step_compute_inputs.values()
-            for wp_key, _token, wp in inputs
-            if wp is not None
-        ]
+        # nodes whose world AABB intersects the stock. A step that runs
+        # for the same part more than once shares one compute node, so
+        # the keys are deduplicated.
+        wp_compute_keys: list[tuple[str, WorkPiece]] = list(
+            {
+                wp_key: wp
+                for run in runs
+                for wp_key, _token, wp in run.inputs
+                if wp is not None
+            }.items()
+        )
         self._build_stock_fold_nodes(doc, wp_compute_keys, nodes)
         self._build_rotary_fold_nodes(doc, wp_compute_keys, nodes)
 
-        step_tokens = self._build_step_aggregates(
-            workflows, step_compute_inputs, nodes
-        )
-        if step_tokens:
-            self._build_job_node(doc, nodes, step_tokens)
-            self._build_machine_transform_node(doc, nodes, step_tokens)
-            self._build_encoder_node(doc, nodes, step_tokens)
+        step_runs = self._build_step_aggregates(runs, nodes)
+        if step_runs:
+            self._build_job_node(doc, nodes, step_runs)
+            self._build_machine_transform_node(doc, nodes, step_runs)
+            self._build_encoder_node(doc, nodes, step_runs)
         return nodes

@@ -9,10 +9,11 @@ from ..core.item import IContentItem
 from ..core.setup import Setup
 from ..core.undo import (
     ChangePropertyCommand,
+    Command,
     DictItemCommand,
 )
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
-from ..core.workflow import Workflow
+from ..core.workflow import Workflow, default_workflow
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
 
@@ -20,6 +21,41 @@ if TYPE_CHECKING:
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
+
+
+class ReplaceWorkflowCommand(Command):
+    """Swaps one workflow for another in its parent, keeping its place.
+
+    The dialog converts a workflow to another class and the new
+    object takes the old one's position, so the document's run order is
+    unchanged. The new workflow carries the same uid, so anything that
+    referred to the old one refers to this one afterwards.
+    """
+
+    def __init__(
+        self,
+        old: Workflow,
+        new: Workflow,
+        name: str | None = None,
+    ):
+        super().__init__(name)
+        self.old = old
+        self.new = new
+        self.parent = old.parent
+
+    def _swap(self, incoming: Workflow, outgoing: Workflow) -> None:
+        """Puts *incoming* where *outgoing* sits, keeping its position."""
+        if self.parent is None or outgoing not in self.parent.children:
+            return
+        children = list(self.parent.children)
+        children[children.index(outgoing)] = incoming
+        self.parent.set_children(children)
+
+    def execute(self) -> None:
+        self._swap(self.new, self.old)
+
+    def undo(self) -> None:
+        self._swap(self.old, self.new)
 
 
 class WorkflowCmd:
@@ -43,17 +79,23 @@ class WorkflowCmd:
         """
         if not isinstance(source_layer, SourceLayerInfo):
             return None
-        workflow = Workflow(name=source_layer.name)
+        workflow = default_workflow(source_layer.name)
         workflow.setup_uid = setup.uid
         if source_layer.settings:
             ItemAssembler.apply_settings_to_workflow(
-                workflow, source_layer.name, source_layer.settings
+                workflow,
+                source_layer.name,
+                source_layer.settings,
+                name_is_color=source_layer.name_is_color,
             )
         else:
             self._editor.step.add_default_steps_for_workflow(workflow, targets)
         if not workflow.steps:
             ItemAssembler.apply_settings_to_workflow(
-                workflow, source_layer.name, {}
+                workflow,
+                source_layer.name,
+                {},
+                name_is_color=source_layer.name_is_color,
             )
         uids = [target.uid for target in targets]
         for step in workflow.steps:
@@ -198,3 +240,28 @@ class WorkflowCmd:
         """Picks a palette color no workflow in the document uses."""
         used = {workflow.color for workflow in self._editor.doc.workflows}
         return pick_unused_color(used)
+
+    def set_workflow_type(
+        self, workflow: Workflow, workflow_cls: type[Workflow]
+    ):
+        """Gives a workflow another class, undoably.
+
+        The workflow is converted, not rebuilt: its steps, targets,
+        color, setup and uid carry over, so only the rules for what runs
+        when change. The converted workflow replaces the old one in the
+        document, and the replacement is a single undo step.
+        """
+        if type(workflow) is workflow_cls:
+            return
+        converted = workflow_cls.from_workflow(workflow)
+        # The replacement takes the old steps' place, so it keeps their
+        # uids: tree state, an open step dialog and cached keys still
+        # name the same step.
+        for old_step, new_step in zip(workflow.steps, converted.steps):
+            new_step.uid = old_step.uid
+        cmd = ReplaceWorkflowCommand(
+            old=workflow,
+            new=converted,
+            name=_("Change workflow type"),
+        )
+        self._editor.history_manager.execute(cmd)

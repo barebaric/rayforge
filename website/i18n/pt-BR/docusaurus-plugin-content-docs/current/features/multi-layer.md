@@ -78,6 +78,24 @@ configurações, ativá-lo ou desativá-lo, ou excluí-lo. O botão **+** no cab
 um fluxo de trabalho com a próxima cor da paleta; a amostra de cor ao lado permite escolher primeiro
 uma cor personalizada.
 
+### Tipos de fluxo de trabalho
+
+O tipo de um fluxo de trabalho decide em que ordem a máquina faz seu trabalho. A **Ordem de
+execução** nas configurações do fluxo de trabalho escolhe entre duas:
+
+- **Passo a passo** — cada passo é executado para as peças que nomeia, antes de o próximo começar. É
+  o padrão e continua funcionando como sempre.
+- **Peça a peça** — cada peça é concluída antes de a próxima começar, executando os passos que a
+  nomeiam.
+
+Os dois tipos mantêm os alvos nos passos: cada passo nomeia suas próprias peças, de modo que um
+passo pode cobrir três peças e o próximo apenas uma. Escolher Peça a peça muda apenas a ordem em que
+os passos são executados; não move as peças para uma lista compartilhada.
+
+Converter um fluxo de trabalho para outro tipo mantém seus passos, peças, cor, configuração e
+identidade. O diálogo avisa quando a conversão muda a ordem de execução geral, e a conversão é
+desfeita em um único passo.
+
 ### Configurações do fluxo de trabalho
 
 Selecione um fluxo de trabalho e abra **Configurações do fluxo de trabalho…** no menu de contexto,
@@ -102,11 +120,19 @@ importação divide o arquivo — suas camadas próprias, suas cores ou nada —
 de trabalho. As peças sempre mantêm a estrutura que o arquivo tem.
 
 Com uma origem de camadas ou de cores, o diálogo lista essas camadas com um interruptor para cada
-uma. Todas as peças de uma camada de origem permanecem no mesmo fluxo de trabalho. Um fluxo de
-trabalho reutilizado mantém sua cor existente.
+uma. Uma camada de origem se torna um passo, então todas as peças de uma camada são executadas
+juntas. Um fluxo de trabalho reutilizado mantém sua cor existente.
 
-**Novos fluxos de trabalho** decide para onde vão as peças: ativado, cada camada de origem recebe
-seu próprio fluxo de trabalho; desativado, as peças são adicionadas aos fluxos existentes em ordem.
+**Fluxo de trabalho** decide para onde vão as peças: **Novo fluxo de trabalho** cria um fluxo novo
+cujos passos seguem as camadas de origem do arquivo, e escolher um fluxo existente adiciona todas as
+peças importadas a ele.
+
+Enquanto **Novo fluxo de trabalho** está escolhido, **Ordem de execução** aparece ao lado: **Passo a
+passo** executa uma camada em todo o desenho antes da próxima, e **Peça por peça** conclui cada peça
+em todas as suas camadas primeiro. Peça por peça combina com um arquivo que agrupa as camadas de
+cada peça, porque a máquina então conclui uma peça em vez de cortar soltas todas as peças de uma
+camada antes de gravar qualquer uma. Os grupos que o próprio arquivo traz são mantidos nos dois
+casos e correspondidos novamente quando o arquivo é recarregado.
 
 ## Ordem de execução e hooks
 

@@ -10,7 +10,7 @@ import logging
 import pytest
 
 from rayforge.core.doc import Doc
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import Workflow, WorkflowByStep
 from rayforge.pipeline.intent.context import canonical, hash_int
 from rayforge.pipeline.intent.machine_transform import (
     merge_post_processor_dicts,
@@ -172,7 +172,7 @@ def test_layer_entry_without_machine_default(isolated_machine):
 
 def test_post_processor_workflow_round_trip(isolated_machine):
     """Workflow.post_processors_dicts survive to_dict/from_dict."""
-    workflow = Workflow("Workflow")
+    workflow = WorkflowByStep("Workflow")
     workflow.post_processors_dicts = [dict(MESH_DICT)]
     restored = Workflow.from_dict(workflow.to_dict())
     assert restored.post_processors_dicts == [dict(MESH_DICT)]
@@ -186,30 +186,30 @@ def test_post_processor_workflow_round_trip(isolated_machine):
 def test_machine_transform_token_changes_with_mesh(isolated_machine):
     doc = Doc()
     builder = _builder(isolated_machine)
-    token_before = builder._machine_transform_token(doc, {})
+    token_before = builder._machine_transform_token(doc, [])
 
     isolated_machine.set_bed_mesh(_make_bed_mesh())
-    token_after = builder._machine_transform_token(doc, {})
+    token_after = builder._machine_transform_token(doc, [])
     assert token_before != token_after
 
 
 def test_machine_transform_token_changes_with_defaults(isolated_machine):
     doc = Doc()
     builder = _builder(isolated_machine)
-    token_before = builder._machine_transform_token(doc, {})
+    token_before = builder._machine_transform_token(doc, [])
 
     isolated_machine.default_post_processors_dicts = [dict(MESH_DICT)]
-    token_after = builder._machine_transform_token(doc, {})
+    token_after = builder._machine_transform_token(doc, [])
     assert token_before != token_after
 
 
 def test_machine_transform_token_changes_with_layer_override(isolated_machine):
     doc = Doc()
     builder = _builder(isolated_machine)
-    token_before = builder._machine_transform_token(doc, {})
+    token_before = builder._machine_transform_token(doc, [])
 
     doc.workflows[0].post_processors_dicts = [dict(MESH_DICT)]
-    token_after = builder._machine_transform_token(doc, {})
+    token_after = builder._machine_transform_token(doc, [])
     assert token_before != token_after
 
 

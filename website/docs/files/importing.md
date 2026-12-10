@@ -84,9 +84,17 @@ import always brings something in.
 
 ### Workflows
 
-**Workflow** decides where the imported parts go. **New Workflow** is the default: each source layer
-gets a workflow of its own, so imported content stays separate from what is already in the document.
-Choosing an existing workflow instead adds every imported part to it.
+**Workflow** decides where the imported parts go. **New Workflow** is the default: the import builds
+its own workflow with one step per source layer, so imported content stays separate from what is
+already in the document. Choosing an existing workflow instead adds every imported part to it.
+
+**Run order** appears while **New Workflow** is chosen, because it describes the workflow the import
+builds; an existing workflow already runs in its own order. It decides whether the layers run one
+after another (**Step by Step**) or whether each part is finished through all of its layers before
+the next part starts (**Part by Part**). Step by Step suits a file whose layers are stages of one
+job, such as cutting and engraving the same drawing. Part by Part suits a file whose groups hold the
+layers of each part: the machine then completes one part at a time instead of cutting every part of
+a layer loose before engraving any of them.
 
 The dialog looks the same for every format. What changes is what a format can express: a vector file
 offers its layers, a bitmap offers the trace settings, and a format with no choice of its own hides
@@ -95,6 +103,11 @@ the settings group altogether.
 ![Import dialog for DXF](/screenshots/import-dialog-dxf.webp)
 
 ![Import dialog for a bitmap](/screenshots/import-dialog-png.webp)
+
+Files that carry their own groups, such as DXF blocks and LightBurn files, are imported with that
+structure: the document tree shows the groups nested the way the file has them, and a part is listed
+under the group it belongs to. Moving or scaling a group moves everything inside it. Reloading the
+file after an edit keeps the groups and matches each part to its counterpart in the new version.
 
 ### Method 1: File Menu
 

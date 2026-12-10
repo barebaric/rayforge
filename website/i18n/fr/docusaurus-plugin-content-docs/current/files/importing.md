@@ -84,12 +84,27 @@ désactivé, de sorte qu'un import apporte toujours quelque chose.
 ### Workflows
 
 **Workflow** décide où vont les pièces importées. **Nouveau workflow** est la valeur par défaut :
-chaque calque source reçoit le sien, de sorte que le contenu importé reste séparé du reste du
-document. Choisir un workflow existant y ajoute toutes les pièces importées.
+l’importation crée son propre workflow avec une étape par calque source, de sorte que le contenu
+importé reste séparé du reste du document. Choisir un workflow existant y ajoute toutes les pièces
+importées.
+
+**Ordre d'exécution** apparaît tant que **Nouveau flux de travail** est choisi, car il décrit le
+flux que l'importation crée ; un flux existant s'exécute déjà dans son propre ordre. Il décide si
+les calques s'exécutent l'un après l'autre (**Étape par étape**) ou si chaque pièce est terminée sur
+tous ses calques avant de commencer la suivante (**Pièce par pièce**). Étape par étape convient à un
+fichier dont les calques sont des étapes d'un même travail, comme découper puis graver le même
+dessin. Pièce par pièce convient à un fichier dont les groupes réunissent les calques de chaque
+pièce.
 
 La boîte de dialogue est la même pour tous les formats. Ce qui change, c'est ce qu'un format peut
 exprimer : un fichier vectoriel propose ses calques, un bitmap propose les réglages de tracé, et un
 format sans choix propre masque entièrement le groupe de réglages.
+
+Les fichiers qui portent leurs propres groupes, comme les blocs DXF et les fichiers LightBurn, sont
+importés avec cette structure : l'arborescence du document montre les groupes imbriqués comme dans
+le fichier, et chaque pièce figure sous le groupe auquel elle appartient. Déplacer ou mettre à
+l'échelle un groupe déplace tout ce qu'il contient. Recharger le fichier après une modification
+conserve les groupes et associe chaque pièce à son homologue dans la nouvelle version.
 
 ### Méthode 1 : Menu Fichier
 

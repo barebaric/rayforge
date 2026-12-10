@@ -23,7 +23,7 @@ from .setup import Setup
 from .source_asset import SourceAsset
 from .step import Step
 from .stock import StockItem
-from .workflow import Workflow
+from .workflow import Workflow, default_workflow
 from .workpiece import WorkPiece, workpieces_in
 
 if TYPE_CHECKING:
@@ -98,7 +98,7 @@ class Doc(DocItem):
         setup = Setup(_("Setup {}").format(1))
         self.add_child(setup)
         self.active_setup_uid = setup.uid
-        workflow = Workflow(_("Workflow 1"))
+        workflow = default_workflow(_("Workflow 1"))
         workflow.setup_uid = setup.uid
         self.add_child(workflow)
 
@@ -197,7 +197,7 @@ class Doc(DocItem):
             if workflow.setup_uid not in setup_uids:
                 workflow.setup_uid = default_setup.uid
         if not self.workflows:
-            workflow = Workflow(_("Workflow 1"))
+            workflow = default_workflow(_("Workflow 1"))
             workflow.setup_uid = default_setup.uid
             self.add_child(workflow)
 
@@ -460,6 +460,22 @@ class Doc(DocItem):
         return [
             child for child in self.children if isinstance(child, Workflow)
         ]
+
+    def next_workflow_name(self, reserved: Iterable[str] = ()) -> str:
+        """A "Workflow N" name no workflow uses yet.
+
+        ``reserved`` names workflows a caller is about to add, so a
+        batch of new workflows gets distinct names before any of them
+        is in the document.
+        """
+        used = {workflow.name for workflow in self.workflows}
+        used.update(reserved)
+        number = len(self.workflows) + 1
+        while True:
+            name = _("Workflow {number}").format(number=number)
+            if name not in used:
+                return name
+            number += 1
 
     def _bump_mutation_revision(self, *_args: object, **_kwargs: object):
         """Advance the mutation counter (connected to bubbling signals)."""

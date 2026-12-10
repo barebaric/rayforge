@@ -1,0 +1,23 @@
+name: mcp
+display_name: "MCP Server"
+description: "Let an MCP client edit the open document over a local HTTP endpoint"
+long_description: |
+  A Model Context Protocol server for AI assistants and other MCP
+  clients.
+
+  - **Local only**: listens on 127.0.0.1, never on the network
+  - **Document editing**: read the document, import artwork, move,
+    resize and rotate parts, and manage workflows, steps and recipes
+  - **Undoable**: every change goes through Rayforge's undo history,
+    so Ctrl+Z works exactly as it does for edits made by hand
+  - **No machine control**: there is deliberately no tool that frames,
+    homes, jogs, starts a job, or otherwise moves the machine
+api_version: 26
+default_state: "disabled"
+author:
+  name: "Rayforge Team"
+  email: "noreply@rayforge.org"
+provides:
+  frontend: "mcp_server.frontend"
+license:
+  name: "MIT"

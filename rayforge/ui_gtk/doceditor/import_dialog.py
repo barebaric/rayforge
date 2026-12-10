@@ -10,6 +10,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, GLib, Gtk
 from raygeo.geo import Matrix
 
 from ...context import get_context
+from ...core.color_preset import get_color_preset_mgr
 from ...core.group import Group
 from ...core.item import DocItem
 from ...core.source_asset import SourceAsset
@@ -17,9 +18,12 @@ from ...core.vectorization_spec import (
     LayerImportMode,
     LayerSource,
     PassthroughSpec,
+    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
+from ...core.workflow import Workflow
+from ...core.workflow_registry import workflow_registry
 from ...core.workpiece import WorkPiece
 from ...doceditor.file_cmd import PreviewResult
 from ...image.base_importer import ImporterFeature
@@ -125,7 +129,33 @@ class ImportDialog(PatchedDialogWindow):
             selected=0,
         )
         self.workflow_row.connect(
-            "notify::selected", self._schedule_preview_update
+            "notify::selected", self._on_workflow_changed
+        )
+
+        #: The workflow classes that define a run order, in the order
+        #: the chooser lists them.
+        self._run_order_workflows: list[type[Workflow]] = [
+            workflow_cls
+            for workflow_cls in workflow_registry.all()
+            if workflow_cls.RUN_ORDER is not None
+        ]
+        self._run_order_model = Gtk.StringList.new(
+            [
+                workflow_cls.TYPELABEL
+                for workflow_cls in self._run_order_workflows
+            ]
+        )
+        self.run_order_row = Adw.ComboRow(
+            title=_("Run order"),
+            subtitle=_(
+                "Step by Step runs each layer for all its parts; Part "
+                "by Part finishes each part before starting the next"
+            ),
+            model=self._run_order_model,
+            selected=0,
+        )
+        self.run_order_row.connect(
+            "notify::selected", self._on_run_order_changed
         )
 
         config = get_context().config
@@ -335,6 +365,7 @@ class ImportDialog(PatchedDialogWindow):
         self.workflows_group.set_visible(False)
         preferences_page.add(self.workflows_group)
         self.workflows_group.add(self.workflow_row)
+        self.workflows_group.add(self.run_order_row)
 
         self._trace_rows: list[Gtk.Widget] = []
         self.trace_group = self.import_group
@@ -401,6 +432,15 @@ class ImportDialog(PatchedDialogWindow):
         preview_frame.set_child(self.preview_area)
 
         # Initial Load & State
+        config = get_context().config
+        self._in_update = True
+        try:
+            self.run_order_row.set_selected(
+                self._run_order_index(config.import_run_order)
+            )
+        finally:
+            self._in_update = False
+
         self._load_initial_data()
         if initial_spec:
             self._apply_spec_to_widgets(initial_spec)
@@ -615,6 +655,21 @@ class ImportDialog(PatchedDialogWindow):
                 self._get_layer_source()
             )
 
+    def _on_workflow_changed(self, row, *args):
+        """A run order only means something for a workflow of its own."""
+        self._update_run_order_visibility()
+        self._schedule_preview_update()
+
+    def _update_run_order_visibility(self) -> None:
+        """Show the run order only when the import builds a workflow."""
+        self.run_order_row.set_visible(self._get_target_workflow_uid() is None)
+
+    def _on_run_order_changed(self, row, *args):
+        """Remember the choice: it is a preference, not a document fact."""
+        if not self._in_update:
+            get_context().config.set_import_run_order(self._get_run_order())
+        self._schedule_preview_update()
+
     @staticmethod
     def _color_rules_exist() -> bool:
         """Returns True if the user has defined any color rules."""
@@ -793,6 +848,39 @@ class ImportDialog(PatchedDialogWindow):
             return self._workflow_uids[idx]
         return None
 
+    @staticmethod
+    def _step_type_of_color(color: str) -> str | None:
+        """The step class the user's colour rules give a colour.
+
+        Phase 5 builds the steps and needs this to build the right one;
+        the rules are application state, so the dialog supplies the
+        lookup rather than the importer reaching for it.
+        """
+        preset = get_color_preset_mgr().get_preset(color)
+        return preset.step_type if preset is not None else None
+
+    def _run_order_index(self, run_order: RunOrder) -> int:
+        """The row index of the workflow class that performs *run_order*."""
+        for index, workflow_cls in enumerate(self._run_order_workflows):
+            if workflow_cls.RUN_ORDER is run_order:
+                return index
+        return 0
+
+    def _get_run_order(self) -> RunOrder:
+        """The order the import's workflow runs its work in.
+
+        The spec always carries one. When the import is merged into an
+        existing workflow this is not what governs the run -- that
+        workflow runs in its own order -- but the spec still records the
+        row's state, so re-opening the dialog shows what the user chose.
+        """
+        index = self.run_order_row.get_selected()
+        if 0 <= index < len(self._run_order_workflows):
+            run_order = self._run_order_workflows[index].RUN_ORDER
+            if run_order is not None:
+                return run_order
+        return RunOrder.LAYER_BY_LAYER
+
     def _populate_workflow_row(self) -> None:
         """Offer "New Workflow" and the document's existing workflows.
 
@@ -807,6 +895,7 @@ class ImportDialog(PatchedDialogWindow):
             [_("New Workflow")] + [wf.name for wf in workflows],
         )
         self.workflow_row.set_visible(True)
+        self._update_run_order_visibility()
 
     def _get_current_spec(self) -> VectorizationSpec:
         """
@@ -827,6 +916,7 @@ class ImportDialog(PatchedDialogWindow):
                 flatten_z=self.flatten_z_switch.get_active(),
                 repair_outlines=self.repair_switch.get_active(),
                 repair_tolerance_mm=self._repair_tolerance_mm(),
+                step_type_of_color=self._step_type_of_color,
                 ppi=ppi,
             )
         else:
@@ -866,6 +956,12 @@ class ImportDialog(PatchedDialogWindow):
                     self.workflow_row.set_selected(uids.index(target))
                 else:
                     self.workflow_row.set_selected(0)
+                self.run_order_row.set_selected(
+                    self._run_order_index(
+                        get_context().config.import_run_order
+                    )
+                )
+                self._update_run_order_visibility()
                 self.flatten_z_switch.set_active(spec.flatten_z)
                 self.repair_switch.set_active(spec.repair_outlines)
                 if spec.repair_tolerance_mm is not None:
@@ -1157,5 +1253,10 @@ class ImportDialog(PatchedDialogWindow):
     def _on_import_clicked(self, button):
         final_spec = self._get_current_spec()
         logger.debug(f"_on_import_clicked: {final_spec}")
-        self.response.send(self, response_id="import", spec=final_spec)
+        self.response.send(
+            self,
+            response_id="import",
+            spec=final_spec,
+            run_order=self._get_run_order(),
+        )
         self.close()
