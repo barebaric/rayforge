@@ -542,8 +542,11 @@ def _center_when_mapped(win: Gtk.Window, attempts: int) -> bool:
 def install_dialog_placement() -> None:
     """Present transient dialogs centered on their parent.
 
-    Xvfb runs no window manager, so dialogs would otherwise map at
-    the top-left corner instead of where a desktop WM places them.
+    Screenshots need a deterministic dialog position. A bare Xvfb
+    has no window manager to place dialogs at all, and a headless
+    GNOME session may leave new windows at the top-left corner, so
+    the harness centers them itself instead of relying on the
+    window manager's placement policy.
     """
     original_present = Gtk.Window.present
 
@@ -1654,16 +1657,15 @@ def _bootstrap_xvfb_session() -> None:
     Runs when the harness is used inside the composited Xvfb
     session: park the pointer so no widget is ever hovered (the
     Xvfb pointer starts on top of the window, and a tooltip shown
-    under a modal grab survives even a later pointer warp), place
-    unmanaged dialogs ourselves when no window manager is present,
-    and publish the desktop font, since the private session has no
-    XSettings provider.
+    under a modal grab survives even a later pointer warp), center
+    dialogs ourselves so their screenshots do not depend on the
+    window manager's placement policy, and publish the desktop
+    font, since the private session has no XSettings provider.
     """
     if not _under_xvfb():
         return
     park_mouse_pointer()
-    if not _wm_active():
-        install_dialog_placement()
+    install_dialog_placement()
     run_on_main_thread(_apply_gtk_font)
 
 
