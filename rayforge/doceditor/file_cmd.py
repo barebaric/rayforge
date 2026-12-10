@@ -5,7 +5,7 @@ import mimetypes
 import warnings
 import zipfile
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 from gettext import gettext as _
 from pathlib import Path
@@ -284,7 +284,13 @@ class FileCmd:
         spec: ImportSpec,
         preview_size_px: int,
     ) -> PreviewResult | None:
-        """Blocking implementation of preview generation."""
+        """Blocking implementation of preview generation.
+
+        A preview draws the parts the import makes, so it runs without
+        the spec's run order: the workflow it would build is not shown,
+        and the parts are the same either way.
+        """
+        spec = replace(spec, run_order=None)
         importer_cls, _ = self.get_importer_info(Path(filename), mime_type)
         if not importer_cls:
             return None
