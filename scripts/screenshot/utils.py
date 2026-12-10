@@ -65,6 +65,10 @@ SCREENSHOT_TOOLS = [
 T = TypeVar("T")
 
 
+class ScreenshotError(RuntimeError):
+    """Raised when a screenshot could not be captured or saved."""
+
+
 def _under_xvfb() -> bool:
     return bool(os.environ.get("RAYFORGE_XVFB"))
 
@@ -251,6 +255,18 @@ def get_toplevel_window_box() -> tuple[int, int, int, int] | None:
     return (wx + left, wy + top, w, h)
 
 
+def get_active_window_box() -> tuple[int, int, int, int] | None:
+    """Return the app window box for the current display mode.
+
+    Bare Xvfb has no window manager to publish the client list, so
+    the window is located directly in the root window's tree. On a
+    managed display the stacking order is authoritative.
+    """
+    if uses_synthetic_decorations():
+        return get_app_window_box()
+    return get_toplevel_window_box()
+
+
 # Window framing applied to Xvfb captures, approximating what a
 # desktop compositor would draw around the window.
 DECOR_MARGIN_PX = 24
@@ -307,10 +323,7 @@ def capture_window_content() -> Image.Image | None:
     img = capture_full_screen()
     if img is None:
         return None
-    if uses_synthetic_decorations():
-        box = get_app_window_box()
-    else:
-        box = get_toplevel_window_box()
+    box = get_active_window_box()
     if box is None:
         return None
     x, y, w, h = box
@@ -813,6 +826,10 @@ def take_screenshot(output_name: str | None = None) -> bool:
 
     Returns:
         True if screenshot was saved successfully.
+
+    Raises:
+        ScreenshotError: The window could not be captured or saved, so
+            the target must not be reported as successful.
     """
     if output_name is None:
         output_name = get_output_name()
@@ -825,13 +842,14 @@ def take_screenshot(output_name: str | None = None) -> bool:
     try:
         img = capture_app_window()
         if img is None:
-            logger.error("Failed to take screenshot with available tools")
-            return False
+            raise ScreenshotError(
+                "Failed to take screenshot with available tools"
+            )
         _save_webp_deterministic(img, output_path)
         logger.info(f"Screenshot saved to {output_path}")
         return True
     except (OSError, ValueError, TypeError) as e:
-        logger.error(f"Failed to process screenshot: {e}")
+        raise ScreenshotError(f"Failed to process screenshot: {e}") from e
         return False
 
 

@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 app = None
 win = None
+failed = False
 
 
 def _set_context(application, window):
@@ -37,12 +38,16 @@ def run_script(script_path: Path, application, window):
         window: The MainWindow instance.
     """
     if not script_path.exists():
+        global failed
+        failed = True
         logger.error(f"UIScript not found: {script_path}")
+        application.quit_idle()
         return
 
     logger.info(f"Executing UI script: {script_path}")
 
     def execute():
+        global failed
         _set_context(application, window)
 
         script_globals = {
@@ -56,6 +61,7 @@ def run_script(script_path: Path, application, window):
                 code = compile(f.read(), str(script_path), "exec")
             exec(code, script_globals)  # noqa: S102
         except Exception as e:  # noqa: BLE001 - arbitrary user script
+            failed = True
             logger.error(f"Error executing UI script: {e}")
             traceback.print_exc()
             application.quit_idle()

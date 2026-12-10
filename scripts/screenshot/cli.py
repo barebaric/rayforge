@@ -314,6 +314,7 @@ class XvfbSession:
         self._bus_socket: str | None = None
         self._font_config: str | None = None
         self._background_file: str | None = None
+        self.log_path: str | None = None
 
     @staticmethod
     def is_available() -> bool:
@@ -341,6 +342,7 @@ class XvfbSession:
     def start(self) -> bool:
         for number in self.DISPLAY_RANGE:
             if self._claim_display(number):
+                self._start_session_bus()
                 self._start_wm()
                 self._configure_fonts()
                 return True
@@ -373,15 +375,10 @@ class XvfbSession:
         session: dialogs are placed by the WM and captures never
         touch the developer's desktop.
         """
-        if (
-            shutil.which("gnome-shell") is None
-            or shutil.which("dbus-daemon") is None
-        ):
+        if shutil.which("gnome-shell") is None or self._bus_address is None:
             return
         self._write_background_file()
         bg_uri = f"file://{self._background_file}"
-        if not self._start_session_bus():
-            return
         env = self.env
         for command in (
             [
@@ -445,6 +442,8 @@ class XvfbSession:
         The address is deterministic, so nothing can race its
         discovery, and the bus never outlives this process.
         """
+        if shutil.which("dbus-daemon") is None:
+            return False
         fd, socket_path = tempfile.mkstemp(prefix="rayforge-bus-")
         os.close(fd)
         os.unlink(socket_path)
@@ -513,24 +512,53 @@ class XvfbSession:
     def _claim_display(self, number: int) -> bool:
         if self._display_in_use(number):
             return False
-        self.process = subprocess.Popen(
-            [
-                "Xvfb",
-                f":{number}",
-                "-screen",
-                "0",
-                self.SCREEN,
-                "-nolisten",
-                "tcp",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        with tempfile.NamedTemporaryFile(
+            mode="w", prefix="rayforge-xvfb-", suffix=".log", delete=False
+        ) as log_file:
+            self.log_path = log_file.name
+            self.process = subprocess.Popen(
+                [
+                    "Xvfb",
+                    f":{number}",
+                    "-screen",
+                    "0",
+                    self.SCREEN,
+                    "-nolisten",
+                    "tcp",
+                    # Keep the screen state across app runs: without
+                    # this, every app exit resets the server, and the
+                    # next target can race the reset or inherit a
+                    # degraded session.
+                    "-noreset",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=log_file,
+            )
         if self._wait_until_ready(number):
             self.number = number
             return True
         self.stop()
         return False
+
+    def is_alive(self) -> bool:
+        """Whether the X server still accepts client connections."""
+        process = self.process
+        if process is None or process.poll() is not None:
+            return False
+        if shutil.which("xprop") is None:
+            return True
+        try:
+            result = subprocess.run(
+                ["xprop", "-root", "WM_NAME"],
+                env=self.env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return result.returncode == 0
 
     @staticmethod
     def _display_in_use(number: int) -> bool:
@@ -777,15 +805,28 @@ def main() -> int:
 
     session = setup_display(args.no_xvfb)
     base_env = session.env if session is not None else os.environ.copy()
+    failed: list[str] = []
     try:
         for target in targets:
+            if session is not None and not session.is_alive():
+                log = session.log_path or "unavailable"
+                print(f"Xvfb session died (log: {log}); restarting it")
+                session.stop()
+                session = setup_display(args.no_xvfb)
+                base_env = (
+                    session.env if session is not None else os.environ.copy()
+                )
             script = TARGETS[target]
             result = run_script(script, target, base_env)
             if result != 0:
-                return result
+                failed.append(target)
     finally:
         if session is not None:
             session.stop()
+
+    if failed:
+        print(f"Failed targets: {', '.join(failed)}")
+        return 1
 
     return 0
 

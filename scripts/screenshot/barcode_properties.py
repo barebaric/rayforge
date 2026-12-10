@@ -33,17 +33,15 @@ def _addon_module(name: str):
 
 
 def _assign_to_steps(editor, workpiece):
-    """Extend the steps' part selection with the new barcode.
+    """Extend the steps' target selection with the new barcode.
 
-    Steps now select their parts explicitly; without this, an operation
+    Steps select their targets explicitly; without this, an operation
     that existed before the barcode was added would skip it.
     """
     for workflow in editor.doc.workflows:
         for step in workflow.steps:
             if step.needs_workpieces:
-                step.set_workpiece_uids(
-                    list(step.workpiece_uids) + [workpiece.uid]
-                )
+                step.set_target_uids(list(step.target_uids) + [workpiece.uid])
 
 
 def _add_sample_barcode(commands):

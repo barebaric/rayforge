@@ -10,9 +10,9 @@ from gi.repository import GLib
 from utils import (
     _save_webp_deterministic,
     capture_full_screen,
+    get_active_window_box,
     get_output_name,
     get_target,
-    get_toplevel_window_box,
     park_mouse_pointer,
     restore_config,
     run_on_main_thread,
@@ -70,7 +70,7 @@ def _take_popover_screenshot() -> bool:
     park_mouse_pointer()
     time.sleep(0.5)
     img = capture_full_screen()
-    box = get_toplevel_window_box()
+    box = get_active_window_box()
     if img is None or box is None:
         logger.error("Failed to capture the popover screenshot")
         return False
