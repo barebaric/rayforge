@@ -8,6 +8,7 @@ from gi.repository import Gdk, GLib
 from raygeo.geo import Arc, Bezier, Geometry, Line, Matrix, Move
 from raygeo.image.composite import composite_views_into
 
+from ....core.item import VisibleMixin
 from ....core.step import Step
 from ....core.workpiece import WorkPiece
 from ....pipeline.artifact import (
@@ -1214,6 +1215,24 @@ class WorkPieceElement(CanvasElement):
             if self.canvas:
                 self.canvas.queue_draw()
 
+    def is_base_image_rendered(self) -> bool:
+        """Whether this part's own image is drawn.
+
+        The element itself stays visible while the part or one of its
+        groups is hidden, because the ops overlay is drawn separately
+        and must keep showing. Only the base image goes away.
+        """
+        return self._base_image_visible and self._model_visible()
+
+    def _model_visible(self) -> bool:
+        """Whether the part and every group around it are visible."""
+        item = self.data
+        while item is not None:
+            if isinstance(item, VisibleMixin) and not item.visible:
+                return False
+            item = item.parent
+        return True
+
     def set_ops_visibility(self, step_uid: str, visible: bool):
         """Sets the visibility for a specific step's ops overlay.
 
@@ -1362,7 +1381,7 @@ class WorkPieceElement(CanvasElement):
             if provider and provider.hidden:
                 provider_hidden = True
 
-        if self._base_image_visible and not provider_hidden:
+        if self.is_base_image_rendered() and not provider_hidden:
             # This handles the Y-flip for the base image and restores the
             # context, leaving it Y-UP for the next drawing operation.
             super().draw(ctx)

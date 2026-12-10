@@ -318,6 +318,11 @@ class ActionManager:
             GLib.Variant.new_boolean(cv.show_models),
         )
         self._add_stateful_action(
+            "show_workpieces",
+            self.win.on_show_workpieces_state_change,
+            GLib.Variant.new_boolean(cv.show_workpieces),
+        )
+        self._add_stateful_action(
             "show_workpiece_image",
             self.win.on_show_workpiece_image_state_change,
             GLib.Variant.new_boolean(cv.show_workpiece_image),

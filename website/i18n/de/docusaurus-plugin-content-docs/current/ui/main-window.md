@@ -46,11 +46,11 @@ Das WCS-Dropdown ermöglicht dir, schnell zwischen Koordinatensystemen zu wechse
 
 Sichtbarkeits-Umschaltungen sind als Overlay-Schaltflächen direkt auf der Canvas verfügbar, sodass
 sie immer griffbereit sind, während du arbeitest. Auf der 2D-Canvas schalten diese
-Werkstück-Grundbilder, Halterungen, den Kamera-Feed (sofern eine Kamera aktiviert ist),
-Material-Blöcke, Eilgänge und No-Go-Zonen um. Die [3D-Ansicht](3d-preview) hat ihre eigenen
-Umschaltungen für das Werkstückbild, das Maschinenmodell, das Raster, die Ops-Unterlage, das
-Material, Eilgänge und No-Go-Zonen. Die No-Go-Zonen-Umschaltung erscheint nur, wenn für deine
-Maschine mindestens eine No-Go-Zone konfiguriert ist.
+Werkstück-Grundbilder, Halterungen, den Kamera-Feed (sofern eine Kamera aktiviert ist), Eilgänge und
+No-Go-Zonen um. Die [3D-Ansicht](3d-preview) hat ihre eigenen Umschaltungen für das Werkstückbild,
+das Maschinenmodell, das Raster, die Ops-Unterlage, das Material, Eilgänge und No-Go-Zonen. Die
+No-Go-Zonen-Umschaltung erscheint nur, wenn für deine Maschine mindestens eine No-Go-Zone
+konfiguriert ist.
 
 ### 3. Canvas
 
@@ -103,8 +103,10 @@ eine Zeile hinzu oder entfernst sie. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>-Kli
 Bereich zur aktuellen Auswahl hinzu. Die Auswahl wird auf der Canvas und im Eigenschaftenbereich
 gespiegelt, sodass mehrere Teile gemeinsam verschoben, ausgerichtet, verteilt oder gruppiert werden
 können. Drücke <kbd>Leertaste</kbd>, während die Seitenleiste den Fokus hat, um die ausgewählten
-Elemente ein- oder auszublenden. Jeder Schritt speichert seine eigene Teileliste; ein Schritt ohne
-Teile läuft für keine Teile. Die Canvas zeigt alle Teile und Materialstücke des Dokuments.
+Elemente ein- oder auszublenden. Das Ausblenden eines Teils oder einer Gruppe entfernt nur sein Bild
+von der Canvas; die Werkzeugbahnen der Schritte, die es als Ziel haben, bleiben sichtbar. Jeder
+Schritt speichert seine eigene Teileliste; ein Schritt ohne Teile läuft für keine Teile. Die Canvas
+zeigt alle Teile und Materialstücke des Dokuments.
 
 Ein Ziel eines Schritts kann auch eine Gruppe statt eines einzelnen Teils sein. Ziehst du eine
 Gruppe auf einen Schritt oder einen Workflow, wird die Gruppe als ein Ziel zugewiesen und nicht in
@@ -141,9 +143,13 @@ Setup, Aktivierungsstatus, Schritte und Workflow-Nachbearbeitung.
 Die Augenschaltfläche und der Aktiviert-Schalter beantworten unterschiedliche Fragen:
 
 - **Augenschaltfläche (Sichtbarkeit)** blendet ein Element aus der Canvas und der 3D-Vorschau aus.
-  Ein ausgeblendeter Workflow, Teil oder Schritt wird weiterhin verarbeitet, und seine Werkzeugbahn
-  erscheint weiterhin im G-Code-Viewer. Damit lässt sich eine Operation nach der anderen prüfen,
-  ohne zu ändern, was die Maschine tut.
+  Bei einem Teil oder einer Gruppe wird nur das Teilbild ausgeblendet: Die Werkzeugbahnen der
+  Schritte, die es als Ziel haben, bleiben auf der Canvas, sodass sich eine Operation ohne das Bild
+  darunter prüfen lässt. Das Auge in der Overlay-Leiste der Canvas blendet alle Teilbilder auf
+  einmal ein oder aus und lässt die einzelnen Augen unverändert. Ein ausgeblendeter Workflow, Teil
+  oder Schritt wird weiterhin verarbeitet, und seine Werkzeugbahn erscheint weiterhin im
+  G-Code-Viewer. Damit lässt sich eine Operation nach der anderen prüfen, ohne zu ändern, was die
+  Maschine tut.
 - **Aktiviert-Schalter** entscheidet, ob ein Element überhaupt Ausgabe erzeugt. Ein deaktivierter
   Schritt wird behandelt, als wäre er nicht vorhanden: seine Werkzeugbahn verschwindet aus dem Job
   und dem G-Code, und er wird nicht mehr gezeichnet, weil nichts mehr zu zeichnen ist. Ein

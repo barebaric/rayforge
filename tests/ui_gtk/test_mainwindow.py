@@ -13,6 +13,7 @@ import pytest
 
 from rayforge.context import get_context
 from rayforge.core.color import ColorSet
+from rayforge.core.group import Group
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
 from rayforge.core.workflow import WorkflowByStep
@@ -599,7 +600,7 @@ def test_toggle_sidebar_action_hides_and_restores_it(app_and_window):
 
 
 @pytest.mark.ui
-def test_part_visibility_hides_the_canvas_element(app_and_window):
+def test_part_visibility_hides_only_the_base_image(app_and_window):
     _app, win = app_and_window
     wp = WorkPiece("Hidden part")
     win.doc_editor.doc.add_child(wp)
@@ -611,12 +612,75 @@ def test_part_visibility_hides_the_canvas_element(app_and_window):
     )
     row = win.sidebar.tree.find_row(wp.uid)
     assert element.visible and row is not None
+    assert element.is_base_image_rendered()
 
     win.sidebar.tree.on_eye_toggled(row.spec)
     process_events_for_duration(0.3)
 
     assert wp.visible is False
-    assert element.visible is False
+    assert element.is_base_image_rendered() is False
+    # The element stays visible so its ops overlay keeps drawing.
+    assert element.visible is True
+
+
+@pytest.mark.ui
+def test_group_visibility_hides_child_images_only(app_and_window):
+    _app, win = app_and_window
+    group = Group("Hidden group")
+    part = WorkPiece("Child part")
+    group.add_child(part)
+    win.doc_editor.doc.add_child(group)
+    process_events_for_duration(0.2)
+    element = next(
+        elem
+        for elem in win.surface.find_by_type(WorkPieceElement)
+        if elem.data is part
+    )
+    row = win.sidebar.tree.find_row(group.uid)
+    assert row is not None
+    assert element.is_base_image_rendered()
+
+    win.sidebar.tree.on_eye_toggled(row.spec)
+    process_events_for_duration(0.3)
+
+    assert group.visible is False
+    assert element.is_base_image_rendered() is False
+    assert element.visible is True
+
+
+@pytest.mark.ui
+def test_overlay_workpiece_toggle_hides_all_base_images(app_and_window):
+    _app, win = app_and_window
+    wp = WorkPiece("Global part")
+    win.doc_editor.doc.add_child(wp)
+    process_events_for_duration(0.2)
+    element = next(
+        elem
+        for elem in win.surface.find_by_type(WorkPieceElement)
+        if elem.data is wp
+    )
+    button = win._surface_vis_overlay.workpiece_button
+    assert button is not None
+    assert button.get_action_name() == "win.show_workpieces"
+    assert button.get_active() is True
+    assert element.is_base_image_rendered()
+
+    action = win.action_manager.get_action("show_workpieces")
+    action.change_state(GLib.Variant.new_boolean(False))
+    process_events_for_duration(0.3)
+
+    assert get_context().config.canvas_view.show_workpieces is False
+    assert wp.visible is True
+    assert element.visible is True
+    assert element.is_base_image_rendered() is False
+    assert button.get_active() is False
+
+    action.change_state(GLib.Variant.new_boolean(True))
+    process_events_for_duration(0.3)
+
+    assert get_context().config.canvas_view.show_workpieces is True
+    assert element.is_base_image_rendered()
+    assert button.get_active() is True
 
 
 @pytest.mark.ui

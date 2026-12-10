@@ -13,9 +13,12 @@ from rayforge.ui_gtk.shared.visibility_overlay import VisibilityOverlay
 @pytest.mark.ui
 def test_2d_overlay_buttons(ui_context_initializer):
     overlay = VisibilityOverlay(
+        show_workpiece=True,
         show_camera=True,
         show_tabs=True,
     )
+    assert overlay.workpiece_button is not None
+    assert overlay.workpiece_button.get_action_name() == "win.show_workpieces"
     assert overlay.camera_button.get_action_name() == "win.toggle_camera_view"
     assert overlay.tabs_button.get_action_name() == "win.show_tabs"
     assert overlay.travel_button.get_action_name() == "win.toggle_travel_view"
@@ -26,10 +29,12 @@ def test_2d_overlay_buttons(ui_context_initializer):
 @pytest.mark.ui
 def test_3d_overlay_buttons(ui_context_initializer):
     overlay = VisibilityOverlay(
+        show_workpiece=False,
         show_models=True,
         show_grid=True,
         show_workpiece_image=True,
     )
+    assert overlay.workpiece_button is None
     assert overlay.models_button.get_action_name() == "win.show_models"
     assert overlay.grid_button.get_action_name() == "win.show_grid"
     assert overlay.workpiece_image_button is not None
