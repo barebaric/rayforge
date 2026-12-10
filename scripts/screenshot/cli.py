@@ -11,7 +11,6 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import IO
 from xml.sax.saxutils import escape
 
 from PIL import Image
@@ -316,7 +315,6 @@ class XvfbSession:
         self._font_config: str | None = None
         self._background_file: str | None = None
         self.log_path: str | None = None
-        self._log_file: IO[str] | None = None
 
     @staticmethod
     def is_available() -> bool:
@@ -516,27 +514,28 @@ class XvfbSession:
     def _claim_display(self, number: int) -> bool:
         if self._display_in_use(number):
             return False
-        self._log_file = tempfile.NamedTemporaryFile(  # noqa: SIM115
+        with tempfile.NamedTemporaryFile(
             mode="w", prefix="rayforge-xvfb-", suffix=".log", delete=False
-        )
-        self.log_path = self._log_file.name
-        self.process = subprocess.Popen(
-            [
-                "Xvfb",
-                f":{number}",
-                "-screen",
-                "0",
-                self.SCREEN,
-                "-nolisten",
-                "tcp",
-                # Keep the screen state across app runs: without this,
-                # every app exit resets the server, and the next target
-                # can race the reset or inherit a degraded session.
-                "-noreset",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=self._log_file,
-        )
+        ) as log_file:
+            self.log_path = log_file.name
+            self.process = subprocess.Popen(
+                [
+                    "Xvfb",
+                    f":{number}",
+                    "-screen",
+                    "0",
+                    self.SCREEN,
+                    "-nolisten",
+                    "tcp",
+                    # Keep the screen state across app runs: without
+                    # this, every app exit resets the server, and the
+                    # next target can race the reset or inherit a
+                    # degraded session.
+                    "-noreset",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=log_file,
+            )
         if self._wait_until_ready(number):
             self.number = number
             return True
@@ -599,9 +598,6 @@ class XvfbSession:
         self.process = None
         self.number = None
         self._bus_address = None
-        if self._log_file is not None:
-            self._log_file.close()
-            self._log_file = None
         if self._font_config:
             try:
                 os.unlink(self._font_config)
