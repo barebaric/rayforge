@@ -21,9 +21,8 @@ for i, arg in enumerate(sys.argv):
         os.environ["RAYFORGE_CONFIG_DIR"] = sys.argv[i + 1]
         break
 
+from rayforge import uiscript
 from rayforge.logging_setup import setup_logging
-
-from . import uiscript
 
 if sys.platform == "win32":
     # Some Windows graphics drivers crash GTK's OpenGL renderer, so
