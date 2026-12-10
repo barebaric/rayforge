@@ -19,6 +19,12 @@ from .checks.workarea_2d import WorkareaCheck2D
 
 @dataclass
 class SanityContext:
+    """
+    Inputs shared by the sanity checks.
+
+    ``ops`` and ``work_area`` are both expressed in WORLD space.
+    """
+
     ops: Ops
     machine: Machine
     work_area: Rect
@@ -56,10 +62,14 @@ class SanityChecker:
         return report
 
     def _build_context(self, ops: Ops) -> SanityContext:
+        # Ops are in WORLD space (the job artifact holds document-space
+        # operations), so the bounds must be the world-space work area
+        # rather than the machine-space rectangle from Machine.work_area.
+        space = self._machine.get_coordinate_space()
         return SanityContext(
             ops=ops,
             machine=self._machine,
-            work_area=self._machine.work_area,
+            work_area=space.get_workarea_world_rect(),
             axis_extents=self._machine.axis_extents,
             enabled_zones={
                 k: v for k, v in self._machine.nogo_zones.items() if v.enabled
