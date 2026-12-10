@@ -71,7 +71,7 @@ Cada regra na lista mostra uma amostra de cor, o rótulo, o tipo de etapa e bot�
 Quando existem regras de cor, o diálogo de importação muda automaticamente para **Cores** como a
 fonte de camadas para arquivos que contêm cores distintas. Isso garante que cada cor se torne sua
 próprio fluxo de trabalho para que as regras possam ser aplicadas. Você ainda pode voltar para
-**Camadas SVG** ou outras fontes no diálogo, se preferir.
+**Camadas** ou outras fontes no diálogo, se preferir.
 
 ### O Que Aciona uma Regra
 
@@ -81,8 +81,8 @@ Uma regra de cor é aplicada quando:
 2. A cor do traço ou do preenchimento de uma forma corresponde exatamente à cor da regra.
 3. O tipo de etapa da regra está registrado atualmente.
 
-As regras **não** se aplicam a arquivos importados com as fontes de camadas **Camadas SVG** ou
-**Achatar**, porque essas fontes não agrupam por cor.
+As regras **não** se aplicam a arquivos importados com as fontes de camadas **Camadas** ou
+**Importação plana**, porque essas fontes não agrupam por cor.
 
 ## Fluxo de Trabalho de Exemplo
 

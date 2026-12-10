@@ -215,6 +215,7 @@ wie:
 - `grbl/` - GRBL-basierte Maschinen (seriell, seriell simple, Rust-seriell, Telnet, Netzwerk)
 - `marlin/` - Marlin-Firmware-basierte Maschinen (seriell)
 - `ruidarpa/` - Ruida-Controller über den Ruida Protocol Analyzer (USB, UDP oder TUI-RPC)
+- `epilog/` - Epilog Zing und Helix über eine Ethernet-Druckwarteschlange (LPD)
 - `octoprint/` - Maschinen, die über einen OctoPrint-Server gesteuert werden
 - `smoothie/` - Smoothieboard-basierte Maschinen
 - `dummy.py` - Ein Test-Treiber für die Entwicklung

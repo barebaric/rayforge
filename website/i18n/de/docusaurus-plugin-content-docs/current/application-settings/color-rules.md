@@ -72,7 +72,7 @@ Bearbeiten-/Löschen-Schaltflächen.
 Wenn Farbregeln existieren, wechselt der Import-Dialog automatisch auf **Farben** als Ebenenquelle
 für Dateien, die eindeutige Farben enthalten. So stellt Rayforge sicher, dass jede Farbe ein eigener
 Workflow wird, damit die Regeln angewendet werden können. Du kannst im Dialog bei Bedarf weiterhin
-auf **SVG-Ebenen** oder andere Quellen umschalten.
+auf **Ebenen** oder andere Quellen umschalten.
 
 ### Was eine Regel auslöst
 
@@ -82,7 +82,7 @@ Eine Farbregel wird angewendet, wenn:
 2. Die Strich- oder Füllfarbe einer Form exakt der Farbe der Regel entspricht.
 3. Der Schritt-Typ der Regel aktuell registriert ist.
 
-Regeln gelten **nicht** für Dateien, die mit den Ebenenquellen **SVG-Ebenen** oder **Abflachen**
+Regeln gelten **nicht** für Dateien, die mit den Ebenenquellen **Ebenen** oder **Flacher Import**
 importiert werden, da diese Quellen nicht nach Farbe gruppieren.
 
 ## Beispiel-Workflow

@@ -401,3 +401,53 @@ def register_material_libraries(library_manager):
 
 Les bibliothèques enregistrées sont en lecture seule par défaut. Les utilisateurs peuvent voir et
 utiliser les matériaux mais ne peuvent pas les modifier via l'interface.
+
+## Registre d'activation
+
+Le registre d'activation (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) contient un
+rappel par extension, que Rayforge exécute lorsque l'extension entre en vigueur. C'est un registre
+et non un hook, car les hooks Pluggy sont diffusés à toutes les extensions et l'activation doit
+atteindre une seule extension.
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+Le rappel reçoit un `ActivationContext` avec `addon_name` et `reason` (`STARTUP` ou `ENABLED`). Les
+autres méthodes sont `has()`, `addon_names()` et `run()`. Les rappels sont supprimés automatiquement
+au déchargement de l'extension.
+
+Le rappel s'exécute à chaque activation ; stockez vous-même un indicateur de fin de configuration,
+par exemple sous `get_addon_data_dir("my_addon")`.
+
+## Registre de déchargement
+
+Le registre de déchargement (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) contient un rappel
+de nettoyage par extension, que Rayforge exécute à la désactivation ou au déchargement. Il remplace
+l'ancien hook `on_unload`, qui était diffusé à toutes les extensions.
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+Le rappel s'exécute sur le thread principal. Une erreur est journalisée et le déchargement continue.
+Les rappels sont supprimés automatiquement au déchargement des modules de l'extension.

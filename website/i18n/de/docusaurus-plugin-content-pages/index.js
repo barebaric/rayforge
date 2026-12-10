@@ -315,7 +315,7 @@ export default function Home() {
   return (
     <Layout
       title="Kostenlose Open-Source-Lasercutter-Software"
-      description="Rayforge ist eine kostenlose Open-Source-Software für Laserschneiden, CNC-Fräsen und Messerschneiden. Unterstützt GRBL-, Marlin-, Ruida-, Smoothieware- und xTool-Maschinen. Entwirf mit KI, simuliere in 3D und steuere deine Maschine – die LightBurn-Alternative."
+      description="Rayforge ist eine kostenlose Open-Source-Software für Laserschneiden, CNC-Fräsen und Messerschneiden. Unterstützt GRBL-, Marlin-, Ruida-, Epilog-, Smoothieware- und xTool-Maschinen der D-Serie. Entwirf mit KI, simuliere in 3D und steuere deine Maschine – die LightBurn-Alternative."
     >
       <main className={styles.pageWrapper}>
 

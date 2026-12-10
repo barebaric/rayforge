@@ -21,6 +21,7 @@ Marlin, Smoothieware und andere Firmware-Typen.
 | **Marlin**       | 2.0+    | Kompatibel              | Marlin Serial                            | Laser-Modus erforderlich        |
 | **ESP3D**        | Alle    | Kompatibel              | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API         |
 | **OctoPrint**    | Alle    | Kompatibel              | OctoPrint                                | Siehe Hinweise unten            |
+| **Epilog**       | Alle    | Kompatibel              | Epilog Zing / Epilog Helix               | Ethernet-Druckwarteschlange     |
 | **Andere**       | -       | Nicht unterstützt       | -                                        | Support anfordern               |
 
 ---
@@ -382,12 +383,13 @@ Marlin-Firmware kommuniziert. Marlin 2.0+ kann Laser steuern, wenn richtig konfi
 
 ### Gängige Controller
 
-| Board                  | Typische Firmware | Rayforge-Support |
-| ---------------------- | ----------------- | ---------------- |
-| **Arduino CNC Shield** | GRBL 1.1          | Ausgezeichnet    |
-| **MKS DLC32**          | grblHAL           | Ausgezeichnet    |
-| **Ruida**              | Proprietär        | Experimentell    |
-| **OctoPrint (Pi)**     | Diverse           | Gut              |
+| Board                   | Typische Firmware | Rayforge-Support |
+| ----------------------- | ----------------- | ---------------- |
+| **Arduino CNC Shield**  | GRBL 1.1          | Ausgezeichnet    |
+| **MKS DLC32**           | grblHAL           | Ausgezeichnet    |
+| **Ruida**               | Proprietär        | Experimentell    |
+| **Epilog Zing / Helix** | Proprietär        | Stabil           |
+| **OctoPrint (Pi)**      | Diverse           | Gut              |
 
 ### Empfohlene Controller
 
@@ -586,6 +588,23 @@ CO2 bieten Ausgangspunkte für neue Maschinen.
 - Experimentell — bisher an einem RDC6442S-Controller (Monport MP570 CO2) getestet
 - Keine G-Code-Generierung; Ruida verwendet ein eigenes proprietäres Protokoll
 - Rotary-Modus wird noch nicht unterstützt
+
+---
+
+## Epilog-Laser
+
+Epilog-Laser mit einer Ethernet-Druckwarteschlange (Zing 16, Zing 24/6030, Helix 18 und Helix 24)
+werden über den Treiber **Epilog Zing** oder **Epilog Helix** angebunden. Aufträge werden als
+Epilog-Druckaufträge kodiert und über das LPD-Protokoll in die Druckwarteschlange der Maschine
+hochgeladen; gestartet werden sie am Bedienfeld des Lasers. Rayforge kann diese Maschinen nicht
+homen, joggen, ihren Status abfragen oder den Kopf bewegen; Fokus und Luftunterstützung werden am
+Laser eingestellt.
+
+Das Umranden lädt einen Auftrag mit einer Strahl-aus-Kontur hoch. Die Treiberoptionen umfassen die
+Adresse und den Druckport der Maschine, einen optionalen Namen der Druckwarteschlange, ein
+Auftragspräfix, den Hardware-Autofokus, die Rasterauflösung (Zing 100–1000 DPI, Helix 75–1200 DPI)
+und die Vektorfrequenz. Siehe [Allgemeine Einstellungen](../machine/general.md#epilog) für die
+Einzelheiten.
 
 ---
 

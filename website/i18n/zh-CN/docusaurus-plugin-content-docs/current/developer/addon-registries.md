@@ -373,3 +373,49 @@ def register_material_libraries(library_manager):
 ```
 
 注册的库默认是只读的。用户可以查看和使用材料，但不能通过 UI 修改它们。
+
+## 激活注册表
+
+激活注册表（`ActivationRegistry`，`rayforge.core.addon_mgr.activation`）为每个插件保存一个
+回调，Rayforge 在插件生效时运行它。它是注册表而不是钩子，因为 Pluggy 钩子会广播给所有插件，而
+激活只能到达一个插件。
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+回调接收一个 `ActivationContext`，其中包含 `addon_name` 和 `reason`（`STARTUP` 或
+`ENABLED`）。其他方法有 `has()`、`addon_names()` 和 `run()`。插件卸载时回调会自动移除。
+
+回调在每次激活时运行；请自行保存设置已完成的标记，例如在
+`get_addon_data_dir("my_addon")` 下。
+
+## 卸载注册表
+
+卸载注册表（`UnloadRegistry`，`rayforge.core.addon_mgr.unload`）为每个插件保存一个清理回调，
+Rayforge 在禁用或卸载时运行它。它取代了旧的 `on_unload` 钩子，后者会广播给所有插件。
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+回调在主线程上运行。异常会被记录，卸载会继续。插件模块卸载时回调会自动移除。

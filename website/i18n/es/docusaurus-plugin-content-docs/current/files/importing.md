@@ -358,11 +358,11 @@ un programa 2D: en una máquina con eje Z, dichos valores Z se convierten en mov
 dentro del trabajo, y la cabeza puede hundirse por debajo de la superficie del material y chocar.
 
 Cuando un archivo DXF contiene geometría a más de una altura Z, el diálogo de importación ofrece por
-ello una opción **Aplanar coordenadas Z** (dentro de "Modo de importación"). Viene activada por
-defecto y proyecta toda la geometría importada sobre el plano Z=0. Puedes desactivarla para
-conservar las alturas Z originales — el diálogo te avisará entonces de que la trayectoria se moverá
-en Z, lo que solo es seguro si sabes que tu archivo lo necesita (por ejemplo, para recrear una
-altura de enfoque específica por forma).
+ello una opción **Aplanar coordenadas Z** (en el grupo **Geometría**). Viene activada por defecto y
+proyecta toda la geometría importada sobre el plano Z=0. Puedes desactivarla para conservar las
+alturas Z originales — el diálogo te avisará entonces de que la trayectoria se moverá en Z, lo que
+solo es seguro si sabes que tu archivo lo necesita (por ejemplo, para recrear una altura de enfoque
+específica por forma).
 
 En los dibujos planos no se muestra la opción; no hay nada que aplanar.
 
@@ -374,11 +374,11 @@ desplazar, dividir en piezas ni cortar como trayectoria cerrada: el síntoma tí
 Dividir** parece no hacer nada.
 
 Los exportadores propensos a esto ofrecen la opción **Reparar contornos abiertos** en el diálogo de
-importación. Está desactivada por defecto y aparece en «Reparación de contornos». Al activarla,
-Rayforge une los segmentos cuyos extremos quedan dentro de la tolerancia **Separación de unión**,
-cierra cualquier contorno cuyos propios extremos se encuentren después y descarta los contornos
-duplicados. Nunca se mueven puntos existentes: cada unión se salva con un segmento recto, de modo
-que la forma crece como mucho la tolerancia en cada punto de unión.
+importación. Está desactivada por defecto y aparece en el grupo **Ajustes de importación**. Al
+activarla, Rayforge une los segmentos cuyos extremos quedan dentro de la tolerancia **Separación de
+unión**, cierra cualquier contorno cuyos propios extremos se encuentren después y descarta los
+contornos duplicados. Nunca se mueven puntos existentes: cada unión se salva con un segmento recto,
+de modo que la forma crece como mucho la tolerancia en cada punto de unión.
 
 Deje **Separación de unión** en el mínimo para que Rayforge elija una tolerancia acorde al tamaño
 del dibujo. Auméntela si tras la importación quedan contornos abiertos: el diálogo indica cuántos

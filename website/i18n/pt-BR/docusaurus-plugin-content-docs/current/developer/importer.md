@@ -48,6 +48,22 @@ flowchart TD
 
 ## Pipeline de Importação
 
+### A especificação de importação
+
+Cada importador recebe uma `ImportSpec` (`rayforge.core.import_spec`). Ela contém a
+`VectorizationSpec`, que diz como o arquivo vira vetores, e as escolhas que dizem respeito ao
+documento em vez da geometria:
+
+- `active_layer_ids`: as camadas do arquivo a importar, ou `None` para todas
+- `layer_import_mode` e `target_workflow_uid`: se as peças entram em um fluxo existente ou ganham um
+  por camada de origem
+- `run_order`: a ordem de execução de um fluxo criado, ou `None`
+- `step_type_of_color`: como uma cor vira uma classe de passo pelas regras de cor
+
+Apenas a fase de vetorização vê a geometria e recebe somente `spec.vectorization`. Assim a fase que
+produz os vetores fica independente das escolhas do documento; a seleção de camadas é aplicada
+depois ao resultado vetorizado.
+
 ### Fase 1: Parse
 
 **Método:** `Importer.parse()`
@@ -121,7 +137,9 @@ Instancia objetos de domínio do Rayforge (`WorkPiece`, `Layer`) com base no pla
 
 - `source`: O `SourceAsset`
 - `items`: Lista de `DocItem` prontos para inserção
-- `sketches`: Lista opcional de objetos `Sketch`
+- `workflows`: Os fluxos de trabalho criados pela importação, com seus passos
+- `source_layers`: Uma entrada por camada de origem, nomeando os destinos cobertos
+- `assets`: Lista opcional de recursos reutilizáveis, por exemplo um `Sketch`
 
 **Sistema de Coordenadas:** Todos DocItems em Coordenadas Mundiais (mm, Y-Up)
 
@@ -198,6 +216,8 @@ os métodos do pipeline e declarar suas capacidades via atributo `features`.
 
 | Classe                | Fase      | Propósito                       |
 | --------------------- | --------- | ------------------------------- |
+| `ImportSpec`          | Entrada   | O que a importação pede         |
+| `VectorizationSpec`   | Entrada   | Como os vetores são gerados     |
 | `LayerInfo`           | Scan      | Metadados de camada leves       |
 | `ImportManifest`      | Scan      | Resultado da fase de scan       |
 | `LayerGeometry`       | Parse     | Informação de camada geométrica |

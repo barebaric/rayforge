@@ -44,17 +44,48 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-Rayforge викликає це, коли ваш аддон відключається або вивантажується. Використовуйте це для
-очищення ресурсів, закриття з'єднань або скасування реєстрації обробників.
+Реєструє зворотний виклик, що виконується, коли ваш додаток вимикають або вивантажують. Очищається
+лише цей додаток; інші не зачіпаються. Виклик виконується в головному потоці.
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Clean up any resources here
+    # Закрити з'єднання, знищити вікна, скасувати підписки
 ```
+
+Це замінює старий хук `on_unload`, який розсилався всім додаткам. Додаток з `api_version: 25`, що ще
+визначає `on_unload`, завантажується, але функція більше не викликається; перенесіть його та
+встановіть `api_version: 26`.
+
+### `register_activations(activation_registry)`
+
+Реєструє зворотний виклик, що виконується, коли додаток стає чинним: під час запуску для вже
+увімкненого додатка і знову, коли користувач вмикає його в менеджері додатків. Так додаток,
+увімкнений пізніше, може попросити ключ API або відкрити свої налаштування; `rayforge_init` і
+`main_window_ready` виконуються лише один раз під час запуску.
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason — STARTUP або ENABLED.
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+Тримайте виклик коротким і показуйте діалог, а не блокуйте очікуванням введення. Помилка записується
+в журнал, а додаток залишається завантаженим.
 
 ### `main_window_ready(main_window)`
 
@@ -335,6 +366,34 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+Реєструє новий тип постачальника ШІ. Тип повідомляє сторінці налаштувань ШІ, як показувати
+постачальника (назву та додаткові поля конфігурації), і як побудувати об'єкт постачальника зі
+збережених значень. Вбудований OpenAI-сумісний тип реєструється так само.
+
+```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+Постачальники заявляють свої можливості через `capabilities`; споживачі запитують постачальника за
+можливістю, а не за типом, тому постачальник із додатка використовується як вбудований.
 
 ## Хуки розширення UI
 

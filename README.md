@@ -11,10 +11,11 @@
 # Rayforge
 
 Rayforge is a modern, cross-platform 2D CAD, G-code sender and control software for GRBL, Marlin,
-Ruida, Smoothieware, and xTool-based laser cutters and engravers, as well as CNC routers and knife
-cutters. It also drives machines through OctoPrint servers and remote raydriver daemons. Built with
-Gtk4 and Libadwaita, it provides a clean, native interface for Linux, MacOS and Windows, offering a
-full suite of tools for both hobbyists and professionals.
+Ruida, Smoothieware, and xTool D-series laser cutters and engravers, Epilog lasers with an
+Ethernet print queue, as well as CNC routers and knife cutters. It also drives machines through
+OctoPrint servers and remote raydriver daemons. Built with Gtk4 and Libadwaita, it provides a
+clean, native interface for Linux, MacOS and Windows, offering a full suite of tools for both
+hobbyists and professionals.
 
 ![Screenshot](website/static/screenshots/main-3d-rotary.webp)
 
@@ -29,7 +30,7 @@ You can also check the [official Rayforge homepage](https://rayforge.org). We al
 | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Parametric Sketch Editor** | Create precise, constraint-based 2D designs with geometric and dimensional constraints.                                                                                                                     |
 | **Comprehensive 2D Canvas**  | Full suite of tools: alignment, transformation, measurement, zoom, pan, and more.                                                                                                                           |
-| **Multi-Step Workflows**     | Assign different operations (e.g., engrave then cut) as ordered steps in a workflow.                                                                                                                        |
+| **Multi-Step Workflows**     | Assign different operations (e.g., engrave then cut) as ordered steps in a workflow. Choose whether steps or parts run first.                                                                               |
 | **Stock Material System**    | Document-level stock with geometry, thickness, and material assignment.                                                                                                                                     |
 | **Undo/Redo**                | Full undo/redo support across all document operations.                                                                                                                                                      |
 | **Broad File Support**       | Import from SVG, DXF, CorelDRAW (`.cdr`), PDF, Illustrator (`.ai`), EPS, HPGL (`.plt`), JPEG, PNG, BMP, GIF, TIFF, WebP, G-code, LightBurn (`.lbrn2`), and Ruida (`.rd`). Export to SVG, DXF and CorelDRAW. |
@@ -82,6 +83,7 @@ You can also check the [official Rayforge homepage](https://rayforge.org). We al
 | :-------------------------- | :-------------------------------------------------------------------------------------------- |
 | **Camera Integration**      | USB camera for workpiece alignment, positioning, background tracing, and fisheye calibration. |
 | **AI Workpiece Generation** | Generate SVG workpieces from text prompts using OpenAI-compatible AI providers.               |
+| **MCP Server**              | Built-in add-on lets MCP clients and AI assistants read and edit the open document locally.   |
 | **Print & Cut Alignment**   | Align cuts to printed material using registration marks with a guided wizard.                 |
 | **Projector Mode**          | Project toolpaths onto your machine bed for alignment.                                        |
 
@@ -108,6 +110,7 @@ You can also check the [official Rayforge homepage](https://rayforge.org). We al
 | **Marlin**         | Serial Port             | Supported since version 1.7.2.                                               |
 | **Ruida**          | Network (UDP) / USB     | Connect via the [Ruida PA](https://github.com/StevenIsaacs/ruida-pa) driver. |
 | **xTool**          | Network (Wi-Fi)         | xTool D1/D1 Pro and M2; experimental.                                        |
+| **Epilog**         | Network (Ethernet/LPD)  | Zing 16, Zing 24/6030, Helix 18 and Helix 24; built-in driver.               |
 | **OctoPrint**      | Network (HTTP API)      | Connect through an OctoPrint server.                                         |
 | **Remote machine** | raydriver daemon        | Drive a machine attached to another computer on the network.                 |
 

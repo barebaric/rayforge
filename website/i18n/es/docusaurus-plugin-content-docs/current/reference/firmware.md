@@ -20,6 +20,7 @@ compatible con Marlin, Smoothieware y otros tipos de firmware.
 | **Marlin**       | 2.0+    | Compatible              | Marlin Serial                            | Requiere modo láser                    |
 | **ESP3D**        | Todos   | Compatible              | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API                |
 | **OctoPrint**    | Todos   | Compatible              | OctoPrint                                | Ver notas abajo                        |
+| **Epilog**       | Todos   | Compatible              | Epilog Zing / Epilog Helix               | Cola de impresión Ethernet             |
 | **Otros**        | -       | No soportado            | -                                        | Solicitar soporte                      |
 
 ---
@@ -384,12 +385,13 @@ Rayforge incluye un MarlinSerialDriver dedicado que se conecta al firmware Marli
 
 ### Controladores Comunes
 
-| Placa                  | Firmware Típico | Soporte Rayforge |
-| ---------------------- | --------------- | ---------------- |
-| **Arduino CNC Shield** | GRBL 1.1        | Excelente        |
-| **MKS DLC32**          | grblHAL         | Excelente        |
-| **Ruida**              | Propietario     | Experimental     |
-| **OctoPrint (Pi)**     | Varios          | Bueno            |
+| Placa                   | Firmware Típico | Soporte Rayforge |
+| ----------------------- | --------------- | ---------------- |
+| **Arduino CNC Shield**  | GRBL 1.1        | Excelente        |
+| **MKS DLC32**           | grblHAL         | Excelente        |
+| **Ruida**               | Propietario     | Experimental     |
+| **Epilog Zing / Helix** | Propietario     | Estable          |
+| **OctoPrint (Pi)**      | Varios          | Bueno            |
 
 ### Controladores Recomendados
 
@@ -588,6 +590,23 @@ MP-570 60W CO2 proporcionan puntos de partida para máquinas nuevas.
 - Experimental — probado hasta ahora en un controlador RDC6442S (Monport MP570 CO2)
 - Sin generación de G-code; Ruida usa su propio protocolo propietario
 - El modo rotatorio aún no está soportado
+
+---
+
+## Láseres Epilog
+
+Los láseres Epilog con una cola de impresión Ethernet (Zing 16, Zing 24/6030, Helix 18 y Helix 24)
+se conectan mediante el controlador **Epilog Zing** o **Epilog Helix**. Los trabajos se codifican
+como trabajos de impresión Epilog y se suben a la cola de impresión de la máquina mediante el
+protocolo LPD; se inician desde el panel de control del láser. Rayforge no puede hacer home, mover
+la cabeza, consultar el estado ni desplazar el cabezal en estas máquinas, y el enfoque y la
+asistencia de aire se ajustan en el láser.
+
+El encuadre sube un trabajo con un contorno sin haz. Las opciones del controlador cubren la
+dirección y el puerto de impresión de la máquina, un nombre opcional de la cola de impresión, un
+prefijo de trabajo, el enfoque automático por hardware, la resolución de trama (Zing 100–1000 DPI,
+Helix 75–1200 DPI) y la frecuencia vectorial. Consulta
+[Ajustes generales](../machine/general.md#epilog) para los detalles.
 
 ---
 

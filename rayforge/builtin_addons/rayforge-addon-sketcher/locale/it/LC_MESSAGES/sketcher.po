@@ -591,8 +591,8 @@ msgstr "Offset contorno"
 
 #: sketcher/ui_gtk/tools/offset_tool.py
 msgid ""
-"Replaces the selected contours with their offset. Positive values grow closed"
-" contours; open contours become slots."
+"Replaces the selected contours with their offset. Positive values grow "
+"closed contours; open contours become slots."
 msgstr ""
 "Sostituisce i contorni selezionati con il loro offset. Valori positivi "
 "ingrandiscono i contorni chiusi; i contorni aperti diventano asole."

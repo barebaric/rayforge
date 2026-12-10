@@ -70,8 +70,8 @@ Configure el comportamiento del enmarcado en los ajustes de la cabeza láser de 
   configura por cabeza láser, por lo que si su máquina tiene múltiples láseres puede usar diferentes
   velocidades para cada uno.
 - **Potencia de enmarcado**: Potencia del láser durante el enmarcado (0 para apagado, % bajo para
-  trazo visible). Las máquinas que enmarcan con movimientos sin haz, como Ruida, ignoran esta
-  configuración.
+  trazo visible). Las máquinas que enmarcan con movimientos sin haz, como Ruida y Epilog, ignoran
+  esta configuración.
 - **Tiempo de pausa en esquinas**: Una breve pausa en cada esquina del contorno. Esto le da un
   momento para ver exactamente dónde cae cada esquina — especialmente útil a velocidades de
   enmarcado más altas.
@@ -80,8 +80,8 @@ Configure el comportamiento del enmarcado en los ajustes de la cabeza láser de 
 
 No todos los controladores pueden enmarcar. Los controladores G-code trazan el contorno con la
 velocidad y la potencia configuradas. Los controladores que enmarcan con movimientos sin haz, como
-Ruida, trazan el mismo polígono sin encender el láser. Los controladores sin soporte de enmarcado
-informan de un error.
+Ruida y Epilog, trazan el mismo polígono sin encender el láser. Los controladores sin soporte de
+enmarcado informan de un error.
 
 <!-- prettier-ignore-start -->
 :::note[Enmarcado controlado por la máquina]

@@ -71,7 +71,7 @@ description:
 
 ### 选择控制器
 
-选择与您机器控制器板匹配的固件或协议系列（GRBL、Marlin、Smoothie、Ruida、OctoPrint、…）。如果您只想将 G-code 导出到文件而不驱动物理机器，请选择
+选择与您机器控制器板匹配的固件或协议系列（GRBL、Marlin、Smoothie、Ruida、Epilog、OctoPrint、…）。如果您只想将 G-code 导出到文件而不驱动物理机器，请选择
 **None — G-code export only**。当您从内置配置文件或导入开始时，此步骤会被跳过。
 
 ![向导 — 选择控制器](/screenshots/config-wizard-controller.webp)

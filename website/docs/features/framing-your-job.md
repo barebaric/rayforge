@@ -73,15 +73,15 @@ Configure framing behavior in your machine's laser head settings:
 - **Frame speed**: How fast the laser head moves during framing. This is set per laser head, so if
   your machine has multiple lasers you can use different speeds for each.
 - **Frame power**: Laser power during framing (0 for off, low % for visible trace). Machines that
-  frame with beam-off moves, such as Ruida, ignore this setting.
+  frame with beam-off moves, such as Ruida and Epilog, ignore this setting.
 - **Corner dwell time**: A brief pause at each corner of the frame outline. This gives you a moment
   to see exactly where each corner lands — especially helpful at higher frame speeds.
 - **Repeat count**: Number of times to trace the outline. Setting this higher than one can make the
   frame path easier to follow by eye.
 
 Not every driver can frame. G-code controllers trace the outline with the configured speed and
-power. Controllers that frame with beam-off moves, such as Ruida, trace the same polygon without
-firing the laser. Drivers without framing support report an error instead.
+power. Controllers that frame with beam-off moves, such as Ruida and Epilog, trace the same polygon
+without firing the laser. Drivers without framing support report an error instead.
 
 <!-- prettier-ignore-start -->
 :::note[Machine-Controlled Framing]

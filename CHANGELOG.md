@@ -5,57 +5,72 @@ All notable changes to Rayforge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 1.15.0-beta5
 
 ### Added
 
-- Steps carry a color of their own and new steps get one, so two
-  operations in a workflow can be told apart without any setup. A step's
-  color takes precedence for its toolpath, then its workflow's, then the
-  active head's laser color. New workflows start uncolored. Colors appear
-  as a bar along a row's right edge in the sidebar, with a clear button
-  in the settings dialogs of both steps and workflows. The Operation
-  Colors preference still decides the source: laser colors ignore both
-
-- Sidebar: a group can be assigned to a step or a workflow as one
-  target instead of only its individual parts. The group shows up under
-  the step as a single row with the number of parts it covers, and the
-  group is not exploded, so reorganizing it later keeps the assignment.
-  Parts inside a targeted group count as covered by that workflow on the
-  canvas, the 3D preview, and the step settings
-
-- Framing: the Frame split button offers the bounding rectangle or the
-  convex outline of the design, each with or without the raster
-  overscan margin, for round or irregular material (#560)
-
-- PDF import: text is converted to glyph outlines, using the font embedded
-  in the PDF when there is one and the closest system font otherwise. Type3
-  fonts, vertical writing and non-Identity CMaps are skipped. Pages are
-  read as displayed, so the crop box and rotation are applied; content
-  outside the page box is not imported. The reader skips dotted lines and
-  reports unreadable content, unsupported fonts and missing glyphs as
-  import warnings
-
-- Sidebar: Shift-click extends the selection over the rows between the
-  previous row and the clicked row, Ctrl-click adds or removes a single
-  row, and Ctrl+Shift-click adds the range to the current selection. The
-  selected parts are mirrored on the canvas and in the item properties
-  panel, so several parts can be moved, scaled, aligned, distributed, or
-  grouped together without selecting them on the canvas
-
-- Debug log: the Save Debug Log dialog states that the report only
-  contains the current session's log and links to the session log folder,
-  so the logs of earlier sessions can be opened in the file browser
-  without leaving the app
-
-- About: the About dialog links to the session log folder, where the log
-  files of earlier sessions live
+- Epilog: native support for Zing and Helix machines over Ethernet,
+  replacing the third-party add-on. Jobs upload to the print queue,
+  framing uploads a beam-off outline, and autofocus, a job prefix and
+  the raster and vector settings are available in the driver options
+- MCP Server: a built-in, disabled-by-default add-on lets an MCP
+  client read and edit the open document locally. Every edit is
+  undoable, and the server cannot move the machine (#894)
+- Workflows: a Step by Step or Part by Part run order, chosen in
+  Workflow Settings or on import and converted in one undoable step
+- Import: Layer Source, Workflow and Run order are separate choices;
+  each source layer becomes a step, and the preview uses each layer's
+  color
+- Import: SVG, DXF, LightBurn and PDF groups arrive nested, and each
+  SVG path is its own part; reloading matches parts by their groups
+- Sidebar: drag parts, groups and steps to reorder them or move them
+  between groups and workflows; steps start unfolded
+- Sidebar: hovering a row outlines it on the canvas, Space toggles
+  visibility, and Shift- and Ctrl-click select several rows
+- Colors: steps carry their own color, taking precedence over the
+  workflow's and the laser's, and a group can be assigned to a step
+  or workflow as one target
+- Framing: a split button offers the bounding rectangle or the convex
+  outline, each with or without the overscan margin (#560)
+- PDF import: text becomes glyph outlines, and unreadable content,
+  unsupported fonts and missing glyphs are reported as warnings
+- Sketch: a new sketch is assigned to the first step
+- Devices and materials: a Wizmaker Wand 12W profile, plus Basswood
+  and Delrin (POM)
+- Language: Italian
+- Debug log and About link to the session log folder
 
 ### Changed
 
-- Layout: the document sidebar spans the full window height, so the
-  bottom panel now only occupies the area next to it instead of the
-  entire window width
+- Visibility and enabled are separate: the eye only hides an item
+  from the canvas, while a disabled step or stock item leaves the job
+- Add-ons can run setup when enabled and can contribute AI provider
+  kinds; existing AI configurations are unchanged
+- Layout: the sidebar spans the full window height
+
+### Fixed
+
+- PDF import: split parts align with their outline again
+- Drivers: a job that fails to start is reported as a failure
+  instead of a completed job, including on the xTool Wi-Fi driver
+  (#717)
+- Recent files: imported files are listed, and re-importing moves
+  them to the top
+- Linux: desktop and file-manager selections reach Rayforge
+- Sidebar: keeps its scroll position, handles nested groups, and
+  drops part references when a part is deleted
+- Sidebar: projects saved in a translated build keep their step
+  types in another language
+- Units: imperial length units convert directly
+- Ruida: rebuilding the driver no longer risks a UI crash
+- Calibration: a material test keeps its size when its settings
+  change, and the properties pane keeps focus (#940, #941)
+- Add Material: the dialog has room for its slider rows
+- Canvas: moving a part refreshes the stock burn-in preview
+- GRBL: unsupported single-axis homing is no longer offered
+- Sanity check: bottom-left and right-hand origins no longer cause
+  false Outside Work Area warnings (#939)
+- Settings: an AI provider's extra fields stay inside its card
 
 ## 1.15.0-beta4
 
@@ -66,15 +81,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   could not succeed before either
 
 ### Fixed
-
-- PDF import: a part split from a vector-imported PDF no longer shows its
-  image slightly smaller and offset against its outline. The importer
-  rounded the page size to whole points, while the crop windows of the
-  parts are fractions of the real page, so every crop rendered a larger
-  area than its shape covered. The page size keeps its fractional part
-  now. SVGs are not affected, because their crop windows use the
-  viewBox units rather than pixels. EPS and Illustrator files take the
-  same path as PDFs and are fixed with them
 
 - Startup: the Flatpak build no longer crashes at launch with
   `ModuleNotFoundError: No module named 'typing_extensions'`. The
@@ -129,13 +135,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   group, with each part assigned to the workflow of its source layer.
   Unsupported entities inside blocks now raise an import warning
   instead of disappearing silently
-
-- Import: the import dialog has a Group Imported Layers switch for
-  files with several layers. It wraps all imported parts in one group
-  so the whole graphic can be moved, scaled, aligned and flipped as a
-  unit, while each part stays on the workflow of its source layer and
-  keeps its own steps. Ungrouping the imported group returns the parts
-  to individual editing
 
 ### Changed
 
@@ -196,21 +195,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 1.15.0-beta2
 
 ### Added
-
-- Epilog lasers: built-in support for Epilog machines with an
-  Ethernet print queue (Zing 16, Zing 24/6030, Helix 18 and Helix 24),
-  replacing the third-party add-on. Jobs are encoded as Epilog print
-  jobs with vector output, native 1-bit raster for dithered and
-  thresholded engravings, and per-dot power raster for grayscale
-  engraving, then uploaded over the BSD LPD protocol; framing uploads
-  a beam-off outline job. The encoder and transport run in raygeo,
-  and built-in profiles ship for both families; the print queue is
-  empty by default, each family validates its own raster resolutions,
-  an optional job-name prefix is shown in the machine's job list, and
-  hardware autofocus can be enabled in the driver options. The machine
-  reports nothing while it receives a job, so a send shows
-  "Transferring job…" in the header's machine status and confirms with
-  a notification once the laser has accepted it
 
 - CorelDRAW: `.cdr` drawings import as selectable layers with their
   text converted to outlines; hidden layers are skipped, content the

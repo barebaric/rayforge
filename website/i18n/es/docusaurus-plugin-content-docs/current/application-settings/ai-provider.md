@@ -22,6 +22,9 @@ los addons.
 
 ## Tipos de Proveedor
 
+El desplegable **Tipo** lista los tipos de proveedor registrados. Los complementos pueden registrar
+tipos adicionales, por lo que la lista crece con los complementos que instales.
+
 ### Compatible con OpenAI
 
 Este tipo de proveedor funciona con cualquier servicio que use el formato API de OpenAI. Esto

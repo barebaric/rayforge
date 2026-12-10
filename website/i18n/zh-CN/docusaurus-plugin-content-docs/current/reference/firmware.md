@@ -19,6 +19,7 @@ Rayforge 主要为**基于 GRBL 的控制器**设计，但也支持 Marlin、Smo
 | **Marlin**       | 2.0+  | 兼容     | Marlin 串口                              | 需要激光模式            |
 | **ESP3D**        | 全部  | 兼容     | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API |
 | **OctoPrint**    | 全部  | 兼容     | OctoPrint                                | 见下方说明              |
+| **Epilog**       | 全部  | 兼容     | Epilog Zing / Epilog Helix               | 以太网打印队列          |
 | **其他**         | -     | 不支持   | -                                        | 请求支持                |
 
 ---
@@ -371,12 +372,13 @@ Rayforge 包含一个专用的 MarlinSerialDriver，通过串口 (USB) 连接到
 
 ### 常见控制器
 
-| 板                     | 典型固件 | Rayforge 支持 |
-| ---------------------- | -------- | ------------- |
-| **Arduino CNC Shield** | GRBL 1.1 | 优秀          |
-| **MKS DLC32**          | grblHAL  | 优秀          |
-| **Ruida**              | 专有     | 实验性        |
-| **OctoPrint (Pi)**     | 多种     | 良好          |
+| 板                      | 典型固件 | Rayforge 支持 |
+| ----------------------- | -------- | ------------- |
+| **Arduino CNC Shield**  | GRBL 1.1 | 优秀          |
+| **MKS DLC32**           | grblHAL  | 优秀          |
+| **Ruida**               | 专有     | 实验性        |
+| **Epilog Zing / Helix** | 专有     | 稳定          |
+| **OctoPrint (Pi)**      | 多种     | 良好          |
 
 ### 推荐控制器
 
@@ -566,6 +568,19 @@ RPC 连接。Generic Ruida RPA 和 Monport MP-570 60W CO2 设备配置文件为�
 - 实验性 — 目前已在 RDC6442S 控制器（Monport MP570 CO2）上测试
 - 不生成 G 代码；Ruida 使用自己的专有协议
 - 尚不支持旋转模式
+
+---
+
+## Epilog 激光机
+
+带以太网打印队列的 Epilog 激光机（Zing 16、Zing 24/6030、Helix 18 和 Helix 24）通过
+**Epilog Zing** 或 **Epilog Helix** 驱动连接。任务会编码为 Epilog 打印任务，并通过 LPD 协议上传到
+机器的打印队列；请在激光机的控制面板上启动。Rayforge 无法在这些机器上执行回零、点动、查询状态或
+移动激光头，对焦和辅助气需在激光机上设置。
+
+框定会上传一个光束关闭的轮廓任务。驱动选项包括机器地址和打印端口、可选的打印队列名称、任务前缀、
+硬件自动对焦、光栅分辨率（Zing 100–1000 DPI，Helix 75–1200 DPI）以及矢量频率。详情请参阅
+[常规设置](../machine/general.md#epilog)。
 
 ---
 

@@ -148,6 +148,7 @@ class YourDriver(Driver):
 - `grbl/` - 基于 GRBL 的机器（串口、串口简易版、Rust 串口、Telnet、网络）
 - `marlin/` - 基于 Marlin 固件的机器（串口）
 - `ruidarpa/` - 通过 Ruida Protocol Analyzer 连接的 Ruida 控制器（USB、UDP 或 TUI RPC）
+- `epilog/` - 通过以太网打印队列 (LPD) 连接的 Epilog Zing 和 Helix 激光机
 - `octoprint/` - 通过 OctoPrint 服务器驱动的机器
 - `smoothie/` - 基于 Smoothieboard 的机器
 - `dummy.py` - 用于开发的测试驱动程序

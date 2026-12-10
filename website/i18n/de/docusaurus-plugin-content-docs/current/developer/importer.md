@@ -47,6 +47,21 @@ flowchart TD
 
 ## Import-Pipeline
 
+### Die Import-Spezifikation
+
+Jeder Importer erhält eine `ImportSpec` (`rayforge.core.import_spec`). Sie enthält die
+`VectorizationSpec`, die festlegt, wie aus der Datei Vektoren werden, sowie die Entscheidungen, die
+das Dokument statt der Geometrie betreffen:
+
+- `active_layer_ids`: die zu importierenden Ebenen der Datei oder `None` für alle
+- `layer_import_mode` und `target_workflow_uid`: ob die Teile einem vorhandenen Workflow beitreten
+  oder je Quell-Ebene einen eigenen erhalten
+- `run_order`: die Reihenfolge, in der ein erzeugter Workflow läuft, oder `None`
+- `step_type_of_color`: wie eine Farbe über die Farbregeln des Benutzers zu einer Schrittklasse wird
+
+Nur die Vektorisierungsphase sieht die Geometrie und erhält ausschließlich `spec.vectorization`. Die
+Ebenenauswahl wird danach von der Pipeline auf das vektorisierte Ergebnis angewendet.
+
 ### Phase 1: Parse
 
 **Methode:** `Importer.parse()`
@@ -120,7 +135,9 @@ Instanziiert Rayforge-Domänenobjekte (`WorkPiece`, `Layer`) basierend auf dem L
 
 - `source`: Das `SourceAsset`
 - `items`: Liste von `DocItem`, bereit zum Einfügen
-- `sketches`: Optionale Liste von `Sketch`-Objekten
+- `workflows`: Die vom Import erzeugten Workflows mit ihren Schritten
+- `source_layers`: Ein Eintrag je Quell-Ebene mit den abgedeckten Zielen
+- `assets`: Optionale Liste wiederverwendbarer Assets, z. B. eines `Sketch`
 
 **Koordinatensystem:** Alle DocItems in Weltkoordinaten (mm, Y-hoch)
 
@@ -196,6 +213,8 @@ Pipeline-Methoden implementieren und ihre Fähigkeiten über das `features`-Attr
 
 | Klasse                | Phase         | Zweck                            |
 | --------------------- | ------------- | -------------------------------- |
+| `ImportSpec`          | Eingabe       | Was der Import anfordert         |
+| `VectorizationSpec`   | Eingabe       | Wie Vektoren erzeugt werden      |
 | `LayerInfo`           | Scan          | Leichtgewichtige Ebenenmetadaten |
 | `ImportManifest`      | Scan          | Scan-Phasen-Ergebnis             |
 | `LayerGeometry`       | Parse         | Geometrische Ebeneninfo          |

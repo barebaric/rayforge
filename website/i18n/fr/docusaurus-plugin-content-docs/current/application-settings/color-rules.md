@@ -76,8 +76,8 @@ boutons de modification/suppression.
 Lorsque des règles de couleur existent, la boîte de dialogue d'importation bascule automatiquement
 sur **Couleurs** comme source de calques pour les fichiers contenant des couleurs distinctes. Cela
 garantit que chaque couleur devient son propre workflow afin que les règles puissent s'appliquer.
-Vous pouvez toujours revenir à **Calques SVG** ou à d'autres sources dans la boîte de dialogue si
-vous préférez.
+Vous pouvez toujours revenir à **Calques** ou à d'autres sources dans la boîte de dialogue si vous
+préférez.
 
 ### Qu'est-ce qui déclenche une règle
 
@@ -88,8 +88,8 @@ Une règle de couleur s'applique lorsque :
    règle.
 3. Le type d'étape de la règle est actuellement enregistré.
 
-Les règles ne s'appliquent **pas** aux fichiers importés avec les sources de calques **Calques SVG**
-ou **Aplatir**, car ces sources ne regroupent pas par couleur.
+Les règles ne s'appliquent **pas** aux fichiers importés avec les sources de calques **Calques** ou
+**Importation à plat**, car ces sources ne regroupent pas par couleur.
 
 ## Exemple de flux de travail
 

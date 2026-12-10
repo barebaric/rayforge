@@ -22,6 +22,10 @@ pour les modules.
 
 ## Types de Fournisseurs
 
+La liste déroulante **Type** répertorie les types de fournisseurs enregistrés. Les extensions
+peuvent enregistrer des types supplémentaires, la liste s'allonge donc avec les extensions
+installées.
+
 ### Compatible OpenAI
 
 Ce type de fournisseur fonctionne avec tout service utilisant le format API OpenAI. Cela inclut

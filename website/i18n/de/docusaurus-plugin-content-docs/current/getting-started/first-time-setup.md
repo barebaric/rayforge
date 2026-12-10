@@ -92,9 +92,9 @@ und Lasereinstellungen über **Import from File…** importieren.
 ### Einen Controller wählen
 
 Wähle die Firmware- oder Protokollfamilie, die zur Controller-Platine deiner Maschine passt (GRBL,
-Marlin, Smoothie, Ruida, OctoPrint, …). Wähle **None — G-code export only**, wenn du G-Code nur in
-Dateien exportieren und niemals eine physische Maschine ansteuern möchtest. Dieser Schritt wird
-übersprungen, wenn du von einem eingebauten Profil oder einem Import startest.
+Marlin, Smoothie, Ruida, Epilog, OctoPrint, …). Wähle **None — G-code export only**, wenn du G-Code
+nur in Dateien exportieren und niemals eine physische Maschine ansteuern möchtest. Dieser Schritt
+wird übersprungen, wenn du von einem eingebauten Profil oder einem Import startest.
 
 ![Assistent — Einen Controller wählen](/screenshots/config-wizard-controller.webp)
 

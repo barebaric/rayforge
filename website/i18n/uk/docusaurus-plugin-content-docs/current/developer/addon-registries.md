@@ -395,3 +395,51 @@ def register_material_libraries(library_manager):
 
 Зареєстровані бібліотеки за замовчуванням доступні лише для читання. Користувачі можуть переглядати
 та використовувати матеріали, але не можуть змінювати їх через UI.
+
+## Реєстр активації
+
+Реєстр активації (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) зберігає один
+зворотний виклик на додаток, який Rayforge виконує, коли додаток стає чинним. Це реєстр, а не хук,
+бо хуки Pluggy розсилаються всім додаткам, а активація має досягти рівно одного.
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+Виклик отримує `ActivationContext` з `addon_name` і `reason` (`STARTUP` або `ENABLED`). Інші методи
+— `has()`, `addon_names()` і `run()`. Виклики автоматично видаляються, коли додаток вивантажується.
+
+Виклик виконується під час кожної активації; зберігайте ознаку завершення налаштування самі,
+наприклад у `get_addon_data_dir("my_addon")`.
+
+## Реєстр вивантаження
+
+Реєстр вивантаження (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) зберігає один виклик
+очищення на додаток, який Rayforge виконує під час вимкнення або вивантаження. Він замінює старий
+хук `on_unload`, що розсилався всім додаткам.
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+Виклик виконується в головному потоці. Помилка записується в журнал, і вивантаження триває. Виклики
+автоматично видаляються, коли модулі додатка вивантажуються.

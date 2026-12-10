@@ -94,6 +94,45 @@
   </screenshots>
 
   <releases>
+    <release version="1.15.0~beta5" date="2026-12-10">
+      <description>
+        <p>Native Epilog support, a built-in MCP server, workflow run
+        orders, a reworked import dialog with nested groups, and
+        colored steps</p>
+        <p>New Features:</p>
+        <ul>
+          <li>Epilog: native support for Zing and Helix machines over
+          Ethernet, with autofocus and a job prefix</li>
+          <li>MCP Server: a built-in add-on lets an MCP client edit
+          the open document locally. Edits are undoable, and the
+          machine cannot be moved</li>
+          <li>Workflows: Step by Step or Part by Part run orders</li>
+          <li>Import: separate Layer Source, Workflow and Run order
+          choices, nested groups, and text as glyph outlines</li>
+          <li>Sidebar: drag to reorder, hover to outline, Space to
+          hide, and multi-select</li>
+          <li>Colors: step colors, and groups as step targets</li>
+          <li>Framing: rectangle or convex outline</li>
+          <li>Devices and materials: Wizmaker Wand 12W, Basswood and
+          Delrin</li>
+          <li>Language: Italian</li>
+        </ul>
+        <p>Changes:</p>
+        <ul>
+          <li>Visibility and enabled are separate: the eye only hides
+          an item from the canvas</li>
+        </ul>
+        <p>Bug Fixes:</p>
+        <ul>
+          <li>Driver job failures are reported instead of shown as
+          completed</li>
+          <li>PDF split parts align with their outline</li>
+          <li>Recent files, Linux file selections, imperial units,
+          calibration focus, work area warnings and translated
+          projects are fixed</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.15.0~beta4" date="2026-11-30">
       <description>
         <p>Fixes for the Flatpak startup crash and canvas resources

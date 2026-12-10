@@ -300,7 +300,7 @@ export default function Home() {
   return (
     <Layout
       title="免费开源激光切割软件"
-      description="Rayforge 是免费开源的激光切割、CNC 铣削和刀具切割软件，支持 GRBL、Marlin、Ruida、Smoothieware 和 xTool 机器。用 AI 设计、3D 模拟并控制你的机器——LightBurn 的替代品。"
+      description="Rayforge 是免费开源的激光切割、CNC 铣削和刀具切割软件，支持 GRBL、Marlin、Ruida、Epilog、Smoothieware 和 xTool D 系列机器。用 AI 设计、3D 模拟并控制你的机器——LightBurn 的替代品。"
     >
       <main className={styles.pageWrapper}>
 

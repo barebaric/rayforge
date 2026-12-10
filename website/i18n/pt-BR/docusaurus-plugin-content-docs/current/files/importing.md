@@ -356,7 +356,7 @@ programa 2D: em uma máquina com eixo Z, esses valores de Z se tornam movimentos
 trabalho, e a cabeça pode mergulhar abaixo da superfície do material e colidir.
 
 Quando um arquivo DXF contém geometria em mais de uma altura de Z, o diálogo de importação oferece
-por isso uma opção **Aplanar coordenadas Z** (em "Modo de importação"). Ela vem ativada por padrão e
+por isso uma opção **Aplanar coordenadas Z** (no grupo **Geometria**). Ela vem ativada por padrão e
 projeta toda a geometria importada no plano Z=0. Você pode desativá-la para manter as alturas Z
 originais — o diálogo então avisa que o caminho da ferramenta vai se mover em Z, o que só é seguro
 se você souber que seu arquivo precisa disso (por exemplo, para recriar uma altura de foco
@@ -372,11 +372,11 @@ ser deslocados, divididos em peças nem cortados como trajeto fechado — o sint
 **Objeto → Dividir** parece não fazer nada.
 
 Exportadores propensos a isso oferecem a opção **Reparar contornos abertos** no diálogo de
-importação. Ela vem desligada e aparece em “Reparo de contornos”. Quando ativada, o Rayforge une
-segmentos cujas extremidades ficam dentro da tolerância **Folga de junção**, fecha qualquer contorno
-cujas próprias extremidades se encontrem em seguida e descarta contornos duplicados. Nenhum ponto
-existente é movido: cada junção é preenchida com um segmento reto, então a forma cresce no máximo a
-tolerância em cada ponto de junção.
+importação. Ela vem desligada e aparece no grupo **Configurações de importação**. Quando ativada, o
+Rayforge une segmentos cujas extremidades ficam dentro da tolerância **Folga de junção**, fecha
+qualquer contorno cujas próprias extremidades se encontrem em seguida e descarta contornos
+duplicados. Nenhum ponto existente é movido: cada junção é preenchida com um segmento reto, então a
+forma cresce no máximo a tolerância em cada ponto de junção.
 
 Mantenha **Folga de junção** no mínimo para que o Rayforge escolha uma tolerância adequada ao
 tamanho do desenho. Aumente-a se ainda restarem contornos abertos após a importação — o diálogo

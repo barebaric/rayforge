@@ -317,7 +317,7 @@ export default function Home() {
   return (
     <Layout
       title="Logiciel libre et gratuit de découpe laser"
-      description="Rayforge est un logiciel libre et gratuit de découpe laser, de fraisage CNC et de découpe à lame. Compatible avec les machines GRBL, Marlin, Ruida, Smoothieware et xTool. Concevez avec l'IA, simulez en 3D et contrôlez votre machine — l'alternative à LightBurn."
+      description="Rayforge est un logiciel libre et gratuit de découpe laser, de fraisage CNC et de découpe à lame. Compatible avec les machines GRBL, Marlin, Ruida, Epilog, Smoothieware et xTool de la série D. Concevez avec l'IA, simulez en 3D et contrôlez votre machine — l'alternative à LightBurn."
     >
       <main className={styles.pageWrapper}>
 

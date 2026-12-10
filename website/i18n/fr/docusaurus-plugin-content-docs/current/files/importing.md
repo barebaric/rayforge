@@ -368,7 +368,7 @@ véritables mouvements en Z dans le travail, et la tête peut plonger sous la su
 entrer en collision.
 
 Lorsqu'un fichier DXF contient de la géométrie à plus d'une hauteur Z, la boîte de dialogue
-d'importation propose donc une option **Aplatir les coordonnées Z** (sous « Mode d'importation »).
+d'importation propose donc une option **Aplatir les coordonnées Z** (dans le groupe **Géométrie**).
 Elle est activée par défaut et projette toute la géométrie importée sur le plan Z=0. Tu peux la
 désactiver pour conserver les hauteurs Z d'origine — la boîte de dialogue t'avertit alors que le
 parcours de l'outil se déplacera en Z, ce qui n'est sûr que si tu sais que ton fichier en a besoin
@@ -384,12 +384,12 @@ ouverts, impossibles à décaler, à diviser en pièces ou à découper comme tr
 typique étant que **Objet → Diviser** semble ne rien faire.
 
 Les exportateurs sujets à ce problème proposent l'option **Réparer les contours ouverts** dans la
-boîte de dialogue d'importation. Elle est désactivée par défaut et apparaît sous « Réparation de
-contours ». Une fois activée, Rayforge joint les segments dont les extrémités se situent dans la
-tolérance **Écart de jonction**, ferme les contours dont les extrémités se rejoignent ensuite et
-supprime les contours en double. Aucun point existant n'est déplacé : chaque jonction est comblée
-par un segment droit, la forme ne s'agrandit donc qu'au plus de la tolérance à chaque point de
-jonction.
+boîte de dialogue d'importation. Elle est désactivée par défaut et apparaît dans le groupe
+**Paramètres d'importation**. Une fois activée, Rayforge joint les segments dont les extrémités se
+situent dans la tolérance **Écart de jonction**, ferme les contours dont les extrémités se
+rejoignent ensuite et supprime les contours en double. Aucun point existant n'est déplacé : chaque
+jonction est comblée par un segment droit, la forme ne s'agrandit donc qu'au plus de la tolérance à
+chaque point de jonction.
 
 Laissez **Écart de jonction** au minimum pour que Rayforge choisisse une tolérance adaptée à la
 taille du dessin. Augmentez-la s'il reste des contours ouverts après l'importation : la boîte de

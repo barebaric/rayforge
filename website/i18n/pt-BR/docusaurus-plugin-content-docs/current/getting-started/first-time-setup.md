@@ -90,9 +90,9 @@ LightBurn (.lbdev) com calibração de câmera e configurações de laser.
 ### Escolher um Controlador
 
 Escolha a família de firmware ou protocolo que corresponde à placa controladora da sua máquina
-(GRBL, Marlin, Smoothie, Ruida, OctoPrint, …). Escolha **None — G-code export only** se você quiser
-apenas exportar G-code para arquivos e nunca operar uma máquina física. Esta etapa é pulada quando
-você começa a partir de um perfil integrado ou de uma importação.
+(GRBL, Marlin, Smoothie, Ruida, Epilog, OctoPrint, …). Escolha **None — G-code export only** se você
+quiser apenas exportar G-code para arquivos e nunca operar uma máquina física. Esta etapa é pulada
+quando você começa a partir de um perfil integrado ou de uma importação.
 
 ![Assistente — Escolher um Controlador](/screenshots/config-wizard-controller.webp)
 

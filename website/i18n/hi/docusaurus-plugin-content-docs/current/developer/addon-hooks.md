@@ -48,17 +48,47 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-Rayforge यह कॉल करता है जब आपका ऐड-ऑन अक्षित या अनलोड किया जा रहा हो. संसाधन साफ़ करने, कनेक्शन बंद करने, या
-हैंडलर अपंजीकृत करने के लिए इसका उपयोग करें.
+आपका ऐड-ऑन अक्षम या अनलोड होने पर चलने वाला कॉलबैक पंजीकृत करता है. केवल वही ऐड-ऑन साफ़ होता है; दूसरे अछूते रहते
+हैं. कॉलबैक मुख्य थ्रेड पर चलता है.
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Clean up any resources here
+    # कनेक्शन बंद करें, विंडो नष्ट करें, हैंडलर अनसब्सक्राइब करें
 ```
+
+यह पुराने `on_unload` हुक को बदलता है, जो सभी ऐड-ऑन को भेजा जाता था. `api_version: 25` वाला ऐड-ऑन जो अभी
+भी `on_unload` परिभाषित करता है, लोड तो होता है, लेकिन फ़ंक्शन अब नहीं चलता; इसे माइग्रेट करें और
+`api_version: 26` सेट करें.
+
+### `register_activations(activation_registry)`
+
+आपका ऐड-ऑन प्रभावी होने पर चलने वाला कॉलबैक पंजीकृत करता है: पहले से सक्षम ऐड-ऑन के लिए स्टार्टअप पर, और फिर जब
+उपयोगकर्ता इसे ऐड-ऑन मैनेजर में सक्षम करता है. इससे बाद में सक्षम किया गया ऐड-ऑन API कुंजी माँग सकता है या अपनी
+सेटिंग्स खोल सकता है; `rayforge_init` और `main_window_ready` केवल एक बार स्टार्टअप पर चलते हैं.
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason STARTUP या ENABLED है.
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+कॉलबैक छोटा रखें और इनपुट की प्रतीक्षा में ब्लॉक करने के बजाय डायलॉग दिखाएँ. त्रुटि लॉग होती है और ऐड-ऑन लोडेड रहता
+है.
 
 ### `main_window_ready(main_window)`
 
@@ -332,6 +362,34 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+AI प्रदाता का नया प्रकार पंजीकृत करता है. प्रकार AI सेटिंग्स पेज को बताता है कि प्रदाता को कैसे प्रस्तुत करना है (लेबल
+और अतिरिक्त कॉन्फ़िगरेशन फ़ील्ड) और सहेजे गए मानों से प्रदाता ऑब्जेक्ट कैसे बनाना है. अंतर्निहित OpenAI-संगत प्रकार भी
+इसी तरह पंजीकृत होता है.
+
+```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+प्रदाता `capabilities` से बताते हैं कि वे क्या कर सकते हैं; उपभोक्ता प्रकार के बजाय क्षमता से प्रदाता माँगते हैं, इसलिए
+ऐड-ऑन का प्रदाता अंतर्निहित प्रदाता की तरह उपयोग होता है.
 
 ## UI विस्तार हुक
 

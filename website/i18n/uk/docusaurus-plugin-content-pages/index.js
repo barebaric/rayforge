@@ -317,7 +317,7 @@ export default function Home() {
   return (
     <Layout
       title="Безкоштовне програмне забезпечення з відкритим кодом для лазерного різання"
-      description="Rayforge — безкоштовне програмне забезпечення з відкритим кодом для лазерного різання, CNC-фрезерування та ножового різання. Підтримує верстати GRBL, Marlin, Ruida, Smoothieware і xTool. Проєктуйте з AI, симулюйте у 3D та керуйте верстатом — альтернатива LightBurn."
+      description="Rayforge — безкоштовне програмне забезпечення з відкритим кодом для лазерного різання, CNC-фрезерування та ножового різання. Підтримує верстати GRBL, Marlin, Ruida, Epilog, Smoothieware і xTool серії D. Проєктуйте з AI, симулюйте у 3D та керуйте верстатом — альтернатива LightBurn."
     >
       <main className={styles.pageWrapper}>
 
