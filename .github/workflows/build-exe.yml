@@ -168,9 +168,9 @@ jobs:
           name: rayforge-v${{ needs.version.outputs.version }}-windows-bundle
 
       - name: Extract Bundle
-        shell: bash
+        shell: pwsh
         run: |
-          unzip rayforge-v${{ needs.version.outputs.version }}-windows-bundle.zip
+          Expand-Archive -Path "rayforge-v${{ needs.version.outputs.version }}-windows-bundle.zip" -DestinationPath .
 
       - name: Test Executable (CLI)
         shell: bash
