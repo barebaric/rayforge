@@ -342,6 +342,7 @@ class XvfbSession:
     def start(self) -> bool:
         for number in self.DISPLAY_RANGE:
             if self._claim_display(number):
+                self._start_session_bus()
                 self._start_wm()
                 self._configure_fonts()
                 return True
@@ -374,15 +375,10 @@ class XvfbSession:
         session: dialogs are placed by the WM and captures never
         touch the developer's desktop.
         """
-        if (
-            shutil.which("gnome-shell") is None
-            or shutil.which("dbus-daemon") is None
-        ):
+        if shutil.which("gnome-shell") is None or self._bus_address is None:
             return
         self._write_background_file()
         bg_uri = f"file://{self._background_file}"
-        if not self._start_session_bus():
-            return
         env = self.env
         for command in (
             [
@@ -446,6 +442,8 @@ class XvfbSession:
         The address is deterministic, so nothing can race its
         discovery, and the bus never outlives this process.
         """
+        if shutil.which("dbus-daemon") is None:
+            return False
         fd, socket_path = tempfile.mkstemp(prefix="rayforge-bus-")
         os.close(fd)
         os.unlink(socket_path)
