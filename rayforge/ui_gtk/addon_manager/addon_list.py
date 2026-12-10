@@ -8,9 +8,9 @@ from blinker import Signal
 from gi.repository import Adw, GLib, Gtk
 
 from ... import __version__
-from ...addon_mgr.addon import Addon, AddonMaturity, AddonMetadata
-from ...addon_mgr.addon_manager import AddonState
 from ...context import get_context
+from ...core.addon_mgr.addon import Addon, AddonMaturity, AddonMetadata
+from ...core.addon_mgr.addon_manager import AddonState
 from ...shared.util.versioning import UnknownVersion
 from ..icons import get_icon
 from ..shared.preferences_group import PreferencesGroupWithButton

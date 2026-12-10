@@ -93,7 +93,7 @@ You can also check the [official Rayforge homepage](https://rayforge.org). We al
 | **Addon System**   | Built-in addon manager for installing and managing community extensions.                                 |
 | **Extensible**     | Open development model makes it easy to [add support for new devices](website/docs/developer/driver.md). |
 | **Cross-Platform** | Native builds for Linux, Mac and Windows.                                                                |
-| **Multi-Language** | Available in English, Portuguese, Spanish, German, French, Hindi, Ukrainian, and Chinese.                |
+| **Multi-Language** | Available in English, Portuguese, Spanish, German, French, Italian, Hindi, Ukrainian, and Chinese.       |
 | **Update Checker** | Automatic background check for new versions via the GitHub Releases API.                                 |
 
 ### Device Support

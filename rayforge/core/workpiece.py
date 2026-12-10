@@ -72,7 +72,7 @@ class RenderContext(NamedTuple):
     data: bytes | Any
     original_data: bytes | None
     renderer: Renderer
-    source_pixel_dims: tuple[int, int] | None
+    source_pixel_dims: tuple[float, float] | None
     metadata: dict[str, Any]
     boundaries: Geometry | None
     fills: list[FillRenderData] | None
@@ -170,7 +170,7 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
         self._data: bytes | None = None
         self._original_data: bytes | None = None
         self._renderer: Renderer | None = None
-        self._transient_source_px_dims: tuple[int, int] | None = None
+        self._transient_source_px_dims: tuple[float, float] | None = None
 
         self.geometry_provider_uid: str | None = None
         self._geometry_provider_params: dict[str, Any] = {}
@@ -1037,7 +1037,7 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
         image: pyvips.Image,
         spec: RenderSpecification,
         target_size: tuple[int, int],
-        source_px_dims: tuple[int, int] | None,
+        source_px_dims: tuple[float, float] | None,
     ) -> pyvips.Image | None:
         """
         Applies post-processing based on a RenderSpecification.

@@ -7,6 +7,7 @@ name:
   pt: Polietileno
   uk: Поліетилен
   zh_CN: 聚乙烯
+  it: Polietilene
 description:
   default: Common thermoplastic polymer
   de: Häufiger thermoplastischer Kunststoff
@@ -15,6 +16,7 @@ description:
   pt: Polímero termoplástico comum
   uk: Звичайний термопластичний полімер
   zh_CN: 常见的热塑性聚合物
+  it: Polimero termoplastico comune
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.3

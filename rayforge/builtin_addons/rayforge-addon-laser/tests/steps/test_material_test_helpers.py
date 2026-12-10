@@ -8,7 +8,10 @@ engraved grid comes out smaller than the workpiece.
 import cairo
 import numpy as np
 import pytest
-from laser_essentials.material_test_helpers import draw_preview
+from laser_essentials.material_test_helpers import (
+    draw_preview,
+    get_user_scale,
+)
 
 
 @pytest.fixture
@@ -68,3 +71,21 @@ def test_draw_preview_fills_target_surface(size, params):
     # is allowed for the label/margin layout).
     assert right - left >= width * 0.95
     assert bottom - top >= height * 0.95
+
+
+def test_get_user_scale_is_one_when_unresized():
+    assert get_user_scale((73.0, 73.0), (73.0, 73.0)) == pytest.approx(
+        (1.0, 1.0)
+    )
+
+
+def test_get_user_scale_reflects_a_resize():
+    assert get_user_scale((36.5, 146.0), (73.0, 73.0)) == pytest.approx(
+        (0.5, 2.0)
+    )
+
+
+def test_get_user_scale_is_one_for_a_zero_natural_size():
+    assert get_user_scale((25.0, 25.0), (0.0, 10.0)) == pytest.approx(
+        (1.0, 1.0)
+    )

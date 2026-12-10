@@ -13,7 +13,7 @@ def _run_check(ops, machine, zones):
     ctx = SanityContext(
         ops=ops,
         machine=machine,
-        work_area=machine.work_area,
+        work_area=machine.get_coordinate_space().get_workarea_world_rect(),
         axis_extents=machine.axis_extents,
         enabled_zones=zones,
     )

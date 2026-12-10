@@ -57,6 +57,20 @@ class TestBuildGrblProfile:
         assert profile.machine_config.max_travel_speed is None
         assert profile.machine_config.heads is None
         assert profile.machine_config.home_on_start is None
+        assert profile.machine_config.single_axis_homing_enabled is None
+
+    def test_single_axis_homing_support_is_preserved(self):
+        info = describe(
+            ["[VER:1.1h.ORTUR:]", "[OPT:VMP,63,511]"],
+            [],
+        )
+        profile, _warnings = build_grbl_profile(info)
+        assert profile.machine_config.single_axis_homing_enabled is False
+
+    def test_single_axis_homing_unknown_without_options(self):
+        info = describe(["[VER:1.1h.ORTUR:]"], [])
+        profile, _warnings = build_grbl_profile(info)
+        assert profile.machine_config.single_axis_homing_enabled is None
 
     def test_laser_mode_disabled_warning(self):
         info = describe([], ["$32=0.0", "$13=0.0"])

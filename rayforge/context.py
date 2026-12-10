@@ -2,10 +2,11 @@ import logging
 import threading
 from typing import TYPE_CHECKING, Optional
 
+from .core.addon_mgr.addon_manager import AddonManager
+
 if TYPE_CHECKING:
     import pluggy
 
-    from .addon_mgr.addon_manager import AddonManager
     from .camera.manager import CameraManager
     from .core.addon_config import AddonConfig
     from .core.ai.ai_service import AIService
@@ -146,7 +147,6 @@ class RayforgeContext:
     def addon_mgr(self) -> "AddonManager":
         """Returns the addon manager."""
         if self._addon_mgr is None:
-            from .addon_mgr.addon_manager import AddonManager
             from .config import (
                 ADDONS_DIR,
                 BUILTIN_ADDONS_DIR,

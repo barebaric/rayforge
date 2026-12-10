@@ -177,6 +177,25 @@ def get_material_test_proportional_size(
     return width, height
 
 
+def get_user_scale(
+    size_mm: tuple[float, float],
+    natural_size_mm: tuple[float, float],
+) -> tuple[float, float]:
+    """
+    Returns how far *size_mm* is scaled from *natural_size_mm*.
+
+    This is the scale the user applied by resizing an item on the
+    canvas or by editing its Width/Height. A size that matches the
+    natural size gives 1.0, and unusable sizes give 1.0 as well, so a
+    rebuild never shrinks an item to nothing.
+    """
+    width_mm, height_mm = natural_size_mm
+    cur_width_mm, cur_height_mm = size_mm
+    if width_mm <= 0 or height_mm <= 0:
+        return 1.0, 1.0
+    return cur_width_mm / width_mm, cur_height_mm / height_mm
+
+
 def draw_preview(
     ctx: cairo.Context,
     width_px: float,

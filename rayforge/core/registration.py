@@ -164,6 +164,34 @@ REGISTRY_TABLE = [
         worker_ok=False,
         needs_window=False,
     ),
+    RegistryEntry(
+        "register_activations",
+        "activation_registry",
+        "rayforge.core.addon_mgr.activation",
+        "activation_registry",
+        worker_ok=True,
+        # Registration only stores a callback, which touches no widgets,
+        # so this runs with the startup hooks rather than the
+        # window-dependent ones. The callback is dispatched separately,
+        # once the window exists.
+        needs_window=False,
+    ),
+    RegistryEntry(
+        "register_unloads",
+        "unload_registry",
+        "rayforge.core.addon_mgr.unload",
+        "unload_registry",
+        worker_ok=True,
+        needs_window=False,
+    ),
+    RegistryEntry(
+        "register_ai_provider_kinds",
+        "ai_provider_kind_registry",
+        "rayforge.core.ai.kinds",
+        "ai_provider_kind_registry",
+        worker_ok=True,
+        needs_window=False,
+    ),
 ]
 
 LAZY_MANAGERS = {

@@ -21,6 +21,7 @@ for i, arg in enumerate(sys.argv):
         os.environ["RAYFORGE_CONFIG_DIR"] = sys.argv[i + 1]
         break
 
+from rayforge import uiscript
 from rayforge.logging_setup import setup_logging
 
 if sys.platform == "win32":
@@ -662,6 +663,9 @@ def main():
     app = App(args)
     exit_code = app.run(None)
     logger.info("app.run() returned with exit_code=%s", exit_code)
+    if uiscript.failed and not exit_code:
+        logger.error("UI script failed; exiting with a non-zero status")
+        exit_code = 1
     if app.win is None:
         if _unhandled_exception:
             logger.error(

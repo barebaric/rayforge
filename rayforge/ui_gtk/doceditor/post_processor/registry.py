@@ -19,7 +19,7 @@ class TransformerWidgetRegistry:
     pages look up widget classes directly from the singleton — no
     pluggy hook call needed.
 
-    Satisfies the :class:`~rayforge.addon_mgr.addon_manager.AddonRegistry`
+    Satisfies the :class:`~rayforge.core.addon_mgr.addon_manager.AddonRegistry`
     protocol for automatic cleanup on addon unload.
     """
 

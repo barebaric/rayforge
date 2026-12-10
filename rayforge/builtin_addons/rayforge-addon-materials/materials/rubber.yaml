@@ -7,6 +7,7 @@ name:
   pt: Borracha
   uk: Гума
   zh_CN: 橡胶
+  it: Gomma
 description:
   default: Elastic polymer material
   de: Elastisches Polymermaterial
@@ -15,6 +16,7 @@ description:
   pt: Material polimérico elástico
   uk: Еластичний полімерний матеріал
   zh_CN: 弹性聚合物材料
+  it: Materiale polimerico elastico
 category:
   default: Organic
   de: Organisch
@@ -23,6 +25,7 @@ category:
   pt: Orgânico
   uk: Органічний
   zh_CN: 有机材料
+  it: Organico
 appearance:
   absorption:
     blue: 0.85

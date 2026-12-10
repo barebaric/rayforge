@@ -7,6 +7,7 @@ name:
   pt: Cortiça
   uk: Корк
   zh_CN: 软木
+  it: Sughero
 description:
   default: Lightweight porous material from oak bark
   de: Leichtes poröses Material aus Eichenrinde
@@ -15,6 +16,7 @@ description:
   pt: Material leve poroso da casca de carvalho
   uk: Легкий пористий матеріал з кори дуба
   zh_CN: 源自橡树皮的轻质多孔材料
+  it: Materiale leggero e poroso ricavato dalla corteccia della quercia da sughero
 category:
   default: Organic
   de: Organisch
@@ -23,6 +25,7 @@ category:
   pt: Orgânico
   uk: Органічний
   zh_CN: 有机材料
+  it: Organico
 appearance:
   absorption:
     blue: 0.85

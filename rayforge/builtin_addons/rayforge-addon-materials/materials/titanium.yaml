@@ -7,6 +7,7 @@ name:
   pt: Titânio
   uk: Титан
   zh_CN: 钛
+  it: Titanio
 description:
   default: Lightweight strong metal with silver-gray color
   de: Leichtes starkes Metall mit silbergrauer Farbe
@@ -15,6 +16,7 @@ description:
   pt: Metal leve e forte de cor cinza prateado
   uk: Легкий міцний метал сріблясто-сірого кольору
   zh_CN: 轻质强金属，呈银灰色
+  it: Metallo leggero e resistente di colore grigio argento
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

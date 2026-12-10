@@ -7,6 +7,7 @@ name:
   pt: Alumínio
   uk: Алюміній
   zh_CN: 铝
+  it: Alluminio
 description:
   default: Lightweight metal commonly used in laser cutting applications
   de: Leichtmetall, das häufig in Laserschneidanwendungen verwendet wird
@@ -15,6 +16,7 @@ description:
   pt: Metal leve comumente usado em aplicações de corte a laser
   uk: Легкий метал, що часто використовується в лазерній різці
   zh_CN: 轻金属，常用于激光切割应用
+  it: Metallo leggero usato comunemente nel taglio laser
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4

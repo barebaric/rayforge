@@ -597,6 +597,7 @@ msgid "Extra offset from walls"
 msgstr "Décalage supplémentaire par rapport aux parois"
 
 #: laser_essentials/steps/frame_step.py
+msgctxt "step type"
 msgid "Frame"
 msgstr "Cadre"
 

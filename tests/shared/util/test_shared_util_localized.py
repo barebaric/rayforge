@@ -14,13 +14,14 @@ _HEADER = "Content-Type: text/plain; charset=UTF-8\n"
 
 
 def _build_addon_locale(
-    tmp_path: Path, entries: list[tuple[str, str]]
+    tmp_path: Path, entries: list[tuple[str, str, str]]
 ) -> Path:
     """Write a fake addon locale tree containing a single domain.
 
     Args:
         tmp_path: pytest fixture tmp dir.
-        entries: List of (msgid, msgstr) tuples to compile into the .mo.
+        entries: List of (msgctxt, msgid, msgstr) tuples to compile into
+            the .mo. An empty msgctxt marks an entry without context.
 
     Returns:
         Path to the locale directory to pass to register_addon_domain.
@@ -44,25 +45,36 @@ def isolated_gettext():
     import rayforge.shared.util.localized as mod
 
     saved_gettext = gettext_module.gettext
+    saved_pgettext = gettext_module.pgettext
     saved_translators = list(mod._chain._translators)
     saved_original = mod._chain._original
+    saved_original_pgettext = mod._chain._original_pgettext
 
     # Determine the truly-unpatched gettext.gettext: prefer the captured
     # original (only set once we've installed at least once); otherwise
     # the current gettext.gettext *is* the original.
     pristine = saved_original if saved_original is not None else saved_gettext
+    pristine_pgettext = (
+        saved_original_pgettext
+        if saved_original_pgettext is not None
+        else saved_pgettext
+    )
 
     # Reset to a clean slate for the test body.
     gettext_module.gettext = pristine
+    gettext_module.pgettext = pristine_pgettext
     mod._chain._translators = []
     mod._chain._original = None
+    mod._chain._original_pgettext = None
 
     try:
         yield
     finally:
         gettext_module.gettext = saved_gettext
+        gettext_module.pgettext = saved_pgettext
         mod._chain._translators = saved_translators
         mod._chain._original = saved_original
+        mod._chain._original_pgettext = saved_original_pgettext
 
 
 class TestRegisterAddonDomain:
@@ -74,7 +86,7 @@ class TestRegisterAddonDomain:
         """Addon translations are returned when present."""
         locale_dir = _build_addon_locale(
             tmp_path,
-            [("", _HEADER), ("Hello", "Hola")],
+            [("", "", _HEADER), ("", "Hello", "Hola")],
         )
         register_addon_domain("fakeaddon", locale_dir)
 
@@ -93,7 +105,7 @@ class TestRegisterAddonDomain:
             tmp_path,
             # An entry mapping a string to an empty translation, as a
             # buggy .mo compiler would produce.
-            [("", _HEADER), ("Cancel", "")],
+            [("", "", _HEADER), ("", "Cancel", "")],
         )
         register_addon_domain("fakeaddon", locale_dir)
 
@@ -105,8 +117,26 @@ class TestRegisterAddonDomain:
         """Unknown strings fall back to the msgid unchanged."""
         locale_dir = _build_addon_locale(
             tmp_path,
-            [("", _HEADER), ("Hello", "Hola")],
+            [("", "", _HEADER), ("", "Hello", "Hola")],
         )
         register_addon_domain("fakeaddon", locale_dir)
 
         assert gettext_module.gettext("Unknown") == "Unknown"
+
+    def test_translates_contextual_string_from_addon(
+        self, tmp_path: Path, isolated_gettext
+    ):
+        """An addon's msgctxt entry resolves through pgettext.
+
+        The Frame step declares its label under the "step type"
+        context so it can be translated differently from the main
+        domain's Frame action.
+        """
+        locale_dir = _build_addon_locale(
+            tmp_path,
+            [("", "", _HEADER), ("step type", "Frame", "Riquadro")],
+        )
+        register_addon_domain("fakeaddon", locale_dir)
+
+        assert gettext_module.pgettext("step type", "Frame") == "Riquadro"
+        assert gettext_module.pgettext("other", "Frame") == "Frame"

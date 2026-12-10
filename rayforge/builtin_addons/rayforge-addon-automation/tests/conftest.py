@@ -11,8 +11,8 @@ import pluggy
 import pytest
 from automation.steps import CommandStep
 
-from rayforge.addon_mgr.addon_manager import AddonManager
 from rayforge.config import BUILTIN_ADDONS_DIR
+from rayforge.core.addon_mgr.addon_manager import AddonManager
 from rayforge.core.hooks import RayforgeSpecs
 from rayforge.core.step_registry import step_registry
 from rayforge.pipeline.transformer.registry import transformer_registry

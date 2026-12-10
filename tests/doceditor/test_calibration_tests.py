@@ -586,6 +586,25 @@ async def test_material_test_grid_update_resizes(doc_editor, machine):
     assert wp.size == pytest.approx((2 * 10.0 + 2.0, 2 * 10.0 + 2.0))
 
 
+@pytest.mark.asyncio
+async def test_material_test_grid_update_keeps_canvas_scale(
+    doc_editor, machine
+):
+    """A settings change re-applies the scale the user gave the grid,
+    so a resize on the canvas survives it."""
+    cmd = CalibrationCmd(doc_editor)
+    record = cmd.create("material_test_grid")
+    params = record.params
+    (wp,) = cmd.workpieces(record)
+    wp.set_size(36.5, 36.5)
+
+    params["grid_dimensions"] = (6, 6)
+    (wp,) = cmd.update_params(record, params)
+
+    assert wp.size == pytest.approx((42.5, 42.5))
+    assert wp.natural_size == pytest.approx((85.0, 85.0))
+
+
 def _old_style_grid(editor, grid_params):
     """A grid built the way Tools → Create Material Test Grid did it
     before it got its own layer: on the active layer, centered."""
@@ -680,6 +699,27 @@ async def test_material_test_grid_follows_a_recipe(doc_editor, machine):
     (wp,) = cmd.workpieces(record)
     assert tuple(step.grid_dimensions) == (5, 5)
     assert wp.size == pytest.approx((73.0, 73.0))
+    assert sync is not None
+
+
+@pytest.mark.asyncio
+async def test_material_test_grid_recipe_keeps_canvas_scale(
+    doc_editor, machine
+):
+    """A recipe applied to a resized grid keeps its canvas scale, and
+    the natural size follows the new grid settings."""
+    sync = CalibrationSync(doc_editor)
+    cmd = CalibrationCmd(doc_editor)
+    record = cmd.create("material_test_grid")
+    (step,) = _steps(_layer(doc_editor, record))
+    (wp,) = cmd.workpieces(record)
+    wp.set_size(36.5, 36.5)
+
+    _apply_recipe_values(doc_editor, step, {"grid_dimensions": [6, 6]})
+
+    (wp,) = cmd.workpieces(record)
+    assert wp.size == pytest.approx((42.5, 42.5))
+    assert wp.natural_size == pytest.approx((85.0, 85.0))
     assert sync is not None
 
 

@@ -25,7 +25,10 @@ from ..calibration.material_test_grid import (
     params_from_step,
 )
 from ..calibration.record import CalibrationRecord
-from ..material_test_helpers import get_material_test_proportional_size
+from ..material_test_helpers import (
+    get_material_test_proportional_size,
+    get_user_scale,
+)
 
 if TYPE_CHECKING:
     from rayforge.core.doc import Doc
@@ -113,11 +116,16 @@ def sync_grid_preview(doc: "Doc", step: Step):
     """
     Redraws and resizes the grid preview when its step's grid settings
     differ from the ones it was drawn with.
+
+    The preview keeps the scale the user gave it, so a settings change
+    does not discard a resize made on the canvas.
     """
     if not step.target_uids:
         return
     wp = doc.find_descendant_by_uid(step.target_uids[0])
-    source = wp.source if isinstance(wp, WorkPiece) else None
+    if not isinstance(wp, WorkPiece):
+        return
+    source = wp.source
     if source is None or source.original_data is None:
         return
     try:
@@ -129,9 +137,14 @@ def sync_grid_preview(doc: "Doc", step: Step):
     wanted = MaterialTestGridGenerator.grid_params(params_from_step(step))
     if wanted == drawn:
         return
+    scale_x, scale_y = get_user_scale(
+        wp.size, get_material_test_proportional_size(drawn)
+    )
     recipe["params"] = wanted
     source.original_data = json.dumps(recipe).encode("utf-8")
-    assert isinstance(wp, WorkPiece)
+    width_mm, height_mm = get_material_test_proportional_size(wanted)
+    wp.natural_width_mm = width_mm
+    wp.natural_height_mm = height_mm
     wp.clear_render_cache()
-    wp.set_size(*get_material_test_proportional_size(wanted))
+    wp.set_size(width_mm * scale_x, height_mm * scale_y)
     wp.updated.send(wp)

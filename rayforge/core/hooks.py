@@ -4,12 +4,44 @@ hookspec = pluggy.HookspecMarker("rayforge")
 hookimpl = pluggy.HookimplMarker("rayforge")
 
 MINIMUM_API_VERSION = 25
-PLUGIN_API_VERSION = 25
+PLUGIN_API_VERSION = 26
 
 
 """
 API Changelog
 =============
+
+Version 26
+----------
+Added the ``register_activations`` hook and the global
+``activation_registry`` (``rayforge.core.addon_mgr.activation``). An
+addon registers a callback there and Rayforge invokes it when the addon
+starts being in effect: at startup for an already-enabled addon, and
+again when the user enables it at runtime. ``rayforge_init`` and
+``main_window_ready`` fire only once at startup, so before this an addon
+enabled from the Addon Manager had no way to run setup or ask for
+configuration.
+
+Also added the ``register_ai_provider_kinds`` hook, which lets an addon
+add a kind of AI provider. A kind appears in the AI settings type list
+and is configured there like the built-in OpenAI-compatible kind;
+providers declare what they can do through ``AICapability``, so
+consumers ask for a provider by capability rather than by type.
+
+Also added the ``register_unloads`` hook and the global
+``unload_registry`` (``rayforge.core.addon_mgr.unload``), and **removed
+the ``on_unload`` hook**. A broadcast hook cannot address the addon
+being disabled — ``on_unload`` ran for every addon whenever any addon
+was unloaded, so addons tore one another down. Implement
+``register_unloads`` and register the teardown function instead; it
+runs when that addon, and only that addon, is unloaded. An
+``api_version: 25`` addon keeps loading, but an ``on_unload`` it leaves
+behind no longer runs — migrate it to ``register_unloads`` and set
+``api_version: 26``.
+
+This is otherwise additive: ``MINIMUM_API_VERSION`` stays at 25, so
+addons declaring ``api_version: 25`` keep loading. Set 26 to use the
+new hooks.
 
 Version 25
 ----------
@@ -223,7 +255,7 @@ Initial plugin API release. Includes core hooks for addon lifecycle,
 resource registration, and UI integration:
 
 - ``rayforge_init``: Called when application context is initialized
-- ``on_unload``: Called when addon is disabled or unloaded
+- ``on_unload``: Called when addon is disabled or unloaded (removed v26)
 - ``register_machines``: Register new machine drivers
 - ``register_steps``: Register custom step types
 - ``register_producers``: Register custom ops producers (removed v18)
@@ -253,13 +285,27 @@ class RayforgeSpecs:
         """
 
     @hookspec
-    def on_unload(self):
+    def register_unloads(self, unload_registry):
         """
-        Called when an addon is being disabled or unloaded.
-        Use this to clean up resources, close connections, unregister
-        handlers, etc.
+        Called to let an addon register an unload callback.
 
-        .. versionadded:: 1
+        Teardown is per-addon: the callback runs when that addon is
+        disabled or unloaded, and never for any other addon. Use it to
+        close connections, destroy windows, or unsubscribe handlers.
+
+        The callback runs on the main thread. It must be quick; it must
+        not assume any other addon is still loaded.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_unloads(unload_registry):
+                unload_registry.register("my_addon", _teardown)
+
+        .. versionadded:: 26
+
+        Args:
+            unload_registry: The global UnloadRegistry instance.
         """
 
     @hookspec
@@ -506,10 +552,89 @@ class RayforgeSpecs:
         Addons can use this hook to register custom UI pages, commands,
         or other components that require access to the main window.
 
+        Unlike :meth:`register_activations`, this fires once at startup
+        and is not repeated when an addon is enabled later.
+
         .. versionadded:: 9
 
         Args:
             main_window: The MainWindow instance.
+        """
+
+    @hookspec
+    def register_activations(self, activation_registry):
+        """
+        Called to let an addon register an activation callback.
+
+        Activation is the point at which an addon starts being in
+        effect. Use it for the setup an addon needs before it is
+        useful: asking for an API key, choosing preferences, or showing
+        a first-run page. It fires at startup for enabled addons and
+        again whenever the user enables the addon, which the plain
+        lifecycle hooks cannot express because they run only once.
+
+        The callback receives a
+        ``rayforge.core.addon_mgr.activation.ActivationContext`` and runs on
+        the main thread. It must be quick; present a dialog rather than
+        blocking on input.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_activations(activation_registry):
+                activation_registry.register("my_addon", on_activate)
+
+        Registering here rather than implementing a hook method is what
+        keeps activation per-addon: pluggy hooks broadcast to every
+        plugin, so a hook cannot address a single addon.
+
+        .. versionadded:: 26
+
+        Args:
+            activation_registry: The global ActivationRegistry instance.
+        """
+
+    @hookspec
+    def register_ai_provider_kinds(self, ai_provider_kind_registry):
+        """
+        Called to let an addon add a kind of AI provider.
+
+        A kind is a named factory plus the configuration fields and
+        capabilities that go with it. Registering one makes it appear in
+        the AI settings type list and lets providers of that kind be
+        configured there, exactly like the built-in OpenAI-compatible
+        kind.
+
+        Use this when a service does not fit the chat interface: an
+        image-to-image service, for instance, declares
+        ``AICapability.IMAGE_TO_IMAGE`` and implements
+        ``transform_image`` instead of forcing itself into ``chat``.
+
+        .. code-block:: python
+
+            @hookimpl
+            def register_ai_provider_kinds(registry):
+                registry.register(
+                    AIProviderKind(
+                        id="my_service",
+                        label=_("My Service"),
+                        factory=MyProvider,
+                        capabilities=frozenset(
+                            {AICapability.IMAGE_TO_IMAGE}
+                        ),
+                        addon_name="my_addon",
+                    )
+                )
+
+        A provider configured for a kind that is no longer registered is
+        skipped with a warning, so disabling the addon removes its
+        provider without breaking the others.
+
+        .. versionadded:: 26
+
+        Args:
+            ai_provider_kind_registry: The global
+                AIProviderKindRegistry instance.
         """
 
     @hookspec

@@ -7,6 +7,7 @@ name:
   pt: Pinheiro
   uk: Сосна
   zh_CN: 松木
+  it: Pino
 description:
   default: Softwood with pale yellow color
   de: Nadelholz mit blassgelber Farbe
@@ -15,6 +16,7 @@ description:
   pt: Madeira macia de cor amarela pálida
   uk: М'яка деревина блідо-жовтого кольору
   zh_CN: 浅黄色的软木
+  it: Legno tenero di colore giallo chiaro
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.7

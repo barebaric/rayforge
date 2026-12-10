@@ -7,6 +7,7 @@ name:
   pt: PETG
   uk: PETG
   zh_CN: PETG
+  it: PETG
 description:
   default: Polyethylene terephthalate glycol-modified plastic
   de: Glykol-modifiziertes Polyethylenterephthalat-Kunststoff
@@ -15,6 +16,7 @@ description:
   pt: Plástico de tereftalato de polietileno modificado com glicol
   uk: Пластик з модифікованим гліколем поліетилентерефталат
   zh_CN: 乙二醇改性聚对苯二甲酸乙二醇酯塑料
+  it: Plastica in polietilene tereftalato modificato con glicole
 category:
   default: Plastic
   de: Kunststoff
@@ -23,6 +25,7 @@ category:
   pt: Plástico
   uk: Пластик
   zh_CN: 塑料
+  it: Plastica
 appearance:
   absorption:
     blue: 0.3

@@ -7,6 +7,7 @@ name:
   pt: Cedro
   uk: Кедр
   zh_CN: 雪松
+  it: Cedro
 description:
   default: Aromatic reddish softwood
   de: Aromatisches rötliches Nadelholz
@@ -15,6 +16,7 @@ description:
   pt: Madeira macia aromática de cor avermelhada
   uk: Ароматична червонувата м'яка деревина
   zh_CN: 芳香的红松软木
+  it: Legno tenero rossastro e aromatico
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.7

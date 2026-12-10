@@ -565,6 +565,7 @@ msgid "Extra offset from walls"
 msgstr "与墙体的额外偏移"
 
 #: laser_essentials/steps/frame_step.py
+msgctxt "step type"
 msgid "Frame"
 msgstr "边框"
 

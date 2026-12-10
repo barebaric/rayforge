@@ -10,8 +10,9 @@ from typing import Any, cast
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import __version__, const
-from ..addon_mgr.update_cmd import UpdateCommand
 from ..context import get_context
+from ..core.addon_mgr.activation import ActivationReason
+from ..core.addon_mgr.update_cmd import UpdateCommand
 from ..core.asset_registry import asset_type_registry
 from ..core.group import Group
 from ..core.item import DocItem
@@ -166,6 +167,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._sidebar_item: DocItem | None = None
         self._sidebar_selecting_canvas = False
         self._canvas_selection_uids: set[str] = set()
+        self._empty_selection_source_id: int = 0
         self._3d_scene_update_source_id: int | None = None
         self._recent_manager_handler_id: int = 0
         self.canvas3d: Canvas3D | None = None
@@ -603,8 +605,19 @@ class MainWindow(Adw.ApplicationWindow):
         # Notify addons that main window is ready
         context.plugin_mgr.hook.main_window_ready(main_window=self)
 
+        # Activation follows window-ready so a setup callback can present
+        # a dialog. It runs for addons enabled at startup; an addon
+        # enabled later is activated by the Addon Manager.
+        self._activate_startup_addons()
+
         # Trigger startup tasks when window is shown
         self.connect("map", self._trigger_startup_tasks)
+
+    def _activate_startup_addons(self) -> None:
+        """Runs the activation callback of every enabled addon."""
+        addon_mgr = get_context().addon_mgr
+        for addon_name in list(addon_mgr.loaded_addons):
+            addon_mgr.activate_addon(addon_name, ActivationReason.STARTUP)
 
     def _trigger_startup_tasks(self, widget):
         """
@@ -1883,6 +1896,20 @@ class MainWindow(Adw.ApplicationWindow):
         selected_uids = {item.uid for item in selected_items}
         if selected_uids == self._canvas_selection_uids:
             return
+        if not selected_items and self._canvas_selection_uids:
+            # Replacing items (e.g. a calibration test rebuilding
+            # itself) briefly clears the selection. Hiding the pane
+            # for that moment would drop keyboard focus from its
+            # entries and let clicks reach the canvas, so an empty
+            # selection is applied one main-loop iteration later,
+            # unless new items are selected before that.
+            self._canvas_selection_uids = selected_uids
+            if not self._empty_selection_source_id:
+                self._empty_selection_source_id = GLib.idle_add(
+                    self._on_selection_cleared
+                )
+            return
+        self._cancel_selection_cleared()
         self._canvas_selection_uids = selected_uids
 
         # Get the primary active item from the signal payload
@@ -1908,6 +1935,22 @@ class MainWindow(Adw.ApplicationWindow):
         self._apply_right_panel_visibility()
         self.bottom_panel.update_position_menu_sensitivity()
         self._update_actions_and_ui()
+
+    def _on_selection_cleared(self) -> bool:
+        self._empty_selection_source_id = 0
+        self.item_props_widget.set_items([])
+        self.item_revealer.set_reveal_child(False)
+        if not self._sidebar_selecting_canvas:
+            self.sidebar.set_selected_items([])
+        self._apply_right_panel_visibility()
+        self.bottom_panel.update_position_menu_sensitivity()
+        self._update_actions_and_ui()
+        return GLib.SOURCE_REMOVE
+
+    def _cancel_selection_cleared(self):
+        if self._empty_selection_source_id:
+            GLib.source_remove(self._empty_selection_source_id)
+            self._empty_selection_source_id = 0
 
     def _on_sidebar_item_selected(self, sender, items: list[DocItem]):
         """Shows the sidebar selection on the canvas or in the properties."""
@@ -2975,6 +3018,34 @@ class MainWindow(Adw.ApplicationWindow):
         dialog = SettingsWindow(initial_page=initial_page, transient_for=self)
         dialog.present()
         dialog.connect("close-request", self._on_settings_dialog_closed)
+
+    def present_addon_settings(self, addon_name: str) -> bool:
+        """Opens Settings on an addon's own page.
+
+        The place an addon sends a user who needs to configure it — from
+        a dialog footer link, or a message about a missing API key.
+        Returns False when the addon contributes no settings page, so a
+        caller can fall back to the general page.
+        """
+        dialog = SettingsWindow(transient_for=self)
+        dialog.present()
+        dialog.connect("close-request", self._on_settings_dialog_closed)
+        if not dialog.select_addon_page(addon_name):
+            logger.warning(
+                "Addon %r has no settings page; opened the general page",
+                addon_name,
+            )
+            return False
+        return True
+
+    def open_app_settings(self, page: str = "general") -> None:
+        """Opens the application Settings on a built-in page.
+
+        The place an addon points at configuration it does not own — a
+        service it contributes a provider for, for instance. ``page`` is
+        one of the Settings dialog's built-in page ids, such as "ai".
+        """
+        self._present_settings_window(initial_page=page)
 
     def _present_machine_settings_dialog(
         self, initial_page: str | None = None

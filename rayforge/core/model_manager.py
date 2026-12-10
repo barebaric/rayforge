@@ -7,7 +7,7 @@ from pathlib import Path
 
 from blinker import Signal
 
-from ..addon_mgr.addon_manager import AddonRegistry
+from .addon_mgr.addon_manager import AddonRegistry
 from .model import Model, ModelLibrary
 
 logger = logging.getLogger(__name__)

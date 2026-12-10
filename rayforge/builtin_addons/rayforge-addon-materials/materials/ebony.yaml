@@ -7,6 +7,7 @@ name:
   pt: Ébano
   uk: Ебен
   zh_CN: 乌木
+  it: Ebano
 description:
   default: Very dense black hardwood
   de: Sehr dichtes schwarzes Hartholz
@@ -15,6 +16,7 @@ description:
   pt: Madeira dura preta muito densa
   uk: Дуже щільна чорна тверда деревина
   zh_CN: 非常致密的黑色硬木
+  it: Legno duro nero molto denso
 category:
   default: Wood
   de: Holz
@@ -23,6 +25,7 @@ category:
   pt: Madeira
   uk: Деревина
   zh_CN: 木材
+  it: Legno
 appearance:
   absorption:
     blue: 0.95

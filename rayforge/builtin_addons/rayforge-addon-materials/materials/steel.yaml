@@ -7,6 +7,7 @@ name:
   pt: Aço
   uk: Сталь
   zh_CN: 钢
+  it: Acciaio
 description:
   default: Strong ferrous alloy with metallic luster
   de: Starke Eisenlegierung mit metallischem Glanz
@@ -15,6 +16,7 @@ description:
   pt: Liga férea forte com brilho metálico
   uk: Міцна залізна сплав з металевим блиском
   zh_CN: 具有金属光泽的强铁合金
+  it: Lega ferrosa resistente con lucentezza metallica
 category:
   default: Metal
   de: Metall
@@ -23,6 +25,7 @@ category:
   pt: Metal
   uk: Метал
   zh_CN: 金属
+  it: Metallo
 appearance:
   absorption:
     blue: 0.4
