@@ -44,6 +44,19 @@ flowchart TD
 
 ## 导入流水线
 
+### 导入规范
+
+每个导入器接收一个 `ImportSpec`（`rayforge.core.import_spec`）。它包含决定文件如何变成矢量的
+`VectorizationSpec`，以及与文档而非几何相关的选择：
+
+- `active_layer_ids`：要导入的文件图层，或 `None` 表示全部
+- `layer_import_mode` 和 `target_workflow_uid`：零件加入现有工作流，还是每个源图层各建一个
+- `run_order`：构建的工作流的运行顺序，或 `None`
+- `step_type_of_color`：颜色如何通过颜色规则解析为步骤类
+
+只有矢量化阶段接触几何，并且只接收 `spec.vectorization`。这样生成矢量的阶段就与文档选择
+无关；图层选择随后由流水线应用于矢量化结果。
+
 ### 阶段 1：解析
 
 **方法：** `Importer.parse()`
@@ -115,7 +128,9 @@ flowchart TD
 
 - `source`：`SourceAsset`
 - `items`：准备插入的 `DocItem` 列表
-- `sketches`：可选的 `Sketch` 对象列表
+- `workflows`：导入构建的工作流及其步骤
+- `source_layers`：每个源图层一项，列出其覆盖的目标
+- `assets`：可选的可复用资源列表，例如一个 `Sketch`
 
 **坐标系：** 所有 DocItems 在世界坐标（mm，Y-Up）中
 
@@ -189,6 +204,8 @@ flowchart TD
 
 | 类                    | 阶段      | 目的             |
 | --------------------- | --------- | ---------------- |
+| `ImportSpec`          | 输入      | 导入请求的内容   |
+| `VectorizationSpec`   | 输入      | 如何生成矢量     |
 | `LayerInfo`           | Scan      | 轻量级图层元数据 |
 | `ImportManifest`      | Scan      | 扫描阶段结果     |
 | `LayerGeometry`       | Parse     | 几何图层信息     |

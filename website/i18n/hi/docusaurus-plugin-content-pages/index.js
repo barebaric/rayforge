@@ -351,7 +351,7 @@ export default function Home() {
   return (
     <Layout
       title="मुफ़्त ओपन सोर्स लेज़र कटर सॉफ़्टवेयर"
-      description="Rayforge लेज़र कटर, CNC राउटर और नाइफ कटर के लिए मुफ़्त, ओपन सोर्स सॉफ़्टवेयर है, जो GRBL, Marlin, Ruida, Smoothieware और xTool मशीनों का समर्थन करता है. AI से डिज़ाइन करें, 3D में सिमुलेट करें और अपनी मशीन नियंत्रित करें — LightBurn का विकल्प."
+      description="Rayforge लेज़र कटर, CNC राउटर और नाइफ कटर के लिए मुफ़्त, ओपन सोर्स सॉफ़्टवेयर है, जो GRBL, Marlin, Ruida, Epilog, Smoothieware और xTool D-सीरीज़ मशीनों का समर्थन करता है. AI से डिज़ाइन करें, 3D में सिमुलेट करें और अपनी मशीन नियंत्रित करें — LightBurn का विकल्प."
     >
       <main className={styles.pageWrapper}>
 

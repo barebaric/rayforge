@@ -48,17 +48,49 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-Rayforge appelle ceci quand votre extension est désactivée ou déchargée. Utilisez-le pour nettoyer
-les ressources, fermer les connexions ou désenregistrer les gestionnaires.
+Enregistre un rappel exécuté lorsque votre extension est désactivée ou déchargée. Seule cette
+extension est nettoyée ; les autres ne sont pas affectées. Le rappel s'exécute sur le thread
+principal.
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Clean up any resources here
+    # Fermer les connexions, détruire les fenêtres, désabonner les gestionnaires
 ```
+
+Cela remplace l'ancien hook `on_unload`, qui était diffusé à toutes les extensions. Une extension en
+`api_version: 25` qui définit encore `on_unload` continue de charger, mais la fonction n'est plus
+appelée ; migrez-la et utilisez `api_version: 26`.
+
+### `register_activations(activation_registry)`
+
+Enregistre un rappel exécuté lorsque votre extension entre en vigueur : au démarrage si elle est
+déjà activée, et de nouveau quand l'utilisateur l'active dans le gestionnaire d'extensions. Une
+extension activée plus tard peut ainsi demander une clé API ou ouvrir ses réglages ; `rayforge_init`
+et `main_window_ready` ne s'exécutent qu'une fois au démarrage.
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason vaut STARTUP ou ENABLED.
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+Gardez le rappel court et affichez une boîte de dialogue plutôt que de bloquer en attendant une
+saisie. Une erreur est journalisée et l'extension reste chargée.
 
 ### `main_window_ready(main_window)`
 
@@ -346,6 +378,36 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+Enregistre un nouveau type de fournisseur IA. Le type indique à la page des réglages IA comment
+présenter le fournisseur (libellé et champs de configuration supplémentaires) et comment construire
+l'objet fournisseur à partir des valeurs enregistrées. Le type intégré compatible OpenAI est
+enregistré de la même manière.
+
+```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+Les fournisseurs déclarent leurs capacités via `capabilities` ; les consommateurs demandent un
+fournisseur par capacité plutôt que par type, donc un fournisseur fourni par une extension s'utilise
+comme un fournisseur intégré.
 
 ## Hooks d'extension UI
 

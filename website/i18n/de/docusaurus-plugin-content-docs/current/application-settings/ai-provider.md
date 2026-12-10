@@ -22,6 +22,9 @@ Addons verfügbar sind.
 
 ## Anbietertypen
 
+Das **Typ**-Dropdown listet die registrierten Anbietertypen. Addons können weitere Typen
+registrieren, sodass die Liste mit den installierten Addons wächst.
+
 ### OpenAI-kompatibel
 
 Dieser Anbietertyp funktioniert mit jedem Dienst, der das OpenAI-API-Format verwendet. Dazu gehören

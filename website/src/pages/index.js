@@ -353,7 +353,7 @@ export default function Home() {
   return (
     <Layout
       title="Free Open Source Laser Cutter Software"
-      description="Rayforge is free open-source software for laser cutters, CNC routers, and knife cutters, supporting GRBL, Marlin, Ruida, Smoothieware, and xTool machines. Design with AI, simulate in 3D, and control your machine — the LightBurn alternative."
+      description="Rayforge is free open-source software for laser cutters, CNC routers, and knife cutters, supporting GRBL, Marlin, Ruida, Epilog, Smoothieware, and xTool D-series machines. Design with AI, simulate in 3D, and control your machine — the LightBurn alternative."
     >
       <main className={styles.pageWrapper}>
 

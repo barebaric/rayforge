@@ -21,6 +21,7 @@ Marlin, Smoothieware e outros tipos de firmware.
 | **Marlin**       | 2.0+   | Compatível           | Marlin Serial                            | Modo laser necessário               |
 | **ESP3D**        | Todos  | Compatível           | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API             |
 | **OctoPrint**    | Todos  | Compatível           | OctoPrint                                | Veja notas abaixo                   |
+| **Epilog**       | Todos  | Compatível           | Epilog Zing / Epilog Helix               | Fila de impressão Ethernet          |
 | **Outro**        | -      | Não suportado        | -                                        | Solicite suporte                    |
 
 ---
@@ -382,12 +383,13 @@ Marlin 2.0+ pode controlar lasers quando configurado corretamente.
 
 ### Controladores Comuns
 
-| Placa                  | Firmware Típico | Suporte Rayforge |
-| ---------------------- | --------------- | ---------------- |
-| **Arduino CNC Shield** | GRBL 1.1        | Excelente        |
-| **MKS DLC32**          | grblHAL         | Excelente        |
-| **Ruida**              | Proprietário    | Experimental     |
-| **OctoPrint (Pi)**     | Diversos        | Bom              |
+| Placa                   | Firmware Típico | Suporte Rayforge |
+| ----------------------- | --------------- | ---------------- |
+| **Arduino CNC Shield**  | GRBL 1.1        | Excelente        |
+| **MKS DLC32**           | grblHAL         | Excelente        |
+| **Ruida**               | Proprietário    | Experimental     |
+| **Epilog Zing / Helix** | Proprietário    | Estável          |
+| **OctoPrint (Pi)**      | Diversos        | Bom              |
 
 ### Controladores Recomendados
 
@@ -586,6 +588,22 @@ fornecem pontos de partida para novas máquinas.
 - Experimental — testado até agora em um controlador RDC6442S (Monport MP570 CO2)
 - Sem geração de G-code; Ruida usa seu próprio protocolo proprietário
 - O modo rotativo ainda não é suportado
+
+---
+
+## Lasers Epilog
+
+Lasers Epilog com uma fila de impressão Ethernet (Zing 16, Zing 24/6030, Helix 18 e Helix 24)
+conectam-se pelo driver **Epilog Zing** ou **Epilog Helix**. Os trabalhos são codificados como
+trabalhos de impressão Epilog e enviados para a fila de impressão da máquina pelo protocolo LPD;
+inicie-os no painel de controle do laser. O Rayforge não consegue fazer home, mover o cabeçote,
+consultar o status ou deslocar a cabeça nessas máquinas, e o foco e a assistência de ar são
+ajustados no laser.
+
+O enquadramento envia um trabalho com contorno sem feixe. As opções do driver cobrem o endereço e a
+porta de impressão da máquina, um nome opcional da fila de impressão, um prefixo de trabalho, o foco
+automático por hardware, a resolução raster (Zing 100–1000 DPI, Helix 75–1200 DPI) e a frequência
+vetorial. Consulte [Definições gerais](../machine/general.md#epilog) para os detalhes.
 
 ---
 

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 02:49+0100\n"
+"POT-Creation-Date: 2026-12-10 19:13+0100\n"
 "PO-Revision-Date: 2026-12-04 09:51+0100\n"
 "Last-Translator: \n"
 "Language-Team: Italian\n"
@@ -19,7 +19,7 @@ msgstr ""
 msgid "Checking for Rayforge updates..."
 msgstr "Ricerca aggiornamenti di Rayforge..."
 
-#: rayforge/updater.py rayforge/addon_mgr/update_cmd.py
+#: rayforge/updater.py rayforge/core/addon_mgr/update_cmd.py
 msgid "Update check failed."
 msgstr "Ricerca aggiornamenti non riuscita."
 
@@ -71,6 +71,11 @@ msgstr "Configurazione {}"
 msgid "Workflow 1"
 msgstr "Flusso di lavoro 1"
 
+#: rayforge/core/doc.py
+#, python-brace-format
+msgid "Workflow {number}"
+msgstr "Flusso di lavoro {number}"
+
 #: rayforge/core/doc.py rayforge/core/doc_schema.py rayforge/core/setup.py
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
@@ -96,6 +101,52 @@ msgstr "Flusso di lavoro"
 #: rayforge/core/doc_schema.py
 msgid "Setup 1"
 msgstr "Configurazione 1"
+
+#: rayforge/core/workflow.py
+msgid "Step by Step"
+msgstr "Passo dopo passo"
+
+#: rayforge/core/workflow.py
+msgid "Steps run in order, each for the parts it names"
+msgstr ""
+"I passaggi vengono eseguiti in ordine, ciascuno per le parti che nomina"
+
+#: rayforge/core/workflow.py
+msgid "Each part's steps are regrouped, so the overall run order can change."
+msgstr ""
+"I passaggi di ogni parte vengono raggruppati di nuovo, quindi l'ordine di "
+"esecuzione complessivo può cambiare."
+
+#: rayforge/core/workflow.py rayforge/machine/driver/driver.py
+#: rayforge/machine/transport/transport.py
+#: rayforge/ui_gtk/machine/machine_dropdown.py
+#: rayforge/ui_gtk/machine/status_widget.py
+msgid "Unknown"
+msgstr "Sconosciuto"
+
+#: rayforge/core/workflow.py
+msgid "This build does not know this workflow's type; it runs step by step"
+msgstr ""
+"Questa build non conosce il tipo di questo flusso di lavoro; viene eseguito "
+"passo dopo passo"
+
+#: rayforge/core/workflow.py
+msgid "Part by Part"
+msgstr "Parte per parte"
+
+#: rayforge/core/workflow.py
+msgid "Parts run in order; each runs the steps that name it"
+msgstr ""
+"Le parti vengono eseguite in ordine; ciascuna esegue i passaggi che la "
+"nominano"
+
+#: rayforge/core/workflow.py
+msgid ""
+"Steps that need no parts move ahead of the target runs, so the overall run "
+"order can change."
+msgstr ""
+"I passaggi che non richiedono parti vengono spostati prima delle esecuzioni "
+"delle destinazioni, quindi l'ordine di esecuzione complessivo può cambiare."
 
 #: rayforge/core/stock.py
 #, python-brace-format
@@ -144,6 +195,10 @@ msgstr "Connessione non riuscita - controlla la rete"
 msgid "Model '{model}' not found. Available: {available}"
 msgstr "Modello '{model}' non trovato. Disponibili: {available}"
 
+#: rayforge/core/ai/ai_service.py
+msgid "OpenAI Compatible"
+msgstr "Compatibile OpenAI"
+
 #: rayforge/core/step.py
 msgid "Cut Speed"
 msgstr "Velocità di taglio"
@@ -161,7 +216,8 @@ msgid "Speed of rapid positioning moves"
 msgstr "Velocità degli spostamenti rapidi di posizionamento"
 
 #: rayforge/core/step.py rayforge/machine/models/dialect/base.py
-#: rayforge/ui_gtk/settings/settings_dialog.py rayforge/ui_gtk/main_menu.py
+#: rayforge/ui_gtk/settings/settings_dialog.py
+#: rayforge/ui_gtk/addon_manager/link.py rayforge/ui_gtk/main_menu.py
 msgid "Settings"
 msgstr "Impostazioni"
 
@@ -321,6 +377,69 @@ msgstr "La porta seriale non può essere vuota."
 #: rayforge/core/varset/serialportvar.py
 msgid "Serial Port"
 msgstr "Porta seriale"
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Checking for addon updates..."
+msgstr "Ricerca aggiornamenti delle estensioni..."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "An update is available for {name}."
+msgstr "È disponibile un aggiornamento per {name}."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Updates are available for {name1} and {name2}."
+msgstr "Sono disponibili aggiornamenti per {name1} e {name2}."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Updates are available for {name1}, {name2}, and {num} others."
+msgstr "Sono disponibili aggiornamenti per {name1}, {name2} e altre {num}."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Install All"
+msgstr "Installa tutto"
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Addon updates found."
+msgstr "Trovati aggiornamenti delle estensioni."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Addons are up to date."
+msgstr "Le estensioni sono aggiornate."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Installing addon updates..."
+msgstr "Installazione degli aggiornamenti delle estensioni..."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Addon successfully updated."
+msgid_plural "{num} addons successfully updated."
+msgstr[0] "Estensione aggiornata correttamente."
+msgstr[1] "{num} estensioni aggiornate correttamente."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "{num_s} addons updated, {num_f} failed."
+msgstr "{num_s} estensioni aggiornate, {num_f} non riuscite."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Failed to update addon."
+msgid_plural "Failed to update {num} addons."
+msgstr[0] "Aggiornamento dell'estensione non riuscito."
+msgstr[1] "Aggiornamento di {num} estensioni non riuscito."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Finished with {num_failed} errors."
+msgstr "Completato con {num_failed} errori."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "All addon updates installed!"
+msgstr "Tutti gli aggiornamenti delle estensioni sono stati installati!"
 
 #: rayforge/core/setup.py rayforge/doceditor/tree/specs.py
 msgid "Flat"
@@ -987,12 +1106,6 @@ msgstr "Finecorsa di homing"
 #: rayforge/machine/driver/driver.py
 msgid "Probe"
 msgstr "Tastatore"
-
-#: rayforge/machine/driver/driver.py rayforge/machine/transport/transport.py
-#: rayforge/ui_gtk/machine/machine_dropdown.py
-#: rayforge/ui_gtk/machine/status_widget.py
-msgid "Unknown"
-msgstr "Sconosciuto"
 
 #: rayforge/machine/driver/driver.py rayforge/machine/transport/transport.py
 #: rayforge/ui_gtk/machine/bed_mesh_page.py
@@ -2695,6 +2808,7 @@ msgstr ""
 #: rayforge/ui_gtk/shared/markdown/dialog.py
 #: rayforge/ui_gtk/shared/model_selection_dialog.py
 #: rayforge/ui_gtk/debug_log_dialog.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/recipe_list.py
@@ -2883,10 +2997,6 @@ msgstr ""
 #: rayforge/ui_gtk/settings/ai_settings_page.py
 msgid "Provider Type"
 msgstr "Tipo di fornitore"
-
-#: rayforge/ui_gtk/settings/ai_settings_page.py
-msgid "OpenAI Compatible"
-msgstr "Compatibile OpenAI"
 
 #: rayforge/ui_gtk/settings/ai_settings_page.py
 #: rayforge/ui_gtk/machine/wizard_pages/provider_page.py
@@ -7831,6 +7941,10 @@ msgstr "Inserisci l'URL Git."
 msgid "Install"
 msgstr "Installa"
 
+#: rayforge/ui_gtk/addon_manager/link.py
+msgid "Open this addon's settings to configure it"
+msgstr "Apri le impostazioni di questa estensione per configurarla"
+
 #: rayforge/ui_gtk/addon_manager/community_dialog.py
 msgid "Install Community Addon?"
 msgstr "Installare l'estensione della comunità?"
@@ -8139,6 +8253,10 @@ msgstr "Annulla l'ultima azione"
 #: rayforge/ui_gtk/shared/undo_button.py
 msgid "Redo the last action"
 msgstr "Ripeti l'ultima azione"
+
+#: rayforge/ui_gtk/shared/visibility_overlay.py
+msgid "Toggle workpiece visibility"
+msgstr "Attiva/disattiva la visibilità dei pezzi"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle workpiece image visibility"
@@ -8983,9 +9101,9 @@ msgid ""
 "The report only contains the log of this session. <a href=\"{uri}\">Open the "
 "session log folder</a> to find the logs of older sessions."
 msgstr ""
-"Il rapporto contiene solo il registro di questa sessione. <ahref=\"{uri}"
-"\">Apri la cartella dei registri di sessione</a> per trovare iregistri delle "
-"sessioni precedenti."
+"Il rapporto contiene solo il registro di questa sessione. <a href=\"{uri}"
+"\">Apri la cartella dei registri di sessione</a> per trovare i registri "
+"delle sessioni precedenti."
 
 #: rayforge/ui_gtk/debug_log_dialog.py rayforge/ui_gtk/project_cmd.py
 msgid "_Save"
@@ -9176,6 +9294,11 @@ msgid "Machine configuration used by this workflow"
 msgstr "Configurazione macchina usata da questo flusso di lavoro"
 
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "Run order"
+msgstr "Ordine di esecuzione"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 msgid "Color used for this workflow's operations; steps override it"
 msgstr ""
 "Colore usato per le operazioni di questo flusso di lavoro; i passaggilo "
@@ -9202,6 +9325,18 @@ msgstr "Aggiungi nuovo passaggio…"
 msgid "No steps yet — add a step to run this workflow"
 msgstr ""
 "Ancora nessun passaggio: aggiungine uno per eseguire questo flusso di lavoro"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "In what order this workflow runs its work"
+msgstr "In quale ordine questo flusso di lavoro esegue il suo lavoro"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Change the run order?"
+msgstr "Cambiare l'ordine di esecuzione?"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Change"
+msgstr "Cambia"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Use Original Vectors"
@@ -9238,6 +9373,14 @@ msgid ""
 msgstr ""
 "Aggiungi le parti importate a uno dei flussi di lavoro di questodocumento, "
 "oppure assegna un nuovo flusso di lavoro a ciascun livello diorigine"
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid ""
+"Step by Step runs each layer for all its parts; Part by Part finishes each "
+"part before starting the next"
+msgstr ""
+"Passo dopo passo esegue ogni livello per tutte le sue parti; Parte per parte "
+"completa ogni parte prima di iniziare la successiva"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Layer Source"
@@ -10761,69 +10904,6 @@ msgstr "{line_count:,} righe  ·  {size}"
 msgid "— Truncated (showing first 20,000 of {line_count:,} lines) —"
 msgstr "— Troncato (mostrate le prime 20.000 di {line_count:,} righe) —"
 
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Checking for addon updates..."
-msgstr "Ricerca aggiornamenti delle estensioni..."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "An update is available for {name}."
-msgstr "È disponibile un aggiornamento per {name}."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Updates are available for {name1} and {name2}."
-msgstr "Sono disponibili aggiornamenti per {name1} e {name2}."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Updates are available for {name1}, {name2}, and {num} others."
-msgstr "Sono disponibili aggiornamenti per {name1}, {name2} e altre {num}."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Install All"
-msgstr "Installa tutto"
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Addon updates found."
-msgstr "Trovati aggiornamenti delle estensioni."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Addons are up to date."
-msgstr "Le estensioni sono aggiornate."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Installing addon updates..."
-msgstr "Installazione degli aggiornamenti delle estensioni..."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Addon successfully updated."
-msgid_plural "{num} addons successfully updated."
-msgstr[0] "Estensione aggiornata correttamente."
-msgstr[1] "{num} estensioni aggiornate correttamente."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "{num_s} addons updated, {num_f} failed."
-msgstr "{num_s} estensioni aggiornate, {num_f} non riuscite."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Failed to update addon."
-msgid_plural "Failed to update {num} addons."
-msgstr[0] "Aggiornamento dell'estensione non riuscito."
-msgstr[1] "Aggiornamento di {num} estensioni non riuscito."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Finished with {num_failed} errors."
-msgstr "Completato con {num_failed} errori."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "All addon updates installed!"
-msgstr "Tutti gli aggiornamenti delle estensioni sono stati installati!"
-
 #: rayforge/app.py
 #, python-brace-format
 msgid "Cannot open '{file}'. The required addon may be disabled."
@@ -11063,11 +11143,6 @@ msgstr "Getto"
 #: rayforge/doceditor/file_cmd.py
 msgid "Mist"
 msgstr "Nebulizzato"
-
-#: rayforge/doceditor/file_cmd.py rayforge/doceditor/tree/sidebar.py
-#, python-brace-format
-msgid "Workflow {number}"
-msgstr "Flusso di lavoro {number}"
 
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
@@ -11400,6 +11475,10 @@ msgstr "Attiva/disattiva flusso di lavoro"
 msgid "Change workflow post processors"
 msgstr "Modifica post-processori del flusso di lavoro"
 
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow type"
+msgstr "Cambia tipo di flusso di lavoro"
+
 #: rayforge/doceditor/path_cleanup_cmd.py
 msgid "Close paths"
 msgstr "Chiudi percorsi"
@@ -11651,24 +11730,6 @@ msgstr "{mode} · {wcs} · {workflows}"
 #, python-brace-format
 msgid "{mode} · {workflows}"
 msgstr "{mode} · {workflows}"
-
-#: rayforge/doceditor/tree/specs.py
-#, python-brace-format
-msgid "{name} ({mode})"
-msgstr "{name} ({mode})"
-
-#: rayforge/doceditor/tree/specs.py
-msgid "No steps"
-msgstr "Nessun passaggio"
-
-#: rayforge/doceditor/tree/specs.py
-msgid "No enabled steps"
-msgstr "Nessun passaggio abilitato"
-
-#: rayforge/doceditor/tree/specs.py
-#, python-brace-format
-msgid "{steps}, … [{n} more]"
-msgstr "{steps}, … [altri {n}]"
 
 #: rayforge/doceditor/tree/add_workflow_button.py
 msgid "Add workflow with a custom color"
@@ -12052,6 +12113,10 @@ msgstr "Dati BMP non validi o non supportati."
 #: rayforge/image/bmp/importer.py
 msgid "Image processing failed: {}"
 msgstr "Elaborazione immagine non riuscita: {}"
+
+#: rayforge/image/assembler.py
+msgid "Imported"
+msgstr "Importato"
 
 #: rayforge/image/ruida/importer.py
 msgid "File contains no vector commands."

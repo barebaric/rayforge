@@ -395,3 +395,51 @@ def register_material_libraries(library_manager):
 
 पंजीकृत लाइब्रेरी डिफ़ॉल्ट रूप से केवल-पढ़ने योग्य होती हैं. उपयोगकर्ता सामग्रियाँ देख और उपयोग कर सकते हैं लेकिन उन्हें UI
 द्वारा संशोधित नहीं कर सकते.
+
+## सक्रियण रजिस्ट्री
+
+सक्रियण रजिस्ट्री (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) प्रति ऐड-ऑन एक कॉलबैक रखती
+है, जिसे Rayforge तब चलाता है जब ऐड-ऑन प्रभावी होता है. यह हुक नहीं बल्कि रजिस्ट्री है, क्योंकि Pluggy हुक सभी
+ऐड-ऑन को भेजे जाते हैं और सक्रियण को केवल एक तक पहुँचना चाहिए.
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+कॉलबैक को `ActivationContext` मिलता है जिसमें `addon_name` और `reason` (`STARTUP` या `ENABLED`) हैं. अन्य
+विधियाँ `has()`, `addon_names()` और `run()` हैं. ऐड-ऑन अनलोड होने पर कॉलबैक स्वतः हट जाते हैं.
+
+कॉलबैक हर सक्रियण पर चलता है; सेटअप पूरा होने का संकेत स्वयं सहेजें, उदाहरण के लिए
+`get_addon_data_dir("my_addon")` में.
+
+## अनलोड रजिस्ट्री
+
+अनलोड रजिस्ट्री (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) प्रति ऐड-ऑन एक क्लीनअप कॉलबैक रखती
+है, जिसे Rayforge अक्षम या अनलोड करते समय चलाता है. यह पुराने `on_unload` हुक को बदलती है, जो सभी ऐड-ऑन को
+भेजा जाता था.
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+कॉलबैक मुख्य थ्रेड पर चलता है. त्रुटि लॉग होती है और अनलोडिंग जारी रहती है. ऐड-ऑन के मॉड्यूल अनलोड होने पर कॉलबैक
+स्वतः हट जाते हैं.

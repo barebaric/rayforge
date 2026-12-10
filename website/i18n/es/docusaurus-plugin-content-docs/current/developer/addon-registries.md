@@ -398,3 +398,54 @@ def register_material_libraries(library_manager):
 
 Las bibliotecas registradas son de solo lectura por defecto. Los usuarios pueden ver y usar los
 materiales pero no pueden modificarlos a través de la interfaz de usuario.
+
+## Registro de Activación
+
+El registro de activación (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) guarda una
+devolución de llamada por complemento, que Rayforge ejecuta cuando el complemento entra en vigor. Es
+un registro y no un hook porque los hooks de Pluggy se envían a todos los complementos y la
+activación debe llegar a uno solo.
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+La devolución de llamada recibe un `ActivationContext` con `addon_name` y `reason` (`STARTUP` o
+`ENABLED`). Otros métodos son `has()`, `addon_names()` y `run()`. Las devoluciones de llamada se
+eliminan automáticamente al descargar el complemento.
+
+La devolución de llamada se ejecuta en cada activación; guarda tú mismo una marca de que la
+configuración está completa, por ejemplo en `get_addon_data_dir("my_addon")`.
+
+## Registro de Descarga
+
+El registro de descarga (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) guarda una devolución
+de limpieza por complemento, que Rayforge ejecuta al desactivarlo o descargarlo. Sustituye al
+antiguo hook `on_unload`, que se enviaba a todos los complementos.
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+La devolución de llamada se ejecuta en el hilo principal. Un error se registra y la descarga
+continúa. Las devoluciones de llamada se eliminan automáticamente al descargar los módulos del
+complemento.

@@ -316,7 +316,7 @@ export default function Home() {
   return (
     <Layout
       title="Software gratuita y de código abierto para cortadoras láser"
-      description="Rayforge es un software gratuito y de código abierto para corte láser, fresado CNC y corte con cuchilla. Compatible con máquinas GRBL, Marlin, Ruida, Smoothieware y xTool. Diseña con IA, simula en 3D y controla tu máquina: la alternativa a LightBurn."
+      description="Rayforge es un software gratuito y de código abierto para corte láser, fresado CNC y corte con cuchilla. Compatible con máquinas GRBL, Marlin, Ruida, Epilog, Smoothieware y xTool de la serie D. Diseña con IA, simula en 3D y controla tu máquina: la alternativa a LightBurn."
     >
       <main className={styles.pageWrapper}>
 

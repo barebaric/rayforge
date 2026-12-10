@@ -397,3 +397,53 @@ def register_material_libraries(library_manager):
 
 Bibliotecas registradas são somente leitura por padrão. Usuários podem visualizar e usar os
 materiais, mas não podem modificá-los através da interface.
+
+## Registro de Ativação
+
+O registro de ativação (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) guarda um
+callback por complemento, que o Rayforge executa quando o complemento entra em vigor. É um registro
+e não um hook porque hooks Pluggy são transmitidos a todos os complementos e a ativação precisa
+alcançar exatamente um.
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+O callback recebe um `ActivationContext` com `addon_name` e `reason` (`STARTUP` ou `ENABLED`).
+Outros métodos são `has()`, `addon_names()` e `run()`. Os callbacks são removidos automaticamente
+quando o complemento é descarregado.
+
+O callback roda em toda ativação; guarde você mesmo uma marca de que a configuração terminou, por
+exemplo em `get_addon_data_dir("my_addon")`.
+
+## Registro de Descarregamento
+
+O registro de descarregamento (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) guarda um
+callback de limpeza por complemento, que o Rayforge executa ao desativar ou descarregar. Ele
+substitui o antigo hook `on_unload`, que era transmitido a todos os complementos.
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+O callback roda na thread principal. Um erro é registrado e o descarregamento continua. Os callbacks
+são removidos automaticamente quando os módulos do complemento são descarregados.

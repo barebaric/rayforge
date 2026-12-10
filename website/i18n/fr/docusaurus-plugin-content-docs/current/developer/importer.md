@@ -48,6 +48,22 @@ flowchart TD
 
 ## Pipeline d'importation
 
+### La spécification d'importation
+
+Chaque importateur reçoit une `ImportSpec` (`rayforge.core.import_spec`). Elle contient la
+`VectorizationSpec`, qui indique comment le fichier devient des vecteurs, et les choix qui
+concernent le document plutôt que la géométrie :
+
+- `active_layer_ids` : les calques du fichier à importer, ou `None` pour tous
+- `layer_import_mode` et `target_workflow_uid` : si les pièces rejoignent un workflow existant ou
+  obtiennent un workflow par calque source
+- `run_order` : l'ordre d'exécution d'un workflow créé, ou `None`
+- `step_type_of_color` : comment une couleur devient une classe d'étape via les règles de couleur
+
+Seule la phase de vectorisation voit la géométrie et reçoit uniquement `spec.vectorization`. La
+phase qui produit les vecteurs reste donc indépendante des choix du document ; la sélection des
+calques est appliquée ensuite au résultat vectorisé.
+
 ### Phase 1 : Parser
 
 **Méthode :** `Importer.parse()`
@@ -121,7 +137,9 @@ Instancie les objets de domaine Rayforge (`WorkPiece`, `Layer`) basés sur le pl
 
 - `source` : Le `SourceAsset`
 - `items` : Liste de `DocItem` prêts pour l'insertion
-- `sketches` : Liste optionnelle d'objets `Sketch`
+- `workflows` : Les workflows créés par l'importation, avec leurs étapes
+- `source_layers` : Une entrée par calque source, nommant les cibles couvertes
+- `assets` : Liste facultative de ressources réutilisables, p. ex. un `Sketch`
 
 **Système de coordonnées :** Tous les DocItems en Coordonnées Monde (mm, Y-Haut)
 
@@ -195,16 +213,18 @@ doivent implémenter les méthodes du pipeline et déclarer leurs capacités via
 
 ### Structures de données
 
-| Classe                | Phase     | Objectif                        |
-| --------------------- | --------- | ------------------------------- |
-| `LayerInfo`           | Scan      | Métadonnées légères de calque   |
-| `ImportManifest`      | Scan      | Résultat de la phase scan       |
-| `LayerGeometry`       | Parse     | Info de calque géométrique      |
-| `ParsingResult`       | Parse     | Faits géométriques              |
-| `VectorizationResult` | Vectorize | Géométrie vectorielle           |
-| `LayoutItem`          | Layout    | Configuration de transformation |
-| `ImportPayload`       | Assemble  | Sortie finale                   |
-| `ImportResult`        | Final     | Wrapper de résultat complet     |
+| Classe                | Phase     | Objectif                           |
+| --------------------- | --------- | ---------------------------------- |
+| `ImportSpec`          | Entrée    | Ce qui est demandé à l'importation |
+| `VectorizationSpec`   | Entrée    | Comment les vecteurs sont générés  |
+| `LayerInfo`           | Scan      | Métadonnées légères de calque      |
+| `ImportManifest`      | Scan      | Résultat de la phase scan          |
+| `LayerGeometry`       | Parse     | Info de calque géométrique         |
+| `ParsingResult`       | Parse     | Faits géométriques                 |
+| `VectorizationResult` | Vectorize | Géométrie vectorielle              |
+| `LayoutItem`          | Layout    | Configuration de transformation    |
+| `ImportPayload`       | Assemble  | Sortie finale                      |
+| `ImportResult`        | Final     | Wrapper de résultat complet        |
 
 ### Composants de support
 

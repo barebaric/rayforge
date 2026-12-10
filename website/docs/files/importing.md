@@ -357,8 +357,8 @@ on a machine with a Z axis, such Z values become real Z moves in the job, and th
 below the material surface and crash.
 
 When a DXF file contains geometry at more than one Z height, the import dialog therefore offers a
-**Flatten Z Coordinates** option (under "Import Mode"). It is enabled by default and projects all
-imported geometry onto the Z=0 plane. You can turn it off to keep the original Z heights — the
+**Flatten Z Coordinates** option in the **Geometry** group. It is enabled by default and projects
+all imported geometry onto the Z=0 plane. You can turn it off to keep the original Z heights — the
 dialog then warns you that the toolpath will move in Z, which is only safe if you know your file
 needs it (for example to re-create a specific focus height per shape).
 
@@ -371,10 +371,10 @@ Such a file imports as a pile of open fragments, which cannot be offset, split i
 a closed path — the classic symptom is that **Object → Split** appears to do nothing.
 
 Exporters that are prone to this offer a **Repair Open Outlines** option in the import dialog. It is
-off by default and appears under "Outline Repair". When enabled, Rayforge joins segments whose ends
-lie within the **Join Gap** tolerance, closes any contour whose own ends then meet, and drops
-outlines that appear twice. Existing points are never moved: each join is bridged with a straight
-segment, so a shape grows by at most the tolerance at each joining point.
+off by default and appears in the **Import Settings** group. When enabled, Rayforge joins segments
+whose ends lie within the **Join Gap** tolerance, closes any contour whose own ends then meet, and
+drops outlines that appear twice. Existing points are never moved: each join is bridged with a
+straight segment, so a shape grows by at most the tolerance at each joining point.
 
 Leave **Join Gap** at its minimum to have Rayforge pick a tolerance that suits the drawing's size.
 Raise it if outlines are still open after import — the import dialog reports how many remained. Set

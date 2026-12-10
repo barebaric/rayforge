@@ -85,7 +85,7 @@ A color rule applies when:
 2. A shape's stroke or fill color matches the rule's color exactly.
 3. The rule's step type is currently registered.
 
-Rules do **not** apply to files imported with the **SVG Layers** or **Flatten** layer sources,
+Rules do **not** apply to files imported with the **Layers** or **Flat import** layer sources,
 because those sources do not group by color.
 
 ## Example Workflow

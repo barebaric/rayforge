@@ -174,6 +174,7 @@ class YourDriver(Driver):
 - `grbl/` - Машини на базі GRBL (serial, serial simple, serial на Rust, telnet, мережа)
 - `marlin/` - Машини на базі прошивки Marlin (serial)
 - `ruidarpa/` - Контролери Ruida через Ruida Protocol Analyzer (USB, UDP або TUI RPC)
+- `epilog/` - Лазери Epilog Zing і Helix через чергу друку Ethernet (LPD)
 - `octoprint/` - Машини, керовані через сервер OctoPrint
 - `smoothie/` - Машини на базі Smoothieboard
 - `dummy.py` - Тестовий драйвер для розробки

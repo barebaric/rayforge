@@ -85,9 +85,9 @@ settings.
 ### Choose a Controller
 
 Pick the firmware or protocol family that matches your machine's controller board (GRBL, Marlin,
-Smoothie, Ruida, OctoPrint, …). Choose **None — G-code export only** if you only want to export
-G-code to files and never drive a physical machine. This step is skipped when you start from a
-built-in profile or an import.
+Smoothie, Ruida, Epilog, OctoPrint, …). Choose **None — G-code export only** if you only want to
+export G-code to files and never drive a physical machine. This step is skipped when you start from
+a built-in profile or an import.
 
 ![Wizard — Choose a Controller](/screenshots/config-wizard-controller.webp)
 

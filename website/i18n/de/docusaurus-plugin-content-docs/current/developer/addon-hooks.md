@@ -45,17 +45,48 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-Rayforge ruft dies auf, wenn dein Addon deaktiviert oder entladen wird. Verwende es, um Ressourcen
-freizugeben, Verbindungen zu schließen oder Handler abzumelden.
+Registriert einen Rückruf, der beim Deaktivieren oder Entladen deines Addons läuft. Nur dieses Addon
+wird aufgeräumt; andere Addons bleiben unberührt. Der Rückruf läuft im Hauptthread.
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Clean up any resources here
+    # Verbindungen schließen, Fenster zerstören, Handler abmelden
 ```
+
+Dies ersetzt den alten `on_unload`-Hook, der an alle Addons gesendet wurde. Ein Addon mit
+`api_version: 25`, das noch `on_unload` definiert, lädt weiterhin, aber die Funktion wird nicht mehr
+aufgerufen; migriere es und setze `api_version: 26`.
+
+### `register_activations(activation_registry)`
+
+Registriert einen Rückruf, der läuft, wenn dein Addon wirksam wird, also beim Start eines bereits
+aktivierten Addons und erneut, wenn der Benutzer es im Addon-Manager aktiviert. So kann ein später
+aktiviertes Addon nach einem API-Schlüssel fragen oder seine Einstellungen öffnen; `rayforge_init`
+und `main_window_ready` laufen nur einmal beim Start.
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason ist STARTUP oder ENABLED.
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+Halte den Rückruf kurz und zeige einen Dialog, statt auf Eingaben zu warten. Ein Fehler wird
+protokolliert, und das Addon bleibt geladen.
 
 ### `main_window_ready(main_window)`
 
@@ -344,6 +375,34 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+Registriert eine neue Art von KI-Anbieter. Eine Art liefert der KI-Einstellungsseite die Bezeichnung
+und die zusätzlichen Konfigurationsfelder und baut das Anbieterobjekt aus den gespeicherten Werten.
+Die eingebaute OpenAI-kompatible Art wird genauso registriert.
+
+```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+Anbieter erklären über `capabilities`, was sie können; Verbraucher fragen nach der Fähigkeit statt
+nach dem Typ, sodass ein Addon-Anbieter wie ein eingebauter verwendet wird.
 
 ## UI-Erweiterungs-Hooks
 

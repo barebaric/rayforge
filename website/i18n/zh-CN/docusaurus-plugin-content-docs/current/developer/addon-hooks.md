@@ -40,16 +40,44 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-当您的插件被禁用或卸载时，Rayforge 会调用此钩子。使用它来清理资源、关闭连接或注销处理程序。
+注册一个在插件被禁用或卸载时运行的回调。只会清理该插件，其他插件不受影响。回调在主线程上运行。
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Clean up any resources here
+    # 关闭连接、销毁窗口、取消订阅
 ```
+
+这取代了旧的 `on_unload` 钩子，后者会广播给所有插件。仍定义 `on_unload` 的 `api_version: 25`
+插件可以继续加载，但该函数不再被调用；请迁移并设置 `api_version: 26`。
+
+### `register_activations(activation_registry)`
+
+注册一个在插件生效时运行的回调：对已启用的插件在启动时运行，并在用户在插件管理器中启用它时
+再次运行。这样，稍后启用的插件可以请求 API 密钥或打开其设置；`rayforge_init` 和
+`main_window_ready` 只在启动时运行一次。
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason 为 STARTUP 或 ENABLED。
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+保持回调简短，并显示对话框，而不是阻塞等待输入。异常会被记录，插件保持加载。
 
 ### `main_window_ready(main_window)`
 
@@ -316,6 +344,33 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+注册一种新的 AI 提供商类型。类型告诉 AI 设置页面如何呈现提供商（标签和额外配置字段），以及
+如何从保存的值构建提供商对象。内置的 OpenAI 兼容类型也以相同方式注册。
+
+```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+提供商通过 `capabilities` 声明其能力；使用者按能力而不是按类型请求提供商，因此插件提供的提供商
+与内置提供商的使用方式相同。
 
 ## UI 扩展钩子
 

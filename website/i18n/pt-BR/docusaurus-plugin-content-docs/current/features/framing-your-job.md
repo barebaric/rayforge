@@ -69,8 +69,8 @@ Configure o comportamento do enquadramento nas configurações da cabeça do las
   definida por cabeça do laser, então se sua máquina tem múltiplos lasers você pode usar velocidades
   diferentes para cada um.
 - **Potência de enquadramento**: Potência do laser durante o enquadramento (0 para desligado, %
-  baixa para traço visível). Máquinas que enquadram com movimentos sem feixe, como a Ruida, ignoram
-  esta configuração.
+  baixa para traço visível). Máquinas que enquadram com movimentos sem feixe, como a Ruida e a
+  Epilog, ignoram esta configuração.
 - **Tempo de pausa nos cantos**: Uma breve pausa em cada canto do contorno do enquadramento. Isso
   lhe dá um momento para ver exatamente onde cada canto fica — especialmente útil em velocidades de
   enquadramento mais altas.
@@ -78,8 +78,9 @@ Configure o comportamento do enquadramento nas configurações da cabeça do las
   tornar o caminho mais fácil de seguir visualmente.
 
 Nem todo driver consegue enquadrar. Controladores G-code traçam o contorno com a velocidade e a
-potência configuradas. Controladores que enquadram com movimentos sem feixe, como a Ruida, traçam o
-mesmo polígono sem acionar o laser. Drivers sem suporte a enquadramento relatam um erro.
+potência configuradas. Controladores que enquadram com movimentos sem feixe, como a Ruida e a
+Epilog, traçam o mesmo polígono sem acionar o laser. Drivers sem suporte a enquadramento relatam um
+erro.
 
 <!-- prettier-ignore-start -->
 :::note[Enquadramento controlado pela máquina]

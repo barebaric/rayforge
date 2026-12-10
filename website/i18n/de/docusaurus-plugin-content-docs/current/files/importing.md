@@ -363,10 +363,10 @@ wurde. Rayforge ist ein 2D-Programm: Auf einer Maschine mit Z-Achse werden solch
 Z-Bewegungen im Job, und der Kopf kann unter die Materialoberfläche eintauchen und abstürzen.
 
 Enthält eine DXF-Datei Geometrie auf mehr als einer Z-Höhe, bietet der Import-Dialog daher eine
-Option **Z-Koordinaten abflachen** (unter „Import-Modus“) an. Sie ist standardmäßig aktiviert und
-projiziert die gesamte importierte Geometrie auf die Z=0-Ebene. Du kannst sie deaktivieren, um die
-ursprünglichen Z-Höhen beizubehalten – der Dialog warnt dich dann, dass sich der Werkzeugpfad in Z
-bewegt, was nur sicher ist, wenn du weißt, dass deine Datei dies benötigt (zum Beispiel, um eine
+Option **Z-Koordinaten abflachen** (in der Gruppe **Geometrie**) an. Sie ist standardmäßig aktiviert
+und projiziert die gesamte importierte Geometrie auf die Z=0-Ebene. Du kannst sie deaktivieren, um
+die ursprünglichen Z-Höhen beizubehalten – der Dialog warnt dich dann, dass sich der Werkzeugpfad in
+Z bewegt, was nur sicher ist, wenn du weißt, dass deine Datei dies benötigt (zum Beispiel, um eine
 bestimmte Fokushöhe pro Form nachzubilden).
 
 Bei flachen Zeichnungen wird die Option nicht angezeigt; es gibt nichts abzuflachen.
@@ -379,11 +379,12 @@ nicht versetzen, nicht in Teile zerlegen und nicht als geschlossene Bahn schneid
 typisches Symptom: **Objekt → Teilen** scheint nichts zu tun.
 
 Bei Exporteuren, die dazu neigen, bietet der Import-Dialog die Option **Offene Konturen reparieren**
-an. Sie ist standardmäßig ausgeschaltet und erscheint unter „Kontur-Reparatur“. Wenn sie aktiviert
-ist, verbindet Rayforge Segmente, deren Enden innerhalb der Toleranz **Verbindungslücke** liegen,
-schließt Konturen, deren eigene Enden danach zusammenfallen, und entfernt Konturen, die doppelt
-vorkommen. Bestehende Punkte werden nie verschoben: Jede Verbindung wird mit einer geraden Strecke
-überbrückt, sodass eine Form an jeder Verbindungsstelle höchstens um die Toleranz wächst.
+an. Sie ist standardmäßig ausgeschaltet und erscheint in der Gruppe **Importeinstellungen**. Wenn
+sie aktiviert ist, verbindet Rayforge Segmente, deren Enden innerhalb der Toleranz
+**Verbindungslücke** liegen, schließt Konturen, deren eigene Enden danach zusammenfallen, und
+entfernt Konturen, die doppelt vorkommen. Bestehende Punkte werden nie verschoben: Jede Verbindung
+wird mit einer geraden Strecke überbrückt, sodass eine Form an jeder Verbindungsstelle höchstens um
+die Toleranz wächst.
 
 Lassen Sie **Verbindungslücke** auf dem Mindestwert, damit Rayforge eine zur Zeichnungsgröße
 passende Toleranz wählt. Erhöhen Sie den Wert, wenn nach dem Import noch Konturen offen sind – der

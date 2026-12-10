@@ -84,8 +84,8 @@ msgid ""
 "Jog the laser to the physical location of each point, then record the "
 "position."
 msgstr ""
-"Sposta il laser con il jog sulla posizione fisica di ogni punto, poi registra"
-" la posizione."
+"Sposta il laser con il jog sulla posizione fisica di ogni punto, poi "
+"registra la posizione."
 
 #: print_and_cut/wizard.py
 msgid "Jog Distance"
@@ -208,8 +208,8 @@ msgstr "Richiede un offset del puntatore sulla testa laser"
 
 #: print_and_cut/wizard.py
 msgid ""
-"Note: Scale is locked. Point 2 may not align exactly if the physical distance"
-" differs from the design distance."
+"Note: Scale is locked. Point 2 may not align exactly if the physical "
+"distance differs from the design distance."
 msgstr ""
 "Nota: la scala è bloccata. Il punto 2 potrebbe non allinearsi esattamente se "
 "la distanza fisica è diversa da quella del disegno."

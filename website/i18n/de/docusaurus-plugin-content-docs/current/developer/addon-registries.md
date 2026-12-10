@@ -401,3 +401,52 @@ def register_material_libraries(library_manager):
 
 Registrierte Bibliotheken sind standardmäßig schreibgeschützt. Benutzer können die Materialien
 ansehen und verwenden, aber sie können sie nicht über die UI ändern.
+
+## Aktivierungs-Registry
+
+Die Aktivierungs-Registry (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) hält einen
+Rückruf pro Addon, den Rayforge ausführt, wenn das Addon wirksam wird. Sie ist eine Registry und
+kein Hook, weil Pluggy-Hooks an alle Addons senden und die Aktivierung genau eines erreichen muss.
+
+```python
+from rayforge.core.addon_mgr.activation import ActivationReason
+
+
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    if context.reason is ActivationReason.ENABLED:
+        present_my_setup_dialog()
+```
+
+Der Rückruf erhält einen `ActivationContext` mit `addon_name` und `reason` (`STARTUP` oder
+`ENABLED`). Weitere Methoden sind `has()`, `addon_names()` und `run()`. Rückrufe werden beim
+Entladen des Addons automatisch entfernt.
+
+Der Rückruf läuft bei jeder Aktivierung; speichere daher selbst einen Hinweis, ob die Einrichtung
+abgeschlossen ist, zum Beispiel unter `get_addon_data_dir("my_addon")`.
+
+## Entlade-Registry
+
+Die Entlade-Registry (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) hält einen Aufräum-Rückruf
+pro Addon, den Rayforge beim Deaktivieren oder Entladen ausführt. Sie ersetzt den alten
+`on_unload`-Hook, der an alle Addons gesendet wurde.
+
+```python
+from rayforge.core.hooks import hookimpl
+
+
+@hookimpl
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", close_connections)
+
+
+def close_connections():
+    ...
+```
+
+Der Rückruf läuft im Hauptthread. Ein Fehler wird protokolliert, und das Entladen wird fortgesetzt.
+Rückrufe werden beim Entladen der Addon-Module automatisch entfernt.

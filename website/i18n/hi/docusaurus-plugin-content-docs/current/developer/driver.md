@@ -197,6 +197,7 @@ UI से संवाद करने के लिए, आपके ड्र�
 - `grbl/` - GRBL-आधारित मशीनें (सीरियल, सरल सीरियल, Rust-समर्थित सीरियल, टेलनेट, नेटवर्क)
 - `marlin/` - Marlin फ़र्मवेयर-आधारित मशीनें (सीरियल)
 - `ruidarpa/` - Ruida Protocol Analyzer के माध्यम से Ruida नियंत्रक (USB, UDP, या TUI RPC)
+- `epilog/` - ईथरनेट प्रिंट कतार (LPD) के माध्यम से Epilog Zing और Helix लेज़र
 - `octoprint/` - OctoPrint सर्वर द्वारा संचालित मशीनें
 - `smoothie/` - Smoothieboard-आधारित मशीनें
 - `dummy.py` - विकास के लिए एक परीक्षण ड्राइवर

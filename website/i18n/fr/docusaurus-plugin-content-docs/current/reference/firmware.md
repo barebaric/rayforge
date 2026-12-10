@@ -21,6 +21,7 @@ charge Marlin, Smoothieware et d'autres types de firmware.
 | **Marlin**       | 2.0+    | Compatible                 | Marlin Serial                            | Mode laser requis                |
 | **ESP3D**        | Tous    | Compatible                 | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API          |
 | **OctoPrint**    | Tous    | Compatible                 | OctoPrint                                | Voir notes ci-dessous            |
+| **Epilog**       | Tous    | Compatible                 | Epilog Zing / Epilog Helix               | File d'impression Ethernet       |
 | **Autre**        | -       | Non pris en charge         | -                                        | Demander le support              |
 
 ---
@@ -383,12 +384,13 @@ Rayforge inclut un MarlinSerialDriver dédié qui se connecte au firmware Marlin
 
 ### Contrôleurs courants
 
-| Carte                  | Firmware typique | Support Rayforge |
-| ---------------------- | ---------------- | ---------------- |
-| **Arduino CNC Shield** | GRBL 1.1         | Excellent        |
-| **MKS DLC32**          | grblHAL          | Excellent        |
-| **Ruida**              | Propriétaire     | Expérimental     |
-| **OctoPrint (Pi)**     | Divers           | Bon              |
+| Carte                   | Firmware typique | Support Rayforge |
+| ----------------------- | ---------------- | ---------------- |
+| **Arduino CNC Shield**  | GRBL 1.1         | Excellent        |
+| **MKS DLC32**           | grblHAL          | Excellent        |
+| **Ruida**               | Propriétaire     | Expérimental     |
+| **Epilog Zing / Helix** | Propriétaire     | Stable           |
+| **OctoPrint (Pi)**      | Divers           | Bon              |
 
 ### Contrôleurs recommandés
 
@@ -586,6 +588,23 @@ MP-570 60W CO2 fournissent des points de départ pour les nouvelles machines.
 - Expérimental — testé jusqu'ici sur un contrôleur RDC6442S (Monport MP570 CO2)
 - Pas de génération de G-code ; Ruida utilise son propre protocole propriétaire
 - Le mode rotatif n'est pas encore pris en charge
+
+---
+
+## Lasers Epilog
+
+Les lasers Epilog disposant d'une file d'impression Ethernet (Zing 16, Zing 24/6030, Helix 18 et
+Helix 24) se connectent via le pilote **Epilog Zing** ou **Epilog Helix**. Les travaux sont encodés
+comme des travaux d'impression Epilog et téléversés dans la file d'impression de la machine via le
+protocole LPD ; lancez-les depuis le panneau de commande du laser. Rayforge ne peut ni faire de
+home, ni déplacer la tête, ni interroger l'état sur ces machines, et la mise au point et
+l'assistance d'air se règlent sur le laser.
+
+Le cadrage téléverse un travail avec un contour sans faisceau. Les options du pilote couvrent
+l'adresse et le port d'impression de la machine, un nom de file d'impression facultatif, un préfixe
+de travail, la mise au point automatique matérielle, la résolution raster (Zing 100–1000 DPI, Helix
+75–1200 DPI) et la fréquence vectorielle. Voir [Paramètres généraux](../machine/general.md#epilog)
+pour les détails.
 
 ---
 

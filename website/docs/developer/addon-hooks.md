@@ -55,9 +55,9 @@ def rayforge_init(context):
 Registers a callback that runs when your addon is disabled or unloaded. Use it to clean up
 resources, close connections, or unregister handlers.
 
-Only the addon being unloaded has its callback called. Other addons are unaffected, so it is safe
-to tear down anything you created at setup. The callback runs on the main thread and must not
-assume any other addon is still loaded.
+Only the addon being unloaded has its callback called. Other addons are unaffected, so it is safe to
+tear down anything you created at setup. The callback runs on the main thread and must not assume
+any other addon is still loaded.
 
 ```python
 @hookimpl
@@ -70,9 +70,9 @@ def _teardown():
     # Close connections, destroy windows, unsubscribe handlers
 ```
 
-This replaces the old `on_unload` hook, which was a broadcast: disabling one addon ran every
-addon's cleanup. An `api_version: 25` addon that still defines `on_unload` keeps loading, but the
-function is never called — migrate it and set `api_version: 26`.
+This replaces the old `on_unload` hook, which was a broadcast: disabling one addon ran every addon's
+cleanup. An `api_version: 25` addon that still defines `on_unload` keeps loading, but the function
+is never called — migrate it and set `api_version: 26`.
 
 ### `register_activations(activation_registry)`
 
@@ -384,9 +384,9 @@ def register_material_libraries(library_manager):
 
 ### `register_ai_provider_kinds(ai_provider_kind_registry)`
 
-Register a new kind of AI provider. A kind tells the AI settings page how to present a provider
-(it supplies the label and the extra configuration fields) and how to build the provider object
-from the saved values. The built-in OpenAI-compatible kind is registered the same way.
+Register a new kind of AI provider. A kind tells the AI settings page how to present a provider (it
+supplies the label and the extra configuration fields) and how to build the provider object from the
+saved values. The built-in OpenAI-compatible kind is registered the same way.
 
 ```python
 from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
@@ -407,9 +407,9 @@ def register_ai_provider_kinds(ai_provider_kind_registry):
     )
 ```
 
-Providers declare what they can do through `capabilities`; consumers ask the service for a
-provider by capability rather than by type, so a provider implemented by an addon is used exactly
-like a built-in one.
+Providers declare what they can do through `capabilities`; consumers ask the service for a provider
+by capability rather than by type, so a provider implemented by an addon is used exactly like a
+built-in one.
 
 ## UI Extension Hooks
 

@@ -45,17 +45,48 @@ def rayforge_init(context):
         logger.info(f"Running on machine: {machine.id}")
 ```
 
-### `on_unload()`
+### `register_unloads(unload_registry)`
 
-O Rayforge chama isto quando seu addon está sendo desabilitado ou descarregado. Use-o para limpar
-recursos, fechar conexões ou remover handlers registrados.
+Registra um callback executado quando o complemento é desativado ou descarregado. Apenas esse
+complemento é limpo; os demais não são afetados. O callback roda na thread principal.
 
 ```python
 @hookimpl
-def on_unload():
+def register_unloads(unload_registry):
+    unload_registry.register("my_addon", _teardown)
+
+
+def _teardown():
     logger.info("My addon is shutting down")
-    # Limpe quaisquer recursos aqui
+    # Fechar conexões, destruir janelas, cancelar inscrições
 ```
+
+Isso substitui o antigo hook `on_unload`, que era transmitido a todos os complementos. Um
+complemento com `api_version: 25` que ainda define `on_unload` continua carregando, mas a função não
+é mais chamada; migre-o e use `api_version: 26`.
+
+### `register_activations(activation_registry)`
+
+Registra um callback executado quando o complemento entra em vigor: na inicialização, se já estava
+ativado, e novamente quando o usuário o ativa no gerenciador de complementos. Assim, um complemento
+ativado depois pode pedir uma chave de API ou abrir seus ajustes; `rayforge_init` e
+`main_window_ready` só rodam uma vez na inicialização.
+
+```python
+@hookimpl
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", on_activate)
+
+
+def on_activate(context):
+    # context.reason é STARTUP ou ENABLED.
+    if context.reason is ActivationReason.ENABLED:
+        settings_page = ...
+        show_setup_dialog(settings_page)
+```
+
+Mantenha o callback curto e mostre um diálogo em vez de bloquear esperando entrada. Um erro é
+registrado e o complemento continua carregado.
 
 ### `main_window_ready(main_window)`
 
@@ -341,6 +372,34 @@ def register_material_libraries(library_manager):
     lib_path = Path(__file__).parent / "materials"
     library_manager.add_library_from_path(lib_path)
 ```
+
+### `register_ai_provider_kinds(ai_provider_kind_registry)`
+
+Registra um novo tipo de provedor de IA. O tipo informa à página de ajustes de IA como apresentar o
+provedor (rótulo e campos de configuração extras) e como construir o objeto do provedor a partir dos
+valores salvos. O tipo integrado compatível com OpenAI é registrado da mesma forma.
+
+```python
+from rayforge.core.ai import AICapability, AIProviderKind, FieldSpec
+
+
+@hookimpl
+def register_ai_provider_kinds(ai_provider_kind_registry):
+    ai_provider_kind_registry.register(
+        AIProviderKind(
+            id="my_ai",
+            label="My AI Service",
+            factory=MyProvider.from_config,
+            capabilities={AICapability.CHAT},
+            extra_fields=[
+                FieldSpec(key="endpoint", label="Endpoint"),
+            ],
+        )
+    )
+```
+
+Os provedores declaram o que podem fazer em `capabilities`; os consumidores pedem um provedor pela
+capacidade em vez do tipo, então um provedor de complemento é usado como um integrado.
 
 ## Hooks de Extensão de Interface
 

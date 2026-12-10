@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 02:49+0100\n"
+"POT-Creation-Date: 2026-12-10 19:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,7 +22,7 @@ msgstr ""
 msgid "Checking for Rayforge updates..."
 msgstr ""
 
-#: rayforge/updater.py rayforge/addon_mgr/update_cmd.py
+#: rayforge/updater.py rayforge/core/addon_mgr/update_cmd.py
 msgid "Update check failed."
 msgstr ""
 
@@ -74,6 +74,11 @@ msgstr ""
 msgid "Workflow 1"
 msgstr ""
 
+#: rayforge/core/doc.py
+#, python-brace-format
+msgid "Workflow {number}"
+msgstr ""
+
 #: rayforge/core/doc.py rayforge/core/doc_schema.py rayforge/core/setup.py
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
@@ -98,6 +103,43 @@ msgstr ""
 
 #: rayforge/core/doc_schema.py
 msgid "Setup 1"
+msgstr ""
+
+#: rayforge/core/workflow.py
+msgid "Step by Step"
+msgstr ""
+
+#: rayforge/core/workflow.py
+msgid "Steps run in order, each for the parts it names"
+msgstr ""
+
+#: rayforge/core/workflow.py
+msgid "Each part's steps are regrouped, so the overall run order can change."
+msgstr ""
+
+#: rayforge/core/workflow.py rayforge/machine/driver/driver.py
+#: rayforge/machine/transport/transport.py
+#: rayforge/ui_gtk/machine/machine_dropdown.py
+#: rayforge/ui_gtk/machine/status_widget.py
+msgid "Unknown"
+msgstr ""
+
+#: rayforge/core/workflow.py
+msgid "This build does not know this workflow's type; it runs step by step"
+msgstr ""
+
+#: rayforge/core/workflow.py
+msgid "Part by Part"
+msgstr ""
+
+#: rayforge/core/workflow.py
+msgid "Parts run in order; each runs the steps that name it"
+msgstr ""
+
+#: rayforge/core/workflow.py
+msgid ""
+"Steps that need no parts move ahead of the target runs, so the overall run "
+"order can change."
 msgstr ""
 
 #: rayforge/core/stock.py
@@ -147,6 +189,10 @@ msgstr ""
 msgid "Model '{model}' not found. Available: {available}"
 msgstr ""
 
+#: rayforge/core/ai/ai_service.py
+msgid "OpenAI Compatible"
+msgstr ""
+
 #: rayforge/core/step.py
 msgid "Cut Speed"
 msgstr ""
@@ -164,7 +210,8 @@ msgid "Speed of rapid positioning moves"
 msgstr ""
 
 #: rayforge/core/step.py rayforge/machine/models/dialect/base.py
-#: rayforge/ui_gtk/settings/settings_dialog.py rayforge/ui_gtk/main_menu.py
+#: rayforge/ui_gtk/settings/settings_dialog.py
+#: rayforge/ui_gtk/addon_manager/link.py rayforge/ui_gtk/main_menu.py
 msgid "Settings"
 msgstr ""
 
@@ -320,6 +367,69 @@ msgstr ""
 
 #: rayforge/core/varset/serialportvar.py
 msgid "Serial Port"
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Checking for addon updates..."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "An update is available for {name}."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Updates are available for {name1} and {name2}."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Updates are available for {name1}, {name2}, and {num} others."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Install All"
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Addon updates found."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Addons are up to date."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Installing addon updates..."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Addon successfully updated."
+msgid_plural "{num} addons successfully updated."
+msgstr[0] ""
+msgstr[1] ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "{num_s} addons updated, {num_f} failed."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Failed to update addon."
+msgid_plural "Failed to update {num} addons."
+msgstr[0] ""
+msgstr[1] ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Finished with {num_failed} errors."
+msgstr ""
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "All addon updates installed!"
 msgstr ""
 
 #: rayforge/core/setup.py rayforge/doceditor/tree/specs.py
@@ -936,12 +1046,6 @@ msgstr ""
 
 #: rayforge/machine/driver/driver.py
 msgid "Probe"
-msgstr ""
-
-#: rayforge/machine/driver/driver.py rayforge/machine/transport/transport.py
-#: rayforge/ui_gtk/machine/machine_dropdown.py
-#: rayforge/ui_gtk/machine/status_widget.py
-msgid "Unknown"
 msgstr ""
 
 #: rayforge/machine/driver/driver.py rayforge/machine/transport/transport.py
@@ -2562,6 +2666,7 @@ msgstr ""
 #: rayforge/ui_gtk/shared/markdown/dialog.py
 #: rayforge/ui_gtk/shared/model_selection_dialog.py
 #: rayforge/ui_gtk/debug_log_dialog.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/recipe_list.py
@@ -2741,10 +2846,6 @@ msgstr ""
 
 #: rayforge/ui_gtk/settings/ai_settings_page.py
 msgid "Provider Type"
-msgstr ""
-
-#: rayforge/ui_gtk/settings/ai_settings_page.py
-msgid "OpenAI Compatible"
 msgstr ""
 
 #: rayforge/ui_gtk/settings/ai_settings_page.py
@@ -7400,6 +7501,10 @@ msgstr ""
 msgid "Install"
 msgstr ""
 
+#: rayforge/ui_gtk/addon_manager/link.py
+msgid "Open this addon's settings to configure it"
+msgstr ""
+
 #: rayforge/ui_gtk/addon_manager/community_dialog.py
 msgid "Install Community Addon?"
 msgstr ""
@@ -7684,6 +7789,10 @@ msgstr ""
 
 #: rayforge/ui_gtk/shared/undo_button.py
 msgid "Redo the last action"
+msgstr ""
+
+#: rayforge/ui_gtk/shared/visibility_overlay.py
+msgid "Toggle workpiece visibility"
 msgstr ""
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
@@ -8679,6 +8788,11 @@ msgid "Machine configuration used by this workflow"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "Run order"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 msgid "Color used for this workflow's operations; steps override it"
 msgstr ""
 
@@ -8701,6 +8815,18 @@ msgstr ""
 
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 msgid "No steps yet — add a step to run this workflow"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "In what order this workflow runs its work"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Change the run order?"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Change"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
@@ -8735,6 +8861,12 @@ msgstr ""
 msgid ""
 "Add the imported parts to one of this document's workflows, or give each "
 "source layer a new one"
+msgstr ""
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid ""
+"Step by Step runs each layer for all its parts; Part by Part finishes each "
+"part before starting the next"
 msgstr ""
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
@@ -10181,69 +10313,6 @@ msgstr ""
 msgid "— Truncated (showing first 20,000 of {line_count:,} lines) —"
 msgstr ""
 
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Checking for addon updates..."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "An update is available for {name}."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Updates are available for {name1} and {name2}."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Updates are available for {name1}, {name2}, and {num} others."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Install All"
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Addon updates found."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Addons are up to date."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Installing addon updates..."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Addon successfully updated."
-msgid_plural "{num} addons successfully updated."
-msgstr[0] ""
-msgstr[1] ""
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "{num_s} addons updated, {num_f} failed."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Failed to update addon."
-msgid_plural "Failed to update {num} addons."
-msgstr[0] ""
-msgstr[1] ""
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Finished with {num_failed} errors."
-msgstr ""
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "All addon updates installed!"
-msgstr ""
-
 #: rayforge/app.py
 #, python-brace-format
 msgid "Cannot open '{file}'. The required addon may be disabled."
@@ -10463,11 +10532,6 @@ msgstr ""
 
 #: rayforge/doceditor/file_cmd.py
 msgid "Mist"
-msgstr ""
-
-#: rayforge/doceditor/file_cmd.py rayforge/doceditor/tree/sidebar.py
-#, python-brace-format
-msgid "Workflow {number}"
 msgstr ""
 
 #: rayforge/doceditor/file_cmd.py
@@ -10788,6 +10852,10 @@ msgstr ""
 msgid "Change workflow post processors"
 msgstr ""
 
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow type"
+msgstr ""
+
 #: rayforge/doceditor/path_cleanup_cmd.py
 msgid "Close paths"
 msgstr ""
@@ -11038,24 +11106,6 @@ msgstr ""
 #: rayforge/doceditor/tree/specs.py
 #, python-brace-format
 msgid "{mode} · {workflows}"
-msgstr ""
-
-#: rayforge/doceditor/tree/specs.py
-#, python-brace-format
-msgid "{name} ({mode})"
-msgstr ""
-
-#: rayforge/doceditor/tree/specs.py
-msgid "No steps"
-msgstr ""
-
-#: rayforge/doceditor/tree/specs.py
-msgid "No enabled steps"
-msgstr ""
-
-#: rayforge/doceditor/tree/specs.py
-#, python-brace-format
-msgid "{steps}, … [{n} more]"
 msgstr ""
 
 #: rayforge/doceditor/tree/add_workflow_button.py
@@ -11429,6 +11479,10 @@ msgstr ""
 
 #: rayforge/image/bmp/importer.py
 msgid "Image processing failed: {}"
+msgstr ""
+
+#: rayforge/image/assembler.py
+msgid "Imported"
 msgstr ""
 
 #: rayforge/image/ruida/importer.py

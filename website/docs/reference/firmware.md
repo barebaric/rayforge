@@ -11,7 +11,7 @@ This page documents firmware compatibility for laser controllers used with Rayfo
 ## Overview
 
 Rayforge is designed primarily for **GRBL-based controllers** but also supports Marlin,
-Smoothieware, and other firmware types.
+Smoothieware, and other firmware types, as well as Epilog lasers over Ethernet.
 
 ### Compatibility Matrix
 
@@ -26,6 +26,7 @@ Smoothieware, and other firmware types.
 | **Marlin**       | 2.0+    | Compatible    | Marlin Serial                            | Laser mode required     |
 | **ESP3D**        | All     | Compatible    | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API |
 | **OctoPrint**    | All     | Compatible    | OctoPrint                                | See notes below         |
+| **Epilog**       | All     | Compatible    | Epilog Zing / Epilog Helix               | Ethernet print queue    |
 | **Other**        | -       | Not supported | -                                        | Request support         |
 
 ---
@@ -392,12 +393,13 @@ Marlin 2.0+ can control lasers when properly configured.
 
 ### Common Controllers
 
-| Board                  | Typical Firmware | Rayforge Support |
-| ---------------------- | ---------------- | ---------------- |
-| **Arduino CNC Shield** | GRBL 1.1         | Excellent        |
-| **MKS DLC32**          | grblHAL          | Excellent        |
-| **Ruida**              | Proprietary      | Experimental     |
-| **OctoPrint (Pi)**     | Various          | Good             |
+| Board                   | Typical Firmware | Rayforge Support |
+| ----------------------- | ---------------- | ---------------- |
+| **Arduino CNC Shield**  | GRBL 1.1         | Excellent        |
+| **MKS DLC32**           | grblHAL          | Excellent        |
+| **Ruida**               | Proprietary      | Experimental     |
+| **Epilog Zing / Helix** | Proprietary      | Stable           |
+| **OctoPrint (Pi)**      | Various          | Good             |
 
 ### Recommended Controllers
 
@@ -557,6 +559,21 @@ provide starting points for new machines.
 - Experimental — so far tested on a RDC6442S controller (Monport MP570 CO2)
 - No G-code generation; Ruida uses its own proprietary protocol
 - Rotary mode is not yet supported
+
+---
+
+## Epilog Lasers
+
+Epilog lasers with an Ethernet print queue (Zing 16, Zing 24/6030, Helix 18, and Helix 24) connect
+through the **Epilog Zing** or **Epilog Helix** driver. Jobs are encoded as Epilog print jobs and
+uploaded to the machine's print queue over the LPD protocol; start them from the laser's own control
+panel. Rayforge cannot home, jog, query the status, or move the head on these machines, and focus
+and air assist are set at the laser.
+
+Framing uploads a beam-off outline job. The driver options cover the machine address and print port,
+an optional print queue name, a job prefix, hardware autofocus, the raster resolution (Zing 100–1000
+DPI, Helix 75–1200 DPI), and the vector frequency. See
+[General Settings](../machine/general.md#epilog) for the setup details.
 
 ---
 

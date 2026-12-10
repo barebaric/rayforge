@@ -92,9 +92,10 @@ pouvez aussi **Import from File…** un profil précédemment exporté ou un pro
 ### Choisir un Contrôleur
 
 Choisissez la famille de firmware ou de protocole qui correspond à la carte contrôleur de votre
-machine (GRBL, Marlin, Smoothie, Ruida, OctoPrint, …). Choisissez **None — G-code export only** si
-vous souhaitez uniquement exporter le G-code vers des fichiers et ne jamais piloter de machine
-physique. Cette étape est ignorée lorsque vous partez d'un profil intégré ou d'une importation.
+machine (GRBL, Marlin, Smoothie, Ruida, Epilog, OctoPrint, …). Choisissez **None — G-code export
+only** si vous souhaitez uniquement exporter le G-code vers des fichiers et ne jamais piloter de
+machine physique. Cette étape est ignorée lorsque vous partez d'un profil intégré ou d'une
+importation.
 
 ![Assistant — Choisir un Contrôleur](/screenshots/config-wizard-controller.webp)
 

@@ -73,7 +73,7 @@ editar/eliminar.
 Cuando existen reglas de color, el diálogo de importación cambia automáticamente a **Colores** como
 origen de capas para los archivos que contienen colores distintos. Esto garantiza que cada color se
 convierta en su propio flujo de trabajo para que puedan aplicarse las reglas. Todavía puedes volver
-a **Capas SVG** u otros orígenes en el diálogo si lo prefieres.
+a **Capas** u otros orígenes en el diálogo si lo prefieres.
 
 ### Qué activa una regla
 
@@ -83,8 +83,8 @@ Una regla de color se aplica cuando:
 2. El color del trazo o del relleno de una forma coincide exactamente con el color de la regla.
 3. El tipo de paso de la regla está registrado actualmente.
 
-Las reglas **no** se aplican a los archivos importados con los orígenes de capas **Capas SVG** o
-**Aplanar**, porque esos orígenes no agrupan por color.
+Las reglas **no** se aplican a los archivos importados con los orígenes de capas **Capas** o
+**Importación plana**, porque esos orígenes no agrupan por color.
 
 ## Flujo de trabajo de ejemplo
 

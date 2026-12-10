@@ -403,10 +403,10 @@ modify them through the UI.
 
 ## Activation Registry
 
-The activation registry (`ActivationRegistry`,
-`rayforge.core.addon_mgr.activation`) holds one callback per addon, which Rayforge runs when the
-addon starts being in effect. It is a registry rather than a hook because pluggy hooks broadcast to
-every addon, and activation has to reach exactly one.
+The activation registry (`ActivationRegistry`, `rayforge.core.addon_mgr.activation`) holds one
+callback per addon, which Rayforge runs when the addon starts being in effect. It is a registry
+rather than a hook because pluggy hooks broadcast to every addon, and activation has to reach
+exactly one.
 
 ### Registering an Activation
 
@@ -455,9 +455,9 @@ SETTINGS = get_addon_data_dir("my_addon") / "settings.yaml"
 
 ## Unload Registry
 
-The unload registry (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) holds one teardown
-callback per addon, which Rayforge runs when that addon is disabled or unloaded. It replaces the
-old `on_unload` hook, which was a broadcast: disabling one addon ran every addon's cleanup.
+The unload registry (`UnloadRegistry`, `rayforge.core.addon_mgr.unload`) holds one teardown callback
+per addon, which Rayforge runs when that addon is disabled or unloaded. It replaces the old
+`on_unload` hook, which was a broadcast: disabling one addon ran every addon's cleanup.
 
 ### Registering an Unload Callback
 
@@ -478,4 +478,3 @@ The callback runs on the main thread. A callback that raises is logged, and the 
 the resources are going away either way. Callbacks are removed automatically when the addon's
 modules are unloaded, through the same `unregister_all_from_addon` protocol the other registries
 use.
-

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 18:54+0100\n"
+"POT-Creation-Date: 2026-12-10 19:13+0100\n"
 "PO-Revision-Date: 2026-09-27 22:58\n"
 "Last-Translator: Samuel Abels <knipknap@gmail.com>\n"
 "Language-Team: none\n"
@@ -21,7 +21,7 @@ msgstr ""
 msgid "Checking for Rayforge updates..."
 msgstr "Rayforge अपडेट की जाँच हो रही है..."
 
-#: rayforge/updater.py rayforge/addon_mgr/update_cmd.py
+#: rayforge/updater.py rayforge/core/addon_mgr/update_cmd.py
 msgid "Update check failed."
 msgstr "अपडेट जाँच विफल रही."
 
@@ -73,6 +73,11 @@ msgstr "सेटअप {}"
 msgid "Workflow 1"
 msgstr "वर्कफ़्लो 1"
 
+#: rayforge/core/doc.py
+#, python-brace-format
+msgid "Workflow {number}"
+msgstr "वर्कफ़्लो {number}"
+
 #: rayforge/core/doc.py rayforge/core/doc_schema.py rayforge/core/setup.py
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
@@ -90,6 +95,7 @@ msgstr "लेयर {number}"
 
 #: rayforge/core/doc_schema.py
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+#: rayforge/ui_gtk/doceditor/import_dialog.py
 #: rayforge/doceditor/tree/add_workflow_button.py
 msgid "Workflow"
 msgstr "वर्कफ़्लो"
@@ -97,6 +103,46 @@ msgstr "वर्कफ़्लो"
 #: rayforge/core/doc_schema.py
 msgid "Setup 1"
 msgstr "सेटअप 1"
+
+#: rayforge/core/workflow.py
+msgid "Step by Step"
+msgstr "चरण दर चरण"
+
+#: rayforge/core/workflow.py
+msgid "Steps run in order, each for the parts it names"
+msgstr "चरण क्रम से चलते हैं, प्रत्येक उन भागों के लिए जिनका वह नाम देता है"
+
+#: rayforge/core/workflow.py
+msgid "Each part's steps are regrouped, so the overall run order can change."
+msgstr ""
+"प्रत्येक भाग के चरणों को फिर से समूहित किया जाता है, इसलिए समग्र रन क्रम बदल सकता है।"
+
+#: rayforge/core/workflow.py rayforge/machine/driver/driver.py
+#: rayforge/machine/transport/transport.py
+#: rayforge/ui_gtk/machine/machine_dropdown.py
+#: rayforge/ui_gtk/machine/status_widget.py
+msgid "Unknown"
+msgstr "अज्ञात"
+
+#: rayforge/core/workflow.py
+msgid "This build does not know this workflow's type; it runs step by step"
+msgstr "यह बिल्ड इस वर्कफ़्लो का प्रकार नहीं जानता; यह चरण दर चरण चलता है"
+
+#: rayforge/core/workflow.py
+msgid "Part by Part"
+msgstr "भाग दर भाग"
+
+#: rayforge/core/workflow.py
+msgid "Parts run in order; each runs the steps that name it"
+msgstr "भाग क्रम से चलते हैं; प्रत्येक उन चरणों को चलाता है जो उसका नाम देते हैं"
+
+#: rayforge/core/workflow.py
+msgid ""
+"Steps that need no parts move ahead of the target runs, so the overall run "
+"order can change."
+msgstr ""
+"जिन चरणों को किसी भाग की आवश्यकता नहीं है वे लक्ष्य रन से पहले चले जाते हैं, इसलिए समग्र "
+"रन क्रम बदल सकता है।"
 
 #: rayforge/core/stock.py
 #, python-brace-format
@@ -145,6 +191,10 @@ msgstr "कनेक्शन विफल रहा - कृपया अपन
 msgid "Model '{model}' not found. Available: {available}"
 msgstr "मॉडल '{model}' नहीं मिला. उपलब्ध: {available}"
 
+#: rayforge/core/ai/ai_service.py
+msgid "OpenAI Compatible"
+msgstr "OpenAI संगत"
+
 #: rayforge/core/step.py
 msgid "Cut Speed"
 msgstr "कट गति"
@@ -162,7 +212,8 @@ msgid "Speed of rapid positioning moves"
 msgstr "तीव्र पोज़िशनिंग गतिविधियों की गति"
 
 #: rayforge/core/step.py rayforge/machine/models/dialect/base.py
-#: rayforge/ui_gtk/settings/settings_dialog.py rayforge/ui_gtk/main_menu.py
+#: rayforge/ui_gtk/settings/settings_dialog.py
+#: rayforge/ui_gtk/addon_manager/link.py rayforge/ui_gtk/main_menu.py
 msgid "Settings"
 msgstr "सेटिंग्स"
 
@@ -213,6 +264,7 @@ msgid "Invalid hostname or IP address format."
 msgstr "अमान्य होस्टनाम या IP पता प्रारूप."
 
 #: rayforge/core/varset/hostnamevar.py
+#: rayforge/machine/driver/epilog/epilog_driver.py
 msgid "Hostname / IP"
 msgstr "होस्टनाम / IP"
 
@@ -319,7 +371,70 @@ msgstr "सीरियल पोर्ट रिक्त नहीं हो �
 msgid "Serial Port"
 msgstr "सीरियल पोर्ट"
 
-#: rayforge/core/setup.py rayforge/doceditor/tree/setup_node.py
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Checking for addon updates..."
+msgstr "ऐड-ऑन अपडेट की जाँच हो रही है..."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "An update is available for {name}."
+msgstr "{name} के लिए एक अपडेट उपलब्ध है."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Updates are available for {name1} and {name2}."
+msgstr "{name1} और {name2} के लिए अपडेट उपलब्ध हैं."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Updates are available for {name1}, {name2}, and {num} others."
+msgstr "{name1}, {name2}, और {num} अन्य के लिए अपडेट उपलब्ध हैं."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Install All"
+msgstr "सभी इंस्टॉल करें"
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Addon updates found."
+msgstr "ऐड-ऑन अपडेट मिले."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Addons are up to date."
+msgstr "ऐड-ऑन अद्यतित हैं."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "Installing addon updates..."
+msgstr "ऐड-ऑन अपडेट इंस्टॉल हो रहे हैं..."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Addon successfully updated."
+msgid_plural "{num} addons successfully updated."
+msgstr[0] "ऐड-ऑन सफलतापूर्वक अपडेट हुआ."
+msgstr[1] "{num} ऐड-ऑन सफलतापूर्वक अपडेट हुए."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "{num_s} addons updated, {num_f} failed."
+msgstr "{num_s} ऐड-ऑन अपडेट हुए, {num_f} विफल."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Failed to update addon."
+msgid_plural "Failed to update {num} addons."
+msgstr[0] "ऐड-ऑन अपडेट करने में विफलता."
+msgstr[1] "{num} ऐड-ऑन अपडेट करने में विफलता."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+#, python-brace-format
+msgid "Finished with {num_failed} errors."
+msgstr "{num_failed} त्रुटियों के साथ समाप्त."
+
+#: rayforge/core/addon_mgr/update_cmd.py
+msgid "All addon updates installed!"
+msgstr "सभी ऐड-ऑन अपडेट इंस्टॉल हो गए!"
+
+#: rayforge/core/setup.py rayforge/doceditor/tree/specs.py
 msgid "Flat"
 msgstr "समतल"
 
@@ -329,7 +444,7 @@ msgid "Rotary · {name}"
 msgstr "रोटरी · {name}"
 
 #: rayforge/core/setup.py rayforge/core/capability.py
-#: rayforge/doceditor/tree/setup_node.py
+#: rayforge/doceditor/tree/specs.py
 msgid "Rotary"
 msgstr "रोटरी"
 
@@ -596,6 +711,135 @@ msgstr "रिमोट मशीन"
 msgid "Auto-configured via probe wizard"
 msgstr "प्रोब विज़ार्ड द्वारा स्वतः कॉन्फ़िगर"
 
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Use the Epilog control panel for this operation"
+msgstr "इस क्रिया के लिए Epilog नियंत्रण पैनल का उपयोग करें"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog"
+msgstr "Epilog"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Upload print jobs to an Epilog laser over Ethernet"
+msgstr "ईथरनेट पर Epilog लेज़र पर प्रिंट जॉब अपलोड करें"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog Bed Coordinates"
+msgstr "Epilog बेड निर्देशांक"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Port must be between 1 and 65535"
+msgstr "पोर्ट 1 और 65535 के बीच होना चाहिए"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+#, python-brace-format
+msgid "Unsupported resolution: {resolution}"
+msgstr "असमर्थित रेज़ोल्यूशन: {resolution}"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+#, python-brace-format
+msgid "Frequency must be between {min} and {max} Hz"
+msgstr "आवृत्ति {min} और {max} Hz के बीच होनी चाहिए"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid ""
+"Jobs are uploaded to the laser and started at its control panel. Focus and "
+"air assist are manual."
+msgstr ""
+"जॉब लेज़र पर अपलोड किए जाते हैं और उसके नियंत्रण पैनल पर शुरू किए जाते हैं। फ़ोकस और वायु "
+"सहायता मैन्युअल हैं।"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The IP address or hostname of the laser"
+msgstr "लेज़र का IP पता या होस्टनाम"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+#: rayforge/machine/driver/octoprint/octoprint_driver.py
+#: rayforge/machine/driver/marlin/marlin_serial.py
+#: rayforge/machine/driver/xtool/xtool_m2.py
+#: rayforge/machine/driver/grbl/grbl_telnet.py
+#: rayforge/machine/driver/grbl/grbl_serial.py
+#: rayforge/machine/driver/grbl/grbl_serial_simple.py
+#: rayforge/machine/driver/smoothie/smoothie_driver.py
+msgid "Port"
+msgstr "पोर्ट"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The LPD print port of the laser"
+msgstr "लेज़र का LPD प्रिंट पोर्ट"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "100 % Speed"
+msgstr "100 % गति"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The cutting speed the machine reaches at 100 %"
+msgstr "वह कटाई गति जो मशीन 100 % पर प्राप्त करती है"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Print Queue"
+msgstr "प्रिंट कतार"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid ""
+"The print queue name. Leave empty unless your print server requires one; "
+"Epilog lasers usually accept an empty queue"
+msgstr ""
+"प्रिंट कतार का नाम। इसे खाली छोड़ें जब तक कि आपके प्रिंट सर्वर को इसकी आवश्यकता न हो; "
+"Epilog लेज़र सामान्यतः खाली कतार स्वीकार करते हैं"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Job Prefix"
+msgstr "जॉब उपसर्ग"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Optional prefix prepended to the job name shown on the laser"
+msgstr "लेज़र पर दिखाए जाने वाले जॉब नाम के आगे जोड़ा गया वैकल्पिक उपसर्ग"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Autofocus"
+msgstr "ऑटोफ़ोकस"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Enable hardware autofocus at the start of each job"
+msgstr "प्रत्येक जॉब की शुरुआत में हार्डवेयर ऑटोफ़ोकस सक्षम करें"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Resolution (DPI)"
+msgstr "रेज़ोल्यूशन (DPI)"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Vector Frequency"
+msgstr "वेक्टर आवृत्ति"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog vector frequency setting (Hz)"
+msgstr "Epilog वेक्टर आवृत्ति सेटिंग (Hz)"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Host must be configured."
+msgstr "होस्ट कॉन्फ़िगर होना चाहिए।"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "The job has no machine code to upload."
+msgstr "जॉब में अपलोड करने के लिए कोई मशीन कोड नहीं है।"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog Zing"
+msgstr "Epilog Zing"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Upload print jobs to an Epilog Zing over Ethernet"
+msgstr "ईथरनेट पर Epilog Zing पर प्रिंट जॉब अपलोड करें"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Epilog Helix"
+msgstr "Epilog Helix"
+
+#: rayforge/machine/driver/epilog/epilog_driver.py
+msgid "Upload print jobs to an Epilog Helix over Ethernet"
+msgstr "ईथरनेट पर Epilog Helix पर प्रिंट जॉब अपलोड करें"
+
 #: rayforge/machine/driver/ruidarpa/rpa_adapter.py
 msgid "Ruida"
 msgstr "Ruida"
@@ -843,12 +1087,6 @@ msgid "Probe"
 msgstr "प्रोब"
 
 #: rayforge/machine/driver/driver.py rayforge/machine/transport/transport.py
-#: rayforge/ui_gtk/machine/machine_dropdown.py
-#: rayforge/ui_gtk/machine/status_widget.py
-msgid "Unknown"
-msgstr "अज्ञात"
-
-#: rayforge/machine/driver/driver.py rayforge/machine/transport/transport.py
 #: rayforge/ui_gtk/machine/bed_mesh_page.py
 #: rayforge/ui_gtk/machine/wizard_pages/probe_page.py
 msgid "Idle"
@@ -943,6 +1181,10 @@ msgstr ""
 "सेटअप के दौरान अप्रत्याशित त्रुटि. आपको डिवाइस सेटिंग्स संपादित करने की आवश्यकता हो सकती "
 "है."
 
+#: rayforge/machine/driver/driver.py
+msgid "This driver cannot encode a frame outline."
+msgstr "यह ड्राइवर फ़्रेम रूपरेखा को एन्कोड नहीं कर सकता।"
+
 #: rayforge/machine/driver/native.py
 msgid "This driver has no native implementation."
 msgstr "इस ड्राइवर का कोई नेटिव कार्यान्वयन नहीं है."
@@ -984,16 +1226,6 @@ msgstr "अमान्य होस्टनाम या IP पता: '{host}
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
 msgid "IP address or hostname of the OctoPrint server"
 msgstr "OctoPrint सर्वर का IP पता या होस्टनाम"
-
-#: rayforge/machine/driver/octoprint/octoprint_driver.py
-#: rayforge/machine/driver/marlin/marlin_serial.py
-#: rayforge/machine/driver/xtool/xtool_m2.py
-#: rayforge/machine/driver/grbl/grbl_telnet.py
-#: rayforge/machine/driver/grbl/grbl_serial.py
-#: rayforge/machine/driver/grbl/grbl_serial_simple.py
-#: rayforge/machine/driver/smoothie/smoothie_driver.py
-msgid "Port"
-msgstr "पोर्ट"
 
 #: rayforge/machine/driver/octoprint/octoprint_driver.py
 msgid "HTTP port of the OctoPrint server"
@@ -1945,6 +2177,22 @@ msgstr "रोटरी मॉड्यूल"
 msgid "Blade Offset"
 msgstr "ब्लेड ऑफ़सेट"
 
+#: rayforge/machine/models/origin.py
+msgid "Bottom Left"
+msgstr "निचला बायाँ"
+
+#: rayforge/machine/models/origin.py
+msgid "Top Left"
+msgstr "ऊपरी बायाँ"
+
+#: rayforge/machine/models/origin.py
+msgid "Top Right"
+msgstr "ऊपरी दायाँ"
+
+#: rayforge/machine/models/origin.py
+msgid "Bottom Right"
+msgstr "निचला दायाँ"
+
 #: rayforge/machine/models/head.py rayforge/ui_gtk/settings/ai_settings_page.py
 #: rayforge/ui_gtk/camera/properties_widget.py
 #: rayforge/ui_gtk/machine/head_preferences_page.py
@@ -2339,6 +2587,11 @@ msgid "The document produces no toolpath."
 msgstr "दस्तावेज़ कोई टूलपाथ उत्पन्न नहीं करता."
 
 #: rayforge/machine/cmd.py
+msgid ""
+"There is nothing to frame: the document has no steps that produce a job."
+msgstr "फ़्रेम करने के लिए कुछ नहीं है: दस्तावेज़ में ऐसे कोई चरण नहीं हैं जो जॉब उत्पन्न करें।"
+
+#: rayforge/machine/cmd.py
 #, python-brace-format
 msgid "Framing failed: {error}"
 msgstr "फ़्रेमिंग विफल रही: {error}"
@@ -2511,6 +2764,7 @@ msgstr ""
 #: rayforge/ui_gtk/shared/markdown/dialog.py
 #: rayforge/ui_gtk/shared/model_selection_dialog.py
 #: rayforge/ui_gtk/debug_log_dialog.py
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/edit_recipe_dialog.py
 #: rayforge/ui_gtk/doceditor/recipes/recipe_list.py
@@ -2536,7 +2790,9 @@ msgstr "रद्द करें"
 #: rayforge/ui_gtk/doceditor/material_library_list.py
 #: rayforge/ui_gtk/doceditor/setup_settings_dialog.py
 #: rayforge/ui_gtk/doceditor/material_list.py
-#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/target_node.py rayforge/doceditor/tree/step_node.py
+#: rayforge/doceditor/tree/setup_node.py
+#: rayforge/doceditor/tree/workflow_node.py
 msgid "Delete"
 msgstr "हटाएँ"
 
@@ -2691,10 +2947,6 @@ msgstr "यह AI प्रदाता स्थायी रूप से ह�
 #: rayforge/ui_gtk/settings/ai_settings_page.py
 msgid "Provider Type"
 msgstr "प्रदाता प्रकार"
-
-#: rayforge/ui_gtk/settings/ai_settings_page.py
-msgid "OpenAI Compatible"
-msgstr "OpenAI संगत"
 
 #: rayforge/ui_gtk/settings/ai_settings_page.py
 #: rayforge/ui_gtk/machine/wizard_pages/provider_page.py
@@ -2967,6 +3219,10 @@ msgstr "फ़्रेंच"
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "Hindi"
 msgstr "हिन्दी"
+
+#: rayforge/ui_gtk/settings/general_preferences_page.py
+msgid "Italian"
+msgstr "इतालवी"
 
 #: rayforge/ui_gtk/settings/general_preferences_page.py
 msgid "Portuguese"
@@ -3310,7 +3566,8 @@ msgid "Move Tab"
 msgstr "टैब ले जाएँ"
 
 #: rayforge/ui_gtk/canvas2d/context_menu.py rayforge/ui_gtk/main_menu.py
-#: rayforge/image/assembler.py
+#: rayforge/image/svg/svg_vector.py rayforge/image/pdf/pdf_vector.py
+#: rayforge/image/lightburn/importer.py rayforge/image/assembler.py
 msgid "Group"
 msgstr "समूह"
 
@@ -6012,30 +6269,6 @@ msgid "Full Y-axis travel range"
 msgstr "पूर्ण Y-अक्ष चालन सीमा"
 
 #: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Bottom Left"
-msgstr "निचला बायाँ"
-
-#: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Top Left"
-msgstr "ऊपरी बायाँ"
-
-#: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Top Right"
-msgstr "ऊपरी दायाँ"
-
-#: rayforge/ui_gtk/machine/hardware_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/review_page.py
-#: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
-msgid "Bottom Right"
-msgstr "निचला दायाँ"
-
-#: rayforge/ui_gtk/machine/hardware_page.py
 #: rayforge/ui_gtk/machine/wizard_pages/hardware_page.py
 msgid "Coordinate Origin (0,0)"
 msgstr "निर्देशांक मूल (0,0)"
@@ -7519,6 +7752,10 @@ msgstr "Git URL दर्ज करें."
 msgid "Install"
 msgstr "इंस्टॉल करें"
 
+#: rayforge/ui_gtk/addon_manager/link.py
+msgid "Open this addon's settings to configure it"
+msgstr "इसे कॉन्फ़िगर करने के लिए इस ऐड-ऑन की सेटिंग्स खोलें"
+
 #: rayforge/ui_gtk/addon_manager/community_dialog.py
 msgid "Install Community Addon?"
 msgstr "कम्युनिटी ऐड-ऑन इंस्टॉल करें?"
@@ -7822,6 +8059,10 @@ msgid "Redo the last action"
 msgstr "अंतिम क्रिया फिर से करें"
 
 #: rayforge/ui_gtk/shared/visibility_overlay.py
+msgid "Toggle workpiece visibility"
+msgstr "वर्कपीस की दृश्यता टॉगल करें"
+
+#: rayforge/ui_gtk/shared/visibility_overlay.py
 msgid "Toggle workpiece image visibility"
 msgstr "वर्कपीस छवि दृश्यता टॉगल करें"
 
@@ -8104,6 +8345,14 @@ msgstr "शामिल करने के लिए कोई अन्य म
 msgid "Value in {unit}"
 msgstr "{unit} में मान"
 
+#: rayforge/ui_gtk/shared/color_row.py
+msgid "Choose a color"
+msgstr "रंग चुनें"
+
+#: rayforge/ui_gtk/shared/color_row.py
+msgid "Clear Color"
+msgstr "रंग साफ़ करें"
+
 #: rayforge/ui_gtk/main_menu.py
 msgid "New"
 msgstr "नया"
@@ -8325,9 +8574,21 @@ msgstr "जॉब काउंटर…"
 msgid "_Tools"
 msgstr "_उपकरण"
 
-#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/doceditor/frame_popover.py
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
 msgid "Frame"
 msgstr "फ़्रेम करें"
+
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
+msgid "Frame with Overscan"
+msgstr "ओवरस्कैन के साथ फ़्रेम करें"
+
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
+msgid "Frame Outline"
+msgstr "फ़्रेम रूपरेखा"
+
+#: rayforge/ui_gtk/main_menu.py rayforge/ui_gtk/toolbar.py
+msgid "Frame Outline with Overscan"
+msgstr "ओवरस्कैन के साथ फ़्रेम रूपरेखा"
 
 #: rayforge/ui_gtk/main_menu.py
 msgid "Send Job"
@@ -8384,6 +8645,20 @@ msgstr "शुरू करने के लिए अपनी मशीन स
 #: rayforge/ui_gtk/mainwindow.py
 msgid "Set Up Machine"
 msgstr "मशीन सेट करें"
+
+#: rayforge/ui_gtk/mainwindow.py
+msgid "Transferring job…"
+msgstr "जॉब स्थानांतरित हो रही है…"
+
+#: rayforge/ui_gtk/mainwindow.py
+#, python-brace-format
+msgid "Job sent to {machine}. Start it at the control panel."
+msgstr "{machine} पर जॉब भेजा गया। इसे नियंत्रण पैनल पर शुरू करें।"
+
+#: rayforge/ui_gtk/mainwindow.py
+#, python-brace-format
+msgid "Transfer to {machine} cancelled."
+msgstr "{machine} पर स्थानांतरण रद्द किया गया।"
 
 #: rayforge/ui_gtk/mainwindow.py
 #, python-brace-format
@@ -8445,9 +8720,9 @@ msgstr ""
 msgid "Add a laser head to enable"
 msgstr "सक्षम करने के लिए एक लेज़र हेड जोड़ें"
 
-#: rayforge/ui_gtk/mainwindow.py rayforge/ui_gtk/toolbar.py
-msgid "Cycle laser head around the occupied area"
-msgstr "व्यस्त क्षेत्र के चारों ओर लेज़र हेड घुमाएँ"
+#: rayforge/ui_gtk/mainwindow.py
+msgid "Cycle laser head around the job"
+msgstr "लेज़र हेड को जॉब के चारों ओर घुमाएँ"
 
 #: rayforge/ui_gtk/mainwindow.py
 msgid "Pipeline needs recalculation before sending. Press F5 to recalculate."
@@ -8544,6 +8819,10 @@ msgid "Home the machine"
 msgstr "मशीन होम करें"
 
 #: rayforge/ui_gtk/toolbar.py
+msgid "Frame the job"
+msgstr "जॉब फ़्रेम करें"
+
+#: rayforge/ui_gtk/toolbar.py
 msgid "Clear machine alarm (unlock)"
 msgstr "मशीन अलार्म साफ़ करें (अनलॉक)"
 
@@ -8598,9 +8877,23 @@ msgstr "वर्तमान प्रोजेक्ट शामिल कर
 msgid "Add the current project file to the debug archive"
 msgstr "डिबग आर्काइव में वर्तमान प्रोजेक्ट फ़ाइल जोड़ें"
 
+#: rayforge/ui_gtk/debug_log_dialog.py
+#, python-brace-format
+msgid ""
+"The report only contains the log of this session. <a href=\"{uri}\">Open the "
+"session log folder</a> to find the logs of older sessions."
+msgstr ""
+"रिपोर्ट में केवल इस सत्र का लॉग है। पुराने सत्रों के लॉग खोजने के लिए <a href=\"{uri}"
+"\">सत्र लॉग फ़ोल्डर खोलें</a>।"
+
 #: rayforge/ui_gtk/debug_log_dialog.py rayforge/ui_gtk/project_cmd.py
 msgid "_Save"
 msgstr "_सहेजें"
+
+#: rayforge/ui_gtk/debug_log_dialog.py rayforge/ui_gtk/about.py
+#, python-brace-format
+msgid "Could not open the log folder: {error}"
+msgstr "लॉग फ़ोल्डर नहीं खोला जा सका: {error}"
 
 #: rayforge/ui_gtk/debug_log_dialog.py
 msgid "Failed to create debug archive."
@@ -8779,8 +9072,13 @@ msgid "Machine configuration used by this workflow"
 msgstr "इस वर्कफ़्लो द्वारा उपयोग की जाने वाली मशीन कॉन्फ़िगरेशन"
 
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
-msgid "Color used for this workflow's operations"
-msgstr "इस वर्कफ़्लो के संचालन के लिए उपयोग किया गया रंग"
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "Run order"
+msgstr "रन क्रम"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Color used for this workflow's operations; steps override it"
+msgstr "इस वर्कफ़्लो के संचालन के लिए उपयोग किया गया रंग; चरण इसे ओवरराइड करते हैं"
 
 #: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
 msgid "Include this workflow when running the job"
@@ -8803,41 +9101,69 @@ msgstr "नया चरण जोड़ें…"
 msgid "No steps yet — add a step to run this workflow"
 msgstr "अभी कोई चरण नहीं — इस वर्कफ़्लो को चलाने के लिए चरण जोड़ें"
 
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Map to Existing"
-msgstr "मौजूदा से मैप करें"
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "In what order this workflow runs its work"
+msgstr "यह वर्कफ़्लो अपना काम किस क्रम में चलाता है"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Change the run order?"
+msgstr "रन क्रम बदलें?"
+
+#: rayforge/ui_gtk/doceditor/workflow_settings_dialog.py
+msgid "Change"
+msgstr "बदलें"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "New Workflows"
-msgstr "नए वर्कफ़्लो"
+msgid "Use Original Vectors"
+msgstr "मूल वेक्टर उपयोग करें"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Flatten"
-msgstr "समतल करें"
+msgid "Bitmap (Whole Image)"
+msgstr "बिटमैप (पूरी छवि)"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Layer Import Mode"
-msgstr "लेयर आयात मोड"
+msgid "Bitmap (Trace)"
+msgstr "बिटमैप (ट्रेस)"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "How imported layers are mapped to workflows"
-msgstr "आयातित लेयर वर्कफ़्लो से कैसे मैप होती हैं"
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "SVG Layers"
-msgstr "SVG लेयर"
+msgid "Layers"
+msgstr "लेयर"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Colors"
 msgstr "रंग"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "Flat import"
+msgstr "समतल आयात"
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "New Workflow"
+msgstr "नया वर्कफ़्लो"
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid ""
+"Add the imported parts to one of this document's workflows, or give each "
+"source layer a new one"
+msgstr ""
+"आयातित भागों को इस दस्तावेज़ के किसी वर्कफ़्लो में जोड़ें, या प्रत्येक स्रोत लेयर को नया "
+"वर्कफ़्लो दें"
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid ""
+"Step by Step runs each layer for all its parts; Part by Part finishes each "
+"part before starting the next"
+msgstr ""
+"चरण दर चरण प्रत्येक लेयर को उसके सभी भागों के लिए चलाता है; भाग दर भाग अगला शुरू करने से "
+"पहले प्रत्येक भाग को पूरा करता है"
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Layer Source"
 msgstr "लेयर स्रोत"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Group imported geometry by SVG layer or by color"
-msgstr "आयातित ज्यामिति को SVG लेयर या रंग से समूहित करें"
+msgid "What the import divides the file into"
+msgstr "आयात फ़ाइल को किसमें विभाजित करता है"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Import Image"
@@ -8875,16 +9201,16 @@ msgid "Import"
 msgstr "आयात करें"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
+msgid "Import Settings"
+msgstr "आयात सेटिंग्स"
+
+#: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Import Mode"
 msgstr "आयात मोड"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Use Original Vectors"
-msgstr "मूल वेक्टर उपयोग करें"
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Import vector data directly"
-msgstr "वेक्टर डेटा सीधे आयात करें"
+msgid "How the file is turned into geometry"
+msgstr "फ़ाइल को ज्यामिति में कैसे बदला जाता है"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "DPI"
@@ -8911,10 +9237,6 @@ msgid "Project all geometry onto the Z=0 plane (recommended for laser cutting)"
 msgstr "सभी ज्यामिति को Z=0 समतल पर प्रोजेक्ट करें (लेज़र कटिंग के लिए अनुशंसित)"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Outline Repair"
-msgstr "आउटलाइन मरम्मत"
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Repair Open Outlines"
 msgstr "खुली आउटलाइन की मरम्मत करें"
 
@@ -8936,20 +9258,8 @@ msgstr ""
 "करने के लिए इसे न्यूनतम पर सेट करें."
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Layers"
-msgstr "लेयर"
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Trace Settings"
-msgstr "ट्रेस सेटिंग्स"
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Import Whole Image"
-msgstr "पूरी छवि आयात करें"
-
-#: rayforge/ui_gtk/doceditor/import_dialog.py
-msgid "Import the entire image without tracing"
-msgstr "ट्रेस किए बिना पूरी छवि आयात करें"
+msgid "Workflows"
+msgstr "वर्कफ़्लो"
 
 #: rayforge/ui_gtk/doceditor/import_dialog.py
 msgid "Auto Threshold"
@@ -9136,8 +9446,16 @@ msgid "Apply this setting to the step"
 msgstr "यह सेटिंग स्टेप पर लागू करें"
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
-msgid "Step name and recipe settings."
-msgstr "स्टेप नाम और रेसिपी सेटिंग्स."
+msgid "Step name, color and recipe settings."
+msgstr "चरण का नाम, रंग और रेसिपी सेटिंग्स।"
+
+#: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
+msgid "Step Color"
+msgstr "चरण रंग"
+
+#: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
+msgid "Overrides the workflow color for this step"
+msgstr "इस चरण के लिए वर्कफ़्लो रंग को ओवरराइड करता है"
 
 #: rayforge/ui_gtk/doceditor/step_settings/pages/base.py
 #, python-brace-format
@@ -9268,14 +9586,6 @@ msgstr "नई लाइब्रेरी फ़ोल्डर के लि�
 #: rayforge/ui_gtk/doceditor/material_library_list.py
 msgid "Failed to create library. A folder with that name may already exist."
 msgstr "लाइब्रेरी बनाने में विफलता. उस नाम का फ़ोल्डर पहले से मौजूद हो सकता है."
-
-#: rayforge/ui_gtk/doceditor/frame_popover.py
-msgid "Include Overscan Margin"
-msgstr "ओवरस्कैन मार्जिन शामिल करें"
-
-#: rayforge/ui_gtk/doceditor/frame_popover.py
-msgid "Frame the full machine path, including the extra engraving travel"
-msgstr "अतिरिक्त उत्कीर्णन यात्रा सहित मशीन के पूरे पथ का फ़्रेम बनाएं"
 
 #: rayforge/ui_gtk/doceditor/file_dialogs.py
 msgid "Open File"
@@ -9856,8 +10166,12 @@ msgid ""
 msgstr "आवश्यक घटक '{}' नहीं मिला. दस्तावेज़ को फिर भी सहेजा जा सकता है."
 
 #: rayforge/ui_gtk/doceditor/step_box.py
-msgid "Toggle step visibility"
-msgstr "स्टेप दृश्यता टॉगल करें"
+msgid "Include this step in the generated job"
+msgstr "इस चरण को जनरेट किए गए जॉब में शामिल करें"
+
+#: rayforge/ui_gtk/doceditor/step_box.py
+msgid "Enable step"
+msgstr "चरण सक्षम करें"
 
 #: rayforge/ui_gtk/doceditor/image_metadata_dialog.py
 msgid "Image Metadata"
@@ -9896,7 +10210,7 @@ msgid "Item Properties"
 msgstr "आइटम गुण"
 
 #: rayforge/ui_gtk/doceditor/item_properties.py
-#: rayforge/doceditor/tree/document_tree.py
+#: rayforge/doceditor/tree/workflow_node.py
 msgid "Workflow Settings…"
 msgstr "वर्कफ़्लो सेटिंग्स…"
 
@@ -10147,6 +10461,14 @@ msgid "License"
 msgstr "लाइसेंस"
 
 #: rayforge/ui_gtk/about.py
+msgid "Session Log Folder"
+msgstr "सत्र लॉग फ़ोल्डर"
+
+#: rayforge/ui_gtk/about.py
+msgid "Open the folder containing the logs of older sessions"
+msgstr "पुराने सत्रों के लॉग वाला फ़ोल्डर खोलें"
+
+#: rayforge/ui_gtk/about.py
 msgid "System Information"
 msgstr "सिस्टम जानकारी"
 
@@ -10331,69 +10653,6 @@ msgstr "{line_count:,} पंक्तियाँ  ·  {size}"
 msgid "— Truncated (showing first 20,000 of {line_count:,} lines) —"
 msgstr "— कटा हुआ ({line_count:,} में से पहली 20,000 पंक्तियाँ दिखाई जा रही हैं) —"
 
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Checking for addon updates..."
-msgstr "ऐड-ऑन अपडेट की जाँच हो रही है..."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "An update is available for {name}."
-msgstr "{name} के लिए एक अपडेट उपलब्ध है."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Updates are available for {name1} and {name2}."
-msgstr "{name1} और {name2} के लिए अपडेट उपलब्ध हैं."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Updates are available for {name1}, {name2}, and {num} others."
-msgstr "{name1}, {name2}, और {num} अन्य के लिए अपडेट उपलब्ध हैं."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Install All"
-msgstr "सभी इंस्टॉल करें"
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Addon updates found."
-msgstr "ऐड-ऑन अपडेट मिले."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Addons are up to date."
-msgstr "ऐड-ऑन अद्यतित हैं."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "Installing addon updates..."
-msgstr "ऐड-ऑन अपडेट इंस्टॉल हो रहे हैं..."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Addon successfully updated."
-msgid_plural "{num} addons successfully updated."
-msgstr[0] "ऐड-ऑन सफलतापूर्वक अपडेट हुआ."
-msgstr[1] "{num} ऐड-ऑन सफलतापूर्वक अपडेट हुए."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "{num_s} addons updated, {num_f} failed."
-msgstr "{num_s} ऐड-ऑन अपडेट हुए, {num_f} विफल."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Failed to update addon."
-msgid_plural "Failed to update {num} addons."
-msgstr[0] "ऐड-ऑन अपडेट करने में विफलता."
-msgstr[1] "{num} ऐड-ऑन अपडेट करने में विफलता."
-
-#: rayforge/addon_mgr/update_cmd.py
-#, python-brace-format
-msgid "Finished with {num_failed} errors."
-msgstr "{num_failed} त्रुटियों के साथ समाप्त."
-
-#: rayforge/addon_mgr/update_cmd.py
-msgid "All addon updates installed!"
-msgstr "सभी ऐड-ऑन अपडेट इंस्टॉल हो गए!"
-
 #: rayforge/app.py
 #, python-brace-format
 msgid "Cannot open '{file}'. The required addon may be disabled."
@@ -10464,18 +10723,6 @@ msgid "{status} — {activity}"
 msgstr "{status} — {activity}"
 
 #: rayforge/pipeline/status_messages.py
-msgid "Aggregating job"
-msgstr "जॉब संकुलित हो रहा है"
-
-#: rayforge/pipeline/status_messages.py
-msgid "Generating machine code"
-msgstr "मशीन कोड जनरेट हो रहा है"
-
-#: rayforge/pipeline/status_messages.py
-msgid "Applying machine transform"
-msgstr "मशीन ट्रांसफ़ॉर्म लागू हो रहा है"
-
-#: rayforge/pipeline/status_messages.py
 msgid "Processing"
 msgstr "प्रोसेस हो रहा है"
 
@@ -10492,6 +10739,27 @@ msgstr "असेंबल हो रहा है"
 #, python-brace-format
 msgid "Assembling '{step}'"
 msgstr "'{step}' असेंबल हो रहा है"
+
+#: rayforge/pipeline/status_messages.py
+#, python-brace-format
+msgid "Processing '{step}'"
+msgstr "'{step}' संसाधित हो रहा है"
+
+#: rayforge/pipeline/status_messages.py
+msgid "Aggregating job"
+msgstr "जॉब संकुलित हो रहा है"
+
+#: rayforge/pipeline/status_messages.py
+msgid "Generating machine code"
+msgstr "मशीन कोड जनरेट हो रहा है"
+
+#: rayforge/pipeline/status_messages.py
+msgid "Applying machine transform"
+msgstr "मशीन ट्रांसफ़ॉर्म लागू हो रहा है"
+
+#: rayforge/pipeline/pipeline.py
+msgid "Job generation failed"
+msgstr "जॉब जनरेशन विफल"
 
 #: rayforge/pipeline/assembly_warnings.py
 msgid "default face"
@@ -10553,7 +10821,7 @@ msgstr "अनुपस्थित: {}"
 msgid "This transformer is not available."
 msgstr "यह ट्रांसफ़ॉर्मर उपलब्ध नहीं है."
 
-#: rayforge/pipeline/intent_builder.py
+#: rayforge/pipeline/intent/validation.py
 #, python-brace-format
 msgid ""
 "The driver '{driver}' configured for machine '{machine}' is not available. "
@@ -10614,11 +10882,6 @@ msgstr "फ़्लड"
 #: rayforge/doceditor/file_cmd.py
 msgid "Mist"
 msgstr "मिस्ट"
-
-#: rayforge/doceditor/file_cmd.py rayforge/doceditor/tree/sidebar.py
-#, python-brace-format
-msgid "Workflow {number}"
-msgstr "वर्कफ़्लो {number}"
 
 #: rayforge/doceditor/file_cmd.py
 #, python-brace-format
@@ -10742,8 +11005,24 @@ msgid "Rename step"
 msgstr "स्टेप का नाम बदलें"
 
 #: rayforge/doceditor/step_cmd.py
-msgid "Change step parts"
-msgstr "चरण के भाग बदलें"
+msgid "Move step"
+msgstr "चरण ले जाएँ"
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Remove step from workflow"
+msgstr "वर्कफ़्लो से चरण हटाएँ"
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Toggle step"
+msgstr "चरण टॉगल करें"
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Change step color"
+msgstr "चरण रंग बदलें"
+
+#: rayforge/doceditor/step_cmd.py
+msgid "Change step targets"
+msgstr "चरण लक्ष्य बदलें"
 
 #: rayforge/doceditor/stock_cmd.py
 msgid "Remove Stock Asset"
@@ -10757,6 +11036,10 @@ msgstr "स्टॉक {count}"
 #: rayforge/doceditor/stock_cmd.py
 msgid "Toggle stock visibility"
 msgstr "स्टॉक दृश्यता टॉगल करें"
+
+#: rayforge/doceditor/stock_cmd.py
+msgid "Toggle stock"
+msgstr "स्टॉक टॉगल करें"
 
 #: rayforge/doceditor/stock_cmd.py
 msgid "Rename Stock Asset"
@@ -10925,6 +11208,10 @@ msgstr "वर्कफ़्लो सक्षम या अक्षम क�
 msgid "Change workflow post processors"
 msgstr "वर्कफ़्लो पोस्ट प्रोसेसर बदलें"
 
+#: rayforge/doceditor/workflow_cmd.py
+msgid "Change workflow type"
+msgstr "वर्कफ़्लो प्रकार बदलें"
+
 #: rayforge/doceditor/path_cleanup_cmd.py
 msgid "Close paths"
 msgstr "पथ बंद करें"
@@ -11023,6 +11310,14 @@ msgid "Rename item"
 msgstr "आइटम का नाम बदलें"
 
 #: rayforge/doceditor/edit_cmd.py
+msgid "Move part"
+msgstr "भाग ले जाएँ"
+
+#: rayforge/doceditor/edit_cmd.py
+msgid "Reorder parts"
+msgstr "भागों को पुनः क्रमित करें"
+
+#: rayforge/doceditor/edit_cmd.py rayforge/doceditor/tree/sidebar.py
 msgid "Toggle visibility"
 msgstr "दृश्यता टॉगल करें"
 
@@ -11091,12 +11386,83 @@ msgid "Reorder setups"
 msgstr "सेटअप का क्रम बदलें"
 
 #: rayforge/doceditor/tree/sidebar.py
-msgid "Assign part to step"
-msgstr "भाग को चरण में असाइन करें"
+msgid "Move target"
+msgstr "लक्ष्य ले जाएँ"
 
 #: rayforge/doceditor/tree/sidebar.py
-msgid "Assign part to workflow"
-msgstr "भाग को वर्कफ़्लो में असाइन करें"
+msgid "Move target to step"
+msgstr "लक्ष्य को चरण में ले जाएँ"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign target to step"
+msgstr "लक्ष्य को चरण में असाइन करें"
+
+#: rayforge/doceditor/tree/sidebar.py
+msgid "Assign target to workflow"
+msgstr "लक्ष्य को वर्कफ़्लो में असाइन करें"
+
+#: rayforge/doceditor/tree/target_node.py rayforge/doceditor/tree/node.py
+#: rayforge/doceditor/tree/step_node.py rayforge/doceditor/tree/setup_node.py
+#: rayforge/doceditor/tree/stock_node.py
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "Rename"
+msgstr "नाम बदलें"
+
+#: rayforge/doceditor/tree/target_node.py
+msgid "Remove from Step"
+msgstr "चरण से हटाएँ"
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Outer paths"
+msgstr "बाहरी पथ"
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Inner paths"
+msgstr "आंतरिक पथ"
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Open paths"
+msgstr "खुले पथ"
+
+#: rayforge/doceditor/tree/specs.py
+msgid "Fills"
+msgstr "भरण"
+
+#: rayforge/doceditor/tree/specs.py rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} भाग"
+msgstr[1] "{n} भाग"
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{n} fill"
+msgid_plural "{n} fills"
+msgstr[0] "{n} भरण"
+msgstr[1] "{n} भरण"
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{n} paths"
+msgstr "{n} पथ"
+
+#: rayforge/doceditor/tree/specs.py rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} workflow"
+msgid_plural "{n} workflows"
+msgstr[0] "{n} वर्कफ़्लो"
+msgstr[1] "{n} वर्कफ़्लो"
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{mode} · {wcs} · {workflows}"
+msgstr "{mode} · {wcs} · {workflows}"
+
+#: rayforge/doceditor/tree/specs.py
+#, python-brace-format
+msgid "{mode} · {workflows}"
+msgstr "{mode} · {workflows}"
 
 #: rayforge/doceditor/tree/add_workflow_button.py
 msgid "Add workflow with a custom color"
@@ -11107,116 +11473,6 @@ msgstr "कस्टम रंग के साथ वर्कफ़्लो �
 msgid "Add workflow with color {color}"
 msgstr "{color} रंग के साथ वर्कफ़्लो जोड़ें"
 
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Setups"
-msgstr "सेटअप"
-
-#: rayforge/doceditor/tree/document_tree.py
-#, python-brace-format
-msgid "{n} setup"
-msgid_plural "{n} setups"
-msgstr[0] "{n} सेटअप"
-msgstr[1] "{n} सेटअप"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Add setup"
-msgstr "सेटअप जोड़ें"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No setups yet"
-msgstr "अभी कोई सेटअप नहीं"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Stock"
-msgstr "स्टॉक"
-
-#: rayforge/doceditor/tree/document_tree.py
-#, python-brace-format
-msgid "{n} stock item"
-msgid_plural "{n} stock items"
-msgstr[0] "{n} स्टॉक आइटम"
-msgstr[1] "{n} स्टॉक आइटम"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Add stock"
-msgstr "स्टॉक जोड़ें"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No stock yet"
-msgstr "अभी कोई स्टॉक नहीं"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Parts"
-msgstr "भाग"
-
-#: rayforge/doceditor/tree/document_tree.py
-#: rayforge/doceditor/tree/group_node.py
-#, python-brace-format
-msgid "{n} part"
-msgid_plural "{n} parts"
-msgstr[0] "{n} भाग"
-msgstr[1] "{n} भाग"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Import parts"
-msgstr "भाग आयात करें"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No parts yet"
-msgstr "अभी कोई भाग नहीं"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Operations"
-msgstr "संचालन"
-
-#: rayforge/doceditor/tree/document_tree.py
-#: rayforge/doceditor/tree/setup_node.py
-#, python-brace-format
-msgid "{n} workflow"
-msgid_plural "{n} workflows"
-msgstr[0] "{n} वर्कफ़्लो"
-msgstr[1] "{n} वर्कफ़्लो"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Add workflow"
-msgstr "वर्कफ़्लो जोड़ें"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "No workflows yet"
-msgstr "अभी कोई वर्कफ़्लो नहीं"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Rename"
-msgstr "नाम बदलें"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Active Setup"
-msgstr "सक्रिय सेटअप"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Setup Settings…"
-msgstr "सेटअप सेटिंग्स…"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Disable Workflow"
-msgstr "वर्कफ़्लो अक्षम करें"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Enable Workflow"
-msgstr "वर्कफ़्लो सक्षम करें"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Step Settings…"
-msgstr "चरण सेटिंग्स…"
-
-#: rayforge/doceditor/tree/document_tree.py
-msgid "Remove from Step"
-msgstr "चरण से हटाएँ"
-
-#: rayforge/doceditor/tree/node.py
-msgid "Make this the active setup"
-msgstr "इसे सक्रिय सेटअप बनाएँ"
-
 #: rayforge/doceditor/tree/node.py
 msgid "Hide"
 msgstr "छिपाएँ"
@@ -11225,61 +11481,127 @@ msgstr "छिपाएँ"
 msgid "Show"
 msgstr "दिखाएँ"
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Outer paths"
-msgstr "बाहरी पथ"
+#: rayforge/doceditor/tree/node.py
+msgid "Make this the active setup"
+msgstr "इसे सक्रिय सेटअप बनाएँ"
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Inner paths"
-msgstr "आंतरिक पथ"
+#: rayforge/doceditor/tree/step_node.py
+msgid "Disable Step"
+msgstr "चरण अक्षम करें"
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Open paths"
-msgstr "खुले पथ"
+#: rayforge/doceditor/tree/step_node.py
+msgid "Enable Step"
+msgstr "चरण सक्षम करें"
 
-#: rayforge/doceditor/tree/workpiece_node.py
-msgid "Fills"
-msgstr "भरण"
-
-#: rayforge/doceditor/tree/workpiece_node.py
-#, python-brace-format
-msgid "{n} fill"
-msgid_plural "{n} fills"
-msgstr[0] "{n} भरण"
-msgstr[1] "{n} भरण"
-
-#: rayforge/doceditor/tree/workpiece_node.py
-#, python-brace-format
-msgid "{n} paths"
-msgstr "{n} पथ"
+#: rayforge/doceditor/tree/step_node.py
+msgid "Step Settings…"
+msgstr "चरण सेटिंग्स…"
 
 #: rayforge/doceditor/tree/setup_node.py
-#, python-brace-format
-msgid "{mode} · {wcs} · {workflows}"
-msgstr "{mode} · {wcs} · {workflows}"
+msgid "Active Setup"
+msgstr "सक्रिय सेटअप"
 
 #: rayforge/doceditor/tree/setup_node.py
+msgid "Setup Settings…"
+msgstr "सेटअप सेटिंग्स…"
+
+#: rayforge/doceditor/tree/stock_node.py
+msgid "Stock Settings…"
+msgstr "स्टॉक सेटिंग्स…"
+
+#: rayforge/doceditor/tree/stock_node.py
+msgid "Disable Stock"
+msgstr "स्टॉक अक्षम करें"
+
+#: rayforge/doceditor/tree/stock_node.py
+msgid "Enable Stock"
+msgstr "स्टॉक सक्षम करें"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "Disable Workflow"
+msgstr "वर्कफ़्लो अक्षम करें"
+
+#: rayforge/doceditor/tree/workflow_node.py
+msgid "Enable Workflow"
+msgstr "वर्कफ़्लो सक्षम करें"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Stock"
+msgstr "स्टॉक"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
 #, python-brace-format
-msgid "{mode} · {workflows}"
-msgstr "{mode} · {workflows}"
+msgid "{n} stock item"
+msgstr "{n} स्टॉक आइटम"
 
-#: rayforge/doceditor/tree/workflow_node.py
+#: rayforge/doceditor/tree/nodes/defaults.py
 #, python-brace-format
-msgid "{name} ({mode})"
-msgstr "{name} ({mode})"
+msgid "{n} stock items"
+msgstr "{n} स्टॉक आइटम"
 
-#: rayforge/doceditor/tree/workflow_node.py
-msgid "No steps"
-msgstr "कोई चरण नहीं"
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No stock yet"
+msgstr "अभी कोई स्टॉक नहीं"
 
-#: rayforge/doceditor/tree/workflow_node.py
-msgid "No visible steps"
-msgstr "कोई दृश्य चरण नहीं"
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Add stock"
+msgstr "स्टॉक जोड़ें"
 
-#: rayforge/doceditor/tree/workflow_node.py
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Parts"
+msgstr "भाग"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
 #, python-brace-format
-msgid "{steps}, … [{n} more]"
-msgstr "{steps}, … [{n} और]"
+msgid "{n} parts"
+msgstr "{n} भाग"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No parts yet"
+msgstr "अभी कोई भाग नहीं"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Import parts"
+msgstr "भाग आयात करें"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Setups"
+msgstr "सेटअप"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} setup"
+msgstr "{n} सेटअप"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} setups"
+msgstr "{n} सेटअप"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No setups yet"
+msgstr "अभी कोई सेटअप नहीं"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Add setup"
+msgstr "सेटअप जोड़ें"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Operations"
+msgstr "संचालन"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+#, python-brace-format
+msgid "{n} workflows"
+msgstr "{n} वर्कफ़्लो"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "No workflows yet"
+msgstr "अभी कोई वर्कफ़्लो नहीं"
+
+#: rayforge/doceditor/tree/nodes/defaults.py
+msgid "Add workflow"
+msgstr "वर्कफ़्लो जोड़ें"
 
 #: rayforge/doceditor/layout_cmd.py
 msgid "Position at Point"
@@ -11408,7 +11730,7 @@ msgstr "PDF छवि डेटा प्रोसेस करने में 
 msgid "Failed to read PDF page dimensions: {}"
 msgstr "PDF पृष्ठ विमाएँ पढ़ने में विफलता: {}"
 
-#: rayforge/image/pdf/pdf_trace.py rayforge/image/pdf/pdf_vector.py
+#: rayforge/image/pdf/pdf_trace.py
 msgid "PDF page has zero dimensions"
 msgstr "PDF पृष्ठ की विमाएँ शून्य हैं"
 
@@ -11417,8 +11739,77 @@ msgid "Failed to rasterize PDF"
 msgstr "PDF रास्टराइज़ करने में विफलता"
 
 #: rayforge/image/pdf/pdf_vector.py
+msgid "Unreadable tokens were skipped in the page content."
+msgstr "पेज सामग्री में अपठनीय टोकन छोड़ दिए गए।"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "The page is too complex; part of it was not read."
+msgstr "पेज बहुत जटिल है; इसका कुछ भाग नहीं पढ़ा गया।"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "A form XObject invokes itself and was skipped."
+msgstr "एक फ़ॉर्म XObject स्वयं को आमंत्रित करता है और छोड़ दिया गया।"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "The graphics state is nested too deeply."
+msgstr "ग्राफ़िक्स स्थिति बहुत गहराई से नेस्टेड है।"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Dotted lines (zero-length dashes) are not imported."
+msgstr "बिंदुयुक्त रेखाएँ (शून्य-लंबाई के डैश) आयात नहीं की जाती हैं।"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Images are not imported."
+msgstr "छवियाँ आयात नहीं की जाती हैं।"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "The page has no usable MediaBox; a default size was assumed."
+msgstr "पेज में कोई उपयोगी MediaBox नहीं है; एक डिफ़ॉल्ट आकार मान लिया गया।"
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "Font {detail} is not embedded; using a system font."
+msgstr "फ़ॉन्ट {detail} एम्बेडेड नहीं है; सिस्टम फ़ॉन्ट का उपयोग किया जा रहा है।"
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "The font program of {detail} could not be read; using a system font."
+msgstr ""
+"{detail} का फ़ॉन्ट प्रोग्राम नहीं पढ़ा जा सका; सिस्टम फ़ॉन्ट का उपयोग किया जा रहा है।"
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "Text could not be imported: {detail}."
+msgstr "पाठ आयात नहीं किया जा सका: {detail}।"
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid ""
+"Some glyphs of {detail} are not available in the embedded font; a system "
+"font was used."
+msgstr ""
+"{detail} के कुछ ग्लिफ़ एम्बेडेड फ़ॉन्ट में उपलब्ध नहीं हैं; सिस्टम फ़ॉन्ट का उपयोग किया गया।"
+
+#: rayforge/image/pdf/pdf_vector.py
 msgid "PDF contains no vector geometry."
 msgstr "PDF में कोई वेक्टर ज्यामिति नहीं है."
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Could not read PDF: it is encrypted."
+msgstr "PDF नहीं पढ़ा जा सका: यह एन्क्रिप्टेड है।"
+
+#: rayforge/image/pdf/pdf_vector.py
+#, python-brace-format
+msgid "Could not read PDF: {detail}"
+msgstr "PDF नहीं पढ़ा जा सका: {detail}"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "PDF trace vectorization is not part of the format reader."
+msgstr "PDF ट्रेस वेक्टराइज़ेशन फ़ॉर्मेट रीडर का हिस्सा नहीं है।"
+
+#: rayforge/image/pdf/pdf_vector.py
+msgid "Page"
+msgstr "पेज"
 
 #: rayforge/image/pdf/pdf_vector.py
 msgid "Failed to parse PDF: {}"
@@ -11448,6 +11839,10 @@ msgstr "अमान्य या असमर्थित BMP डेटा."
 msgid "Image processing failed: {}"
 msgstr "छवि प्रोसेसिंग विफल: {}"
 
+#: rayforge/image/assembler.py
+msgid "Imported"
+msgstr "आयातित"
+
 #: rayforge/image/ruida/importer.py
 msgid "File contains no vector commands."
 msgstr "फ़ाइल में कोई वेक्टर कमांड नहीं है."
@@ -11475,22 +11870,6 @@ msgstr "DXF पढ़ते समय अप्रत्याशित त्�
 #: rayforge/image/dxf/importer.py
 msgid "DXF import: {}"
 msgstr "DXF आयात: {}"
-
-#: rayforge/image/dxf/importer.py
-#, python-brace-format
-msgid ""
-"Repaired {joins} gap(s), closed {closed} outline(s) and removed {duplicates} "
-"duplicate(s)."
-msgstr ""
-"{joins} अंतराल की मरम्मत की गई, {closed} आउटलाइन बंद की गई और{duplicates} "
-"डुप्लिकेट हटाए गए."
-
-#: rayforge/image/dxf/importer.py
-#, python-brace-format
-msgid ""
-"{count} outline(s) are still open after repair; raising the tolerance may "
-"close them."
-msgstr "मरम्मत के बाद {count} आउटलाइन अभी भी खुली हैं; टॉलरेंस बढ़ाने से वेबंद हो सकती हैं."
 
 #: rayforge/image/procedural/importer.py
 msgid "Failed to calculate parameters: {}"
@@ -11578,3 +11957,19 @@ msgstr ""
 "यह Illustrator फ़ाइल PDF संगतता के बिना सहेजी गई थी. Rayforge इसे केवल Ghostscript "
 "से पढ़ सकता है, जो नहीं मिला. Ghostscript इंस्टॉल करें, या Illustrator में \"Create "
 "PDF Compatible File\" चालू करके फ़ाइल फिर से सहेजें."
+
+#: rayforge/image/base_importer.py
+#, python-brace-format
+msgid ""
+"Repaired {joins} gap(s), closed {closed} outline(s) and removed {duplicates} "
+"duplicate(s)."
+msgstr ""
+"{joins} अंतराल की मरम्मत की गई, {closed} आउटलाइन बंद की गई और{duplicates} "
+"डुप्लिकेट हटाए गए."
+
+#: rayforge/image/base_importer.py
+#, python-brace-format
+msgid ""
+"{count} outline(s) are still open after repair; raising the tolerance may "
+"close them."
+msgstr "मरम्मत के बाद {count} आउटलाइन अभी भी खुली हैं; टॉलरेंस बढ़ाने से वेबंद हो सकती हैं."

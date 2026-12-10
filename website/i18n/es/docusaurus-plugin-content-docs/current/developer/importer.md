@@ -48,6 +48,22 @@ flowchart TD
 
 ## Pipeline de Importación
 
+### La especificación de importación
+
+Cada importador recibe una `ImportSpec` (`rayforge.core.import_spec`). Contiene la
+`VectorizationSpec`, que indica cómo se convierten los datos en vectores, y las decisiones que
+afectan al documento en lugar de a la geometría:
+
+- `active_layer_ids`: las capas del archivo que se importan, o `None` para todas
+- `layer_import_mode` y `target_workflow_uid`: si las piezas se unen a un flujo de trabajo existente
+  o reciben uno por capa de origen
+- `run_order`: el orden en que se ejecuta un flujo de trabajo creado, o `None`
+- `step_type_of_color`: cómo un color se convierte en una clase de paso mediante las reglas de color
+
+Solo la fase de vectorización ve la geometría y recibe únicamente `spec.vectorization`. Así la fase
+que produce los vectores queda independiente de las decisiones del documento; la selección de capas
+se aplica después al resultado vectorizado.
+
 ### Fase 1: Parse
 
 **Método:** `Importer.parse()`
@@ -121,7 +137,9 @@ Instancia objetos de dominio Rayforge (`WorkPiece`, `Layer`) basándose en el pl
 
 - `source`: El `SourceAsset`
 - `items`: Lista de `DocItem` listos para inserción
-- `sketches`: Lista opcional de objetos `Sketch`
+- `workflows`: Los flujos de trabajo creados por la importación, con sus pasos
+- `source_layers`: Una entrada por capa de origen, con los destinos que cubre
+- `assets`: Lista opcional de recursos reutilizables, p. ej. un `Sketch`
 
 **Sistema de Coordenadas:** Todos los DocItems en Coordenadas Mundo (mm, Y-Arriba)
 
@@ -198,6 +216,8 @@ implementar los métodos del pipeline y declarar sus capacidades via el atributo
 
 | Clase                 | Fase      | Propósito                       |
 | --------------------- | --------- | ------------------------------- |
+| `ImportSpec`          | Entrada   | Qué se pide a la importación    |
+| `VectorizationSpec`   | Entrada   | Cómo se generan los vectores    |
 | `LayerInfo`           | Scan      | Metadatos de capa ligeros       |
 | `ImportManifest`      | Scan      | Resultado de fase de escaneo    |
 | `LayerGeometry`       | Parse     | Información de capa geométrica  |

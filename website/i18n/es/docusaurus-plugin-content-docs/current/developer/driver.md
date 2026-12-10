@@ -180,6 +180,7 @@ La mejor forma de aprender es mirar los drivers existentes en `rayforge/machine/
 - `grbl/` - Máquinas basadas en GRBL (serial, serial simple, serial Rust, telnet, red)
 - `marlin/` - Máquinas basadas en firmware Marlin (serial)
 - `ruidarpa/` - Controladores Ruida mediante el Ruida Protocol Analyzer (USB, UDP o TUI RPC)
+- `epilog/` - Láseres Epilog Zing y Helix mediante una cola de impresión Ethernet (LPD)
 - `octoprint/` - Máquinas controladas a través de un servidor OctoPrint
 - `smoothie/` - Máquinas basadas en Smoothieboard
 - `dummy.py` - Un driver de prueba para desarrollo

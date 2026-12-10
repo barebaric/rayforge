@@ -22,6 +22,9 @@ disponíveis para os addons.
 
 ## Tipos de Provedor
 
+O menu **Tipo** lista os tipos de provedor registrados. Os addons podem registrar tipos adicionais,
+então a lista cresce com os addons que você instalar.
+
 ### Compatível com OpenAI
 
 Este tipo de provedor funciona com qualquer serviço que use o formato de API OpenAI. Isso inclui
