@@ -171,6 +171,15 @@ def test_a_geometry_less_step_runs_once_in_a_part_major_class(doc):
     ]
 
 
+def test_a_workflow_without_a_type_is_rejected():
+    """The schema migration owns backward compatibility, not the model."""
+    data = WorkflowByStep("W").to_dict()
+    data.pop("workflow_type")
+
+    with pytest.raises(ValueError):
+        Workflow.from_dict(data)
+
+
 def test_an_unknown_workflow_type_keeps_its_name(doc):
     """A newer file opens and the unknown name survives a save."""
     data = WorkflowByPart("W").to_dict()

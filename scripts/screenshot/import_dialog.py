@@ -111,7 +111,7 @@ def main():
             features=features,
             layer_sources=layer_sources,
         )
-        dialog.set_default_size(1100, 950)
+        dialog.set_default_size(1100, 800)
         dialog.present()
         return dialog
 

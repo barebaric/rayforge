@@ -47,7 +47,7 @@ def _layer(
     *parts: WorkPiece,
     engraving: bool = False,
 ) -> SourceLayerInfo:
-    settings = {"_is_image_layer": True} if engraving else None
+    settings = {"step_type": "EngraveStep"} if engraving else None
     return SourceLayerInfo(
         layer_id=layer_id,
         name=name,

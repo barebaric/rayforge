@@ -163,13 +163,14 @@ class ItemAssembler:
     def _is_engraving(layer: SourceLayerInfo) -> bool:
         """Whether a layer is engraving work rather than cutting.
 
-        What the work is comes from the source, not from the geometry: an
-        image layer engraves, and a color rule says which step a color's
-        work belongs to. Anything else cuts. Guessing from the geometry
+        What the work is comes from the source, not from the geometry: a
+        layer can name the step class its work needs, and an engraving
+        step runs first. Anything else cuts. Guessing from the geometry
         would need the part's outline, which an import does not have
         before the document provides its context.
         """
-        return bool(layer.settings and layer.settings.get("_is_image_layer"))
+        step_type = (layer.settings or {}).get("step_type")
+        return step_type == "EngraveStep"
 
     @staticmethod
     def create_workflow(plan: WorkflowPlan) -> Workflow:
@@ -596,9 +597,9 @@ class ItemAssembler:
 
         The step class comes from ``step_type`` when the caller supplies
         one -- a colour rule names the class a colour's work needs. With
-        no ``step_type``, a source layer tagged ``_is_image_layer`` (e.g.
-        LightBurn ``CutSetting_Img``) gets an ``EngraveStep`` and
-        everything else a ``ContourStep``.
+        no ``step_type``, the layer's own settings can name one; without
+        that an image layer gets an ``EngraveStep`` and everything else
+        a ``ContourStep``.
 
         The settings dict uses the step's own attribute names
         (canonicalised by the importer); the step applies the domain
@@ -606,12 +607,7 @@ class ItemAssembler:
         the structural ``passes`` value (a transformer config) is
         handled here.
         """
-        if step_type:
-            step_name = step_type
-        elif settings.get("_is_image_layer"):
-            step_name = "EngraveStep"
-        else:
-            step_name = "ContourStep"
+        step_name = step_type or settings.get("step_type") or "ContourStep"
         cls = step_registry.get(step_name)
         if cls is None:
             return

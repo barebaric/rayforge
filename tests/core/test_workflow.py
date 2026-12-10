@@ -158,6 +158,7 @@ def test_workflow_from_dict_deserialization():
     workflow_dict = {
         "uid": "test-workflow-uid",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "name": "Deserialized Workflow",
         "matrix": [[1, 0, 10], [0, 1, 20], [0, 0, 1]],
         "children": [],
@@ -176,6 +177,7 @@ def test_workflow_from_dict_with_no_children():
     workflow_dict = {
         "uid": "empty-workflow-uid",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "name": "Empty Workflow",
         "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "children": [],
@@ -194,6 +196,7 @@ def test_workflow_from_dict_ignores_non_step_children():
     workflow_dict = {
         "uid": "mixed-workflow-uid",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "children": [
             {
@@ -271,6 +274,7 @@ def test_workflow_forward_compatibility_with_extra_fields():
     workflow_dict = {
         "uid": "workflow-forward-456",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "name": "Future Workflow",
         "matrix": Matrix.identity().to_list(),
         "children": [],
@@ -301,6 +305,7 @@ def test_workflow_backward_compatibility_with_missing_optional_fields():
     minimal_dict = {
         "uid": "workflow-backward-789",
         "type": "workflow",
+        "workflow_type": "WorkflowByStep",
         "matrix": Matrix.identity().to_list(),
         "children": [],
     }

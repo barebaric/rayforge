@@ -368,7 +368,7 @@ class WorkflowSettingsDialog(PatchedDialogWindow):
         """The conversion's warnings, one wrapped row each."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         for warning in warnings:
-            label = Gtk.Label(label=f"• {warning}", wrap=True, xalign=0)
+            label = Gtk.Label(label=warning, wrap=True, xalign=0)
             box.append(label)
         return box
 

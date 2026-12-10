@@ -122,7 +122,7 @@ class Workflow(DocItem, VisibleMixin, ABC):
                 )
                 target = _UnknownWorkflow
             if target is None:
-                target = WorkflowByStep
+                raise ValueError("Workflow data has no workflow_type")
             return target.from_dict(data)
 
         known_keys = {
