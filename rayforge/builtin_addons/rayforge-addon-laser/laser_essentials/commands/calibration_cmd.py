@@ -29,6 +29,7 @@ from ..calibration import GENERATORS, CalibrationGenerator
 from ..calibration.builder import BuiltTest, CalibrationBuilder, bounds_of
 from ..calibration.lookup import record_for_items, unused_assets
 from ..calibration.record import CalibrationRecord, CalibrationState
+from ..material_test_helpers import get_user_scale
 
 if TYPE_CHECKING:
     from rayforge.doceditor.editor import DocEditor
@@ -204,14 +205,15 @@ class CalibrationCmd:
 
     def _place(self, built: BuiltTest, old_wps: list[WorkPiece]):
         """
-        Keeps the bottom-left corner where the old test was, but not
-        beyond the work area when the test grew.
+        Keeps the bottom-left corner and the scale where the old test
+        was, but not beyond the work area when the test grew.
         """
         dims = self._editor.machine_dimensions
         if not old_wps:
             if dims:
                 built.center_on(*dims)
             return
+        _keep_scale(old_wps, built.workpieces)
         min_x, min_y, _max_x, _max_y = bounds_of(old_wps)
         built.move_to(min_x, min_y)
         if dims:
@@ -235,6 +237,20 @@ def _state(params: dict[str, Any], built: BuiltTest) -> CalibrationState:
         step_uids=tuple(step.uid for step in built.steps),
         asset_uids=tuple(asset.uid for asset in built.assets),
     )
+
+
+def _keep_scale(old_wps: list[WorkPiece], new_wps: list[WorkPiece]):
+    """
+    Sizes the rebuilt items like the old ones, keeping the scale the
+    user applied to each of them. This needs one new item for each old
+    one, which a rebuild with a changed number of items does not have.
+    """
+    if len(old_wps) != len(new_wps):
+        return
+    for old, new in zip(old_wps, new_wps):
+        scale_x, scale_y = get_user_scale(old.size, old.natural_size)
+        new_w, new_h = new.size
+        new.set_size(new_w * scale_x, new_h * scale_y)
 
 
 @dataclass
