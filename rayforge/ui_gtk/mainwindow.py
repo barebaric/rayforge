@@ -167,6 +167,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._sidebar_item: DocItem | None = None
         self._sidebar_selecting_canvas = False
         self._canvas_selection_uids: set[str] = set()
+        self._empty_selection_source_id: int = 0
         self._3d_scene_update_source_id: int | None = None
         self._recent_manager_handler_id: int = 0
         self.canvas3d: Canvas3D | None = None
@@ -1895,6 +1896,20 @@ class MainWindow(Adw.ApplicationWindow):
         selected_uids = {item.uid for item in selected_items}
         if selected_uids == self._canvas_selection_uids:
             return
+        if not selected_items and self._canvas_selection_uids:
+            # Replacing items (e.g. a calibration test rebuilding
+            # itself) briefly clears the selection. Hiding the pane
+            # for that moment would drop keyboard focus from its
+            # entries and let clicks reach the canvas, so an empty
+            # selection is applied one main-loop iteration later,
+            # unless new items are selected before that.
+            self._canvas_selection_uids = selected_uids
+            if not self._empty_selection_source_id:
+                self._empty_selection_source_id = GLib.idle_add(
+                    self._on_selection_cleared
+                )
+            return
+        self._cancel_selection_cleared()
         self._canvas_selection_uids = selected_uids
 
         # Get the primary active item from the signal payload
@@ -1920,6 +1935,22 @@ class MainWindow(Adw.ApplicationWindow):
         self._apply_right_panel_visibility()
         self.bottom_panel.update_position_menu_sensitivity()
         self._update_actions_and_ui()
+
+    def _on_selection_cleared(self) -> bool:
+        self._empty_selection_source_id = 0
+        self.item_props_widget.set_items([])
+        self.item_revealer.set_reveal_child(False)
+        if not self._sidebar_selecting_canvas:
+            self.sidebar.set_selected_items([])
+        self._apply_right_panel_visibility()
+        self.bottom_panel.update_position_menu_sensitivity()
+        self._update_actions_and_ui()
+        return GLib.SOURCE_REMOVE
+
+    def _cancel_selection_cleared(self):
+        if self._empty_selection_source_id:
+            GLib.source_remove(self._empty_selection_source_id)
+            self._empty_selection_source_id = 0
 
     def _on_sidebar_item_selected(self, sender, items: list[DocItem]):
         """Shows the sidebar selection on the canvas or in the properties."""
