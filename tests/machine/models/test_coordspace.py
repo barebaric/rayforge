@@ -64,6 +64,20 @@ class TestMachineSpace:
         assert width == 160.0
         assert height == 140.0
 
+    def test_workarea_rect_in_machine(self):
+        """Workarea rect position should follow the origin corner."""
+        space = MachineSpace(
+            origin=OriginCorner.TOP_RIGHT,
+            x_positive_direction=AxisDirection.POSITIVE_LEFT,
+            y_positive_direction=AxisDirection.POSITIVE_DOWN,
+            extents=(200.0, 200.0),
+            margins=(10.0, 20.0, 30.0, 40.0),
+        )
+
+        rect = space.get_workarea_rect_in_machine()
+
+        assert rect == (30.0, 20.0, 160.0, 140.0)
+
     def test_get_workarea_origin_in_machine_bottom_left(self):
         """Workarea origin for BL origin machine should be at margins."""
         space = MachineSpace(

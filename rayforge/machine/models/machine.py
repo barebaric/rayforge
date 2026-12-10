@@ -1007,17 +1007,9 @@ class Machine:
         The usable work area within the axis extents (x, y, w, h) in
         MACHINE coordinates. Computed from axis_extents and work_margins.
 
-        The x/y position depends on the machine's origin corner: for a
-        bottom-left origin the minimum Y is the bottom margin, and for a
-        right-hand origin the minimum X is the right margin.
+        The x/y position follows the machine's origin corner.
         """
-        ml, mt, mr, mb = self._work_margins
-        w, h = self.axis_extents
-        right = self.origin in (Origin.TOP_RIGHT, Origin.BOTTOM_RIGHT)
-        bottom = self.origin in (Origin.BOTTOM_LEFT, Origin.BOTTOM_RIGHT)
-        x = mr if right else ml
-        y = mb if bottom else mt
-        return (x, y, w - ml - mr, h - mt - mb)
+        return self.get_coordinate_space().get_workarea_rect_in_machine()
 
     @property
     def soft_limits(self) -> Rect | None:
