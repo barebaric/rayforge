@@ -209,7 +209,7 @@ class PdfVectorImporter(Importer):
     ) -> ImportResult | None:
         import_spec = spec or ImportSpec(PassthroughSpec())
         if isinstance(import_spec.vectorization, TraceSpec):
-            import_spec = ImportSpec(PassthroughSpec())
+            import_spec = replace(import_spec, vectorization=PassthroughSpec())
         result = self._run_import(import_spec)
         if result.parsed is None:
             return ImportResult(
