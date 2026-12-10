@@ -192,7 +192,9 @@ def build_grbl_profile(
                 max_cut_speed=info.max_speed,
                 acceleration=info.acceleration,
                 home_on_start=info.homing_enabled,
-                single_axis_homing_enabled=(info.single_axis_homing or None),
+                single_axis_homing_enabled=(
+                    info.single_axis_homing if info.compile_flags else None
+                ),
                 unit_system=detected_unit_system,
                 heads=heads,
             ),
