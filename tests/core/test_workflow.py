@@ -411,13 +411,11 @@ def test_a_new_step_inherits_the_groups_not_their_parts():
     assert second.target_uids == [group.uid]
 
 
-def test_a_stepwise_workflow_keeps_targets_on_its_steps():
-    """A structure without its own list writes targets to every step."""
+def test_a_workflow_keeps_targets_on_its_steps():
+    """Assigning a target to the workflow writes it to every step."""
     _doc, workflow, group, _left = _doc_with_group()
     step = Step(typelabel="Contour", name="Cut")
     workflow.add_child(step)
-
-    assert workflow.can_hold_targets() is False
 
     workflow.add_target(group.uid)
     assert group.uid in step.target_uids

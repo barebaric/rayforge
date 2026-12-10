@@ -83,26 +83,19 @@ elegir primero un color personalizado.
 ### Estructuras de los flujos de trabajo
 
 La estructura de un flujo de trabajo decide en qué orden la máquina hace su trabajo. **Orden de
-ejecución** en los ajustes del flujo de trabajo elige entre cuatro:
+ejecución** en los ajustes del flujo de trabajo elige entre dos:
 
 - **Por paso** — cada paso se ejecuta para las piezas que nombra, antes de que empiece el siguiente.
   Es la opción predeterminada y sigue funcionando como siempre.
 - **Por pieza** — cada pieza se termina antes de que empiece la siguiente, ejecutando los pasos que
   la nombran.
-- **Por paso, piezas compartidas** — una sola lista de piezas para todo el flujo de trabajo, y cada
-  paso se ejecuta para todas ellas antes de que empiece el siguiente.
-- **Por pieza, piezas compartidas** — una sola lista de piezas para todo el flujo de trabajo, y cada
-  pieza pasa por todos los pasos antes de que empiece la siguiente.
 
-Las dos estructuras compartidas mantienen una única lista de piezas en el flujo de trabajo, así que
-editar las piezas de un paso edita la lista de todos los pasos. Las otras dos permiten que cada paso
-nombre sus propias piezas, de modo que un paso puede cubrir tres piezas y el siguiente una sola.
-Elige la estructura que se ajuste a lo que estás haciendo: las piezas de un mismo dibujo que
-comparten operaciones encajan con una lista compartida, mientras que las piezas que tienen sus
-propias operaciones encajan con piezas por paso.
+Ambas estructuras mantienen los objetivos en los pasos: cada paso nombra sus propias piezas, de modo
+que un paso puede cubrir tres piezas y el siguiente una sola. Elegir Por pieza solo cambia el orden
+en que se ejecutan los pasos; no mueve las piezas a una lista compartida.
 
 Convertir un flujo de trabajo a otra estructura conserva sus pasos, piezas, color, configuración e
-identidad. El diálogo avisa cuando la conversión cambia aquello para lo que se ejecuta un paso, y la
+identidad. El diálogo avisa cuando la conversión cambia el orden de ejecución general, y la
 conversión se deshace en un solo paso.
 
 ### Ajustes del flujo de trabajo

@@ -246,20 +246,11 @@ class Workflow(DocItem, VisibleMixin):
             )
         )
 
-    def can_hold_targets(self) -> bool:
-        """Whether this structure stores its targets on the workflow.
-
-        A plain workflow keeps targets on its steps, so assigning one
-        here would put it where nothing reads it.
-        """
-        return False
-
     def set_target_uids(self, uids: list[str]):
         """Distributes *uids* over the steps that need parts.
 
-        A structure that owns a target list overrides this; here the
-        targets live on the steps, so setting them means writing them
-        to every step that runs for parts.
+        The targets live on the steps, so setting them means writing
+        them to every step that runs for parts.
         """
         for step in self.steps:
             if step.needs_workpieces:
@@ -291,18 +282,9 @@ class Workflow(DocItem, VisibleMixin):
         """The parts one target covers, a group included."""
         return self.expand_targets([uid])
 
-    def step_target_uids(self, step: Step) -> list[str]:
-        """The targets *step* runs for.
-
-        A simple structure shares one target list across all steps, so
-        it overrides this to return that list rather than the step's
-        own (which those structures keep empty).
-        """
-        return list(step.target_uids)
-
     def step_workpieces(self, step: Step) -> list[WorkPiece]:
         """The parts *step* covers, its group targets expanded."""
-        return self.expand_targets(self.step_target_uids(step))
+        return self.expand_targets(step.target_uids)
 
     def covers_workpiece(self, uid: str) -> bool:
         """Whether any step of this workflow runs the given part.
@@ -474,9 +456,6 @@ class Workflow(DocItem, VisibleMixin):
         group assignment into a list of individual targets. A workflow
         that has no targets yet adopts every part in the document, so a
         first step is never born with nothing to do.
-
-        A structure that owns a target list overrides this, because its
-        targets live on the workflow rather than on the step.
         """
         if step.needs_workpieces and not step.target_uids:
             uids = self.target_uids

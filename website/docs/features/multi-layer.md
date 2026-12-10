@@ -78,24 +78,18 @@ color swatch next to it lets you pick a custom color first.
 ### Workflow Structures
 
 A workflow's structure decides in which order the machine does its work. **Run order** in Workflow
-Settings chooses among four:
+Settings chooses between two:
 
 - **By Step** — every step runs for the parts it names, before the next step starts. This is the
   default, and it keeps working the way it always has.
 - **By Part** — each part is finished before the next part starts, running the steps that name it.
-- **By Step, shared parts** — one list of parts for the whole workflow, and every step runs for all
-  of them before the next step starts.
-- **By Part, shared parts** — one list of parts for the whole workflow, and every part runs through
-  all steps before the next part starts.
 
-The two shared structures keep a single list of parts at the workflow, so editing a step's parts
-edits the list for every step. The other two let every step name its own parts, so one step can
-cover three parts and the next a single one. Choose the structure that matches what you are making:
-parts of one drawing that share operations suit a shared list, while parts that each have their own
-operations suit per-part targets.
+Both structures keep the targets on the steps: every step names its own parts, so one step can cover
+three parts and the next a single one. Choosing By Part only changes the order the steps run in; it
+does not move the parts to a shared list.
 
 Converting a workflow to another structure keeps its steps, parts, color, setup and identity. The
-dialog warns you when the conversion changes what a step runs for, and the conversion is undone in
+dialog warns you when the conversion changes the overall run order, and the conversion is undone in
 one step.
 
 ### Workflow Settings
@@ -135,8 +129,8 @@ reloaded.
 ## Changing a Workflow's Structure
 
 **Run order** in Workflow Settings changes how an existing workflow runs its work. Converting asks
-first when the conversion changes what a step runs for, and one undo brings the old structure back.
-See [Workflows and Setups](#workflows) for the four structures.
+first when the conversion changes the overall run order, and one undo brings the old structure back.
+See [Workflows and Setups](#workflows) for the two structures.
 
 ## Run Order and Hooks
 

@@ -21,13 +21,8 @@ if TYPE_CHECKING:
 
 
 def _structure_label(structure: type["WorkflowType"]) -> str:
-    """The short name a structure is listed under.
-
-    The simple structures share their label with the per-step ones, so
-    the words that tell them apart go in the name.
-    """
-    label = structure.TYPELABEL or structure.__name__
-    return label
+    """The short name a structure is listed under."""
+    return structure.TYPELABEL or structure.__name__
 
 
 class WorkflowSettingsDialog(PatchedDialogWindow):

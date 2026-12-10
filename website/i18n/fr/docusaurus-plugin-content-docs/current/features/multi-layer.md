@@ -81,27 +81,21 @@ d’abord de choisir une couleur personnalisée.
 ### Structures des workflows
 
 La structure d’un workflow détermine dans quel ordre la machine effectue son travail. **Ordre
-d’exécution** dans les paramètres du workflow en propose quatre :
+d’exécution** dans les paramètres du workflow en propose deux :
 
 - **Par étape** — chaque étape s’exécute pour les pièces qu’elle nomme, avant que la suivante ne
   commence. C’est la valeur par défaut, et elle fonctionne comme avant.
 - **Par pièce** — chaque pièce est terminée avant que la suivante ne commence, en exécutant les
   étapes qui la nomment.
-- **Par étape, pièces partagées** — une seule liste de pièces pour tout le workflow, et chaque étape
-  s’exécute pour toutes avant que la suivante ne commence.
-- **Par pièce, pièces partagées** — une seule liste de pièces pour tout le workflow, et chaque pièce
-  passe par toutes les étapes avant que la suivante ne commence.
 
-Les deux structures partagées gardent une liste unique de pièces au niveau du workflow, si bien que
-modifier les pièces d’une étape modifie la liste pour toutes les étapes. Les deux autres laissent
-chaque étape nommer ses propres pièces, de sorte qu’une étape peut couvrir trois pièces et la
-suivante une seule. Choisissez la structure qui correspond à votre travail : les pièces d’un même
-dessin qui partagent des opérations conviennent à une liste partagée, tandis que les pièces qui ont
-chacune leurs propres opérations conviennent à des cibles par étape.
+Les deux structures gardent les cibles sur les étapes : chaque étape nomme ses propres pièces, de
+sorte qu’une étape peut couvrir trois pièces et la suivante une seule. Choisir Par pièce change
+uniquement l’ordre dans lequel les étapes s’exécutent ; cela ne déplace pas les pièces vers une
+liste partagée.
 
 Convertir un workflow vers une autre structure conserve ses étapes, ses pièces, sa couleur, sa
-configuration et son identité. La boîte de dialogue avertit lorsque la conversion change ce pour
-quoi une étape s’exécute, et la conversion s’annule en une seule étape.
+configuration et son identité. La boîte de dialogue avertit lorsque la conversion change l’ordre
+d’exécution global, et la conversion s’annule en une seule étape.
 
 ### Paramètres du workflow
 

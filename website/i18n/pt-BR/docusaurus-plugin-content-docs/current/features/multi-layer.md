@@ -81,27 +81,20 @@ uma cor personalizada.
 ### Estruturas dos fluxos de trabalho
 
 A estrutura de um fluxo de trabalho decide em que ordem a máquina faz seu trabalho. A **Ordem de
-execução** nas configurações do fluxo de trabalho escolhe entre quatro:
+execução** nas configurações do fluxo de trabalho escolhe entre duas:
 
 - **Por passo** — cada passo é executado para as peças que nomeia, antes de o próximo começar. É o
   padrão e continua funcionando como sempre.
 - **Por peça** — cada peça é concluída antes de a próxima começar, executando os passos que a
   nomeiam.
-- **Por passo, peças compartilhadas** — uma única lista de peças para todo o fluxo de trabalho, e
-  cada passo é executado para todas elas antes de o próximo começar.
-- **Por peça, peças compartilhadas** — uma única lista de peças para todo o fluxo de trabalho, e
-  cada peça passa por todos os passos antes de a próxima começar.
 
-As duas estruturas compartilhadas mantêm uma única lista de peças no fluxo de trabalho, então editar
-as peças de um passo edita a lista de todos os passos. As outras duas deixam cada passo nomear suas
-próprias peças, de modo que um passo pode cobrir três peças e o próximo apenas uma. Escolha a
-estrutura que combina com o que você está fazendo: peças de um mesmo desenho que compartilham
-operações combinam com uma lista compartilhada, enquanto peças que têm suas próprias operações
-combinam com alvos por passo.
+As duas estruturas mantêm os alvos nos passos: cada passo nomeia suas próprias peças, de modo que um
+passo pode cobrir três peças e o próximo apenas uma. Escolher Por peça muda apenas a ordem em que os
+passos são executados; não move as peças para uma lista compartilhada.
 
 Converter um fluxo de trabalho para outra estrutura mantém seus passos, peças, cor, configuração e
-identidade. O diálogo avisa quando a conversão muda aquilo para que um passo é executado, e a
-conversão é desfeita em um único passo.
+identidade. O diálogo avisa quando a conversão muda a ordem de execução geral, e a conversão é
+desfeita em um único passo.
 
 ### Configurações do fluxo de trabalho
 

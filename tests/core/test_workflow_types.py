@@ -100,8 +100,8 @@ def test_by_part_runs_all_steps_over_each_part(doc):
     ]
 
 
-def test_advanced_by_step_lets_a_step_name_its_own_parts(doc):
-    """The per-step structure is what scoping a step to a subset needs."""
+def test_by_step_lets_a_step_name_its_own_parts(doc):
+    """A step can be scoped to a subset of the workflow's parts."""
     workflow = _workflow(doc, WorkflowByStep, "A", "B")
     first = Step(typelabel="Contour", name="S1")
     first.set_target_uids([wp.uid for wp in doc.all_workpieces])
@@ -116,7 +116,7 @@ def test_advanced_by_step_lets_a_step_name_its_own_parts(doc):
     ]
 
 
-def test_advanced_by_part_runs_a_target_through_its_own_steps(doc):
+def test_by_part_runs_a_target_through_its_own_steps(doc):
     """A target runs the steps naming it, not every step."""
     workflow = _workflow(doc, WorkflowByPart, "A", "B")
     parts = doc.all_workpieces
@@ -182,7 +182,26 @@ def test_each_structure_round_trips_through_its_own_type(doc):
         assert type(loaded) is cls
 
 
-def test_converting_to_a_simple_structure_keeps_the_work(doc):
+@pytest.mark.parametrize("cls", BUILTIN_WORKFLOWS)
+def test_targets_are_kept_on_the_steps(cls):
+    """No structure keeps a target list of its own."""
+    doc = Doc()
+    doc.set_children([doc.setups[0]])
+    part = WorkPiece("A")
+    doc.add_child(part)
+    workflow = cls("W")
+    doc.add_child(workflow)
+    step = Step(typelabel="Contour", name="S")
+    workflow.add_step(step)
+
+    assert step.target_uids == [part.uid]
+    assert workflow.target_uids == [part.uid]
+    data = workflow.to_dict()
+    assert "target_uids" not in data
+    assert data["children"][0]["target_uids"] == [part.uid]
+
+
+def test_converting_to_a_part_major_structure_keeps_the_work(doc):
     """Conversion changes the order, not which steps exist."""
     source = _workflow(doc, WorkflowByStep, "A", "B")
     source.add_step(Step(typelabel="Contour", name="S1"))
@@ -202,7 +221,7 @@ def test_converting_to_a_simple_structure_keeps_the_work(doc):
     assert source.steps, "the source must be left untouched"
 
 
-def test_converting_to_a_part_major_advanced_structure_keeps_subsets(doc):
+def test_converting_to_by_part_keeps_step_subsets(doc):
     """A step keeps the targets it names, so its parts stay limited."""
     source = _workflow(doc, WorkflowByStep, "A", "B")
     step = Step(typelabel="Contour", name="S")
@@ -238,8 +257,8 @@ def test_a_step_runs_only_the_current_targets_parts(doc):
     step = Step(typelabel="Contour", name="S")
     step.set_target_uids([group_a.uid, group_b.uid])
     workflow.add_step(step)
-    workflow.set_target_uids([group_a.uid, group_b.uid])
 
+    assert workflow.target_uids == [group_a.uid, group_b.uid]
     assert _plan(workflow) == [
         ("S", ["a"]),
         ("S", ["b"]),

@@ -84,27 +84,21 @@ Palette hinzu; das Farbfeld daneben lässt dich zuerst eine eigene Farbe wählen
 ### Workflow-Strukturen
 
 Die Struktur eines Workflows bestimmt, in welcher Reihenfolge die Maschine ihre Arbeit erledigt.
-**Ausführungsreihenfolge** in den Workflow-Einstellungen bietet vier Möglichkeiten:
+**Ausführungsreihenfolge** in den Workflow-Einstellungen bietet zwei Möglichkeiten:
 
 - **Nach Schritt** — jeder Schritt läuft für die Teile, die er nennt, bevor der nächste beginnt. Das
   ist die Standardeinstellung und funktioniert wie bisher.
 - **Nach Teil** — jedes Teil wird fertiggestellt, bevor das nächste beginnt, indem die Schritte
   laufen, die es nennen.
-- **Nach Schritt, gemeinsame Teile** — eine Teileliste für den ganzen Workflow, und jeder Schritt
-  läuft für alle Teile, bevor der nächste beginnt.
-- **Nach Teil, gemeinsame Teile** — eine Teileliste für den ganzen Workflow, und jedes Teil läuft
-  durch alle Schritte, bevor das nächste beginnt.
 
-Die beiden gemeinsamen Strukturen halten eine einzige Teileliste am Workflow, sodass das Bearbeiten
-der Teile eines Schritts die Liste für alle Schritte ändert. Die beiden anderen lassen jeden Schritt
-seine eigenen Teile nennen, sodass ein Schritt drei Teile und der nächste ein einziges abdecken
-kann. Wähle die Struktur, die zu deiner Arbeit passt: Teile einer Zeichnung mit gemeinsamen
-Arbeitsgängen passen zu einer gemeinsamen Liste, Teile mit je eigenen Arbeitsgängen zu Teilen pro
-Schritt.
+Beide Strukturen halten die Ziele an den Schritten: jeder Schritt nennt seine eigenen Teile, sodass
+ein Schritt drei Teile und der nächste ein einziges abdecken kann. Die Wahl von „Nach Teil“ ändert
+nur die Reihenfolge, in der die Schritte laufen; sie verschiebt die Teile nicht in eine gemeinsame
+Liste.
 
 Das Umwandeln eines Workflows in eine andere Struktur behält seine Schritte, Teile, Farbe, Setup und
-Identität. Der Dialog warnt, wenn die Umwandlung ändert, wofür ein Schritt läuft, und die Umwandlung
-lässt sich in einem Schritt rückgängig machen.
+Identität. Der Dialog warnt, wenn die Umwandlung die Gesamtausführungsreihenfolge ändert, und die
+Umwandlung lässt sich in einem Schritt rückgängig machen.
 
 ### Workflow-Einstellungen
 
@@ -154,8 +148,8 @@ Neuladen der Datei wieder zugeordnet.
 ## Die Struktur eines Workflows ändern
 
 **Ausführungsreihenfolge** in den Workflow-Einstellungen ändert, wie ein bestehender Workflow seine
-Arbeit ausführt. Die Umwandlung fragt nach, wenn sie ändert, wofür ein Schritt läuft, und ein
-Rückgängig stellt die alte Struktur wieder her.
+Arbeit ausführt. Die Umwandlung fragt nach, wenn sie die Gesamtausführungsreihenfolge ändert, und
+ein Rückgängig stellt die alte Struktur wieder her.
 
 ## Ausführungsreihenfolge und Hooks
 

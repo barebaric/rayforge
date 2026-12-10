@@ -429,15 +429,10 @@ def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
     operates on no parts, contributes nothing. A target is a part or a
     group of parts, which is why this resolves against the document
     rather than against the workflow's flat part list.
-
-    Which uids a step runs for is the workflow's business: a structure
-    that shares one target list keeps it on the workflow, so the step's
-    own list is empty there.
     """
     if not step.needs_workpieces:
         return []
-    workflow = step.workflow
-    uids = workflow.step_target_uids(step) if workflow is not None else []
+    uids = step.target_uids
     targets: list[Group | WorkPiece] = []
     for uid in uids:
         item = doc.find_descendant_by_uid(uid)

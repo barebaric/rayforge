@@ -88,8 +88,7 @@ def find_step_row(doc, step):
 def doc() -> Doc:
     doc = Doc()
 
-    # The per-step structure, because these tests scope steps to
-    # different targets; a simple structure shares one target list.
+    # Steps name their own targets, which these tests scope differently.
     parts_workflow = WorkflowByStep("Parts")
     parts_workflow.setup_uid = doc.setups[0].uid
     doc.add_child(parts_workflow)
@@ -187,11 +186,7 @@ def test_workpiece_spec(doc):
 
 
 def test_step_targets_respects_step_scoping(doc):
-    """A step that names its own targets runs for only those.
-
-    Scoping a step to a subset is what the per-step structure is for; a
-    simple structure shares one list, which the next test covers.
-    """
+    """A step that names its own targets runs for only those."""
     workflow = doc.workflows[0]
     assert workflow is not None
     outer, inner = workflow.steps
