@@ -7,6 +7,7 @@ from raygeo.geo import Geometry
 from sketcher.core import Sketch
 from sketcher.image.importer import SketchImporter
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
@@ -184,7 +185,7 @@ def test_sketch_importer_round_trip(complex_sketch: Sketch):
 
     # 3. Call get_doc_items() to get the payload
     # Force a merge strategy
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     import_result = importer.get_doc_items(spec)
     assert import_result is not None, "Importer failed to return result"
     payload = import_result.payload
@@ -235,7 +236,7 @@ def test_sketch_importer_naming_logic_serialized_priority(
 
     # Pass a conflicting filename
     importer = SketchImporter(data=data, source_file=Path("Filename.rfs"))
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
@@ -259,7 +260,7 @@ def test_sketch_importer_naming_logic_filename_fallback(
     data = json.dumps(d).encode("utf-8")
 
     importer = SketchImporter(data=data, source_file=Path("MyDesign.rfs"))
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
@@ -281,7 +282,7 @@ def test_sketch_importer_naming_logic_default_fallback(complex_sketch: Sketch):
     data = json.dumps(d).encode("utf-8")
 
     importer = SketchImporter(data=data, source_file=None)
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
@@ -333,7 +334,7 @@ def test_sketch_importer_round_trip_mouse():
     importer = SketchImporter(data=original_data, source_file=mouse_file)
 
     # 4. Call get_doc_items() to get the payload
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     import_result = importer.get_doc_items(spec)
     assert import_result is not None, "Importer failed to return result"
     payload = import_result.payload

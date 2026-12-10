@@ -7,7 +7,7 @@ from typing import Any
 from raygeo.geo import Geometry, Matrix
 from raygeo.geo.types import Rect
 
-from .vectorization_spec import VectorizationSpec
+from .import_spec import ImportSpec
 
 # A type alias for a list of serializable modifier configurations.
 ImageModifierChain = list[dict[str, Any]]
@@ -22,7 +22,7 @@ class SourceAssetSegment:
     """
 
     source_asset_uid: str
-    vectorization_spec: VectorizationSpec
+    import_spec: ImportSpec
     image_modifier_chain: ImageModifierChain = field(default_factory=list)
     layer_id: str | None = None
 
@@ -40,7 +40,7 @@ class SourceAssetSegment:
         return {
             "source_asset_uid": self.source_asset_uid,
             "image_modifier_chain": self.image_modifier_chain,
-            "vectorization_spec": self.vectorization_spec.to_dict(),
+            "import_spec": self.import_spec.to_dict(),
             "crop_window_px": self.crop_window_px,
             "cropped_width_mm": self.cropped_width_mm,
             "cropped_height_mm": self.cropped_height_mm,
@@ -76,9 +76,7 @@ class SourceAssetSegment:
         return cls(
             source_asset_uid=data["source_asset_uid"],
             image_modifier_chain=data.get("image_modifier_chain", []),
-            vectorization_spec=VectorizationSpec.from_dict(
-                data["vectorization_spec"]
-            ),
+            import_spec=ImportSpec.from_dict(data["import_spec"]),
             crop_window_px=crop_window,
             cropped_width_mm=data.get("cropped_width_mm"),
             cropped_height_mm=data.get("cropped_height_mm"),
@@ -108,6 +106,6 @@ class SourceAssetSegment:
 
         # Manually deepcopy mutable fields to ensure independence
         new_segment.image_modifier_chain = deepcopy(self.image_modifier_chain)
-        new_segment.vectorization_spec = deepcopy(self.vectorization_spec)
+        new_segment.import_spec = deepcopy(self.import_spec)
 
         return new_segment

@@ -11,7 +11,7 @@ long_description: |
   - Extend the library with your own materials or material addons
 screenshots:
   - website/static/screenshots/app-settings-materials.webp
-api_version: 25
+api_version: 27
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"

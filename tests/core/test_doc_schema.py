@@ -12,6 +12,8 @@ from rayforge.core.doc_schema import (
     CURRENT_DOC_SCHEMA_VERSION,
     migrate,
 )
+from rayforge.core.source_asset_segment import SourceAssetSegment
+from rayforge.core.vectorization_spec import PassthroughSpec
 
 V0_DOC_PATH = Path(__file__).parent.parent / "assets" / "doc_schema_v0.ryp"
 
@@ -119,8 +121,68 @@ def test_migrate_bakes_layer_transform_into_children():
 def test_migrate_renames_embedded_import_mode():
     migrated = migrate(copy.deepcopy(_v0_doc()))
     workpiece = _one(migrated, "workpiece")
-    spec = workpiece["source_segment"]["vectorization_spec"]
+    spec = workpiece["source_segment"]["import_spec"]
     assert spec["layer_import_mode"] == "new_workflows"
+
+
+def _v6_segment_doc() -> dict:
+    """A schema-6 document whose segment stores the flat spec."""
+    return {
+        "schema_version": 6,
+        "uid": "doc-1",
+        "type": "doc",
+        "children": [
+            {
+                "uid": "wp-1",
+                "type": "workpiece",
+                "name": "Part",
+                "matrix": copy.deepcopy(IDENTITY),
+                "source_segment": {
+                    "source_asset_uid": "asset-1",
+                    "vectorization_spec": {
+                        "type": "PassthroughSpec",
+                        "active_layer_ids": ["layer-1"],
+                        "layer_import_mode": "map_to_existing",
+                        "target_workflow_uid": "wf-1",
+                        "layer_source": "layers",
+                        "color_attr": "any",
+                        "trim_padding": 0.01,
+                        "flatten_z": True,
+                        "repair_outlines": False,
+                        "repair_tolerance_mm": None,
+                        "ppi": 96.0,
+                    },
+                },
+            }
+        ],
+    }
+
+
+def test_migrate_splits_a_segment_into_an_import_spec():
+    """The document choices leave the vectorization spec."""
+    migrated = migrate(copy.deepcopy(_v6_segment_doc()))
+
+    segment = _one(migrated, "workpiece")["source_segment"]
+    assert "vectorization_spec" not in segment
+    import_spec = segment["import_spec"]
+    assert import_spec["active_layer_ids"] == ["layer-1"]
+    assert import_spec["layer_import_mode"] == "map_to_existing"
+    assert import_spec["target_workflow_uid"] == "wf-1"
+
+    vectorization = import_spec["vectorization"]
+    assert vectorization["type"] == "PassthroughSpec"
+    assert vectorization["layer_source"] == "layers"
+    for key in (
+        "active_layer_ids",
+        "layer_import_mode",
+        "target_workflow_uid",
+    ):
+        assert key not in vectorization
+
+    parsed = SourceAssetSegment.from_dict(segment)
+    assert parsed.import_spec.active_layer_ids == ["layer-1"]
+    assert parsed.import_spec.layer_import_mode.value == "map_to_existing"
+    assert isinstance(parsed.import_spec.vectorization, PassthroughSpec)
 
 
 def test_migrate_moves_document_stock_to_first_setup():

@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
 from rayforge.core.vectorization_spec import PassthroughSpec
@@ -56,7 +57,7 @@ def workpiece_on_layer(doc_editor):
     segment = SourceAssetSegment(
         source_asset_uid="dummy",
         pristine_geometry=geo,
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
         normalization_matrix=Matrix.identity(),
     )
 
@@ -194,7 +195,7 @@ def test_connectivity_strategy_real_split(split_cmd, doc_editor):
     segment = SourceAssetSegment(
         source_asset_uid="dummy",
         pristine_geometry=norm_geo,
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
         normalization_matrix=Matrix.identity(),
     )
 

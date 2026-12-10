@@ -16,6 +16,7 @@ from rayforge.core.image_edit import (
     ImageEditStep,
     image_edit_registry,
 )
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
@@ -55,8 +56,7 @@ def workpiece(tmp_path: Path) -> WorkPiece:
     path = tmp_path / "square.svg"
     path.write_bytes(SVG)
     payload = import_file(
-        path,
-        vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
+        path, spec=ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     )
     assert payload is not None
     wp = cast(WorkPiece, payload.items[0])

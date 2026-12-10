@@ -36,7 +36,7 @@ class TestSvgRenderer:
         mock_segment = MagicMock()
         mock_segment.layer_id = None
         mock_segment.crop_window_px = None
-        mock_segment.vectorization_spec = PassthroughSpec()
+        mock_segment.import_spec.vectorization = PassthroughSpec()
 
         spec = svg_renderer.compute_render_spec(
             mock_segment, (100, 50), mock_render_context
@@ -58,7 +58,7 @@ class TestSvgRenderer:
         mock_segment = MagicMock()
         mock_segment.layer_id = "layer_123"
         mock_segment.crop_window_px = None
-        mock_segment.vectorization_spec = PassthroughSpec()
+        mock_segment.import_spec.vectorization = PassthroughSpec()
 
         spec = svg_renderer.compute_render_spec(
             mock_segment, (200, 150), mock_render_context
@@ -78,7 +78,7 @@ class TestSvgRenderer:
         mock_segment = MagicMock()
         mock_segment.layer_id = "#ff0000"
         mock_segment.crop_window_px = None
-        mock_segment.vectorization_spec = PassthroughSpec(
+        mock_segment.import_spec.vectorization = PassthroughSpec(
             layer_source=LayerSource.COLORS
         )
 
@@ -102,7 +102,7 @@ class TestSvgRenderer:
         mock_segment = MagicMock()
         mock_segment.layer_id = None
         mock_segment.crop_window_px = (10.0, 20.0, 30.0, 40.0)
-        mock_segment.vectorization_spec = PassthroughSpec()
+        mock_segment.import_spec.vectorization = PassthroughSpec()
 
         spec = svg_renderer.compute_render_spec(
             mock_segment, (300, 400), mock_render_context
@@ -123,7 +123,7 @@ class TestSvgRenderer:
         mock_segment.layer_id = None
         mock_segment.crop_window_px = (10.0, 20.0, 30.0, 40.0)
         # Key difference: TraceSpec
-        mock_segment.vectorization_spec = TraceSpec()
+        mock_segment.import_spec.vectorization = TraceSpec()
 
         spec = svg_renderer.compute_render_spec(
             mock_segment, (300, 400), mock_render_context

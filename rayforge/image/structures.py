@@ -6,7 +6,7 @@ from raygeo.geo.types import Rect
 from raygeo.sketch.document import FillStyle
 
 from ..core.color import ColorRGBA
-from ..core.vectorization_spec import RunOrder
+from ..core.import_spec import RunOrder
 
 if TYPE_CHECKING:
     from ..core.asset import IAsset

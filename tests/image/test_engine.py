@@ -2,8 +2,8 @@ import pytest
 from raygeo.geo import Geometry, Matrix
 from raygeo.geo.types import Rect
 
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
 )
@@ -73,7 +73,7 @@ def test_single_layer_y_down(engine):
 
     # By default, should merge into one item
     plan = engine.calculate_layout(
-        vec_result, PassthroughSpec(layer_source=LayerSource.FLAT)
+        vec_result, ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     )
 
     assert len(plan) == 1
@@ -118,7 +118,7 @@ def test_single_layer_y_up(engine):
         layers=[("layer1", (10, 10, 10, 10))],
         is_y_down=False,  # DXF style
     )
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     plan = engine.calculate_layout(vec_result, spec)
     item = plan[0]
 
@@ -144,7 +144,7 @@ def test_merge_layers_union(engine):
         ],
     )
 
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     plan = engine.calculate_layout(vec_result, spec)
 
     assert len(plan) == 1
@@ -176,7 +176,8 @@ def test_split_layers_alignment(engine):
         ],
     )
 
-    spec = PassthroughSpec(
+    spec = ImportSpec(
+        PassthroughSpec(),
         active_layer_ids=["Top", "Bottom"],
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
@@ -206,7 +207,7 @@ def test_unit_conversion(engine):
         layers=[("L1", (0, 0, 10, 10))],
         unit_scale=2.0,
     )
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     plan = engine.calculate_layout(vec_result, spec)
     item = plan[0]
 
@@ -241,7 +242,8 @@ def test_degenerate_layer_bounds_expand_around_content(engine):
         layers=[("line", (50, 10, 0, 20))],
         is_y_down=False,
     )
-    spec = PassthroughSpec(
+    spec = ImportSpec(
+        PassthroughSpec(),
         active_layer_ids=["line"],
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
@@ -299,7 +301,9 @@ def test_group_layout_keeps_the_tree_and_one_item_per_node(engine):
 
     plan = engine.calculate_layout(
         vec_result,
-        PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS),
+        ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        ),
     )
 
     # The loose geometry first, then the one group.
@@ -332,7 +336,9 @@ def test_a_node_referenced_by_two_layers_is_not_duplicated(engine):
 
     plan = engine.calculate_layout(
         vec_result,
-        PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS),
+        ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        ),
     )
 
     assert len(plan) == 1
@@ -363,7 +369,7 @@ def test_flat_import_keeps_the_group_tree(engine):
 
     plan = engine.calculate_layout(
         vec_result,
-        PassthroughSpec(layer_source=LayerSource.FLAT),
+        ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT)),
     )
 
     # A flat import decides the steps, not the document: the group keeps
@@ -407,7 +413,8 @@ def test_group_layout_respects_layer_selection(engine):
 
     plan = engine.calculate_layout(
         vec_result,
-        PassthroughSpec(
+        ImportSpec(
+            PassthroughSpec(),
             active_layer_ids=["B"],
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         ),

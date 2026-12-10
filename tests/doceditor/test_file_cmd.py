@@ -9,14 +9,13 @@ from raygeo.ops.state import CoolantMode
 from rayforge.core.doc import Doc
 from rayforge.core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     PassthroughSpec,
-    RunOrder,
     TraceSpec,
 )
 from rayforge.core.workpiece import WorkPiece
@@ -531,7 +530,7 @@ class TestCommitItemsToDocument:
         wp = WorkPiece(name=name)
         segment = SourceAssetSegment(
             source_asset_uid="asset-uid",
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
             layer_id=layer_id,
         )
         wp.source_segment = segment
@@ -542,7 +541,7 @@ class TestCommitItemsToDocument:
     @staticmethod
     def _layered_import(
         file_cmd,
-        spec: PassthroughSpec,
+        spec: ImportSpec,
         run_order: RunOrder = RunOrder.LAYER_BY_LAYER,
     ) -> tuple[list[WorkPiece], list[SourceLayerInfo], list]:
         """Commits two layers of one file and returns what it built."""
@@ -572,15 +571,15 @@ class TestCommitItemsToDocument:
             [cut, engrave],
             source,
             Path("two-layers.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[cut_info, engrave_info],
             workflows=built,
         )
         return [cut, engrave], [cut_info, engrave_info], workflows
 
     def test_a_run_order_builds_one_workflow(self, file_cmd):
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
 
         _, _, workflows = self._layered_import(file_cmd, spec)
@@ -592,8 +591,8 @@ class TestCommitItemsToDocument:
         assert names == ["Cut", "Engrave"]
 
     def test_a_run_order_limits_each_step_to_its_layer(self, file_cmd):
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
 
         (cut, engrave), _, (workflow,) = self._layered_import(file_cmd, spec)
@@ -603,7 +602,9 @@ class TestCommitItemsToDocument:
 
     def test_an_import_always_builds_one_workflow(self, file_cmd):
         """There is no one-workflow-per-layer any more."""
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
 
         _, _, workflows = self._layered_import(file_cmd, spec)
 
@@ -613,8 +614,8 @@ class TestCommitItemsToDocument:
     def test_a_run_order_reuses_the_empty_workflow(self, file_cmd):
         doc = file_cmd._editor.doc
         existing = doc.workflows[0]
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
 
         _, _, (workflow,) = self._layered_import(file_cmd, spec)
@@ -626,8 +627,8 @@ class TestCommitItemsToDocument:
         """A workflow the import adds follows the document's numbering."""
         doc = file_cmd._editor.doc
         doc.workflows[0].add_step(Step(typelabel="Contour", name="Existing"))
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
 
         _, _, (workflow,) = self._layered_import(file_cmd, spec)
@@ -638,8 +639,8 @@ class TestCommitItemsToDocument:
         """An imported workflow runs in a setup like every other one."""
         doc = file_cmd._editor.doc
         doc.workflows[0].add_step(Step(typelabel="Contour", name="Existing"))
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
 
         _, _, (workflow,) = self._layered_import(file_cmd, spec)
@@ -650,8 +651,8 @@ class TestCommitItemsToDocument:
         """The steps that move into an empty workflow are undoable."""
         doc = file_cmd._editor.doc
         empty = doc.workflows[0]
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
 
         self._layered_import(file_cmd, spec)
@@ -676,15 +677,15 @@ class TestCommitItemsToDocument:
             original_data=b"\x89PNG",
             renderer=SVG_RENDERER,
         )
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
 
         file_cmd._commit_items_to_document(
             [wp],
             source,
             Path("traced.png"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[],
             workflows=[],
         )
@@ -710,7 +711,8 @@ class TestCommitItemsToDocument:
             original_data=b"<svg></svg>",
             renderer=SVG_RENDERER,
         )
-        spec = PassthroughSpec(
+        spec = ImportSpec(
+            PassthroughSpec(),
             layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
         )
 
@@ -718,7 +720,7 @@ class TestCommitItemsToDocument:
             [wp],
             source,
             Path("one-layer.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[info],
             workflows=built,
         )
@@ -736,15 +738,16 @@ class TestCommitItemsToDocument:
             renderer=SVG_RENDERER,
         )
         wp, info = self._imported_workpiece("chaveiro")
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.MAP_TO_EXISTING
+        spec = ImportSpec(
+            PassthroughSpec(),
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
         )
 
         dest = file_cmd._commit_items_to_document(
             [wp],
             source,
             Path("chaveiros.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[info],
         )
 
@@ -759,15 +762,16 @@ class TestCommitItemsToDocument:
         """Map to existing means one workflow, named by the user."""
         first, first_info = self._imported_workpiece("first", "one")
         second, second_info = self._imported_workpiece("second", "two")
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.MAP_TO_EXISTING
+        spec = ImportSpec(
+            PassthroughSpec(),
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
         )
 
         dest = file_cmd._commit_items_to_document(
             [first, second],
             None,
             Path("layers.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[first_info, second_info],
         )
 
@@ -791,7 +795,9 @@ class TestCommitItemsToDocument:
         # Each layer covers the group.
         first_info.target_uids = [group.uid]
         second_info.target_uids = [group.uid]
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         plan = ItemAssembler.plan_workflow(
             [group], [first_info, second_info], RunOrder.LAYER_BY_LAYER
         )
@@ -801,7 +807,7 @@ class TestCommitItemsToDocument:
             [group],
             None,
             Path("layers.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[first_info, second_info],
             workflows=built,
         )
@@ -826,15 +832,16 @@ class TestCommitItemsToDocument:
             renderer=SVG_RENDERER,
         )
         wp, info = self._imported_workpiece("chaveiro")
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.MAP_TO_EXISTING
+        spec = ImportSpec(
+            PassthroughSpec(),
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
         )
 
         file_cmd._commit_items_to_document(
             [wp],
             source,
             Path("chaveiros.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[info],
         )
 
@@ -849,15 +856,16 @@ class TestCommitItemsToDocument:
             renderer=SVG_RENDERER,
         )
         wp, info = self._imported_workpiece("chaveiro")
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.MAP_TO_EXISTING
+        spec = ImportSpec(
+            PassthroughSpec(),
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
         )
 
         file_cmd._commit_items_to_document(
             [wp],
             source,
             Path("chaveiros.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[info],
         )
 
@@ -870,13 +878,15 @@ class TestCommitItemsToDocument:
         """A blank layer reuses its generated workflow for the import."""
         doc = file_cmd._editor.doc
         wp, info = self._imported_workpiece("chaveiro")
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
 
         file_cmd._commit_items_to_document(
             [wp],
             None,
             Path("chaveiros.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[info],
         )
 
@@ -895,15 +905,16 @@ class TestCommitItemsToDocument:
         existing_step.set_target_uids([existing.uid])
         doc.workflows[0].add_step(existing_step)
         wp, info = self._imported_workpiece("chaveiro")
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.MAP_TO_EXISTING
+        spec = ImportSpec(
+            PassthroughSpec(),
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
         )
 
         file_cmd._commit_items_to_document(
             [wp],
             None,
             Path("chaveiros.svg"),
-            vectorization_spec=spec,
+            spec=spec,
             source_layers=[info],
         )
 
@@ -946,8 +957,9 @@ class TestFinalizeImportOnMainThread:
         """A mapped empty workflow gets default steps for its new parts."""
         workflow = file_cmd._editor.doc.workflows[0]
         assert not workflow.steps
-        spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.MAP_TO_EXISTING
+        spec = ImportSpec(
+            PassthroughSpec(),
+            layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
         )
 
         file_cmd._finalize_import_on_main_thread(
@@ -1000,7 +1012,7 @@ class TestGeneratePreview:
             ),
         ):
             result = await file_cmd.generate_preview(
-                b"data", "test.png", "image/png", TraceSpec(), 256
+                b"data", "test.png", "image/png", ImportSpec(TraceSpec()), 256
             )
 
             assert result is not None
@@ -1013,7 +1025,7 @@ class TestGeneratePreview:
             file_cmd, "_generate_preview_impl", return_value=None
         ):
             result = await file_cmd.generate_preview(
-                b"data", "test.png", "image/png", TraceSpec(), 256
+                b"data", "test.png", "image/png", ImportSpec(TraceSpec()), 256
             )
 
             assert result is None
@@ -1029,7 +1041,7 @@ class TestGeneratePreviewImpl:
             return_value=None,
         ):
             result = file_cmd._generate_preview_impl(
-                b"data", "test.png", "image/png", TraceSpec(), 256
+                b"data", "test.png", "image/png", ImportSpec(TraceSpec()), 256
             )
             assert result is None
 
@@ -1046,7 +1058,7 @@ class TestGeneratePreviewImpl:
             ) as mock_gen,
         ):
             file_cmd._generate_preview_impl(
-                b"data", "test.png", "image/png", TraceSpec(), 256
+                b"data", "test.png", "image/png", ImportSpec(TraceSpec()), 256
             )
             # Should still call the generator, which can handle empty items
             mock_gen.assert_called_once()
@@ -1129,7 +1141,6 @@ class TestLoadFileFromPath:
                 "text/x.gcode",
                 None,
                 None,
-                None,
             )
 
         send.assert_called_once()
@@ -1165,7 +1176,6 @@ class TestLoadFileFromPath:
                 MagicMock(),
                 Path("empty.gcode"),
                 "text/x.gcode",
-                None,
                 None,
                 None,
             )
@@ -1349,7 +1359,7 @@ class TestImporterIdentity:
         result = GcodeImporter(
             b"G21 G90\nG0 X0 Y0\nG1 X10 Y0\nY10\nX0\nY0\n",
             Path("bracket.nc"),
-        ).get_doc_items(PassthroughSpec())
+        ).get_doc_items(ImportSpec(PassthroughSpec()))
 
         assert result is not None and result.payload is not None
         metadata = result.payload.source.metadata
@@ -1360,7 +1370,7 @@ class TestImporterIdentity:
         result = GcodeImporter(
             b"G21 G90\nG0 X0 Y0\nG1 X10 Y0\n",
             Path("part.tap"),
-        ).get_doc_items(PassthroughSpec())
+        ).get_doc_items(ImportSpec(PassthroughSpec()))
 
         assert result is not None and result.payload is not None
         mime_type = result.payload.source.metadata["_importer_mime"]
@@ -1451,7 +1461,7 @@ class TestExecuteBatchImport:
     def test_execute_batch_import(self, file_cmd):
         """Test that batch import spawns individual load tasks."""
         files = [Path("test1.png"), Path("test2.jpg")]
-        spec = TraceSpec()
+        spec = ImportSpec(TraceSpec())
         pos = (10.0, 10.0)
 
         with patch.object(file_cmd, "load_file_from_path") as mock_load:

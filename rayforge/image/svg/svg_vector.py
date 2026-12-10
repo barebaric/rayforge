@@ -138,13 +138,7 @@ class SvgVectorImporter(SvgImporterBase):
         assert self.trimmed_data is not None
 
         svg_str = self.trimmed_data.decode("utf-8")
-        all_layer_ids = [layer.layer_id for layer in parse_result.layers]
-
-        target_layer_ids = (
-            spec.active_layer_ids
-            if spec.active_layer_ids is not None
-            else all_layer_ids
-        )
+        target_layer_ids = [layer.layer_id for layer in parse_result.layers]
 
         geometries_by_layer: dict[str | None, Geometry] = {}
         if spec.layer_source == LayerSource.COLORS:

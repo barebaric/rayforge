@@ -4,8 +4,8 @@ import pytest
 from raygeo.formats.svg.color import ColorAttr
 
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
 )
@@ -92,7 +92,7 @@ def test_parse_valid_vector_data(vector_importer):
 def test_get_doc_items_alignment(vector_importer):
     """Verifies World Space alignment."""
     # Use a spec that forces merge, which is the default for layerless SVGs
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     import_result = vector_importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
@@ -118,11 +118,12 @@ def test_layer_separation_and_positioning():
     importer = SvgVectorImporter(SVG_GROUPS, Path("groups.svg"))
     manifest = importer.scan()
     layer_ids = [layer.id for layer in manifest.layers]
-    spec = PassthroughSpec(
+    spec = ImportSpec(
+        PassthroughSpec(),
         active_layer_ids=layer_ids,
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
-    import_result = importer.get_doc_items(vectorization_spec=spec)
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
 
@@ -177,7 +178,7 @@ def test_parse_by_color_sets_layer_color():
     """Parse with COLORS source returns layer geometries with colors."""
     importer = SvgVectorImporter(SVG_COLORS, Path("colors.svg"))
     import_result = importer.get_doc_items(
-        PassthroughSpec(layer_source=LayerSource.COLORS)
+        ImportSpec(PassthroughSpec(layer_source=LayerSource.COLORS))
     )
     assert import_result is not None
     assert import_result.parse_result is not None
@@ -192,8 +193,8 @@ def test_parse_by_color_sets_layer_color():
 def test_import_by_color_creates_colored_layers():
     """Importing by color creates one layer per color, tinted accordingly."""
     importer = SvgVectorImporter(SVG_COLORS, Path("colors.svg"))
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
     import_result = importer.get_doc_items(spec)
@@ -222,8 +223,8 @@ def test_import_by_color_creates_colored_layers():
 def test_import_by_color_filters_deselected():
     """Only colors present in active_layer_ids are imported."""
     importer = SvgVectorImporter(SVG_COLORS, Path("colors.svg"))
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         active_layer_ids=["#ff0000"],
     )
@@ -249,9 +250,10 @@ def test_import_by_color_stroke_attribute():
     </svg>
     """
     importer = SvgVectorImporter(svg, Path("stroke.svg"))
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
-        color_attr=ColorAttr.STROKE,
+    spec = ImportSpec(
+        PassthroughSpec(
+            layer_source=LayerSource.COLORS, color_attr=ColorAttr.STROKE
+        ),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
     import_result = importer.get_doc_items(spec)
@@ -272,8 +274,8 @@ def test_import_by_color_stroke_attribute():
 def test_facade_imports_by_color():
     """The SvgImporter facade preserves the color layer source."""
     importer = SvgImporter(SVG_COLORS, Path("colors.svg"))
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
     import_result = importer.get_doc_items(spec)
@@ -297,7 +299,7 @@ def test_facade_imports_by_color():
 def test_facade_default_spec_merges():
     """A default PassthroughSpec still merges everything into one item."""
     importer = SvgImporter(SVG_COLORS, Path("colors.svg"))
-    import_result = importer.get_doc_items(PassthroughSpec())
+    import_result = importer.get_doc_items(ImportSpec(PassthroughSpec()))
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None
@@ -318,8 +320,8 @@ def test_any_mode_splits_fill_and_stroke():
     by_id = {layer.id: layer for layer in manifest.color_layers}
     assert set(by_id) == {"#ff0000", "#0000ff"}
 
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
     import_result = importer.get_doc_items(spec)
@@ -354,8 +356,8 @@ def test_any_mode_uses_stroke_color_by_default():
     by_id = {layer.id: layer for layer in manifest.color_layers}
     assert set(by_id) == {"#0000ff", "#00ff00"}
 
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
     import_result = importer.get_doc_items(spec)
@@ -385,7 +387,7 @@ def test_vectorize_extracts_orphan_geometry():
     importer = SvgVectorImporter(SVG_ORPHANS, Path("orphans.svg"))
     parse_res = importer.parse()
     assert parse_res is not None
-    spec = PassthroughSpec(active_layer_ids=["g1", NO_LAYER_KEY])
+    spec = PassthroughSpec()
     result = importer.vectorize(parse_res, spec)
     assert set(result.geometries_by_layer) == {"g1", NO_LAYER_KEY}
     assert result.geometries_by_layer["g1"].rect() == pytest.approx(
@@ -399,11 +401,12 @@ def test_vectorize_extracts_orphan_geometry():
 def test_orphan_geometry_imported_as_own_layer():
     """Orphan geometry becomes a workpiece instead of being dropped."""
     importer = SvgVectorImporter(SVG_ORPHANS, Path("orphans.svg"))
-    spec = PassthroughSpec(
+    spec = ImportSpec(
+        PassthroughSpec(),
         active_layer_ids=["g1", NO_LAYER_KEY],
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
-    import_result = importer.get_doc_items(vectorization_spec=spec)
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None
@@ -425,11 +428,12 @@ def test_orphan_geometry_imported_as_own_layer():
 def test_orphan_geometry_deselected_stays_out():
     """Deselecting the pseudo-layer imports only the named layers."""
     importer = SvgVectorImporter(SVG_ORPHANS, Path("orphans.svg"))
-    spec = PassthroughSpec(
+    spec = ImportSpec(
+        PassthroughSpec(),
         active_layer_ids=["g1"],
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
     )
-    import_result = importer.get_doc_items(vectorization_spec=spec)
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None
@@ -458,7 +462,7 @@ class TestSvgNestedGroups:
     @staticmethod
     def _import():
         importer = SvgVectorImporter(SVG_NESTED, Path("nested.svg"))
-        spec = PassthroughSpec(active_layer_ids=["L1"])
+        spec = ImportSpec(PassthroughSpec(), active_layer_ids=["L1"])
         result = importer.get_doc_items(spec)
         assert result is not None and result.payload is not None
         return result.payload
@@ -519,9 +523,9 @@ class TestSvgGroupShapes:
             SVG_TWO_GROUPS_AND_EMPTY, Path("groups.svg")
         )
         result = importer.get_doc_items(
-            PassthroughSpec(
+            ImportSpec(
+                PassthroughSpec(layer_source=source),
                 active_layer_ids=["layer1"],
-                layer_source=source,
             )
         )
         assert result is not None and result.payload is not None
@@ -570,7 +574,9 @@ class TestLayerSourceLeavesGroupsAlone:
         # A color source keys its layers by color, so naming the layer
         # would filter everything out; the sources are compared with all
         # layers of the file selected.
-        result = importer.get_doc_items(PassthroughSpec(layer_source=source))
+        result = importer.get_doc_items(
+            ImportSpec(PassthroughSpec(layer_source=source))
+        )
         assert result is not None and result.payload is not None
         payload = result.payload
 

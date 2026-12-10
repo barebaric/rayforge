@@ -4,7 +4,8 @@ from unittest.mock import Mock
 import pytest
 from raygeo.geo import Matrix
 
-from rayforge.core.vectorization_spec import LayerImportMode, PassthroughSpec
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
+from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image import import_file, importer_registry
 from rayforge.image.base_importer import ImporterFeature
@@ -151,7 +152,7 @@ class TestImporter:
 
     def test_import_creates_workpiece(self):
         result = HpglImporter(SQUARE, Path("square.plt")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         items = _workpieces(result)
         assert len(items) == 1
@@ -164,13 +165,15 @@ class TestImporter:
 
     def test_import_split_by_pen(self):
         data = b"IN;SP1;PU0,0;PD400,0,400,400;SP2;PU800,0;PD1200,0,1200,400;"
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = HpglImporter(data, Path("two.plt")).get_doc_items(spec)
         assert len(_workpieces(result)) == 2
 
     def test_import_only_selected_pen(self):
         data = b"IN;SP1;PU0,0;PD400,0,400,400;SP2;PU800,0;PD1200,0,1200,400;"
-        spec = PassthroughSpec(active_layer_ids=["pen-2"])
+        spec = ImportSpec(PassthroughSpec(), active_layer_ids=["pen-2"])
         result = HpglImporter(data, Path("two.plt")).get_doc_items(spec)
         workpieces = _workpieces(result)
         assert len(workpieces) == 1
@@ -186,7 +189,7 @@ class TestImporter:
         importer = HpglImporter(b"not a plot file", Path("bad.plt"))
         assert importer.scan().errors
         result = HpglImporter(b"not a plot file", Path("bad.plt"))
-        doc = result.get_doc_items(PassthroughSpec())
+        doc = result.get_doc_items(ImportSpec(PassthroughSpec()))
         assert doc is not None
         assert doc.payload is None or not doc.payload.items
 

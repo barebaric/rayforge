@@ -143,7 +143,7 @@ class RasterRenderer(Renderer):
 
         # A traced item is treated as a raster for cropping purposes.
         is_vector = segment is not None and not isinstance(
-            segment.vectorization_spec, TraceSpec
+            segment.import_spec.vectorization, TraceSpec
         )
 
         # This logic applies only to non-vector sources that are cropped and

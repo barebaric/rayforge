@@ -19,9 +19,9 @@ from .color import (
     pick_contrasting_color,
 )
 from .group import Group
+from .import_spec import RunOrder
 from .item import DocItem, VisibleMixin
 from .step import Step
-from .vectorization_spec import RunOrder
 from .workflow_registry import workflow_registry
 from .workpiece import WorkPiece
 

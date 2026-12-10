@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
@@ -53,7 +54,7 @@ def vector_workpiece():
     segment = SourceAssetSegment(
         source_asset_uid=source.uid,
         pristine_geometry=combined,
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
         normalization_matrix=Matrix.identity(),
     )
 
@@ -72,7 +73,7 @@ def empty_workpiece():
     segment = SourceAssetSegment(
         source_asset_uid=source.uid,
         pristine_geometry=None,
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
         normalization_matrix=Matrix.identity(),
     )
     wp = WorkPiece(name="raster_wp", source_segment=segment)

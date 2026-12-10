@@ -2,11 +2,11 @@ import logging
 from pathlib import Path
 from typing import ClassVar
 
+from ...core.import_spec import ImportSpec
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
-    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -29,7 +29,7 @@ class PdfImporter(Importer):
 
     Routes the import request to either the Vector strategy (for direct
     path extraction) or the Trace strategy (for rendering and tracing),
-    depending on the provided VectorizationSpec.
+    depending on the vectorization the ImportSpec selects.
     """
 
     label = "PDF files"
@@ -51,21 +51,18 @@ class PdfImporter(Importer):
 
     def get_doc_items(
         self,
-        vectorization_spec: VectorizationSpec | None = None,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec | None = None,
     ) -> ImportResult | None:
-        spec_to_use = vectorization_spec
-        if spec_to_use is None:
-            spec_to_use = PassthroughSpec()
+        import_spec = spec or ImportSpec(PassthroughSpec())
 
-        if isinstance(spec_to_use, TraceSpec):
+        if isinstance(import_spec.vectorization, TraceSpec):
             logger.debug("PdfImporter: Delegating to PdfTraceImporter.")
             delegate = PdfTraceImporter(self.raw_data, self.source_file)
         else:
             logger.debug("PdfImporter: Delegating to PdfVectorImporter.")
             delegate = PdfVectorImporter(self.raw_data, self.source_file)
 
-        import_result = delegate.get_doc_items(spec_to_use, run_order)
+        import_result = delegate.get_doc_items(import_spec)
 
         if (
             import_result
@@ -100,15 +97,14 @@ class PdfImporter(Importer):
     def get_doc_items_for_reimport(
         self,
         existing_source_asset: SourceAsset,
-        vectorization_spec: VectorizationSpec,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec,
     ) -> ImportResult | None:
-        if isinstance(vectorization_spec, TraceSpec):
+        if isinstance(spec.vectorization, TraceSpec):
             delegate = PdfTraceImporter(self.raw_data, self.source_file)
         else:
             delegate = PdfVectorImporter(self.raw_data, self.source_file)
         result = delegate.get_doc_items_for_reimport(
-            existing_source_asset, vectorization_spec, run_order
+            existing_source_asset, spec
         )
         if result:
             result.warnings.extend(self._warnings)

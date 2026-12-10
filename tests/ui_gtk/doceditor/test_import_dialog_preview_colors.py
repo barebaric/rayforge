@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
@@ -41,7 +42,7 @@ def _part(layer_id: str | None) -> WorkPiece:
     if layer_id is not None:
         segment = SourceAssetSegment(
             source_asset_uid="asset",
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
             layer_id=layer_id,
         )
     return WorkPiece(name="Part", source_segment=segment)

@@ -10,11 +10,8 @@ import pytest
 from gi.repository import Gtk
 
 from rayforge.context import get_context
-from rayforge.core.vectorization_spec import (
-    LayerImportMode,
-    PassthroughSpec,
-    RunOrder,
-)
+from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
+from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.doceditor.editor import DocEditor
 from rayforge.image.svg.importer import SvgImporter
 from rayforge.ui_gtk.doceditor.import_dialog import ImportDialog
@@ -49,9 +46,9 @@ def _make_dialog(editor, tmp_path) -> ImportDialog:
     return ImportDialog(Gtk.Window(), editor, path, "image/svg+xml", FEATURES)
 
 
-def _spec(dialog) -> PassthroughSpec:
+def _spec(dialog) -> ImportSpec:
     spec = dialog._get_current_spec()
-    assert isinstance(spec, PassthroughSpec)
+    assert isinstance(spec.vectorization, PassthroughSpec)
     return spec
 
 

@@ -7,6 +7,7 @@ import cairo
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import ProceduralSpec
@@ -55,7 +56,7 @@ def _setup_workpiece_with_context(
     importer: ProceduralImporter,
 ) -> WorkPiece:
     """Helper to run importer and correctly link workpiece to its source."""
-    import_result = importer.get_doc_items(ProceduralSpec())
+    import_result = importer.get_doc_items(ImportSpec(ProceduralSpec()))
     assert import_result is not None, "Importer returned None"
     payload = import_result.payload
     assert payload is not None
@@ -99,7 +100,7 @@ class TestProceduralImporter:
             params=MOCK_PARAMS,
             name="Test Procedural Item",
         )
-        import_result = importer.get_doc_items(ProceduralSpec())
+        import_result = importer.get_doc_items(ImportSpec(ProceduralSpec()))
         assert import_result is not None
         payload = import_result.payload
 
@@ -141,7 +142,7 @@ class TestProceduralImporter:
             params={},
             name="Bad Item",
         )
-        import_result = importer.get_doc_items(ProceduralSpec())
+        import_result = importer.get_doc_items(ImportSpec(ProceduralSpec()))
         assert import_result is not None
         assert import_result.payload is None
         assert import_result.parse_result is None
@@ -189,7 +190,7 @@ class TestProceduralRenderer:
         wp.source_segment = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=ProceduralSpec(),
+            import_spec=ImportSpec(ProceduralSpec()),
         )
         # Mock parent context
         mock_doc = Mock(source_assets={source.uid: source})
@@ -222,7 +223,7 @@ class TestProceduralRenderer:
         wp.source_segment = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=ProceduralSpec(),
+            import_spec=ImportSpec(ProceduralSpec()),
         )
         mock_doc = Mock(source_assets={source.uid: source})
         mock_doc.get_source_asset_by_uid.side_effect = (
@@ -253,7 +254,7 @@ class TestProceduralRenderer:
         wp.source_segment = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=ProceduralSpec(),
+            import_spec=ImportSpec(ProceduralSpec()),
         )
         mock_doc = Mock(source_assets={source.uid: source})
         mock_doc.get_source_asset_by_uid.side_effect = (

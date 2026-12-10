@@ -11,6 +11,7 @@ with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)
     import pyvips
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.vectorization_spec import TraceSpec
 from rayforge.core.workpiece import WorkPiece
@@ -131,7 +132,9 @@ class TestImport:
     @pytest.mark.parametrize("importer_cls, make_data, name", FORMATS)
     def test_trace_creates_workpiece(self, importer_cls, make_data, name):
         data = make_data()
-        result = importer_cls(data, Path(name)).get_doc_items(TraceSpec())
+        result = importer_cls(data, Path(name)).get_doc_items(
+            ImportSpec(TraceSpec())
+        )
         assert result is not None and result.payload is not None
         source = result.payload.source
         assert isinstance(source, SourceAsset)
@@ -149,7 +152,7 @@ class TestImport:
         manifest = importer.scan()
         assert manifest.errors
         result = importer_cls(b"not an image", Path(name)).get_doc_items(
-            TraceSpec()
+            ImportSpec(TraceSpec())
         )
         assert result is not None
         assert result.payload is None
@@ -161,7 +164,7 @@ class TestImport:
     ):
         path = tmp_path / name
         path.write_bytes(make_data())
-        payload = import_file(path, vectorization_spec=TraceSpec())
+        payload = import_file(path, spec=ImportSpec(TraceSpec()))
         assert payload is not None
         assert payload.source.metadata["_importer_class"] == (
             importer_cls.__name__
@@ -179,7 +182,7 @@ class TestImport:
         expected = (WIDTH_PX * 25.4 / 96.0, HEIGHT_PX * 25.4 / 96.0)
         assert importer.scan().natural_size_mm == pytest.approx(expected)
         result = importer_cls(make_data(), Path(name)).get_doc_items(
-            TraceSpec()
+            ImportSpec(TraceSpec())
         )
         assert result is not None and result.payload is not None
         source = result.payload.source
@@ -188,7 +191,7 @@ class TestImport:
     def test_sixteen_bit_tiff_is_traced(self):
         data = _tiff_bytes(sixteen_bit=True)
         result = TiffImporter(data, Path("deep.tif")).get_doc_items(
-            TraceSpec()
+            ImportSpec(TraceSpec())
         )
         assert result is not None and result.payload is not None
         wp = cast(WorkPiece, result.payload.items[0])
@@ -197,7 +200,9 @@ class TestImport:
 
     def test_animated_gif_uses_first_frame(self):
         data = _animated_gif_bytes()
-        result = GifImporter(data, Path("anim.gif")).get_doc_items(TraceSpec())
+        result = GifImporter(data, Path("anim.gif")).get_doc_items(
+            ImportSpec(TraceSpec())
+        )
         assert result is not None and result.payload is not None
         source = result.payload.source
         assert (source.width_px, source.height_px) == (WIDTH_PX, HEIGHT_PX)

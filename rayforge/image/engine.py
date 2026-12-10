@@ -6,11 +6,11 @@ from typing import Any
 from raygeo.geo import Geometry, Matrix
 from raygeo.geo.types import Rect
 
+from ..core.import_spec import ImportSpec
 from ..core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
     TraceSpec,
-    VectorizationSpec,
 )
 from .structures import (
     LayerGeometry,
@@ -192,19 +192,21 @@ class NormalizationEngine:
     def calculate_layout(
         self,
         vec_result: VectorizationResult,
-        spec: VectorizationSpec | None,
+        spec: ImportSpec | None,
     ) -> list[LayoutItem]:
         """
         Calculates the layout plan for creating WorkPieces.
 
         Determines how vector geometry should be positioned and sized in the
-        world based on the VectorizationSpec.
+        world based on the import spec.
 
         Args:
             vec_result: VectorizationResult containing vectorized geometry
                         and source parse metadata.
-            spec: Optional VectorizationSpec specifying layout strategy.
-                  Defaults to PassthroughSpec if None.
+            spec: Optional ImportSpec describing the import. The
+                  vectorization half decides the strategy, and the active
+                  layer selection decides which layers are laid out.
+                  Defaults to a plain passthrough import if None.
 
         Returns:
             List of LayoutItem objects, each representing one WorkPiece
@@ -224,9 +226,10 @@ class NormalizationEngine:
         - Falls back to document_bounds if no layers or geometry
         """
         result = vec_result.source_parse_result
-        spec = spec or PassthroughSpec()
+        spec = spec or ImportSpec(PassthroughSpec())
+        vectorization = spec.vectorization
 
-        if isinstance(spec, TraceSpec):
+        if isinstance(vectorization, TraceSpec):
             # Check if we have any valid geometries
             has_valid_geo = any(
                 geo and not geo.is_empty()
@@ -263,8 +266,8 @@ class NormalizationEngine:
         # are authoritative.
         split_layers = False
         active_layers = None
-        if isinstance(spec, PassthroughSpec):
-            split_layers = spec.layer_source is not LayerSource.FLAT
+        if isinstance(vectorization, PassthroughSpec):
+            split_layers = vectorization.layer_source is not LayerSource.FLAT
             if spec.active_layer_ids:
                 active_layers = set(spec.active_layer_ids)
 

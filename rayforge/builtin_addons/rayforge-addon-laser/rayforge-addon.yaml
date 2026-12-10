@@ -14,7 +14,7 @@ long_description: |
 screenshots:
   - website/static/screenshots/operations-offset-fill.webp
   - website/static/screenshots/step-settings-engrave-general-dither.webp
-api_version: 25
+api_version: 27
 requires:
   - post_processors
 author:

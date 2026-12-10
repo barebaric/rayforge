@@ -713,7 +713,7 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
         segment = self.source_segment
         if segment is None:
             return None
-        spec = segment.vectorization_spec
+        spec = segment.import_spec.vectorization
         if not (
             isinstance(spec, PassthroughSpec)
             and spec.layer_source == LayerSource.COLORS
@@ -1090,8 +1090,8 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
                     return None
 
         # 3. Apply Inversion for traced imports
-        if self.source_segment and self.source_segment.vectorization_spec:
-            vspec = self.source_segment.vectorization_spec
+        if self.source_segment and self.source_segment.import_spec:
+            vspec = self.source_segment.import_spec.vectorization
             if isinstance(vspec, TraceSpec) and vspec.invert:
                 bands = processed_image.bands
                 if bands == 2:
@@ -1803,7 +1803,7 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
                 mtx = self.source_segment.normalization_matrix
                 new_segment = SourceAssetSegment(
                     source_asset_uid=self.source_segment.source_asset_uid,
-                    vectorization_spec=self.source_segment.vectorization_spec,
+                    import_spec=self.source_segment.import_spec,
                     layer_id=self.source_segment.layer_id,
                     pristine_geometry=None,  # Prevents massive array copy
                     normalization_matrix=mtx,

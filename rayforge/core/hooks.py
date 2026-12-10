@@ -3,13 +3,30 @@ import pluggy
 hookspec = pluggy.HookspecMarker("rayforge")
 hookimpl = pluggy.HookimplMarker("rayforge")
 
-MINIMUM_API_VERSION = 25
-PLUGIN_API_VERSION = 26
+MINIMUM_API_VERSION = 27
+PLUGIN_API_VERSION = 27
 
 
 """
 API Changelog
 =============
+
+Version 27
+----------
+An import is described by one ``ImportSpec``
+(``rayforge.core.import_spec``) instead of a bag of arguments.
+``Importer.get_doc_items`` takes it, and the vectorization phase
+receives only ``ImportSpec.vectorization``; the layer selection, the
+workflow mapping and the run order live on the import spec. A segment
+stores the spec that produced it in ``SourceAssetSegment.import_spec``
+instead of ``vectorization_spec``, and older projects are migrated on
+load.
+
+This is a breaking change: ``MINIMUM_API_VERSION`` is raised to 27, so
+addons declaring an older ``api_version`` no longer load. Addons that
+call ``get_doc_items``, subclass ``Importer``, or build a
+``SourceAssetSegment`` must be migrated; after migrating, set
+``api_version: 27`` in the addon manifest.
 
 Version 26
 ----------

@@ -14,18 +14,14 @@ from raygeo.geo import Geometry, Matrix
 
 from ..core.color_preset import get_color_preset_mgr
 from ..core.group import Group
+from ..core.import_spec import ImportSpec, LayerImportMode
 from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step import Step
 from ..core.tab import Tab
 from ..core.undo import Command, ListItemCommand
-from ..core.vectorization_spec import (
-    LayerImportMode,
-    LayerSource,
-    PassthroughSpec,
-    VectorizationSpec,
-)
+from ..core.vectorization_spec import LayerSource, PassthroughSpec
 from ..core.workflow import Workflow, default_workflow
 from ..core.workpiece import WorkPiece
 from ..image import importer_registry
@@ -257,7 +253,7 @@ class _Plan:
     )
 
 
-def _spec_key(spec: VectorizationSpec) -> str:
+def _spec_key(spec: ImportSpec) -> str:
     return json.dumps(spec.to_dict(), sort_keys=True, default=str)
 
 
@@ -427,8 +423,15 @@ class ReloadCmd:
         importer_cls: type[Importer],
         data: bytes,
         path: Path,
-        spec: VectorizationSpec | None,
+        spec: ImportSpec | None,
     ) -> ImportResult:
+        """Runs the import for its parts, never for a workflow.
+
+        A reload keeps the document's own workflows, so the spec's run
+        order -- the only thing that would build one -- is left out.
+        """
+        if spec is not None:
+            spec = replace(spec, run_order=None)
         result = importer_cls(data, path).get_doc_items(spec)
         if not result or not result.payload or not result.payload.source:
             errors = result.errors if result else []
@@ -442,10 +445,14 @@ class ReloadCmd:
         importer_cls: type[Importer],
         data: bytes,
         path: Path,
-        spec: PassthroughSpec,
+        spec: ImportSpec,
     ) -> list[str]:
         manifest = importer_cls(data, path).scan()
-        if spec.layer_source == LayerSource.COLORS:
+        vectorization = spec.vectorization
+        if (
+            isinstance(vectorization, PassthroughSpec)
+            and vectorization.layer_source is LayerSource.COLORS
+        ):
             layers = manifest.color_layers
         else:
             layers = manifest.layers
@@ -457,13 +464,15 @@ class ReloadCmd:
         asset: SourceAsset,
         path: Path,
         data: bytes,
-        spec: VectorizationSpec,
-    ) -> VectorizationSpec:
+        spec: ImportSpec,
+    ) -> ImportSpec:
         """
         If all layers of the old file were imported, the new file's layers
         are all imported too. A chosen subset stays as it is.
         """
-        if not isinstance(spec, PassthroughSpec) or not spec.active_layer_ids:
+        if not isinstance(spec.vectorization, PassthroughSpec):
+            return spec
+        if not spec.active_layer_ids:
             return spec
         old_ids = self._layer_ids(
             importer_cls, asset.original_data, path, spec
@@ -487,7 +496,7 @@ class ReloadCmd:
             if wp.has_edited_boundaries:
                 report.skipped += 1
             elif wp.source_segment:
-                key = _spec_key(wp.source_segment.vectorization_spec)
+                key = _spec_key(wp.source_segment.import_spec)
                 groups[key].append(wp)
 
         new_source = None
@@ -527,7 +536,7 @@ class ReloadCmd:
     ) -> ImportResult:
         segment = workpieces[0].source_segment
         assert segment is not None
-        spec = segment.vectorization_spec
+        spec = segment.import_spec
         new_spec = self._spec_for_new_data(
             importer_cls, asset, path, data, spec
         )
@@ -576,7 +585,7 @@ class ReloadCmd:
     def _adopt_segment(
         fresh: WorkPiece,
         asset: SourceAsset,
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         previous: SourceAssetSegment | None,
     ) -> SourceAssetSegment:
         assert fresh.source_segment is not None
@@ -584,7 +593,7 @@ class ReloadCmd:
         return replace(
             fresh.source_segment,
             source_asset_uid=asset.uid,
-            vectorization_spec=spec,
+            import_spec=spec,
             image_modifier_chain=deepcopy(modifiers),
         )
 
@@ -594,7 +603,7 @@ class ReloadCmd:
         fresh: WorkPiece,
         delta: Matrix,
         asset: SourceAsset,
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         report: ReloadReport,
     ) -> _WorkPieceState:
         matrix = delta @ fresh.matrix
@@ -671,16 +680,14 @@ class ReloadCmd:
         reference: tuple[WorkPiece, Matrix],
         anchor: Matrix,
         asset: SourceAsset,
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         plan: _Plan,
     ) -> None:
         ref_wp, delta = reference
         wp = new.workpiece
         wp.matrix = delta @ anchor @ wp.matrix
         wp.source_segment = self._adopt_segment(wp, asset, spec, None)
-        mode = LayerImportMode.NEW_WORKFLOWS
-        if isinstance(spec, PassthroughSpec):
-            mode = spec.layer_import_mode
+        mode = spec.layer_import_mode
         owner = self._owner_for(ref_wp.parent, new.group_key)
         if owner is not None:
             plan.additions.append((owner, wp))

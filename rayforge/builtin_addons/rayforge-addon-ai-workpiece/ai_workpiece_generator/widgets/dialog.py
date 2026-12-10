@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
@@ -252,7 +253,7 @@ class AIWorkpieceGeneratorDialog(PatchedDialogWindow):
         self._editor.file.load_file_from_path(
             filename=Path(temp_file.name),
             mime_type="image/svg+xml",
-            vectorization_spec=PassthroughSpec(trim_padding=0),
+            spec=ImportSpec(PassthroughSpec(trim_padding=0)),
             position_mm=position_mm,
         )
 

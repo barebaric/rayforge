@@ -12,7 +12,8 @@ from blinker import Signal
 from ..machine.models.machine import Machine
 from ..shared.util.atomic import atomic_write_yaml, load_yaml_with_backup
 from . import config_schema
-from .vectorization_spec import LayerSource, RunOrder
+from .import_spec import RunOrder
+from .vectorization_spec import LayerSource
 
 logger = logging.getLogger(__name__)
 

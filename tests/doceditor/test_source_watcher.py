@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.vectorization_spec import (
     LayerSource,
@@ -38,7 +39,7 @@ def _write(path: Path, width: int, mtime_ns: int) -> None:
 def _import(editor: DocEditor, path: Path) -> SourceAsset:
     importer_cls = importer_registry.get_for_file(path)
     assert importer_cls is not None
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     result = importer_cls(path.read_bytes(), path).get_doc_items(spec)
     assert result is not None and result.payload is not None
     editor.file._finalize_import_on_main_thread(

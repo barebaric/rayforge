@@ -1,6 +1,7 @@
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
@@ -39,7 +40,7 @@ def _add_workpiece(doc_editor, norm_geo: Geometry, name="Logo", pos=(0, 0)):
     segment = SourceAssetSegment(
         source_asset_uid="dummy",
         pristine_geometry=norm_geo,
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
         normalization_matrix=Matrix.identity(),
     )
     wp = WorkPiece(name=name, source_segment=segment)

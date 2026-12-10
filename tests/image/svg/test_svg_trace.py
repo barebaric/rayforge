@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import TraceSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.structures import ParsingResult
@@ -85,7 +86,7 @@ def test_trace_pipeline_integration(
     mock_trace.return_value = [geo]
 
     spec = TraceSpec(threshold=0.5)
-    import_result = trace_importer.get_doc_items(vectorization_spec=spec)
+    import_result = trace_importer.get_doc_items(spec=ImportSpec(spec))
     assert import_result is not None
     payload = import_result.payload
 
@@ -116,7 +117,7 @@ def test_trace_render_failure_handling(trace_importer):
         mock_renderer.render_base_image.return_value = None
 
         import_result = trace_importer.get_doc_items(
-            vectorization_spec=TraceSpec()
+            spec=ImportSpec(TraceSpec())
         )
         assert import_result is not None
         assert len(import_result.errors) > 0

@@ -3,19 +3,20 @@
 from raygeo.geo import Geometry
 
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     PassthroughSpec,
-    RunOrder,
 )
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
 from rayforge.image.structures import SourceLayerInfo
 
 
-def _spec() -> PassthroughSpec:
-    return PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+def _spec() -> ImportSpec:
+    return ImportSpec(
+        PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+    )
 
 
 def _outline() -> Geometry:
@@ -31,7 +32,7 @@ def _outline() -> Geometry:
 def _part(name: str, layer_id: str | None, geometry: Geometry) -> WorkPiece:
     segment = SourceAssetSegment(
         source_asset_uid="asset",
-        vectorization_spec=_spec(),
+        import_spec=_spec(),
         layer_id=layer_id,
         pristine_geometry=geometry,
     )

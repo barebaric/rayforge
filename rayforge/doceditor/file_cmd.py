@@ -28,18 +28,13 @@ from ..context import get_context
 from ..core.doc import Doc
 from ..core.doc_schema import CURRENT_DOC_SCHEMA_VERSION
 from ..core.group import Group
+from ..core.import_spec import ImportSpec, LayerImportMode
 from ..core.item import DocItem, IContentItem
 from ..core.setup import Setup
 from ..core.source_asset import SourceAsset
 from ..core.step import Step
 from ..core.undo import ChangePropertyCommand, ListItemCommand
-from ..core.vectorization_spec import (
-    LayerImportMode,
-    PassthroughSpec,
-    RunOrder,
-    TraceSpec,
-    VectorizationSpec,
-)
+from ..core.vectorization_spec import TraceSpec
 from ..core.workflow import Workflow, default_workflow
 from ..core.workpiece import WorkPiece
 from ..image import (
@@ -265,7 +260,7 @@ class FileCmd:
         file_bytes: bytes,
         filename: str,
         mime_type: str,
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         preview_size_px: int,
     ) -> PreviewResult | None:
         """
@@ -286,7 +281,7 @@ class FileCmd:
         file_bytes: bytes,
         filename: str,
         mime_type: str,
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         preview_size_px: int,
     ) -> PreviewResult | None:
         """Blocking implementation of preview generation."""
@@ -323,7 +318,7 @@ class FileCmd:
         self,
         import_result: ImportResult,
         original_file_bytes: bytes,
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         preview_size_px: int,
     ) -> PreviewResult | None:
         """
@@ -332,6 +327,7 @@ class FileCmd:
         """
         payload = import_result.payload
         parse_result = import_result.parse_result
+        vectorization = spec.vectorization
 
         if not payload or not parse_result:
             return None
@@ -398,7 +394,7 @@ class FileCmd:
             preview_size_px, height=preview_size_px, size="both"
         )
 
-        if isinstance(spec, TraceSpec) and spec.invert:
+        if isinstance(vectorization, TraceSpec) and vectorization.invert:
             bands = preview_vips.bands
             if bands == 2:
                 background = [255]
@@ -435,8 +431,7 @@ class FileCmd:
         self,
         filename: Path,
         mime_type: str | None,
-        vectorization_spec: VectorizationSpec | None,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec | None,
     ) -> ImportResult | None:
         """
         Runs the blocking import function in a background thread and returns
@@ -448,9 +443,7 @@ class FileCmd:
 
         file_data = filename.read_bytes()
         importer = importer_cls(file_data, source_file=filename)
-        return await asyncio.to_thread(
-            importer.get_doc_items, vectorization_spec, run_order
-        )
+        return await asyncio.to_thread(importer.get_doc_items, spec)
 
     def resolve_import_mime_type(
         self, file_path: Path, mime_type: str | None
@@ -700,22 +693,18 @@ class FileCmd:
         return by_layer
 
     @staticmethod
-    def _layer_import_mode(
-        vectorization_spec: VectorizationSpec | None,
-    ) -> LayerImportMode:
+    def _layer_import_mode(spec: ImportSpec | None) -> LayerImportMode:
         """Returns the layer import mode of the given spec."""
         mode = LayerImportMode.NEW_WORKFLOWS
-        if isinstance(vectorization_spec, PassthroughSpec):
-            mode = vectorization_spec.layer_import_mode
+        if spec is not None:
+            mode = spec.layer_import_mode
         return mode
 
     @staticmethod
-    def _target_workflow_uid(
-        vectorization_spec: VectorizationSpec | None,
-    ) -> str | None:
+    def _target_workflow_uid(spec: ImportSpec | None) -> str | None:
         """Returns the workflow an import adds to, if one was picked."""
-        if isinstance(vectorization_spec, PassthroughSpec):
-            return vectorization_spec.target_workflow_uid
+        if spec is not None:
+            return spec.target_workflow_uid
         return None
 
     def _build_steps_for(
@@ -920,7 +909,7 @@ class FileCmd:
         source: SourceAsset | None,
         filename: Path,
         assets: list["IAsset"] | None = None,
-        vectorization_spec: VectorizationSpec | None = None,
+        spec: ImportSpec | None = None,
         source_layers: list[SourceLayerInfo] | None = None,
         workflows: list[Workflow] | None = None,
     ) -> list[Workflow]:
@@ -938,14 +927,14 @@ class FileCmd:
                 self._editor.doc.add_asset(asset)
 
         cmd_name = _("Import {filename}").format(filename=filename.name)
-        mode = self._layer_import_mode(vectorization_spec)
+        mode = self._layer_import_mode(spec)
         return self._commit_items(
             items,
             workflows or [],
             mode,
             cmd_name,
             source_layers,
-            self._target_workflow_uid(vectorization_spec),
+            self._target_workflow_uid(spec),
         )
 
     def _finalize_import_on_main_thread(
@@ -953,7 +942,7 @@ class FileCmd:
         payload: ImportPayload,
         filename: Path,
         position_mm: Point | None,
-        vectorization_spec: VectorizationSpec | None = None,
+        spec: ImportSpec | None = None,
     ):
         """
         Performs the final steps of an import on the main thread.
@@ -978,7 +967,7 @@ class FileCmd:
             payload.source,
             filename,
             payload.assets,
-            vectorization_spec,
+            spec,
             payload.source_layers,
             payload.workflows,
         )
@@ -996,9 +985,8 @@ class FileCmd:
         self,
         filename: Path,
         mime_type: str | None,
-        vectorization_spec: VectorizationSpec | None,
+        spec: ImportSpec | None,
         position_mm: Point | None = None,
-        run_order: RunOrder | None = None,
     ):
         """
         Public, synchronous method to launch a file import in the background.
@@ -1007,21 +995,19 @@ class FileCmd:
         Args:
             filename: Path to the file to import
             mime_type: MIME type of the file
-            vectorization_spec: Configuration for vectorization
-                (None for direct vector import)
+            spec: What the import is asked for, or None to let the
+                importer use its default vectorization.
             position_mm: Optional (x, y) tuple in world coordinates (mm)
                 to center the imported item.
                         If None, items are centered on the workspace.
         """
         logger.debug(
-            f"Loading file: {filename} "
-            f"vectorization_spec: {vectorization_spec} "
-            f"position_mm: {position_mm}"
+            f"Loading file: {filename} spec: {spec} position_mm: {position_mm}"
         )
 
         # This wrapper adapts our clean async method to the TaskManager,
         # which expects a coroutine that accepts a 'ctx' argument.
-        async def wrapper(ctx, fn, mt, vec_spec, pos_mm, order):
+        async def wrapper(ctx, fn, mt, import_spec, pos_mm):
             try:
                 # Update task message for UI feedback
                 ctx.set_message(
@@ -1031,7 +1017,7 @@ class FileCmd:
                 # 1. Run blocking I/O and CPU work in a background thread.
                 mt = self.resolve_import_mime_type(fn, mt)
                 import_result = await self._load_file_async(
-                    fn, mt, vec_spec, order
+                    fn, mt, import_spec
                 )
 
                 # 2. Validate the result.
@@ -1072,7 +1058,7 @@ class FileCmd:
                     try:
                         assert import_result.payload, "Missing import payload"
                         self._finalize_import_on_main_thread(
-                            import_result.payload, fn, pos_mm, vec_spec
+                            import_result.payload, fn, pos_mm, import_spec
                         )
                         if not main_thread_done.done():
                             loop.call_soon_threadsafe(
@@ -1117,20 +1103,19 @@ class FileCmd:
             wrapper,
             filename,
             mime_type,
-            vectorization_spec,
+            spec,
             position_mm,
-            run_order,
             key=f"import-{filename}",
         )
 
     def execute_batch_import(
         self,
         files: list[Path],
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         pos: Point | None,
     ):
         """
-        Imports multiple files using the same vectorization settings.
+        Imports multiple files using the same import settings.
         This spawns individual import tasks for each file.
         """
         for file_path in files:
@@ -1686,7 +1671,7 @@ class FileCmd:
     def reimport_from_source_asset(
         self,
         source_asset: SourceAsset,
-        vectorization_spec: VectorizationSpec,
+        spec: ImportSpec,
         position_mm: Point | None = None,
     ) -> ImportResult | None:
         """
@@ -1715,9 +1700,7 @@ class FileCmd:
             data=source_asset.original_data,
             source_file=source_asset.source_file or Path("Untitled"),
         )
-        import_result = importer.get_doc_items_for_reimport(
-            source_asset, vectorization_spec
-        )
+        import_result = importer.get_doc_items_for_reimport(source_asset, spec)
 
         if not import_result or not import_result.payload:
             return import_result
@@ -1725,7 +1708,7 @@ class FileCmd:
         self._finalize_reimport(
             import_result.payload,
             position_mm,
-            vectorization_spec,
+            spec,
         )
         return import_result
 
@@ -1733,7 +1716,7 @@ class FileCmd:
         self,
         payload: ImportPayload,
         position_mm: Point | None,
-        vectorization_spec: VectorizationSpec | None = None,
+        spec: ImportSpec | None = None,
     ):
         """
         Commit reimported items to the document.
@@ -1745,14 +1728,14 @@ class FileCmd:
         """
         self._position_newly_imported_items(payload.items, position_mm)
 
-        mode = self._layer_import_mode(vectorization_spec)
+        mode = self._layer_import_mode(spec)
         dest_workflows = self._commit_items(
             payload.items,
             [],
             mode,
             _("Re-Import"),
             payload.source_layers,
-            self._target_workflow_uid(vectorization_spec),
+            self._target_workflow_uid(spec),
         )
         if dest_workflows:
             self._editor.step.add_default_steps_for_workflows(dest_workflows)

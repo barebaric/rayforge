@@ -5,6 +5,7 @@ import pytest
 from raygeo.geo import Geometry
 
 from rayforge.core.asset_registry import asset_type_registry
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
@@ -212,7 +213,7 @@ class TestGeometrySvgExporterRoundTrip:
 
         importer = SvgImporter(svg_bytes, Path("test.svg"))
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-        import_result = importer.get_doc_items(vectorization_spec=spec)
+        import_result = importer.get_doc_items(spec=ImportSpec(spec))
 
         assert import_result is not None
         assert import_result.payload is not None
@@ -245,7 +246,7 @@ class TestGeometrySvgExporterRoundTrip:
 
         importer = SvgImporter(svg_bytes, Path("test.svg"))
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-        import_result = importer.get_doc_items(vectorization_spec=spec)
+        import_result = importer.get_doc_items(spec=ImportSpec(spec))
 
         assert import_result is not None
         assert import_result.payload is not None
@@ -277,7 +278,7 @@ class TestGeometrySvgExporterRoundTrip:
 
         importer = SvgImporter(svg_bytes, Path("test.svg"))
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-        import_result = importer.get_doc_items(vectorization_spec=spec)
+        import_result = importer.get_doc_items(spec=ImportSpec(spec))
 
         assert import_result is not None
         assert import_result.payload is not None
@@ -308,7 +309,7 @@ class TestGeometrySvgExporterRoundTrip:
 
         importer = SvgImporter(svg_bytes, Path("test.svg"))
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-        import_result = importer.get_doc_items(vectorization_spec=spec)
+        import_result = importer.get_doc_items(spec=ImportSpec(spec))
 
         assert import_result is not None
         assert import_result.payload is not None
@@ -340,7 +341,7 @@ class TestGeometrySvgExporterRoundTrip:
 
         importer = SvgImporter(svg_bytes, Path("test.svg"))
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-        import_result = importer.get_doc_items(vectorization_spec=spec)
+        import_result = importer.get_doc_items(spec=ImportSpec(spec))
 
         assert import_result is not None
         assert import_result.payload is not None
@@ -375,7 +376,7 @@ class TestGeometrySvgExporterRoundTrip:
 
         importer = SvgImporter(svg_bytes, Path("test.svg"))
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-        import_result = importer.get_doc_items(vectorization_spec=spec)
+        import_result = importer.get_doc_items(spec=ImportSpec(spec))
 
         assert import_result is not None
         assert import_result.payload is not None
@@ -415,7 +416,7 @@ class TestGeometrySvgExporterRoundTrip:
 
         importer = SvgImporter(svg_bytes, Path("test.svg"))
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-        import_result = importer.get_doc_items(vectorization_spec=spec)
+        import_result = importer.get_doc_items(spec=ImportSpec(spec))
 
         assert import_result is not None
         assert import_result.payload is not None

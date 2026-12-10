@@ -13,7 +13,7 @@ long_description: |
   Manage the library in **Settings - Tools**.
 screenshots:
   - website/static/screenshots/app-settings-tools.webp
-api_version: 25
+api_version: 27
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"

@@ -13,6 +13,7 @@ from raygeo.ops.types import CommandType
 import rayforge.machine.driver as driver_module
 from rayforge.context import get_context
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step_registry import step_registry
@@ -91,7 +92,7 @@ def create_test_workpiece_and_source() -> tuple[WorkPiece, SourceAsset]:
     gen_config = SourceAssetSegment(
         source_asset_uid=source.uid,
         pristine_geometry=Geometry(),
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
     )
     workpiece = WorkPiece(name=source_file.name, source_segment=gen_config)
     workpiece.matrix = workpiece.matrix @ Matrix.scale(10, 10)
@@ -895,7 +896,7 @@ class TestMachine:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
         )
         workpiece = WorkPiece(name=source_file.name, source_segment=gen_config)
         workpiece.matrix = workpiece.matrix @ Matrix.scale(10, 10)

@@ -7,6 +7,7 @@ import cairo
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec, TraceSpec
@@ -97,9 +98,7 @@ def import_payload_helper():
         data: bytes, source_file: Path = Path("test.bmp")
     ) -> ImportPayload:
         payload = import_file(
-            source=data,
-            mime_type="image/bmp",
-            vectorization_spec=TraceSpec(),
+            source=data, mime_type="image/bmp", spec=ImportSpec(TraceSpec())
         )
         assert payload is not None, "import_file failed to produce a payload"
         return payload
@@ -454,7 +453,7 @@ class TestBmpRenderer:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=TraceSpec(),
+            import_spec=ImportSpec(TraceSpec()),
         )
         invalid_wp = WorkPiece(name="invalid", source_segment=gen_config)
 

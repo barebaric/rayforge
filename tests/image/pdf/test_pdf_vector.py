@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.pdf.pdf_vector import PdfVectorImporter
@@ -328,7 +329,7 @@ class TestFractionalPageFrame:
         data = create_pdf_with_fractional_page(page_w, page_h)
         importer = PdfVectorImporter(data, Path("fractional.pdf"))
 
-        result = importer.get_doc_items(PassthroughSpec())
+        result = importer.get_doc_items(ImportSpec(PassthroughSpec()))
         assert result is not None
         assert result.payload is not None
         assert result.parse_result is not None
@@ -347,7 +348,7 @@ class TestFractionalPageFrame:
         data = create_pdf_with_fractional_page(page_w, page_h, filled=rects)
         importer = PdfVectorImporter(data, Path("fractional.pdf"))
 
-        result = importer.get_doc_items(PassthroughSpec())
+        result = importer.get_doc_items(ImportSpec(PassthroughSpec()))
         assert result is not None
         assert result.payload is not None
         workpiece = cast(WorkPiece, result.payload.items[0])

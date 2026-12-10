@@ -2,7 +2,7 @@ name: dragknife
 display_name: "Drag Knife"
 description: "Drag knife and tangential knife cutting steps"
 maturity: experimental
-api_version: 25
+api_version: 27
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"

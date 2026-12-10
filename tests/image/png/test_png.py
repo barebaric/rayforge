@@ -6,6 +6,7 @@ import cairo
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import TraceSpec
@@ -42,12 +43,10 @@ def get_pixel_bgra(
 
 
 def _setup_workpiece_with_context(
-    importer: PngImporter, vectorization_spec=None
+    importer: PngImporter, spec: ImportSpec | None = None
 ) -> WorkPiece:
     """Helper to run importer and correctly link workpiece to its source."""
-    import_result = importer.get_doc_items(
-        vectorization_spec=vectorization_spec
-    )
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None, "Importer returned None"
     payload = import_result.payload
     assert payload is not None and payload.items, (
@@ -91,7 +90,7 @@ def bilevel_workpiece(bilevel_png_data: bytes) -> WorkPiece:
     """A WorkPiece created from the bilevel PNG data."""
     importer = PngImporter(bilevel_png_data)
     return _setup_workpiece_with_context(
-        importer, vectorization_spec=TraceSpec()
+        importer, spec=ImportSpec(TraceSpec())
     )
 
 
@@ -99,9 +98,7 @@ def bilevel_workpiece(bilevel_png_data: bytes) -> WorkPiece:
 def color_workpiece(color_png_data: bytes) -> WorkPiece:
     """A WorkPiece created from the color PNG data."""
     importer = PngImporter(color_png_data)
-    wp = _setup_workpiece_with_context(
-        importer, vectorization_spec=TraceSpec()
-    )
+    wp = _setup_workpiece_with_context(importer, spec=ImportSpec(TraceSpec()))
     # Clear the mask geometry to ensure we test the raw color rendering
     # without trace-based masking potentially hiding light pixels.
     assert wp.source_segment is not None
@@ -114,7 +111,7 @@ def grayscale_workpiece(grayscale_png_data: bytes) -> WorkPiece:
     """A WorkPiece created from the grayscale PNG data."""
     importer = PngImporter(grayscale_png_data)
     return _setup_workpiece_with_context(
-        importer, vectorization_spec=TraceSpec()
+        importer, spec=ImportSpec(TraceSpec())
     )
 
 
@@ -247,7 +244,7 @@ class TestPngImporter:
         """
         png_data = request.getfixturevalue(png_data_fixture)
         importer = PngImporter(png_data)
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         payload = import_result.payload
 
@@ -278,7 +275,7 @@ class TestPngImporter:
         """
         importer = PngImporter(color_png_data)
         # Pass None explicitly, expecting success now
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         payload = import_result.payload
 
@@ -289,12 +286,14 @@ class TestPngImporter:
         wp = payload.items[0]
         assert isinstance(wp, WorkPiece)
         assert isinstance(wp.source_segment, SourceAssetSegment)
-        assert isinstance(wp.source_segment.vectorization_spec, TraceSpec)
+        assert isinstance(
+            wp.source_segment.import_spec.vectorization, TraceSpec
+        )
 
     def test_importer_handles_invalid_data(self):
         """Tests importer returns ImportResult with None payload on invalid."""
         importer = PngImporter(b"this is not a png")
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         assert import_result.payload is None
         assert import_result.parse_result is None
@@ -401,7 +400,7 @@ class TestPngRenderer:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=TraceSpec(),
+            import_spec=ImportSpec(TraceSpec()),
         )
         invalid_wp = WorkPiece(name="invalid", source_segment=gen_config)
 

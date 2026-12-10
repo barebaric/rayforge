@@ -6,6 +6,7 @@ from raygeo.geo import Geometry
 
 from rayforge.context import get_context
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
@@ -56,7 +57,7 @@ class TestPipelineContextIntegration:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
         )
         workpiece.source_segment = gen_config
         workpiece.set_size(50, 30)

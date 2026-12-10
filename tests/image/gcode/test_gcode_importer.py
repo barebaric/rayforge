@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 from raygeo.geo import Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image import import_file, importer_registry
@@ -56,7 +57,7 @@ class TestImporter:
     def test_import_creates_workpiece(self):
         result = GcodeImporter(
             SQUARE_INCH, Path("square.gcode")
-        ).get_doc_items(PassthroughSpec())
+        ).get_doc_items(ImportSpec(PassthroughSpec()))
         items = _workpieces(result)
 
         assert len(items) == 1
@@ -96,7 +97,7 @@ class TestImporter:
 
         result = GcodeImporter(
             b"G21 G90\nG0 X0 Y0\n", Path("empty.gcode")
-        ).get_doc_items(PassthroughSpec())
+        ).get_doc_items(ImportSpec(PassthroughSpec()))
         assert result is not None
         assert result.payload is None or not result.payload.items
 

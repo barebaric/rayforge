@@ -14,10 +14,10 @@ import pyvips
 from raygeo.geo import Geometry
 from raygeo.geo.types import Rect
 
+from ..core.import_spec import ImportSpec
 from ..core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
-    RunOrder,
     TraceSpec,
 )
 from .assembler import ItemAssembler
@@ -26,6 +26,8 @@ from .structures import (
     ImportPayload,
     ImportResult,
     ParsingResult,
+    Shape,
+    ShapeGroup,
     SourceLayer,
     VectorizationResult,
 )
@@ -87,6 +89,14 @@ class Importer(ABC):
     5. **Assemble (Phase 5)**: Create the document's items.
        ItemAssembler produces the groups and parts, and -- when the spec
        asks for one -- the workflow with one step per source layer.
+
+    Every entry point takes one ``ImportSpec``, which holds the
+    ``VectorizationSpec`` and the choices that describe the document:
+    which layers to import, how the parts join a workflow, and the order
+    a built workflow runs in. The vectorization phase receives only
+    ``ImportSpec.vectorization``, so what produces the geometry never
+    depends on a document choice; the layer selection narrows the result
+    afterwards.
 
     Phase 5 needs nothing from the application: a layer the file
     configures gives its step its settings, and a colour rule arrives as
@@ -387,37 +397,28 @@ class Importer(ABC):
         parse_result: ParsingResult,
         spec: VectorizationSpec,
     ) -> VectorizationResult:
-        """Vectorize by splitting, filtering and flattening the layers.
+        """Vectorize by splitting and flattening the layers.
 
         Many vector formats arrive as one geometry per layer, and the
         user's spec says what to do with them: keep the layers apart or
-        merge them, drop the ones that were switched off, and project
-        the rest onto Z=0. That is the same work whatever the format,
-        so it lives here rather than in each importer.
+        merge them, and project the rest onto Z=0. That is the same work
+        whatever the format, so it lives here rather than in each
+        importer.
+
+        Which layers are imported is a choice about the document rather
+        than about the vectors, so it is not read here: the pipeline
+        narrows the result afterwards, in ``_apply_layer_selection``.
         """
         split_layers = False
-        active_layers_set = None
         if isinstance(spec, PassthroughSpec):
             split_layers = spec.layer_source is not LayerSource.FLAT
-            if spec.active_layer_ids:
-                active_layers_set = set(spec.active_layer_ids)
-
-        geometries_to_process: dict[str | None, Geometry]
-        if active_layers_set:
-            geometries_to_process = {
-                layer_id: geo
-                for layer_id, geo in self._geometries_by_layer.items()
-                if layer_id in active_layers_set
-            }
-        else:
-            geometries_to_process = self._geometries_by_layer
 
         final_geometries: dict[str | None, Geometry]
         if split_layers:
-            final_geometries = geometries_to_process
+            final_geometries = self._geometries_by_layer
         else:
             merged_geo = Geometry()
-            for geo in geometries_to_process.values():
+            for geo in self._geometries_by_layer.values():
                 merged_geo.extend(geo)
             final_geometries = {None: merged_geo}
 
@@ -427,36 +428,41 @@ class Importer(ABC):
                 for layer_id, geo in final_geometries.items()
             }
 
-        # Hiding a layer narrows the content, so the frame the preview
-        # and the layout engine share has to narrow with it. Otherwise
-        # the background keeps the full frame and the vectors drift.
-        final_parse_result = parse_result
-        if active_layers_set:
-            union_bounds = self._calculate_geometry_union(
-                final_geometries.values()
-            )
-            if union_bounds:
-                final_parse_result = self._update_parse_result_bounds(
-                    parse_result, union_bounds
-                )
-
         return VectorizationResult(
             geometries_by_layer=final_geometries,
-            source_parse_result=final_parse_result,
+            source_parse_result=parse_result,
         )
 
-    @staticmethod
-    def _step_type_of_color(spec: VectorizationSpec):
-        """How a colour resolves to a step class, or None to leave it.
+    def _apply_layer_selection(
+        self,
+        vec_result: VectorizationResult,
+        active_layer_ids: list[str] | None,
+    ) -> VectorizationResult:
+        """Narrows a vectorized result to the layers that are imported.
 
-        The user's colour rules live in the application rather than the
-        file, so the importer cannot read them. It publishes the answer
-        it can: the colour a layer came from. The application attaches
-        the lookup through ``set_color_rule_lookup``.
+        Hiding a layer narrows the content, so the frame the preview and
+        the layout engine share has to narrow with it. Otherwise the
+        background keeps the full frame and the vectors drift. Geometry
+        that belongs to no layer cannot be switched off, so it stays.
         """
-        if not isinstance(spec, PassthroughSpec):
-            return None
-        return spec.step_type_of_color
+        if not active_layer_ids:
+            return vec_result
+        active = set(active_layer_ids)
+        geometries = {
+            layer_id: geometry
+            for layer_id, geometry in vec_result.geometries_by_layer.items()
+            if layer_id is None or layer_id in active
+        }
+        vec_result.geometries_by_layer = geometries
+        vec_result.nodes = _prune_to_layers(
+            vec_result.nodes, vec_result.layer_node_ids, active
+        )
+        union_bounds = self._calculate_geometry_union(geometries.values())
+        if union_bounds:
+            vec_result.source_parse_result = self._update_parse_result_bounds(
+                vec_result.source_parse_result, union_bounds
+            )
+        return vec_result
 
     @staticmethod
     def _calculate_geometry_union(
@@ -602,22 +608,22 @@ class Importer(ABC):
 
     def _run_pipeline(
         self,
-        vectorization_spec: VectorizationSpec,
+        spec: ImportSpec,
         source_asset: SourceAsset,
         parse_result: ParsingResult | None = None,
-        run_order: RunOrder | None = None,
     ) -> ImportResult:
         """
         Shared phases 2–5 of the import pipeline.
 
         Args:
-            vectorization_spec: Resolved spec (never None).
-            run_order: The order the built workflow runs in, or None when
-                the import contributes no workflow.
+            spec: Resolved import spec (never None). The vectorization
+                phase sees only its ``vectorization`` attribute; the
+                selection and the document choices stay here.
             source_asset: The asset to reference in assembled items.
             parse_result: Optional pre-computed parse result.  When
                 omitted (or None) parse() is called automatically.
         """
+        vectorization_spec = spec.vectorization
         self._vectorization_spec = vectorization_spec
 
         # Phase 2: Parse (unless caller already did)
@@ -632,9 +638,9 @@ class Importer(ABC):
             )
 
         # Phase 3: Vectorize
-        spec = self._vectorization_spec
-
-        if not parse_result.layers and isinstance(spec, TraceSpec):
+        if not parse_result.layers and isinstance(
+            vectorization_spec, TraceSpec
+        ):
             return ImportResult(
                 payload=ImportPayload(source=source_asset, items=[]),
                 parse_result=parse_result,
@@ -646,8 +652,11 @@ class Importer(ABC):
                 errors=self._errors,
             )
 
-        vec_result = self.vectorize(parse_result, spec)
-        self._repair_outlines(vec_result, spec, parse_result)
+        vec_result = self.vectorize(parse_result, vectorization_spec)
+        vec_result = self._apply_layer_selection(
+            vec_result, spec.active_layer_ids
+        )
+        self._repair_outlines(vec_result, vectorization_spec, parse_result)
 
         # Phase 4: Layout
         engine = NormalizationEngine()
@@ -683,8 +692,6 @@ class Importer(ABC):
                     vec_result.source_parse_result.layers
                 )
             ],
-            run_order=run_order,
-            step_type_of=self._step_type_of_color(spec),
         )
 
         payload = ImportPayload(
@@ -705,8 +712,7 @@ class Importer(ABC):
 
     def get_doc_items(
         self,
-        vectorization_spec: VectorizationSpec | None = None,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec | None = None,
     ) -> ImportResult | None:
         """
         Template method that orchestrates the full five-phase import pipeline.
@@ -726,10 +732,10 @@ class Importer(ABC):
         - vectorization_result: Native Coordinates
 
         Args:
-            vectorization_spec: Optional VectorizationSpec. If None, a smart
-                              default is chosen based on importer features
-                              (PassthroughSpec for direct vector,
-                              TraceSpec for bitmap tracing).
+            spec: Optional ImportSpec. If None, the import is performed
+                  with the importer's default vectorization (PassthroughSpec
+                  for direct vector, TraceSpec for bitmap tracing) and no
+                  document-level choices.
 
         Returns:
             ImportResult containing the final payload and all intermediate
@@ -742,8 +748,8 @@ class Importer(ABC):
         ImportResult. It handles failures gracefully, returning partial
         results where possible.
         """
-        spec = vectorization_spec or self._resolve_default_spec()
-        self._vectorization_spec = spec
+        import_spec = spec or ImportSpec(self._resolve_default_spec())
+        self._vectorization_spec = import_spec.vectorization
 
         # Phase 2: Parse (once, reused below)
         parse_result = self.parse()
@@ -759,7 +765,7 @@ class Importer(ABC):
         source_asset = self.create_source_asset(parse_result)
         self._stamp_importer_identity(source_asset)
 
-        return self._run_pipeline(spec, source_asset, parse_result, run_order)
+        return self._run_pipeline(import_spec, source_asset, parse_result)
 
     def _post_process_payload(self, payload: ImportPayload) -> ImportPayload:
         """
@@ -772,8 +778,7 @@ class Importer(ABC):
     def get_doc_items_for_reimport(
         self,
         existing_source_asset: SourceAsset,
-        vectorization_spec: VectorizationSpec,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec,
     ) -> ImportResult | None:
         """
         Re-run the import pipeline using an existing SourceAsset.
@@ -781,9 +786,69 @@ class Importer(ABC):
         Skips source-asset creation (Phase 2b) and reuses the existing
         SourceAsset so the UID stays stable.  The new segments will
         reference the same asset UID.
+
+        A reimport replaces parts in place and never contributes a
+        workflow, so the spec's run order is not part of it.
         """
         return self._run_pipeline(
-            vectorization_spec,
+            replace(spec, run_order=None),
             existing_source_asset,
-            run_order=run_order,
         )
+
+
+def _prune_to_layers(
+    nodes: list[ShapeGroup | Shape],
+    layer_node_ids: dict[str | None, list[str]],
+    active: set[str],
+) -> list[ShapeGroup | Shape]:
+    """The nodes the given layers still cover.
+
+    A node a deselected layer was the only cover of is dropped, and a
+    group when nothing inside it is left. The tree is otherwise
+    untouched, so deselecting a layer removes geometry without
+    regrouping anything. A node no layer names is kept: it belongs to
+    the import rather than to a layer that can be switched off.
+    """
+    layers_of: dict[str, set[str | None]] = {}
+    for layer_id, node_ids in layer_node_ids.items():
+        for node_id in node_ids:
+            layers_of.setdefault(node_id, set()).add(layer_id)
+    pruned: list[ShapeGroup | Shape] = []
+    for node in nodes:
+        visible = _prune_node(node, active, layers_of)
+        if visible is not None:
+            pruned.append(visible)
+    return pruned
+
+
+def _prune_node(
+    node: ShapeGroup | Shape,
+    active: set[str],
+    layers_of: dict[str, set[str | None]],
+) -> ShapeGroup | Shape | None:
+    """One node, kept only where an active layer covers it."""
+    node_id = node.shape_id if isinstance(node, Shape) else node.group_id
+    covering = layers_of.get(node_id)
+    if covering and all(
+        layer_id is not None and layer_id not in active
+        for layer_id in covering
+    ):
+        return None
+    if isinstance(node, Shape):
+        return node
+    if not node.children:
+        # A group that draws nothing is still a group the file states,
+        # so it is kept rather than pruned as if its content were hidden.
+        return node
+    children = [
+        kept
+        for child in node.children
+        if (kept := _prune_node(child, active, layers_of)) is not None
+    ]
+    if not children:
+        return None
+    if len(children) == len(node.children):
+        return node
+    return ShapeGroup(
+        group_id=node.group_id, name=node.name, children=children
+    )

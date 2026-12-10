@@ -16,6 +16,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from raygeo.geo import Matrix
 
 from ...context import get_context
+from ...core.import_spec import ImportSpec
 from ...core.source_asset import SourceAsset
 from ...core.stock import StockItem
 from ...core.stock_asset import StockAsset
@@ -269,7 +270,7 @@ class DragDropCmd:
         else:
             editor = self.main_window.doc_editor
             result = editor.file.reimport_from_source_asset(
-                asset, PassthroughSpec(), position_mm
+                asset, ImportSpec(PassthroughSpec()), position_mm
             )
             if result and result.payload and result.payload.items:
                 return self._extract_first_workpiece(result.payload.items)

@@ -4,12 +4,11 @@ import pytest
 from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
-    RunOrder,
 )
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
@@ -30,7 +29,7 @@ def source():
 
 @pytest.fixture
 def spec():
-    return PassthroughSpec()
+    return ImportSpec(PassthroughSpec())
 
 
 @pytest.fixture
@@ -75,6 +74,7 @@ def test_a_layerless_import_builds_no_workflow(
     assembler, source, spec, mock_geo
 ):
     """A file with no layers leaves the workflow to the caller."""
+    spec = ImportSpec(PassthroughSpec(), run_order=RunOrder.LAYER_BY_LAYER)
     plan = [
         LayoutItem(
             world_matrix=Matrix.identity(),
@@ -89,7 +89,6 @@ def test_a_layerless_import_builds_no_workflow(
         spec,
         "TestFile",
         {"some_layer": mock_geo},
-        run_order=RunOrder.LAYER_BY_LAYER,
     )
 
     assert len(items) == 1
@@ -101,7 +100,10 @@ def test_a_flat_import_leaves_the_workflow_to_the_caller(
     assembler, source, mock_geo
 ):
     """Flat import merges the layers, so the file gives no steps."""
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.FLAT),
+        run_order=RunOrder.LAYER_BY_LAYER,
+    )
     plan = [
         LayoutItem(
             layer_ids=["LayerA"],
@@ -117,7 +119,6 @@ def test_a_flat_import_leaves_the_workflow_to_the_caller(
         spec,
         "TestFile",
         {"LayerA": mock_geo},
-        run_order=RunOrder.LAYER_BY_LAYER,
     )
 
     assert len(items) == 1
@@ -132,7 +133,9 @@ def test_split_layers_creation(assembler, source, mock_geo):
     """
     mock_geo_a = MagicMock(spec=Geometry)
     mock_geo_b = MagicMock(spec=Geometry)
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+    spec = ImportSpec(
+        PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+    )
     plan = [
         LayoutItem(
             layer_ids=["LayerA"],
@@ -177,7 +180,9 @@ def test_split_layers_creation(assembler, source, mock_geo):
 
 def test_grouped_items_stay_in_one_group(assembler, source):
     """A block spanning layers stays a single group."""
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+    spec = ImportSpec(
+        PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+    )
     loose = Geometry()
     loose.move_to(0, 0)
     loose.line_to(5, 5)
@@ -247,7 +252,7 @@ def test_grouped_items_stay_in_one_group(assembler, source):
 
 
 def test_flattened_groups_stay_at_the_top_level(assembler, source):
-    spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
     block = Geometry()
     block.move_to(10, 10)
     block.line_to(20, 20)
@@ -304,7 +309,9 @@ def _colors_by_layer(
     """
     plan = [_layer_item(layer_id) for layer_id in active]
     geometries = {layer_id: MagicMock(spec=Geometry) for layer_id in active}
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+    spec = ImportSpec(
+        PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+    )
 
     _, _workflows, source_layers = assembler.create_items(
         source,
@@ -361,7 +368,9 @@ def test_an_explicit_layer_color_wins(assembler, source):
         _layer_item("B"),
     ]
     geometries = {"A": MagicMock(spec=Geometry), "B": MagicMock(spec=Geometry)}
-    spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+    spec = ImportSpec(
+        PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+    )
 
     _, _workflows, source_layers = assembler.create_items(
         source,

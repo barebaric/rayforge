@@ -3,9 +3,10 @@ import logging
 import mimetypes
 from pathlib import Path
 
+from ..core.import_spec import ImportSpec
 from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
-from ..core.vectorization_spec import PassthroughSpec, VectorizationSpec
+from ..core.vectorization_spec import PassthroughSpec
 from ..core.workpiece import WorkPiece
 from .base_exporter import BaseExporter
 from .base_importer import (
@@ -112,7 +113,7 @@ def import_file_from_bytes(
     file_data: bytes,
     source_file_name: str,
     mime_type: str,
-    vectorization_spec: VectorizationSpec | None = None,
+    spec: ImportSpec | None = None,
 ) -> ImportPayload | None:
     """
     Imports a file from raw byte data. Used for previews and in-memory
@@ -122,7 +123,8 @@ def import_file_from_bytes(
         file_data: The raw bytes of the file.
         source_file_name: The original name of the file (for context).
         mime_type: The MIME type to determine the importer.
-        vectorization_spec: An optional VectorizationSpec for vectorization.
+        spec: An optional ImportSpec. None lets the importer use its
+              default vectorization and document choices.
 
     Returns:
         An ImportPayload or None on failure.
@@ -141,7 +143,7 @@ def import_file_from_bytes(
         importer = importer_class(file_data, source_file=source_file)
 
         # If no spec is given (e.g., initial preview), default to Passthrough
-        spec_to_use = vectorization_spec or PassthroughSpec()
+        spec_to_use = spec or ImportSpec(PassthroughSpec())
 
         import_result = importer.get_doc_items(spec_to_use)
 
@@ -167,7 +169,7 @@ def import_file_from_bytes(
 def import_file(
     source: Path | bytes,
     mime_type: str | None = None,
-    vectorization_spec: VectorizationSpec | None = None,
+    spec: ImportSpec | None = None,
 ) -> ImportPayload | None:
     """
     A high-level convenience function to import a file from a path or raw
@@ -181,7 +183,8 @@ def import_file(
     Args:
         source: The pathlib.Path to the file or the raw bytes data.
         mime_type: An optional MIME type to force a specific importer.
-        vectorization_spec: An optional VectorizationSpec for vectorization.
+        spec: An optional ImportSpec. None lets the importer use its
+              default vectorization and document choices.
 
     Returns:
         An ImportPayload containing the source and doc items, or None if
@@ -225,7 +228,7 @@ def import_file(
     # 3. Execute importer
     try:
         importer = importer_class(file_data, source_file=source_file)
-        import_result = importer.get_doc_items(vectorization_spec)
+        import_result = importer.get_doc_items(spec)
         # Unpack the result to return only the payload, maintaining the API
         return import_result.payload if import_result else None
     except Exception as e:

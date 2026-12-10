@@ -9,10 +9,10 @@ from raygeo.geo import Geometry, Matrix
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.tab import Tab
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
     TraceSpec,
@@ -74,15 +74,15 @@ def _import(editor: DocEditor, path: Path, spec=None) -> SourceAsset:
     return result.payload.source
 
 
-def _flatten_spec() -> PassthroughSpec:
-    return PassthroughSpec(layer_source=LayerSource.FLAT)
+def _flatten_spec() -> ImportSpec:
+    return ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
 
 
-def _color_spec(active=None) -> PassthroughSpec:
-    return PassthroughSpec(
+def _color_spec(active=None) -> ImportSpec:
+    return ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         active_layer_ids=active,
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
-        layer_source=LayerSource.COLORS,
     )
 
 
@@ -229,7 +229,7 @@ class TestReloadKeepsSettings:
         wp.source_segment.image_modifier_chain = [{"name": "Invert"}]
         uid, parent = wp.uid, wp.parent
         old_width = wp.natural_width_mm
-        old_spec = wp.source_segment.vectorization_spec
+        old_spec = wp.source_segment.import_spec
 
         _write(path, PAGE_80, WIDE_RED_RECT)
         editor.reload.reload_source(asset)
@@ -241,10 +241,7 @@ class TestReloadKeepsSettings:
         assert wp.source_segment is not None
         assert wp.source_segment.source_asset_uid == asset.uid
         assert wp.source_segment.image_modifier_chain == [{"name": "Invert"}]
-        assert (
-            wp.source_segment.vectorization_spec.to_dict()
-            == old_spec.to_dict()
-        )
+        assert wp.source_segment.import_spec.to_dict() == old_spec.to_dict()
         assert wp.natural_width_mm > old_width + 9
 
     def test_source_asset_takes_new_data(self, editor, tmp_path):
@@ -504,7 +501,7 @@ class TestReloadBitmap:
         self, editor, tmp_path
     ):
         path = _write_png(tmp_path / "a.png", [(20, 20, 40)])
-        spec = TraceSpec(threshold=0.42, auto_threshold=False)
+        spec = ImportSpec(TraceSpec(threshold=0.42, auto_threshold=False))
         asset = _import(editor, path, spec)
         (wp,) = _workpieces_of(editor.doc, asset)
         _transform(wp, Matrix.translation(10, 10) @ Matrix.rotation(15))
@@ -516,9 +513,7 @@ class TestReloadBitmap:
 
         assert report.updated == 1
         assert wp.source_segment is not None
-        assert wp.source_segment.vectorization_spec.to_dict() == (
-            spec.to_dict()
-        )
+        assert wp.source_segment.import_spec.to_dict() == spec.to_dict()
         new_world = wp.get_world_geometry()
         assert new_world is not None
         _assert_contained(old_world, new_world, tol=0.05)
@@ -566,8 +561,10 @@ def _copy_grouped_dxf(name: str, path: Path) -> Path:
     return path
 
 
-def _new_workflows_spec() -> PassthroughSpec:
-    return PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+def _new_workflows_spec() -> ImportSpec:
+    return ImportSpec(
+        PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+    )
 
 
 def _inner_piece(doc: Doc, asset: SourceAsset) -> WorkPiece:

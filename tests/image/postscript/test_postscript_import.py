@@ -7,6 +7,7 @@ from typing import cast
 import cairo
 import pytest
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.vectorization_spec import PassthroughSpec, TraceSpec
 from rayforge.core.workpiece import WorkPiece
@@ -99,7 +100,7 @@ class TestIllustrator:
         assert importer.scan().errors == []
 
         result = AiImporter(data, Path("logo.ai")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         items = _items(result)
         assert items
@@ -113,7 +114,7 @@ class TestIllustrator:
     def test_pdf_compatible_file_can_be_traced(self, no_ghostscript):
         result = AiImporter(
             _pdf_compatible_ai(), Path("logo.ai")
-        ).get_doc_items(TraceSpec())
+        ).get_doc_items(ImportSpec(TraceSpec()))
         assert _items(result)
 
     def test_legacy_file_without_ghostscript_explains(self, no_ghostscript):
@@ -124,7 +125,7 @@ class TestIllustrator:
         assert "Ghostscript" in errors[0]
 
         result = AiImporter(LEGACY_AI_DATA, Path("old.ai")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         assert result is not None
         assert result.payload is None
@@ -133,7 +134,7 @@ class TestIllustrator:
     @needs_gs
     def test_legacy_file_is_converted_with_ghostscript(self):
         result = AiImporter(LEGACY_AI_DATA, Path("old.ai")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         assert _items(result)
         assert _source(result).original_data.startswith(b"%PDF")
@@ -157,7 +158,7 @@ class TestEps:
         assert "Ghostscript" in manifest.errors[0]
 
         result = EpsImporter(EPS_DATA, Path("logo.eps")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         assert result is not None
         assert result.payload is None
@@ -174,7 +175,7 @@ class TestEps:
     @needs_gs
     def test_vectors_are_imported(self):
         result = EpsImporter(EPS_DATA, Path("logo.eps")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         items = _items(result)
         assert len(items) >= 1
@@ -194,7 +195,7 @@ class TestEps:
     @needs_gs
     def test_source_remembers_the_original_eps_file(self):
         result = EpsImporter(EPS_DATA, Path("logo.eps")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         source = _source(result)
         assert source.original_data != EPS_DATA
@@ -206,32 +207,38 @@ class TestEps:
     def test_reimport_keeps_the_original_fingerprint(self):
         source = _source(
             EpsImporter(EPS_DATA, Path("logo.eps")).get_doc_items(
-                PassthroughSpec()
+                ImportSpec(PassthroughSpec())
             )
         )
         importer = EpsImporter(source.original_data, Path("logo.eps"))
-        again = importer.get_doc_items_for_reimport(source, PassthroughSpec())
+        again = importer.get_doc_items_for_reimport(
+            source, ImportSpec(PassthroughSpec())
+        )
         assert again is not None
         assert source.matches_source_file(EPS_DATA)
 
     def test_pdf_compatible_ai_fingerprint_is_the_file(self, no_ghostscript):
         data = _pdf_compatible_ai()
         source = _source(
-            AiImporter(data, Path("logo.ai")).get_doc_items(PassthroughSpec())
+            AiImporter(data, Path("logo.ai")).get_doc_items(
+                ImportSpec(PassthroughSpec())
+            )
         )
         assert source.matches_source_file(data)
 
     @needs_gs
     def test_reimport_does_not_need_ghostscript(self, monkeypatch):
         result = EpsImporter(EPS_DATA, Path("logo.eps")).get_doc_items(
-            PassthroughSpec()
+            ImportSpec(PassthroughSpec())
         )
         source = _source(result)
         monkeypatch.setattr(ghostscript, "find_ghostscript", lambda: None)
         ghostscript.clear_cache()
 
         importer = EpsImporter(source.original_data, Path("logo.eps"))
-        again = importer.get_doc_items_for_reimport(source, PassthroughSpec())
+        again = importer.get_doc_items_for_reimport(
+            source, ImportSpec(PassthroughSpec())
+        )
         assert again is not None
         assert again.errors == []
 

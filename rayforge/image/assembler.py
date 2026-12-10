@@ -8,6 +8,7 @@ from raygeo.geo.types import Rect
 
 from ..core.color import pick_unused_color
 from ..core.group import Group
+from ..core.import_spec import ImportSpec, RunOrder
 from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
@@ -15,8 +16,6 @@ from ..core.step_registry import step_registry
 from ..core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
-    RunOrder,
-    VectorizationSpec,
 )
 from ..core.workflow import Workflow, WorkflowByStep
 from ..core.workflow_registry import workflow_registry
@@ -229,25 +228,24 @@ class ItemAssembler:
         self,
         source_asset: SourceAsset,
         layout_plan: list[LayoutItem],
-        spec: VectorizationSpec,
+        spec: ImportSpec,
         source_name: str,
         geometries: dict[str | None, Geometry],
         document_bounds: Rect | None = None,
         layers: list[SourceLayer] | None = None,
-        run_order: RunOrder | None = None,
-        step_type_of: Callable[[str], str | None] | None = None,
     ) -> tuple[list[DocItem], list[Workflow], list[SourceLayerInfo]]:
         """
         Creates the document's items from the layout plan.
 
         Instantiates groups and parts from the LayoutItem tree the
-        NormalizationEngine calculated, and -- when a run order is given
-        -- the workflow those parts belong to, with one step per source
-        layer.
+        NormalizationEngine calculated, and -- when the spec's run order
+        is set -- the workflow those parts belong to, with one step per
+        source layer.
 
-        ``run_order`` decides the workflow's class. None means this
-        import contributes no workflow -- a traced bitmap has no layers
-        to build steps from -- and the caller places its parts instead.
+        The spec's run order decides the workflow's class. None means
+        this import contributes no workflow -- a traced bitmap has no
+        layers to build steps from -- and the caller places its parts
+        instead.
 
         Coordinate System:
         ------------------
@@ -265,17 +263,16 @@ class ItemAssembler:
             layout_plan: List of LayoutItem configurations from
                          NormalizationEngine. Each contains transformation
                          matrices and crop windows.
-            spec: VectorizationSpec describing the vectorization approach.
+            spec: ImportSpec describing the import. Its vectorization half
+                  decides how the layers are read, its run order whether a
+                  workflow is built, and its colour-rule lookup which step
+                  class a colour gets.
             source_name: Base name for the resulting DocItems.
             geometries: Dict of Geometry objects keyed by layer ID.
                         Geometry is in Native Coordinates.
             document_bounds: Optional document bounds in Native Coordinates.
                             Used for debugging and reference.
             layers: What each source layer is called and holds.
-            run_order: The order the built workflow runs in, or None to
-                       build no workflow.
-            step_type_of: Resolves a colour to the step class a colour
-                          rule gives it, for a color-keyed import.
             layer_order: Every source layer of the file, in the order the
                          source defines them, active or not. A layer's
                          color is assigned from this order rather than
@@ -362,7 +359,7 @@ class ItemAssembler:
 
             segment = SourceAssetSegment(
                 source_asset_uid=source_asset.uid,
-                vectorization_spec=spec,
+                import_spec=spec,
                 layer_id=placement_layer,
                 pristine_geometry=geo,
                 normalization_matrix=item.normalization_matrix,
@@ -443,20 +440,23 @@ class ItemAssembler:
         )
         # A colour split names its layers after the colour it found, so
         # a step built from one can be named after its operation instead.
-        name_is_color = (
-            isinstance(spec, PassthroughSpec)
-            and spec.layer_source is LayerSource.COLORS
+        vectorization = spec.vectorization
+        layer_source = (
+            vectorization.layer_source
+            if isinstance(vectorization, PassthroughSpec)
+            else None
         )
+        name_is_color = layer_source is LayerSource.COLORS
         for info in source_layers:
             info.name_is_color = name_is_color
-        flat = (
-            isinstance(spec, PassthroughSpec)
-            and spec.layer_source is LayerSource.FLAT
-        )
+        flat = layer_source is LayerSource.FLAT
         workflows: list[Workflow] = []
-        if run_order is not None and not flat:
+        if spec.run_order is not None and not flat:
             plan = self.plan_workflow(
-                items, source_layers, run_order, step_type_of
+                items,
+                source_layers,
+                spec.run_order,
+                spec.step_type_of_color,
             )
             # A file with no layers has no steps to build. Returning no
             # workflow lets the caller assign the imported parts, which

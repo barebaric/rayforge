@@ -6,8 +6,8 @@ import pytest
 from raygeo.geo import Arc, Bezier, Geometry, Matrix
 
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
 )
@@ -109,7 +109,7 @@ def _setup_workpiece_with_context(
     """
     # Force a merge for simplicity in single-entity tests
     spec = PassthroughSpec(layer_source=LayerSource.FLAT)
-    import_result = importer.get_doc_items(vectorization_spec=spec)
+    import_result = importer.get_doc_items(spec=ImportSpec(spec))
     if (
         not import_result
         or not import_result.payload
@@ -248,23 +248,22 @@ class TestDXFImporterContract:
         assert None in vec_result.geometries_by_layer
         assert isinstance(vec_result.geometries_by_layer[None], Geometry)
 
-    def test_vectorize_with_layer_selection(
+    def test_layer_selection_narrows_the_vectors(
         self, multi_layer_dxf_importer: DxfImporter
     ):
-        """Tests that vectorize() respects layer selection."""
-        parse_result = multi_layer_dxf_importer.parse()
-        assert parse_result is not None
-
-        spec = PassthroughSpec(
+        """The import narrows the vectors to the selected layers."""
+        spec = ImportSpec(
+            PassthroughSpec(),
             active_layer_ids=["Layer1", "Layer3"],
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
-        vec_result = multi_layer_dxf_importer.vectorize(parse_result, spec)
+        result = multi_layer_dxf_importer.get_doc_items(spec)
 
-        assert vec_result is not None
-        assert "Layer1" in vec_result.geometries_by_layer
-        assert "Layer3" in vec_result.geometries_by_layer
-        assert "Layer2" not in vec_result.geometries_by_layer
+        assert result is not None and result.vectorization_result
+        geometries = result.vectorization_result.geometries_by_layer
+        assert "Layer1" in geometries
+        assert "Layer3" in geometries
+        assert "Layer2" not in geometries
 
     def test_create_source_asset(self, line_dxf_importer):
         """Tests that create_source_asset() returns SourceAsset."""
@@ -282,9 +281,7 @@ class TestDXFImporterContract:
 # Test cases
 class TestDXFImporter:
     def test_empty_dxf(self, empty_dxf_importer):
-        import_result = empty_dxf_importer.get_doc_items(
-            vectorization_spec=None
-        )
+        import_result = empty_dxf_importer.get_doc_items(spec=None)
         assert import_result is not None
         assert import_result.payload.source is not None
         assert len(import_result.payload.items) == 0
@@ -393,7 +390,7 @@ class TestDXFImporter:
     def test_invalid_dxf_handling(self):
         invalid_dxf = b"invalid dxf content"
         importer = DxfImporter(invalid_dxf)
-        import_result = importer.get_doc_items(vectorization_spec=None)
+        import_result = importer.get_doc_items(spec=None)
         assert import_result is not None
         assert import_result.payload is None
         assert import_result.parse_result is None
@@ -405,7 +402,7 @@ class TestDXFImporter:
         # Force merge
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = circle_dxf_importer_from_file.get_doc_items(
-            vectorization_spec=spec
+            spec=ImportSpec(spec)
         )
         assert import_result is not None
         payload = import_result.payload
@@ -478,7 +475,7 @@ class TestDXFImporter:
         # Force merge
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = acdbcircle_dxf_importer_from_file.get_doc_items(
-            vectorization_spec=spec
+            spec=ImportSpec(spec)
         )
         assert import_result is not None
         payload = import_result.payload
@@ -502,7 +499,7 @@ class TestDXFImporter:
         # Force a merge strategy to test the original intent of the test
         spec = PassthroughSpec(layer_source=LayerSource.FLAT)
         import_result = multi_layer_dxf_importer.get_doc_items(
-            vectorization_spec=spec
+            spec=ImportSpec(spec)
         )
         assert import_result is not None
         payload = import_result.payload
@@ -522,13 +519,12 @@ class TestDXFImporter:
         """Test that layer selection works correctly for multi-layer DXF."""
 
         # Import only Layer1 and Layer3, creating separate layers
-        spec = PassthroughSpec(
+        spec = ImportSpec(
+            PassthroughSpec(),
             active_layer_ids=["Layer1", "Layer3"],
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
-        import_result = multi_layer_dxf_importer.get_doc_items(
-            vectorization_spec=spec
-        )
+        import_result = multi_layer_dxf_importer.get_doc_items(spec=spec)
         assert import_result is not None
         payload = import_result.payload
         assert payload is not None
@@ -656,12 +652,14 @@ class TestDXFBlockLayers:
     ):
         parse_result = block_layer_dxf_importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(
+        spec = ImportSpec(
+            PassthroughSpec(),
             active_layer_ids=["LAYER_B"],
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
-        vec_result = block_layer_dxf_importer.vectorize(parse_result, spec)
-        geo = vec_result.geometries_by_layer["LAYER_B"]
+        result = block_layer_dxf_importer.get_doc_items(spec)
+        assert result and result.vectorization_result
+        geo = result.vectorization_result.geometries_by_layer["LAYER_B"]
         assert not geo.is_empty()
         x1, _y1, x2, _y2 = geo.rect()
         assert (x2 - x1) == pytest.approx(10.0)
@@ -673,15 +671,16 @@ class TestDXFBlockLayers:
         counts = {layer.id: layer.feature_count for layer in manifest.layers}
         assert counts.get("LAYER_A") == 1
 
-        parse_result = block_layer0_dxf_importer.parse()
-        assert parse_result is not None
-        spec = PassthroughSpec(
+        spec = ImportSpec(
+            PassthroughSpec(),
             active_layer_ids=["LAYER_A"],
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
-        vec_result = block_layer0_dxf_importer.vectorize(parse_result, spec)
-        assert not vec_result.geometries_by_layer["LAYER_A"].is_empty()
-        assert "0" not in vec_result.geometries_by_layer
+        result = block_layer0_dxf_importer.get_doc_items(spec)
+        assert result and result.vectorization_result
+        geometries = result.vectorization_result.geometries_by_layer
+        assert not geometries["LAYER_A"].is_empty()
+        assert "0" not in geometries
 
 
 class TestDXFBlockTransforms:
@@ -690,7 +689,7 @@ class TestDXFBlockTransforms:
     ):
         parse_result = block_arc_dxf_importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = PassthroughSpec()
         vec_result = block_arc_dxf_importer.vectorize(parse_result, spec)
 
         outside = vec_result.geometries_by_layer["Outside"]
@@ -709,7 +708,7 @@ class TestDXFBlockTransforms:
 
         parse_result = nested_block_dxf_importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = PassthroughSpec()
         vec_result = nested_block_dxf_importer.vectorize(parse_result, spec)
 
         geometry = vec_result.geometries_by_layer["LAYER_A"]
@@ -745,7 +744,9 @@ class TestDXFBlockGroups:
     def test_new_workflows_keep_blocks_as_groups(
         self, block_layer_dxf_importer: DxfImporter
     ):
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = block_layer_dxf_importer.get_doc_items(spec)
         assert result and result.payload
         items = result.payload.items
@@ -764,7 +765,9 @@ class TestDXFBlockGroups:
     def test_standalone_content_stays_outside_the_group(
         self, block_layer_dxf_importer: DxfImporter
     ):
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = block_layer_dxf_importer.get_doc_items(spec)
         assert result and result.payload
         standalone = [
@@ -781,7 +784,7 @@ class TestDXFBlockGroups:
         self, block_layer_dxf_importer: DxfImporter
     ):
         """A flat import decides the steps, not the document."""
-        spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+        spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
         result = block_layer_dxf_importer.get_doc_items(spec)
         assert result and result.payload
         items = result.payload.items
@@ -801,7 +804,9 @@ class TestDXFBlockGroups:
     def test_layer_zero_block_lands_in_the_insert_layer(
         self, block_layer0_dxf_importer: DxfImporter
     ):
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = block_layer0_dxf_importer.get_doc_items(spec)
         assert result and result.payload
         items = result.payload.items
@@ -819,7 +824,9 @@ class TestDXFBlockGroups:
         block and neither may stand for it. Each layer names the parts it
         draws, which is what keeps a layer's steps to its own parts.
         """
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = block_layer_dxf_importer.get_doc_items(spec)
         assert result and result.payload
 
@@ -852,7 +859,9 @@ class TestDXFBlockGroups:
         because a step that targets the group would run both parts and
         both layers' operations would apply to all of them.
         """
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = block_layer_dxf_importer.get_doc_items(spec)
         assert result and result.payload
 
@@ -886,7 +895,9 @@ class TestDXFBlockGroups:
         so the document gets two groups and the shape sits in the inner
         one rather than being merged up into the outer one.
         """
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = nested_block_dxf_importer.get_doc_items(spec)
         assert result and result.payload
         items = result.payload.items
@@ -909,7 +920,9 @@ class TestDXFBlockGroups:
         covers the whole block, so it names the outer block once instead
         of every node inside it.
         """
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = nested_block_dxf_importer.get_doc_items(spec)
         assert result and result.payload
 
@@ -922,7 +935,9 @@ class TestDXFBlockGroups:
     def test_block_with_curves_stays_analytic(
         self, block_arc_dxf_importer: DxfImporter
     ):
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = block_arc_dxf_importer.get_doc_items(spec)
         assert result and result.payload
 
@@ -939,7 +954,8 @@ class TestDXFBlockGroups:
     def test_layer_selection_keeps_only_selected_group_pieces(
         self, block_layer_dxf_importer: DxfImporter
     ):
-        spec = PassthroughSpec(
+        spec = ImportSpec(
+            PassthroughSpec(),
             active_layer_ids=["LAYER_B"],
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         )
@@ -1053,7 +1069,9 @@ class TestQCADBlockFixtures:
 
     @pytest.mark.parametrize("filename", QCAD_BLOCK_FILES)
     def test_every_insert_is_one_group(self, filename: str):
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = _importer(filename).get_doc_items(spec)
         assert result and result.payload
         items = result.payload.items
@@ -1073,7 +1091,9 @@ class TestQCADBlockFixtures:
 
     @pytest.mark.parametrize("filename", QCAD_BLOCK_FILES)
     def test_group_pieces_follow_block_layers(self, filename: str):
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = _importer(filename).get_doc_items(spec)
         assert result and result.payload
 
@@ -1086,8 +1106,9 @@ class TestQCADBlockFixtures:
     def test_text_encodings_share_part_outlines(self):
         layers_by_file = {}
         for filename in QCAD_BLOCK_FILES:
-            spec = PassthroughSpec(
-                layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+            spec = ImportSpec(
+                PassthroughSpec(),
+                layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
             )
             result = _importer(filename).get_doc_items(spec)
             assert result and result.payload
@@ -1121,8 +1142,8 @@ class TestQCADBlockFixtures:
 
     @pytest.mark.parametrize("filename", QCAD_BLOCK_FILES)
     def test_flatten_keeps_blocks_as_groups(self, filename: str):
-        split_spec = PassthroughSpec(
-            layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        split_spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
         split_result = _importer(filename).get_doc_items(split_spec)
         assert split_result and split_result.payload
@@ -1131,7 +1152,7 @@ class TestQCADBlockFixtures:
             for group in _groups_of(split_result.payload.items)
         }
 
-        flat_spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+        flat_spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT))
         flat_result = _importer(filename).get_doc_items(flat_spec)
         assert flat_result and flat_result.payload
         flat_items = flat_result.payload.items
