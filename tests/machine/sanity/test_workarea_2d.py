@@ -41,8 +41,8 @@ def test_x_below_workarea(isolated_machine, make_line_ops):
 
 def test_y_above_workarea(isolated_machine, make_line_ops):
     isolated_machine.set_axis_extents(200, 200)
-    isolated_machine.set_work_margins(10, 50, 10, 10)
-    ops = make_line_ops([(50, 140, False), (50, 160, True)])
+    isolated_machine.set_work_margins(10, 10, 10, 50)
+    ops = make_line_ops([(50, 185, False), (50, 195, True)])
     issues = _run_check(ops, isolated_machine)
     assert len(issues) == 1
     assert issues[0].message.startswith("Y=")
