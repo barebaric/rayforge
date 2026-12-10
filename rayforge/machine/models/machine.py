@@ -1004,12 +1004,12 @@ class Machine:
     @property
     def work_area(self) -> Rect:
         """
-        The usable work area within the axis extents (x, y, w, h) in
-        MACHINE coordinates. Computed from axis_extents and work_margins.
-
-        The x/y position follows the machine's origin corner.
+        The usable work area within the axis extents (x, y, w, h).
+        Computed from axis_extents and work_margins.
         """
-        return self.get_coordinate_space().get_workarea_rect_in_machine()
+        ml, mt, mr, mb = self._work_margins
+        w, h = self.axis_extents
+        return (ml, mt, w - ml - mr, h - mt - mb)
 
     @property
     def soft_limits(self) -> Rect | None:

@@ -162,38 +162,7 @@ class TestMachineModel:
         machine = Machine(lite_context)
         machine.set_axis_extents(500, 600)
         machine.set_work_margins(50, 100, 75, 125)
-        assert machine.work_area == (50, 125, 375, 375)
-
-    def test_work_area_origin_aware_bottom_left(self, lite_context):
-        """Test work_area Y min uses the bottom margin on bottom origins."""
-        machine = Machine(lite_context)
-        machine.set_axis_extents(220, 220)
-        machine.set_work_margins(12, 38, 3, 9)
-        assert machine.work_area == (12.0, 9.0, 205.0, 173.0)
-
-    def test_work_area_origin_aware_top_left(self, lite_context):
-        """Test work_area Y min uses the top margin on top origins."""
-        machine = Machine(lite_context)
-        machine.set_origin(Origin.TOP_LEFT)
-        machine.set_axis_extents(220, 220)
-        machine.set_work_margins(12, 38, 3, 9)
-        assert machine.work_area == (12.0, 38.0, 205.0, 173.0)
-
-    def test_work_area_origin_aware_bottom_right(self, lite_context):
-        """Test work_area X min uses the right margin on right origins."""
-        machine = Machine(lite_context)
-        machine.set_origin(Origin.BOTTOM_RIGHT)
-        machine.set_axis_extents(220, 220)
-        machine.set_work_margins(12, 38, 3, 9)
-        assert machine.work_area == (3.0, 9.0, 205.0, 173.0)
-
-    def test_work_area_origin_aware_top_right(self, lite_context):
-        """Test work_area X/Y min use right/top margins on top-right."""
-        machine = Machine(lite_context)
-        machine.set_origin(Origin.TOP_RIGHT)
-        machine.set_axis_extents(220, 220)
-        machine.set_work_margins(12, 38, 3, 9)
-        assert machine.work_area == (3.0, 38.0, 205.0, 173.0)
+        assert machine.work_area == (50, 100, 375, 375)
 
     def test_work_area_default_no_margins(self, lite_context):
         """Test default work_area equals full axis_extents."""
@@ -547,7 +516,7 @@ class TestMachineModel:
         machine = Machine.from_dict(data, context=lite_context)
         assert machine.axis_extents == (400, 500)
         assert machine.work_margins == (100, 0, 0, 150)
-        assert machine.work_area == (100, 150, 300, 350)
+        assert machine.work_area == (100, 0, 300, 350)
 
     def test_from_dict_dimensions_falls_back_to_axis_extents(
         self, lite_context
