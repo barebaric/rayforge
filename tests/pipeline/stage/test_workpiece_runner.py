@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
@@ -41,7 +42,7 @@ def base_workpiece():
     segment = SourceAssetSegment(
         source_asset_uid=source.uid,
         pristine_geometry=geo,
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
         normalization_matrix=Matrix.identity(),
     )
 
@@ -79,7 +80,7 @@ def rasterable_workpiece():
     segment = SourceAssetSegment(
         source_asset_uid=source.uid,
         pristine_geometry=geo,
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
         normalization_matrix=Matrix.identity(),
     )
 

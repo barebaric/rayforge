@@ -8,9 +8,9 @@ import pytest
 from raygeo.geo import Matrix
 
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.step_registry import step_registry
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     PassthroughSpec,
 )
 from rayforge.core.workflow import WorkflowByStep
@@ -406,7 +406,9 @@ class TestLightBurnImporter:
 
     def test_new_layers_get_distinct_colors(self):
         importer = self._import("multi_layer.lbrn2")
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
         result = importer.get_doc_items(spec)
         assert result is not None and result.payload is not None
         colors = [info.color for info in result.payload.source_layers]
@@ -890,7 +892,7 @@ class TestApplySettingsDispatch:
 def _group_import(data: bytes, mode=LayerImportMode.NEW_WORKFLOWS):
     """Imports the given project and returns its result."""
     importer = LightBurnImporter(data, source_file=Path("groups.lbrn2"))
-    spec = PassthroughSpec(layer_import_mode=mode)
+    spec = ImportSpec(PassthroughSpec(), layer_import_mode=mode)
     result = importer.get_doc_items(spec)
     assert result is not None
     return result
@@ -1052,7 +1054,8 @@ class TestLightBurnGroups:
         importer = LightBurnImporter(
             _TWO_LAYER_GROUP_PROJECT, source_file=Path("groups.lbrn2")
         )
-        spec = PassthroughSpec(
+        spec = ImportSpec(
+            PassthroughSpec(),
             layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
             active_layer_ids=["0"],
         )

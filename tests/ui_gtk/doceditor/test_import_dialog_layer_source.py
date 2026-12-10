@@ -11,8 +11,8 @@ import yaml
 from gi.repository import Gtk
 
 from rayforge import config as config_module
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
 )
@@ -126,7 +126,7 @@ def test_reimport_spec_does_not_change_remembered_choice(
     editor, ui_context_initializer, tmp_path
 ):
     dialog = _make_dialog(editor, tmp_path)
-    spec = PassthroughSpec(layer_source=LayerSource.LAYERS)
+    spec = ImportSpec(PassthroughSpec(layer_source=LayerSource.LAYERS))
 
     dialog._apply_spec_to_widgets(spec)
 
@@ -206,7 +206,7 @@ def test_new_workflow_is_the_default(editor, tmp_path):
     dialog = _make_dialog(editor, tmp_path)
 
     spec = dialog._get_current_spec()
-    assert isinstance(spec, PassthroughSpec)
+    assert isinstance(spec.vectorization, PassthroughSpec)
     assert spec.target_workflow_uid is None
     assert spec.layer_import_mode == LayerImportMode.NEW_WORKFLOWS
     dialog.destroy()

@@ -7,12 +7,11 @@ from typing import TYPE_CHECKING
 
 from gi.repository import Adw, Gio, GLib
 
+from ...core.import_spec import ImportSpec
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
-    RunOrder,
     TraceSpec,
-    VectorizationSpec,
 )
 from ...doceditor.file_cmd import ImportAction
 from ...image.registry import importer_registry
@@ -59,14 +58,11 @@ def _start_interactive_import(
     )
 
     # Define the handler locally to capture context from its closure.
-    def on_dialog_response(
-        sender, *, response_id: str, spec: VectorizationSpec, run_order=None
-    ):
+    def on_dialog_response(sender, *, response_id: str, spec: ImportSpec):
         _on_import_dialog_response(
             sender,
             response_id,
             spec,
-            run_order,
             win,
             editor,
             file_path,
@@ -82,8 +78,7 @@ def _start_interactive_import(
 def _on_import_dialog_response(
     dialog,
     response_id: str,
-    spec: VectorizationSpec,
-    run_order: RunOrder | None,
+    spec: ImportSpec,
     win: MainWindow,
     editor: DocEditor,
     file_path: Path,
@@ -97,7 +92,7 @@ def _on_import_dialog_response(
             f"Executing final import for {file_path} with spec: {spec}"
         )
         editor.file.load_file_from_path(
-            file_path, mime_type, spec, position_mm, run_order
+            file_path, mime_type, spec, position_mm
         )
         win.item_revealer.set_reveal_child(False)
 
@@ -209,11 +204,9 @@ def _on_batch_trace_response(
         # User confirmed - execute batch import via backend
         # We extract just the paths for the backend method
         paths = [f[0] for f in file_list]
-        vectorization_spec = TraceSpec()
+        spec = ImportSpec(TraceSpec())
 
-        editor.file.execute_batch_import(
-            paths, vectorization_spec, position_mm
-        )
+        editor.file.execute_batch_import(paths, spec, position_mm)
         logger.info(f"Batch import started for {len(file_list)} files")
     # else: user cancelled, do nothing
 
@@ -250,10 +243,8 @@ def import_multiple_files_at_position(
     if not needs_config:
         # If no files need config, just load them all directly
         paths = [f[0] for f in file_list]
-        vectorization_spec = TraceSpec()
-        editor.file.execute_batch_import(
-            paths, vectorization_spec, position_mm
-        )
+        spec = ImportSpec(TraceSpec())
+        editor.file.execute_batch_import(paths, spec, position_mm)
         return
 
     # If configuration is needed, show the batch dialog
@@ -333,7 +324,7 @@ def start_reimport(
             wp.source_segment
             and wp.source_segment.source_asset_uid == source_asset.uid
         ):
-            initial_spec = wp.source_segment.vectorization_spec
+            initial_spec = wp.source_segment.import_spec
             break
 
     dialog = ImportDialog(
@@ -347,7 +338,7 @@ def start_reimport(
         initial_spec=initial_spec,
     )
 
-    def on_response(sender, *, response_id: str, spec: VectorizationSpec):
+    def on_response(sender, *, response_id: str, spec: ImportSpec):
         if response_id == "import":
             editor.file.reimport_from_source_asset(
                 source_asset, spec, position_mm

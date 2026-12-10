@@ -12,7 +12,7 @@ long_description: |
     so Ctrl+Z works exactly as it does for edits made by hand
   - **No machine control**: there is deliberately no tool that frames,
     homes, jogs, starts a job, or otherwise moves the machine
-api_version: 26
+api_version: 27
 default_state: "disabled"
 author:
   name: "Rayforge Team"

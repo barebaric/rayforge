@@ -12,13 +12,12 @@ from raygeo.geo import Matrix
 from ...context import get_context
 from ...core.color_preset import get_color_preset_mgr
 from ...core.group import Group
+from ...core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from ...core.item import DocItem
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
-    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -93,7 +92,7 @@ class ImportDialog(PatchedDialogWindow):
         features: set[ImporterFeature],
         layer_sources: tuple[LayerSource, ...] = (LayerSource.FLAT,),
         source_asset: SourceAsset | None = None,
-        initial_spec: VectorizationSpec | None = None,
+        initial_spec: ImportSpec | None = None,
     ):
         super().__init__(transient_for=parent, modal=True)
         self.editor = editor
@@ -897,55 +896,60 @@ class ImportDialog(PatchedDialogWindow):
         self.workflow_row.set_visible(True)
         self._update_run_order_visibility()
 
-    def _get_current_spec(self) -> VectorizationSpec:
+    def _get_current_spec(self) -> ImportSpec:
         """
-        Constructs a VectorizationSpec from the current UI control values.
+        Constructs an ImportSpec from the current UI control values.
         """
         ppi = self.dpi_row.get_value()
         mode_now = self._get_import_mode()
+        vectorization: VectorizationSpec
         if (
             ImporterFeature.DIRECT_VECTOR in self.features
             and mode_now is _ImportMode.VECTOR
         ):
-            mode = self._get_layer_import_mode()
-            return PassthroughSpec(
-                active_layer_ids=self._get_active_layer_ids(),
-                layer_import_mode=mode,
-                target_workflow_uid=self._get_target_workflow_uid(),
+            vectorization = PassthroughSpec(
                 layer_source=self._get_layer_source(),
                 flatten_z=self.flatten_z_switch.get_active(),
                 repair_outlines=self.repair_switch.get_active(),
                 repair_tolerance_mm=self._repair_tolerance_mm(),
-                step_type_of_color=self._step_type_of_color,
+                ppi=ppi,
+            )
+        elif mode_now is _ImportMode.WHOLE_IMAGE:
+            vectorization = TraceSpec(
+                threshold=1.0,
+                auto_threshold=False,
+                invert=False,
                 ppi=ppi,
             )
         else:
-            if mode_now is _ImportMode.WHOLE_IMAGE:
-                return TraceSpec(
-                    threshold=1.0,
-                    auto_threshold=False,
-                    invert=False,
-                    ppi=ppi,
-                )
-            return TraceSpec(
+            vectorization = TraceSpec(
                 threshold=self.threshold_adjustment.get_value(),
                 auto_threshold=self.auto_threshold_switch.get_active(),
                 invert=self.invert_switch.get_active(),
                 ppi=ppi,
             )
+        return ImportSpec(
+            vectorization=vectorization,
+            active_layer_ids=self._get_active_layer_ids(),
+            layer_import_mode=self._get_layer_import_mode(),
+            target_workflow_uid=self._get_target_workflow_uid(),
+            run_order=self._get_run_order(),
+            step_type_of_color=self._step_type_of_color,
+        )
 
-    def _apply_spec_to_widgets(self, spec: VectorizationSpec):
+    def _apply_spec_to_widgets(self, spec: ImportSpec):
         self._in_update = True
+        vectorization = spec.vectorization
         try:
             can_vector = ImporterFeature.DIRECT_VECTOR in self.features
 
-            if isinstance(spec, PassthroughSpec):
+            if isinstance(vectorization, PassthroughSpec):
                 if can_vector:
                     self._set_import_mode(_ImportMode.VECTOR)
                 choices = self._layer_source_choices()
-                if spec.layer_source in choices:
+                if vectorization.layer_source in choices:
                     self.layer_source_row.set_selected(
-                        choices.index(spec.layer_source)
+                        choices.index(vectorization.layer_source)
                     )
                 if spec.active_layer_ids:
                     for w, lid in self._layer_widgets.items():
@@ -962,24 +966,33 @@ class ImportDialog(PatchedDialogWindow):
                     )
                 )
                 self._update_run_order_visibility()
-                self.flatten_z_switch.set_active(spec.flatten_z)
-                self.repair_switch.set_active(spec.repair_outlines)
-                if spec.repair_tolerance_mm is not None:
+                self.flatten_z_switch.set_active(vectorization.flatten_z)
+                self.repair_switch.set_active(vectorization.repair_outlines)
+                if vectorization.repair_tolerance_mm is not None:
                     self.repair_tolerance_row.set_value(
-                        spec.repair_tolerance_mm
+                        vectorization.repair_tolerance_mm
                     )
-                self.repair_tolerance_row.set_sensitive(spec.repair_outlines)
-            elif isinstance(spec, TraceSpec):
-                whole = spec.threshold >= 1.0 and not spec.auto_threshold
+                self.repair_tolerance_row.set_sensitive(
+                    vectorization.repair_outlines
+                )
+            elif isinstance(vectorization, TraceSpec):
+                whole = (
+                    vectorization.threshold >= 1.0
+                    and not vectorization.auto_threshold
+                )
                 self._set_import_mode(
                     _ImportMode.WHOLE_IMAGE if whole else _ImportMode.TRACE
                 )
                 if not whole:
-                    self.auto_threshold_switch.set_active(spec.auto_threshold)
-                    self.threshold_adjustment.set_value(spec.threshold)
-                self.invert_switch.set_active(spec.invert)
+                    self.auto_threshold_switch.set_active(
+                        vectorization.auto_threshold
+                    )
+                    self.threshold_adjustment.set_value(
+                        vectorization.threshold
+                    )
+                self.invert_switch.set_active(vectorization.invert)
 
-            self.dpi_row.set_value(spec.ppi)
+            self.dpi_row.set_value(vectorization.ppi)
         finally:
             self._in_update = False
 
@@ -1257,6 +1270,5 @@ class ImportDialog(PatchedDialogWindow):
             self,
             response_id="import",
             spec=final_spec,
-            run_order=self._get_run_order(),
         )
         self.close()

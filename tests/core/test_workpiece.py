@@ -9,6 +9,7 @@ from raygeo.geo import Geometry, Matrix
 from raygeo.geo.shape.polygon import get_polygon_area
 
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.item import DocItem
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
@@ -51,7 +52,7 @@ def doc_with_workpiece(
     svg_file.write_bytes(sample_svg_data)
     payload = import_file(
         svg_file,
-        vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
+        spec=ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT)),
     )
 
     assert payload is not None
@@ -524,7 +525,7 @@ class TestWorkPiece:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
         )
         wp = WorkPiece("nosize.dat", source_segment=gen_config)
         doc.add_child(wp)
@@ -689,7 +690,7 @@ class TestWorkPiece:
             pristine_geometry=geo_y_down,
             normalization_matrix=Matrix.translation(0, 1)
             @ Matrix.scale(1, -1),
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
         )
 
         # Case 1: No source_segment means no boundaries
@@ -755,7 +756,7 @@ class TestWorkPiece:
             pristine_geometry=geo,
             normalization_matrix=Matrix.translation(0, 1)
             @ Matrix.scale(1, -1),
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
         )
         wp.source_segment = segment
 

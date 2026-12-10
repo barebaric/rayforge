@@ -5,7 +5,6 @@ from raygeo.formats.coreldraw import write as write_cdr
 from raygeo.geo import Geometry
 
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
 )
@@ -107,7 +106,7 @@ class TestCorelDrawImporterContract:
     def test_vectorize_keeps_layers(self, importer: CorelDrawImporter):
         parse_result = importer.parse()
         assert parse_result is not None
-        spec = PassthroughSpec(layer_import_mode=LayerImportMode.NEW_WORKFLOWS)
+        spec = PassthroughSpec()
 
         vectorized = importer.vectorize(parse_result, spec)
 
@@ -126,7 +125,7 @@ class TestCorelDrawImporterContract:
 
 class TestCorelDrawImporter:
     def test_import_creates_workpiece(self, importer: CorelDrawImporter):
-        result = importer.get_doc_items(vectorization_spec=None)
+        result = importer.get_doc_items(spec=None)
 
         assert result is not None
         assert result.payload is not None
@@ -137,7 +136,7 @@ class TestCorelDrawImporter:
     def test_import_reports_unreadable_file(self):
         importer = CorelDrawImporter(b"not a cdr", Path("broken.cdr"))
 
-        result = importer.get_doc_items(vectorization_spec=None)
+        result = importer.get_doc_items(spec=None)
 
         assert result is not None
         assert result.errors

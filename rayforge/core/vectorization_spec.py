@@ -1,27 +1,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
 from raygeo.formats.svg.color import ColorAttr
-
-
-class LayerImportMode(Enum):
-    """Determines which workflow imported parts are added to.
-
-    A mode decides the steps, never the document objects: the groups and
-    parts an import produces are the file's own structure and do not
-    depend on this choice.
-    """
-
-    #: Add the parts to one existing workflow, named by
-    #: ``PassthroughSpec.target_workflow_uid``.
-    MAP_TO_EXISTING = "map_to_existing"
-    #: Give each source layer a workflow of its own.
-    NEW_WORKFLOWS = "new_workflows"
 
 
 class LayerSource(Enum):
@@ -38,21 +22,15 @@ class LayerSource(Enum):
     FLAT = "flat"
 
 
-class RunOrder(Enum):
-    """The order a derived workflow runs its work in.
-
-    AUTO lets the import decide: part by part when one group spans more
-    than one layer, otherwise layer by layer.
-    """
-
-    AUTO = "auto"
-    PART_BY_PART = "part_by_part"
-    LAYER_BY_LAYER = "layer_by_layer"
-
-
 @dataclass
 class VectorizationSpec(ABC):
-    """Base class for defining how vectors are generated."""
+    """Base class for defining how vectors are generated.
+
+    A vectorization spec holds only what shapes the vectors. Which
+    layers are imported, which workflow they join and the order their
+    steps run in are choices about the document, so they live on
+    ``ImportSpec`` instead.
+    """
 
     ppi: float = 96.0
 
@@ -111,31 +89,16 @@ class PassthroughSpec(VectorizationSpec):
     Specifies that vectors should be parsed directly from a vector source.
     """
 
-    active_layer_ids: list[str] | None = None
-    layer_import_mode: LayerImportMode = LayerImportMode.MAP_TO_EXISTING
-    #: The workflow to add to when ``layer_import_mode`` is
-    #: ``MAP_TO_EXISTING``. None means the document has no workflow to
-    #: add to, so one is created.
-    target_workflow_uid: str | None = None
     layer_source: LayerSource = LayerSource.LAYERS
     color_attr: ColorAttr = ColorAttr.ANY
     trim_padding: float = 0.01
     flatten_z: bool = True
     repair_outlines: bool = False
     repair_tolerance_mm: float | None = None
-    #: Resolves a colour to the step class a colour rule gives it.
-    #: Runtime only, never serialized: the rules are application state,
-    #: so the same document can be opened by a build with different ones.
-    step_type_of_color: Callable[[str], str | None] | None = field(
-        default=None, compare=False
-    )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "type": "PassthroughSpec",
-            "active_layer_ids": self.active_layer_ids,
-            "layer_import_mode": self.layer_import_mode.value,
-            "target_workflow_uid": self.target_workflow_uid,
             "layer_source": self.layer_source.value,
             "color_attr": self.color_attr.value,
             "trim_padding": self.trim_padding,
@@ -149,14 +112,7 @@ class PassthroughSpec(VectorizationSpec):
     def from_dict(cls, data: dict[str, Any]) -> PassthroughSpec:
         source_str = data.get("layer_source") or LayerSource.LAYERS.value
         layer_source = LayerSource(source_str)
-        mode = LayerImportMode(
-            data.get("layer_import_mode")
-            or LayerImportMode.MAP_TO_EXISTING.value
-        )
         return cls(
-            active_layer_ids=data.get("active_layer_ids"),
-            layer_import_mode=mode,
-            target_workflow_uid=data.get("target_workflow_uid"),
             layer_source=layer_source,
             color_attr=color_attr_from_value(data.get("color_attr")),
             trim_padding=data.get("trim_padding", 0.01),

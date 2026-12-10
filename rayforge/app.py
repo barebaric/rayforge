@@ -350,6 +350,7 @@ def main():
             Command line files always override the startup behavior setting.
             """
             # These imports must be inside the method.
+            from rayforge.core.import_spec import ImportSpec
             from rayforge.core.vectorization_spec import (
                 PassthroughSpec,
                 TraceSpec,
@@ -396,7 +397,7 @@ def main():
                         self.win, file_path, recent_mime
                     )
 
-                vectorization_spec = None
+                spec = None
                 if self.args.trace:
                     if ImporterFeature.BITMAP_TRACING not in features:
                         logger.error(
@@ -404,21 +405,21 @@ def main():
                             "not support tracing."
                         )
                         sys.exit(1)
-                    vectorization_spec = TraceSpec()
+                    spec = ImportSpec(TraceSpec())
                 elif self.args.vector:
                     if ImporterFeature.DIRECT_VECTOR not in features:
                         logger.warning(
                             f"Warning: The importer for '{file_path.name}' "
                             "may not support direct vector import."
                         )
-                    vectorization_spec = PassthroughSpec()
+                    spec = ImportSpec(PassthroughSpec())
 
-                # If no flag is passed, vectorization_spec remains None,
-                # allowing the importer to use its smart default.
+                # If no flag is passed, the spec remains None, allowing
+                # the importer to use its smart default.
                 editor.file.load_file_from_path(
                     filename=file_path,
                     mime_type=mime_type,
-                    vectorization_spec=vectorization_spec,
+                    spec=spec,
                 )
 
             if self.args.exit and not self.args.uiscript:

@@ -13,7 +13,7 @@ long_description: |
     functions, so every copy can carry its own value
   - **Vector output**: dark modules are merged into closed outlines, so
     engraving and contouring both work
-api_version: 25
+api_version: 27
 author:
   name: "Rayforge Team"
   email: "noreply@rayforge.org"

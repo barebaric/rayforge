@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 6
+CURRENT_DOC_SCHEMA_VERSION = 7
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -614,6 +614,44 @@ def _migrate_v5_to_v6(data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _migrate_v6_to_v7(data: dict[str, Any]) -> dict[str, Any]:
+    """Splits a segment's flat spec into an ``ImportSpec``.
+
+    A segment stored one spec that said both how its vectors were made
+    and which layers were imported and how they joined a workflow. Those
+    document-level choices live on ``ImportSpec`` now, so they are hoisted
+    into it here: a vectorization spec only ever describes geometry.
+    """
+    result = copy.deepcopy(data)
+
+    def _rewrite(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            segment = item.get("source_segment")
+            if isinstance(segment, dict):
+                legacy = segment.get("vectorization_spec")
+                if isinstance(legacy, dict):
+                    segment = dict(segment)
+                    vectorization = dict(legacy)
+                    segment.pop("vectorization_spec", None)
+                    segment["import_spec"] = {
+                        "vectorization": vectorization,
+                        "active_layer_ids": vectorization.pop(
+                            "active_layer_ids", None
+                        ),
+                        "layer_import_mode": vectorization.pop(
+                            "layer_import_mode", "map_to_existing"
+                        ),
+                        "target_workflow_uid": vectorization.pop(
+                            "target_workflow_uid", None
+                        ),
+                    }
+                    item["source_segment"] = segment
+            _rewrite(item.get("children") or [])
+
+    _rewrite(result.get("children") or [])
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
     2: _migrate_v1_to_v2,
@@ -621,6 +659,7 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     4: _migrate_v3_to_v4,
     5: _migrate_v4_to_v5,
     6: _migrate_v5_to_v6,
+    7: _migrate_v6_to_v7,
 }
 
 

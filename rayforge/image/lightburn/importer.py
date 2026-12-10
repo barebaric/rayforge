@@ -544,50 +544,6 @@ def _add_covered(
         node_ids.append(node_id)
 
 
-def _prune_to_layers(
-    node: ShapeGroup | Shape,
-    active: set[str],
-    layers_of: dict[str, set[str | None]],
-) -> ShapeGroup | Shape | None:
-    """The part of a node that the active layers still cover.
-
-    A shape is dropped when its layer was deselected, and a group when
-    nothing inside it is left. The tree is otherwise untouched, so
-    deselecting a layer removes geometry without regrouping anything.
-
-    ``layers_of`` is the layer-to-node map read for one node at a time,
-    so no node has to carry a layer of its own.
-    """
-    node_id = node.shape_id if isinstance(node, Shape) else node.group_id
-    if not layers_of.get(node_id, set()) & active:
-        return None
-    if isinstance(node, Shape):
-        return node
-    children = [
-        kept
-        for child in node.children
-        if (kept := _prune_to_layers(child, active, layers_of)) is not None
-    ]
-    if not children:
-        return None
-    if len(children) == len(node.children):
-        return node
-    return ShapeGroup(
-        group_id=node.group_id, name=node.name, children=children
-    )
-
-
-def _layers_by_node(
-    layer_node_ids: dict[str | None, list[str]],
-) -> dict[str, set[str | None]]:
-    """Invert the layer-to-node map, as the engine does for layout."""
-    inverted: dict[str, set[str | None]] = {}
-    for layer_id, node_ids in layer_node_ids.items():
-        for node_id in node_ids:
-            inverted.setdefault(node_id, set()).add(layer_id)
-    return inverted
-
-
 #: LightBurn image modes (``ditherMode``) that map onto a dither
 #: algorithm of the Engrave step.
 _LIGHTBURN_DITHER_ALGORITHMS = {
@@ -900,24 +856,13 @@ class LightBurnImporter(Importer):
             )
 
         split_layers = False
-        active_layers_set = None
         if isinstance(spec, PassthroughSpec):
             split_layers = spec.layer_source is not LayerSource.FLAT
-            if spec.active_layer_ids:
-                active_layers_set = set(spec.active_layer_ids)
 
-        geometries: dict[str | None, Geometry]
-        if active_layers_set:
-            geometries = {
-                layer_id: geo
-                for layer_id, geo in self._geometries_by_layer.items()
-                if layer_id in active_layers_set
-            }
-        else:
-            g: dict[str | None, Geometry] = {}
-            for k, v in self._geometries_by_layer.items():
-                g[k] = v
-            geometries = g
+        geometries: dict[str | None, Geometry] = {
+            layer_id: geo
+            for layer_id, geo in self._geometries_by_layer.items()
+        }
 
         merged_geo = Geometry()
         for geo in geometries.values():
@@ -958,33 +903,12 @@ class LightBurnImporter(Importer):
             geometries_by_layer=final_geometries,
             source_parse_result=parse_result,
             layer_settings=layer_settings,
-            nodes=self._visible_nodes(active_layers_set),
+            nodes=self._nodes,
             layer_node_ids={
                 layer_id: list(node_ids)
                 for layer_id, node_ids in self._layer_node_ids.items()
             },
         )
-
-    def _visible_nodes(
-        self,
-        active_layers_set: set[str] | None,
-    ) -> list[ShapeGroup | Shape]:
-        """The structure the import leaves in.
-
-        Deselecting every layer a group draws on drops the group, which
-        is what deselecting a layer does to its geometry. Flattening
-        keeps the tree: the layout merges each group into one part
-        rather than the importer dropping the structure.
-        """
-        if not active_layers_set:
-            return list(self._nodes)
-        layers_of = _layers_by_node(self._layer_node_ids)
-        kept: list[ShapeGroup | Shape] = []
-        for node in self._nodes:
-            visible = _prune_to_layers(node, active_layers_set, layers_of)
-            if visible is not None:
-                kept.append(visible)
-        return kept
 
     def _layer_order_key(self, cut_index: int) -> tuple[int, int]:
         """Sort key placing layers in the file's cut order."""

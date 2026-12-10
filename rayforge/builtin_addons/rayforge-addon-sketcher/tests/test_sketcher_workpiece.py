@@ -7,6 +7,7 @@ from raygeo.sketch.entities import TextBox as TextBoxEntity
 from sketcher.core import Sketch
 
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import AnchorMode, WorkPiece
@@ -36,7 +37,7 @@ def doc_with_workpiece(doc):
         source_asset_uid=source.uid,
         pristine_geometry=Geometry(),
         normalization_matrix=Matrix.identity(),
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
     )
 
     wp = WorkPiece("test_wp")

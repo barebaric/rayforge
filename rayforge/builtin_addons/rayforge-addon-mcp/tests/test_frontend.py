@@ -28,7 +28,7 @@ def test_the_manifest_is_valid_and_points_at_the_entry_point():
 
     assert addon.validate() is True
     assert addon.metadata.name == ADDON_NAME
-    assert addon.metadata.api_version == 26
+    assert addon.metadata.api_version == 27
     assert addon.metadata.default_state == "disabled"
     assert addon.metadata.provides.frontend == "mcp_server.frontend"
 

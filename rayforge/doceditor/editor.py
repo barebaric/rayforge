@@ -11,7 +11,7 @@ from blinker import Signal
 
 from ..core.asset import UnknownAsset
 from ..core.doc import Doc
-from ..core.vectorization_spec import VectorizationSpec
+from ..core.import_spec import ImportSpec
 from ..pipeline import intent_controller as intent_controller_module
 from ..pipeline.artifact import JobArtifact
 from ..pipeline.artifact.handle import BaseArtifactHandle
@@ -379,7 +379,7 @@ class DocEditor:
         self,
         filename: Path,
         mime_type: str | None,
-        vectorization_spec: VectorizationSpec | None,
+        spec: ImportSpec | None,
     ) -> None:
         """
         Imports a file from the specified path and waits for the operation
@@ -387,7 +387,7 @@ class DocEditor:
         """
         # Step 1: Run the importer
         import_result = await self.file._load_file_async(
-            filename, mime_type, vectorization_spec
+            filename, mime_type, spec
         )
         if not import_result or not import_result.payload:
             logger.warning(

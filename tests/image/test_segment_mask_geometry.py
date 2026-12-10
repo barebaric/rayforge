@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
@@ -25,7 +26,7 @@ class TestSegmentMaskGeometry:
     ):
         """Test that raster import (PNG) populates segment_mask_geometry."""
         png_path = tests_root / "image/png/color.png"
-        payload = import_file(png_path, vectorization_spec=TraceSpec())
+        payload = import_file(png_path, spec=ImportSpec(TraceSpec()))
 
         assert payload is not None
         assert payload.source is not None
@@ -52,7 +53,7 @@ class TestSegmentMaskGeometry:
         svg_path = tests_root / "image/svg/nested-rect.svg"
         payload = import_file(
             svg_path,
-            vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
+            spec=ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT)),
         )
 
         assert payload is not None
@@ -82,7 +83,7 @@ class TestSegmentMaskGeometry:
         # Force merge strategy
         payload = import_file(
             dxf_path,
-            vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
+            spec=ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT)),
         )
 
         assert payload is not None
@@ -117,7 +118,7 @@ class TestSegmentMaskGeometry:
         """
         # Test with raster import
         png_path = tests_root / "image/png/color.png"
-        raster_payload = import_file(png_path, vectorization_spec=TraceSpec())
+        raster_payload = import_file(png_path, spec=ImportSpec(TraceSpec()))
 
         assert raster_payload is not None
         wp_raster = raster_payload.items[0]
@@ -129,7 +130,7 @@ class TestSegmentMaskGeometry:
         svg_path = tests_root / "image/svg/nested-rect.svg"
         vector_payload = import_file(
             svg_path,
-            vectorization_spec=PassthroughSpec(layer_source=LayerSource.FLAT),
+            spec=ImportSpec(PassthroughSpec(layer_source=LayerSource.FLAT)),
         )
 
         assert vector_payload is not None

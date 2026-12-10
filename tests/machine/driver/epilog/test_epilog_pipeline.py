@@ -16,6 +16,7 @@ from raygeo.ops import Ops
 from raygeo.ops.convert import EpilogSpec
 
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
@@ -58,7 +59,7 @@ def _setup_doc(doc: Doc) -> None:
     workpiece.source_segment = SourceAssetSegment(
         source_asset_uid=source.uid,
         pristine_geometry=Geometry(),
-        vectorization_spec=PassthroughSpec(),
+        import_spec=ImportSpec(PassthroughSpec()),
     )
     workpiece.set_size(50, 30)
     workpiece.pos = 10, 20

@@ -27,7 +27,9 @@ class TestRasterRenderer:
         """
         mock_segment = MagicMock()
         mock_segment.crop_window_px = None
-        mock_segment.vectorization_spec = TraceSpec()  # Typical for rasters
+        mock_segment.import_spec.vectorization = (
+            TraceSpec()
+        )  # Typical for rasters
 
         mock_context = MagicMock()
         mock_context.data = b"render_data"
@@ -56,7 +58,7 @@ class TestRasterRenderer:
         mock_segment = MagicMock()
         # Crop window: (x, y, width, height) in original pixel coords
         mock_segment.crop_window_px = (100.0, 150.0, 200.0, 100.0)
-        mock_segment.vectorization_spec = TraceSpec()
+        mock_segment.import_spec.vectorization = TraceSpec()
 
         mock_context = MagicMock()
         mock_context.data = b"render_data"
@@ -106,7 +108,7 @@ class TestRasterRenderer:
         mock_segment = MagicMock()
         mock_segment.crop_window_px = (100.0, 150.0, 200.0, 100.0)
         # This is the key: PassthroughSpec makes it a "vector"
-        mock_segment.vectorization_spec = PassthroughSpec()
+        mock_segment.import_spec.vectorization = PassthroughSpec()
 
         mock_context = MagicMock()
         mock_context.data = b"render_data"

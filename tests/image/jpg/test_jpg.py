@@ -6,6 +6,7 @@ import cairo
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec, TraceSpec
@@ -42,12 +43,10 @@ def get_pixel_bgra(
 
 
 def _setup_workpiece_with_context(
-    importer: JpgImporter, vectorization_spec=None
+    importer: JpgImporter, spec: ImportSpec | None = None
 ) -> WorkPiece:
     """Helper to run importer and correctly link workpiece to its source."""
-    import_result = importer.get_doc_items(
-        vectorization_spec=vectorization_spec
-    )
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None, "Importer returned None"
     payload = import_result.payload
     assert payload is not None and payload.items, (
@@ -79,7 +78,7 @@ def color_workpiece(color_jpg_data: bytes) -> WorkPiece:
     """A WorkPiece created from the color JPG data."""
     importer = JpgImporter(color_jpg_data)
     return _setup_workpiece_with_context(
-        importer, vectorization_spec=TraceSpec()
+        importer, spec=ImportSpec(TraceSpec())
     )
 
 
@@ -206,7 +205,7 @@ class TestJpgImporter:
         """
         jpg_data = request.getfixturevalue(jpg_data_fixture)
         importer = JpgImporter(jpg_data)
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         payload = import_result.payload
 
@@ -236,12 +235,12 @@ class TestJpgImporter:
         importer = JpgImporter(color_jpg_data)
         with pytest.raises(TypeError):
             # Explicitly pass an invalid spec type to trigger the error.
-            importer.get_doc_items(vectorization_spec=PassthroughSpec())
+            importer.get_doc_items(spec=ImportSpec(PassthroughSpec()))
 
     def test_importer_handles_invalid_data(self):
         """Tests importer returns ImportResult with None payload on invalid."""
         importer = JpgImporter(b"this is not a jpg")
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         assert import_result.payload is None
         assert import_result.parse_result is None
@@ -319,7 +318,7 @@ class TestJpgRenderer:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=TraceSpec(),
+            import_spec=ImportSpec(TraceSpec()),
         )
         invalid_wp = WorkPiece(name="invalid", source_segment=gen_config)
 

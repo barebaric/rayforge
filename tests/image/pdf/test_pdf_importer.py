@@ -7,11 +7,11 @@ import cairo
 import pytest
 from raygeo.geo import Geometry, Matrix
 
+from rayforge.core.import_spec import ImportSpec, RunOrder
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import (
     PassthroughSpec,
-    RunOrder,
     TraceSpec,
 )
 from rayforge.core.workpiece import WorkPiece
@@ -59,12 +59,10 @@ def create_pdf_with_shapes() -> bytes:
 
 
 def _setup_workpiece_with_context(
-    importer: PdfImporter, vectorization_spec=None
+    importer: PdfImporter, spec: ImportSpec | None = None
 ) -> WorkPiece:
     """Helper to run importer and correctly link workpiece to its source."""
-    import_result = importer.get_doc_items(
-        vectorization_spec=vectorization_spec
-    )
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None, "Importer returned None"
     payload = import_result.payload
     assert payload is not None
@@ -113,7 +111,7 @@ def basic_workpiece(basic_pdf_data: bytes) -> WorkPiece:
     """A WorkPiece created from the basic PDF data, sized by the importer."""
     importer = PdfImporter(basic_pdf_data)
     return _setup_workpiece_with_context(
-        importer, vectorization_spec=TraceSpec()
+        importer, spec=ImportSpec(TraceSpec())
     )
 
 
@@ -122,7 +120,7 @@ def large_workpiece(large_pdf_data: bytes) -> WorkPiece:
     """A WorkPiece created from the large PDF data, sized by the importer."""
     importer = PdfImporter(large_pdf_data)
     return _setup_workpiece_with_context(
-        importer, vectorization_spec=TraceSpec()
+        importer, spec=ImportSpec(TraceSpec())
     )
 
 
@@ -134,7 +132,7 @@ class TestPdfImporter:
         Tests the importer creates a WorkPiece with the correct initial size.
         """
         importer = PdfImporter(basic_pdf_data)
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         payload = import_result.payload
 
@@ -160,7 +158,7 @@ class TestPdfImporter:
     def test_importer_handles_invalid_data(self):
         """Tests importer returns ImportResult with None payload on invalid."""
         importer = PdfImporter(b"this is not a pdf")
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         assert import_result.payload is None
         assert import_result.parse_result is None
@@ -171,7 +169,7 @@ class TestPdfImporter:
     ):
         importer = PdfImporter(shapes_pdf_data)
         import_result = importer.get_doc_items(
-            vectorization_spec=PassthroughSpec()
+            spec=ImportSpec(PassthroughSpec())
         )
         assert import_result is not None
         assert import_result.payload is not None
@@ -182,17 +180,18 @@ class TestPdfImporter:
         assert not wp.boundaries.is_empty()
 
     def test_facade_forwards_the_run_order_to_the_delegate(self, monkeypatch):
-        """The importer entry point passes the run order positionally."""
+        """The importer entry point hands the delegate the whole spec."""
         seen = {}
 
-        def fake(self, spec=None, run_order=None):
-            seen["run_order"] = run_order
+        def fake(self, spec: ImportSpec | None = None):
+            assert spec is not None
+            seen["run_order"] = spec.run_order
 
         monkeypatch.setattr(PdfVectorImporter, "get_doc_items", fake)
         importer = PdfImporter(b"")
 
         result = importer.get_doc_items(
-            PassthroughSpec(), RunOrder.LAYER_BY_LAYER
+            ImportSpec(PassthroughSpec(), run_order=RunOrder.LAYER_BY_LAYER)
         )
 
         assert result is None
@@ -202,7 +201,7 @@ class TestPdfImporter:
         self, shapes_pdf_data: bytes
     ):
         importer = PdfImporter(shapes_pdf_data)
-        import_result = importer.get_doc_items(vectorization_spec=TraceSpec())
+        import_result = importer.get_doc_items(spec=ImportSpec(TraceSpec()))
         assert import_result is not None
         assert import_result.payload is not None
         assert len(import_result.payload.items) == 1
@@ -272,7 +271,7 @@ class TestPdfRenderer:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=TraceSpec(),
+            import_spec=ImportSpec(TraceSpec()),
         )
         invalid_wp = WorkPiece(name="invalid", source_segment=gen_config)
 

@@ -13,7 +13,7 @@ long_description: |
   geometric designs with clear details work best.
 screenshots:
   - website/static/screenshots/addon-ai-workpiece-generator.webp
-api_version: 25
+api_version: 27
 requires:
   - sketcher
 author:

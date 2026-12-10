@@ -15,6 +15,7 @@ import pytest_asyncio
 
 from rayforge.context import get_context
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.setup import Setup
 from rayforge.core.undo import ChangePropertyCommand
 from rayforge.core.vectorization_spec import ProceduralSpec
@@ -627,7 +628,7 @@ def _old_style_grid(editor, grid_params):
         },
         name=step.name,
     )
-    result = importer.get_doc_items(ProceduralSpec())
+    result = importer.get_doc_items(ImportSpec(ProceduralSpec()))
     assert result is not None and result.payload is not None
     payload = result.payload
     editor.doc.add_asset(payload.source)

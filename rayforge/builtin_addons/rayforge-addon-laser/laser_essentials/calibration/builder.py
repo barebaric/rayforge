@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.step import Step
 from rayforge.core.step_registry import step_registry
@@ -160,7 +161,7 @@ class CalibrationBuilder:
 
     @staticmethod
     def _import_svg(name: str, data: bytes) -> tuple[SourceAsset, WorkPiece]:
-        result = SvgImporter(data).get_doc_items(PassthroughSpec())
+        result = SvgImporter(data).get_doc_items(ImportSpec(PassthroughSpec()))
         if not result or not result.payload or not result.payload.items:
             raise RuntimeError(f"Could not create the {name} workpiece.")
         wp = result.payload.items[0]
@@ -179,7 +180,7 @@ class CalibrationBuilder:
             params=shape.params,
             name=name,
         )
-        result = importer.get_doc_items(ProceduralSpec())
+        result = importer.get_doc_items(ImportSpec(ProceduralSpec()))
         if not result or not result.payload or not result.payload.items:
             raise RuntimeError(f"Could not create the {name} workpiece.")
         wp = result.payload.items[0]

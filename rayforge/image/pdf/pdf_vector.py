@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,19 +11,20 @@ from raygeo.formats.pdf.info import read_info, read_layers
 from raygeo.importing import (
     ImportMode,
     ImportNoticeCode,
-    ImportSpec,
-    LayerImportMode,
     import_pdf,
 )
-
-from ...core.source_asset import SourceAsset
-from ...core.vectorization_spec import (
-    LayerImportMode as UiLayerImportMode,
+from raygeo.importing import (
+    ImportSpec as RaygeoImportSpec,
 )
+from raygeo.importing import (
+    LayerImportMode as RaygeoLayerImportMode,
+)
+
+from ...core.import_spec import ImportSpec, LayerImportMode
+from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
-    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -160,7 +162,7 @@ class PdfVectorImporter(Importer):
         ]
 
     def parse(self) -> ParsingResult | None:
-        result = self._run_import(PassthroughSpec())
+        result = self._run_import(ImportSpec(PassthroughSpec()))
         if result.parsed is None:
             return None
         return self._to_parsing_result(result.parsed)
@@ -170,9 +172,7 @@ class PdfVectorImporter(Importer):
         parse_result: ParsingResult,
         spec: VectorizationSpec,
     ) -> VectorizationResult:
-        if not isinstance(spec, PassthroughSpec):
-            spec = PassthroughSpec()
-        result = self._run_import(spec)
+        result = self._run_import(ImportSpec(spec))
         if result.vectorized is None:
             return VectorizationResult(
                 geometries_by_layer={},
@@ -205,13 +205,12 @@ class PdfVectorImporter(Importer):
 
     def get_doc_items(
         self,
-        vectorization_spec: VectorizationSpec | None = None,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec | None = None,
     ) -> ImportResult | None:
-        spec = vectorization_spec or PassthroughSpec()
-        if isinstance(spec, TraceSpec):
-            spec = PassthroughSpec()
-        result = self._run_import(spec)
+        import_spec = spec or ImportSpec(PassthroughSpec())
+        if isinstance(import_spec.vectorization, TraceSpec):
+            import_spec = ImportSpec(PassthroughSpec())
+        result = self._run_import(import_spec)
         if result.parsed is None:
             return ImportResult(
                 payload=None,
@@ -223,19 +222,15 @@ class PdfVectorImporter(Importer):
         parse_result = self._to_parsing_result(result.parsed)
         source_asset = self.create_source_asset(parse_result)
         self._stamp_importer_identity(source_asset)
-        return self._assemble(
-            result, parse_result, source_asset, spec, run_order
-        )
+        return self._assemble(result, parse_result, source_asset, import_spec)
 
     def get_doc_items_for_reimport(
         self,
         existing_source_asset: SourceAsset,
-        vectorization_spec: VectorizationSpec,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec,
     ) -> ImportResult | None:
-        spec = vectorization_spec
-        if isinstance(spec, TraceSpec):
-            spec = PassthroughSpec()
+        if isinstance(spec.vectorization, TraceSpec):
+            spec = replace(spec, vectorization=PassthroughSpec())
         result = self._run_import(spec)
         if result.parsed is None:
             return ImportResult(
@@ -250,10 +245,9 @@ class PdfVectorImporter(Importer):
             parse_result,
             existing_source_asset,
             spec,
-            run_order,
         )
 
-    def _run_import(self, spec: VectorizationSpec):
+    def _run_import(self, spec: ImportSpec):
         key = self._import_cache_key(spec)
         if key not in self._import_cache:
             try:
@@ -274,13 +268,14 @@ class PdfVectorImporter(Importer):
         return self._import_cache[key]
 
     @staticmethod
-    def _import_cache_key(spec: VectorizationSpec) -> tuple:
-        if isinstance(spec, PassthroughSpec):
+    def _import_cache_key(spec: ImportSpec) -> tuple:
+        vectorization = spec.vectorization
+        if isinstance(vectorization, PassthroughSpec):
             return (
                 spec.layer_import_mode,
-                spec.layer_source,
+                vectorization.layer_source,
                 tuple(spec.active_layer_ids or ()),
-                spec.ppi,
+                vectorization.ppi,
             )
         return (None,)
 
@@ -311,23 +306,24 @@ class PdfVectorImporter(Importer):
         return template
 
     @staticmethod
-    def _to_import_spec(spec: VectorizationSpec) -> ImportSpec:
-        if isinstance(spec, PassthroughSpec):
+    def _to_import_spec(spec: ImportSpec) -> RaygeoImportSpec:
+        vectorization = spec.vectorization
+        if isinstance(vectorization, PassthroughSpec):
             # The reader lays a page out by layer; a flat import is the
             # one case where it does not split them at all.
-            if spec.layer_source is LayerSource.FLAT:
-                mode = LayerImportMode.FLATTEN
-            elif spec.layer_import_mode is UiLayerImportMode.MAP_TO_EXISTING:
-                mode = LayerImportMode.MAP_TO_EXISTING
+            if vectorization.layer_source is LayerSource.FLAT:
+                mode = RaygeoLayerImportMode.FLATTEN
+            elif spec.layer_import_mode is LayerImportMode.MAP_TO_EXISTING:
+                mode = RaygeoLayerImportMode.MAP_TO_EXISTING
             else:
-                mode = LayerImportMode.NEW_WORKFLOWS
-            return ImportSpec(
+                mode = RaygeoLayerImportMode.NEW_WORKFLOWS
+            return RaygeoImportSpec(
                 mode=ImportMode.PASSTHROUGH,
                 active_layer_ids=spec.active_layer_ids,
                 layer_import_mode=mode,
-                ppi=spec.ppi,
+                ppi=vectorization.ppi,
             )
-        return ImportSpec(mode=ImportMode.PASSTHROUGH)
+        return RaygeoImportSpec(mode=ImportMode.PASSTHROUGH)
 
     @staticmethod
     def _to_parsing_result(parsed) -> ParsingResult:
@@ -396,8 +392,7 @@ class PdfVectorImporter(Importer):
         result,
         parse_result: ParsingResult,
         source_asset: SourceAsset,
-        spec: VectorizationSpec,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec,
     ) -> ImportResult:
         vectorization_result = self._to_vectorization_result(
             result.vectorized, parse_result
@@ -423,7 +418,6 @@ class PdfVectorImporter(Importer):
                 )
                 for index, layer in enumerate(parse_result.layers)
             ],
-            run_order=run_order,
         )
         payload = ImportPayload(
             source_asset,

@@ -2,8 +2,8 @@ import logging
 from gettext import gettext as _
 from pathlib import Path
 
+from ...core.import_spec import ImportSpec
 from ...core.source_asset import SourceAsset
-from ...core.vectorization_spec import RunOrder, VectorizationSpec
 from ..pdf.importer import PdfImporter
 from ..structures import ImportManifest, ImportResult
 from . import ghostscript
@@ -86,12 +86,11 @@ class _PostScriptImporter(PdfImporter):
 
     def get_doc_items(
         self,
-        vectorization_spec: VectorizationSpec | None = None,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec | None = None,
     ) -> ImportResult | None:
         if not self._ensure_pdf():
             return self._failed_result()
-        result = super().get_doc_items(vectorization_spec, run_order)
+        result = super().get_doc_items(spec)
         source = result.payload.source if result and result.payload else None
         if source is not None and self._converted_from is not None:
             source.set_source_file_fingerprint(self._converted_from)
@@ -100,14 +99,11 @@ class _PostScriptImporter(PdfImporter):
     def get_doc_items_for_reimport(
         self,
         existing_source_asset: SourceAsset,
-        vectorization_spec: VectorizationSpec,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec,
     ) -> ImportResult | None:
         if not self._ensure_pdf():
             return self._failed_result()
-        return super().get_doc_items_for_reimport(
-            existing_source_asset, vectorization_spec, run_order
-        )
+        return super().get_doc_items_for_reimport(existing_source_asset, spec)
 
 
 class AiImporter(_PostScriptImporter):

@@ -5,11 +5,11 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import ClassVar
 
+from ...core.import_spec import ImportSpec
 from ...core.source_asset import SourceAsset
 from ...core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
-    RunOrder,
     TraceSpec,
     VectorizationSpec,
 )
@@ -35,7 +35,7 @@ class SvgImporter(Importer):
 
     It routes the import request to either the Vector strategy (for path
     extraction) or the Trace strategy (for rendering and tracing bitmaps),
-    depending on the provided VectorizationSpec.
+    depending on the vectorization the ImportSpec selects.
     """
 
     label = "SVG files"
@@ -79,18 +79,15 @@ class SvgImporter(Importer):
 
     def get_doc_items(
         self,
-        vectorization_spec: VectorizationSpec | None = None,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec | None = None,
     ) -> ImportResult | None:
         """
         Delegates the full import process to the appropriate strategy.
         """
-        spec_to_use = vectorization_spec
-        # If no spec is provided, default to the vector strategy.
-        if spec_to_use is None:
-            spec_to_use = PassthroughSpec()
+        import_spec = spec or ImportSpec(PassthroughSpec())
+        vectorization = import_spec.vectorization
 
-        if isinstance(spec_to_use, TraceSpec):
+        if isinstance(vectorization, TraceSpec):
             logger.debug("SvgImporter: Delegating to SvgTraceImporter.")
             delegate = SvgTraceImporter(self.raw_data, self.source_file)
         else:
@@ -98,15 +95,15 @@ class SvgImporter(Importer):
             # If no layers are specified (e.g. from CLI), assume the user wants
             # all layers imported into the current document layer.
             if (
-                isinstance(spec_to_use, PassthroughSpec)
-                and not spec_to_use.active_layer_ids
+                isinstance(vectorization, PassthroughSpec)
+                and not import_spec.active_layer_ids
             ):
                 logger.debug(
                     "Empty PassthroughSpec detected in facade. "
                     "Scanning for all available layers."
                 )
                 manifest = self.scan()
-                if spec_to_use.layer_source == LayerSource.COLORS:
+                if vectorization.layer_source == LayerSource.COLORS:
                     all_layer_ids = [
                         layer.id for layer in manifest.color_layers
                     ]
@@ -117,17 +114,17 @@ class SvgImporter(Importer):
                         f"Populating spec with all layers: {all_layer_ids}"
                     )
                     # Fill in the layers the caller left open, keeping
-                    # every other choice it made: the run order, the
-                    # repair settings and the colour-rule lookup are all
-                    # part of the spec and must survive.
-                    spec_to_use = replace(
-                        spec_to_use, active_layer_ids=all_layer_ids
+                    # every other choice it made: the document choices,
+                    # the repair settings and the colour-rule lookup are
+                    # all part of the spec and must survive.
+                    import_spec = replace(
+                        import_spec, active_layer_ids=all_layer_ids
                     )
 
             logger.debug("SvgImporter: Delegating to SvgVectorImporter.")
             delegate = SvgVectorImporter(self.raw_data, self.source_file)
 
-        import_result = delegate.get_doc_items(spec_to_use, run_order)
+        import_result = delegate.get_doc_items(import_spec)
 
         if (
             import_result
@@ -210,15 +207,14 @@ class SvgImporter(Importer):
     def get_doc_items_for_reimport(
         self,
         existing_source_asset: SourceAsset,
-        vectorization_spec: VectorizationSpec,
-        run_order: RunOrder | None = None,
+        spec: ImportSpec,
     ) -> ImportResult | None:
-        if isinstance(vectorization_spec, TraceSpec):
+        if isinstance(spec.vectorization, TraceSpec):
             delegate = SvgTraceImporter(self.raw_data, self.source_file)
         else:
             delegate = SvgVectorImporter(self.raw_data, self.source_file)
         result = delegate.get_doc_items_for_reimport(
-            existing_source_asset, vectorization_spec, run_order
+            existing_source_asset, spec
         )
         if result:
             result.warnings.extend(self._warnings)

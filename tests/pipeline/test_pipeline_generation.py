@@ -10,6 +10,7 @@ from raygeo.ops.convert import Encoder, PythonEncoder
 
 from rayforge.core.capability import MachineCapability
 from rayforge.core.doc import Doc
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import PassthroughSpec
@@ -64,7 +65,7 @@ class TestPipelineGeneration:
         gen_config = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
         )
         workpiece.source_segment = gen_config
         workpiece.set_size(50, 30)
@@ -627,7 +628,7 @@ class TestEncodeFailureIsTerminal:
         real_workpiece.source_segment = SourceAssetSegment(
             source_asset_uid=source.uid,
             pristine_geometry=Geometry(),
-            vectorization_spec=PassthroughSpec(),
+            import_spec=ImportSpec(PassthroughSpec()),
         )
         real_workpiece.set_size(50, 30)
         real_workpiece.pos = 10, 20

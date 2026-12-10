@@ -16,11 +16,10 @@ from rayforge.core.color_preset import (
     get_color_preset_mgr,
     reset_color_preset_mgr,
 )
+from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
-    RunOrder,
 )
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.file_cmd import FileCmd
@@ -64,11 +63,12 @@ def _step_type_names(workflow) -> list:
 def _import_color_workflows(editor) -> list:
     """Builds one attached workflow per imported source color."""
     importer = SvgVectorImporter(SVG_COLORS, Path("colors.svg"))
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        run_order=RunOrder.LAYER_BY_LAYER,
     )
-    import_result = importer.get_doc_items(spec, RunOrder.LAYER_BY_LAYER)
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None
@@ -160,11 +160,12 @@ async def test_rule_not_applied_to_layer_source_import(
     </svg>
     """
     importer = SvgVectorImporter(svg, Path("layer.svg"))
-    spec = PassthroughSpec(
-        layer_source=LayerSource.LAYERS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.LAYERS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        run_order=RunOrder.LAYER_BY_LAYER,
     )
-    import_result = importer.get_doc_items(spec, RunOrder.LAYER_BY_LAYER)
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None
@@ -211,13 +212,14 @@ async def test_color_rule_via_full_commit_flow(
 
     # The dialog supplies the colour-rule lookup; a spec built by hand
     # must do the same, or the rule never reaches phase 5.
-    spec = PassthroughSpec(
-        layer_source=LayerSource.COLORS,
+    spec = ImportSpec(
+        PassthroughSpec(layer_source=LayerSource.COLORS),
         layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
         step_type_of_color=_step_type_of_color,
+        run_order=RunOrder.LAYER_BY_LAYER,
     )
     importer = SvgImporter(SVG_COLORS, Path("colors.svg"))
-    import_result = importer.get_doc_items(spec, RunOrder.LAYER_BY_LAYER)
+    import_result = importer.get_doc_items(spec)
     assert import_result is not None
     payload = import_result.payload
     assert payload is not None

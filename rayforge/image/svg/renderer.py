@@ -51,7 +51,7 @@ class SvgRenderer(Renderer):
             # to any top-level group, so the render is filtered by color
             # instead of by group membership.
             if segment.layer_id:
-                spec = segment.vectorization_spec
+                spec = segment.import_spec.vectorization
                 if (
                     isinstance(spec, PassthroughSpec)
                     and spec.layer_source == LayerSource.COLORS
@@ -69,7 +69,7 @@ class SvgRenderer(Renderer):
                 # it's a TraceSpec, we must render the full SVG as a bitmap,
                 # so we don't pass a viewbox.
                 is_vector = not isinstance(
-                    segment.vectorization_spec, TraceSpec
+                    segment.import_spec.vectorization, TraceSpec
                 )
                 if is_vector:
                     kwargs["viewbox"] = segment.crop_window_px

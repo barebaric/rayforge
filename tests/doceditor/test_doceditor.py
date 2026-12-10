@@ -9,6 +9,7 @@ import pytest
 from raygeo.ops.axis import Axis
 
 from rayforge.context import get_context
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.step_registry import step_registry
 from rayforge.core.vectorization_spec import TraceSpec
 from rayforge.image.svg import svg_fallback
@@ -126,7 +127,7 @@ async def test_import_svg_export_gcode(
     trace_spec = TraceSpec()
 
     await doc_editor.import_file_from_path(
-        svg_path, mime_type="image/svg+xml", vectorization_spec=trace_spec
+        svg_path, mime_type="image/svg+xml", spec=ImportSpec(trace_spec)
     )
     logger.info("Import task has finished.")
 
@@ -215,7 +216,7 @@ async def test_import_svg_export_gcode_with_air_assist(
 
     # --- 2. ACT ---
     await doc_editor.import_file_from_path(
-        svg_path, mime_type="image/svg+xml", vectorization_spec=TraceSpec()
+        svg_path, mime_type="image/svg+xml", spec=ImportSpec(TraceSpec())
     )
     await doc_editor.wait_until_settled()
     step.set_target_uids([wp.uid for wp in doc_editor.doc.all_workpieces])
@@ -486,7 +487,7 @@ async def test_frame_job_rotary_svg_drives_a_axis(
     # Import a real square so the frame rectangle has a Y extent.
     svg_path = assets_path / "10x10_square.svg"
     await doc_editor.import_file_from_path(
-        svg_path, mime_type="image/svg+xml", vectorization_spec=TraceSpec()
+        svg_path, mime_type="image/svg+xml", spec=ImportSpec(TraceSpec())
     )
     await doc_editor.wait_until_settled()
     step.set_target_uids([wp.uid for wp in doc_editor.doc.all_workpieces])

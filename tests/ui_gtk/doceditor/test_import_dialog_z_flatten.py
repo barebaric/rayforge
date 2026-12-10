@@ -99,13 +99,13 @@ def test_spec_carries_flatten_z_state(editor, tmp_path):
 
     dialog.flatten_z_switch.set_active(False)
     spec = dialog._get_current_spec()
-    assert isinstance(spec, PassthroughSpec)
-    assert spec.flatten_z is False
+    assert isinstance(spec.vectorization, PassthroughSpec)
+    assert spec.vectorization.flatten_z is False
 
     dialog.flatten_z_switch.set_active(True)
     spec = dialog._get_current_spec()
-    assert isinstance(spec, PassthroughSpec)
-    assert spec.flatten_z is True
+    assert isinstance(spec.vectorization, PassthroughSpec)
+    assert spec.vectorization.flatten_z is True
     dialog.destroy()
 
 
@@ -151,12 +151,12 @@ def test_spec_carries_repair_state(editor, tmp_path):
 
     dialog.repair_switch.set_active(True)
     spec = dialog._get_current_spec()
-    assert isinstance(spec, PassthroughSpec)
-    assert spec.repair_outlines is True
-    assert spec.repair_tolerance_mm is None
+    assert isinstance(spec.vectorization, PassthroughSpec)
+    assert spec.vectorization.repair_outlines is True
+    assert spec.vectorization.repair_tolerance_mm is None
 
     dialog.repair_tolerance_row.set_value(0.25)
     spec = dialog._get_current_spec()
-    assert isinstance(spec, PassthroughSpec)
-    assert spec.repair_tolerance_mm == pytest.approx(0.25)
+    assert isinstance(spec.vectorization, PassthroughSpec)
+    assert spec.vectorization.repair_tolerance_mm == pytest.approx(0.25)
     dialog.destroy()

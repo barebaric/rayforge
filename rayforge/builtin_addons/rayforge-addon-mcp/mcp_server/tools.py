@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.step_registry import step_registry
 from rayforge.core.undo import (
     ChangePropertyCommand,
@@ -25,11 +26,9 @@ from rayforge.core.undo import (
     ReorderListCommand,
 )
 from rayforge.core.vectorization_spec import (
-    LayerImportMode,
     LayerSource,
     PassthroughSpec,
     TraceSpec,
-    VectorizationSpec,
 )
 from rayforge.core.workflow import default_workflow
 from rayforge.core.workflow_registry import workflow_registry
@@ -833,22 +832,22 @@ class ToolContext:
         return path
 
     @staticmethod
-    def _import_spec(
-        mode: str, workflow_uid: str | None
-    ) -> VectorizationSpec | None:
+    def _import_spec(mode: str, workflow_uid: str | None) -> ImportSpec | None:
         if mode == "auto":
             if workflow_uid is None:
                 return None
             mode = "vector"
         if mode == "vector":
-            return PassthroughSpec(
+            return ImportSpec(
+                vectorization=PassthroughSpec(
+                    layer_source=LayerSource.FLAT,
+                    trim_padding=0.0,
+                ),
                 layer_import_mode=LayerImportMode.MAP_TO_EXISTING,
                 target_workflow_uid=workflow_uid,
-                layer_source=LayerSource.FLAT,
-                trim_padding=0.0,
             )
         if mode == "trace":
-            return TraceSpec()
+            return ImportSpec(TraceSpec())
         raise ValueError(
             f"Unknown import mode '{mode}'; use auto, vector or trace"
         )

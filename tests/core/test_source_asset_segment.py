@@ -1,5 +1,6 @@
 from raygeo.geo import Geometry
 
+from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.vectorization_spec import TraceSpec
 
@@ -17,7 +18,7 @@ class TestSourceAssetSegment:
         segment = SourceAssetSegment(
             source_asset_uid="uid-123",
             pristine_geometry=original_geo,
-            vectorization_spec=spec,
+            import_spec=ImportSpec(spec),
             image_modifier_chain=modifiers,
         )
 
@@ -35,19 +36,20 @@ class TestSourceAssetSegment:
         assert clone.pristine_geometry is not original_geo
 
         # Verify Deep Copy of mutable fields
-        assert clone.vectorization_spec == segment.vectorization_spec
-        assert clone.vectorization_spec is not segment.vectorization_spec
+        assert clone.import_spec == segment.import_spec
+        assert clone.import_spec is not segment.import_spec
 
         assert clone.image_modifier_chain == segment.image_modifier_chain
         assert clone.image_modifier_chain is not segment.image_modifier_chain
 
         # Modify clone, verify original matches
         # Use assert isinstance for type narrowing to satisfy static analysis
-        assert isinstance(clone.vectorization_spec, TraceSpec)
-        assert isinstance(segment.vectorization_spec, TraceSpec)
+        clone_spec = clone.import_spec.vectorization
+        assert isinstance(clone_spec, TraceSpec)
+        assert isinstance(segment.import_spec.vectorization, TraceSpec)
 
-        clone.vectorization_spec.threshold = 0.9
-        assert segment.vectorization_spec.threshold == 0.5
+        clone_spec.threshold = 0.9
+        assert segment.import_spec.vectorization.threshold == 0.5
 
         clone.image_modifier_chain.append({"type": "invert"})
         assert len(segment.image_modifier_chain) == 1
