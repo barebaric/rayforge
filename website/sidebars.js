@@ -127,6 +127,7 @@ module.exports = {
         'addons/barcodes',
         'addons/deepnest',
         'addons/image-editing',
+        'addons/mcp',
         'addons/print-and-cut',
         'addons/projector-mode',
         'addons/smart-stock',
