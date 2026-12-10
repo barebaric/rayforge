@@ -65,6 +65,10 @@ SCREENSHOT_TOOLS = [
 T = TypeVar("T")
 
 
+class ScreenshotError(RuntimeError):
+    """Raised when a screenshot could not be captured or saved."""
+
+
 def _under_xvfb() -> bool:
     return bool(os.environ.get("RAYFORGE_XVFB"))
 
@@ -813,6 +817,10 @@ def take_screenshot(output_name: str | None = None) -> bool:
 
     Returns:
         True if screenshot was saved successfully.
+
+    Raises:
+        ScreenshotError: The window could not be captured or saved, so
+            the target must not be reported as successful.
     """
     if output_name is None:
         output_name = get_output_name()
@@ -825,13 +833,14 @@ def take_screenshot(output_name: str | None = None) -> bool:
     try:
         img = capture_app_window()
         if img is None:
-            logger.error("Failed to take screenshot with available tools")
-            return False
+            raise ScreenshotError(
+                "Failed to take screenshot with available tools"
+            )
         _save_webp_deterministic(img, output_path)
         logger.info(f"Screenshot saved to {output_path}")
         return True
     except (OSError, ValueError, TypeError) as e:
-        logger.error(f"Failed to process screenshot: {e}")
+        raise ScreenshotError(f"Failed to process screenshot: {e}") from e
         return False
 
 

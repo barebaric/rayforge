@@ -23,6 +23,8 @@ for i, arg in enumerate(sys.argv):
 
 from rayforge.logging_setup import setup_logging
 
+from . import uiscript
+
 if sys.platform == "win32":
     # Some Windows graphics drivers crash GTK's OpenGL renderer, so
     # default to the cairo renderer unless the user chose one.
@@ -662,6 +664,9 @@ def main():
     app = App(args)
     exit_code = app.run(None)
     logger.info("app.run() returned with exit_code=%s", exit_code)
+    if uiscript.failed and not exit_code:
+        logger.error("UI script failed; exiting with a non-zero status")
+        exit_code = 1
     if app.win is None:
         if _unhandled_exception:
             logger.error(
