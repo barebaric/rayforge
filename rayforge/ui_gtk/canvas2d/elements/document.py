@@ -129,6 +129,14 @@ class DocumentElement(CanvasElement):
                 # StepElement owns that decision.
                 continue
             visible = element.data.visible
+            if isinstance(element, (WorkPieceElement, GroupElement)):
+                # Hiding a part hides its base image, not its ops
+                # overlay: the workpiece element reads the model flag
+                # when it draws and has to stay visible to keep the
+                # overlay. Hiding a group works the same way through
+                # the ancestor chain of its parts.
+                element.selectable = visible
+                continue
             element.set_visible(visible)
             element.selectable = visible
 

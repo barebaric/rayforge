@@ -142,6 +142,9 @@ class GroupElement(ShrinkWrapGroup):
                     canvas=self.canvas,
                     selectable=False,  # Children are not selectable
                 )
+                child_elem.set_base_image_visible(
+                    work_surface.are_workpieces_visible()
+                )
             elif isinstance(item_data, Group):
                 child_elem = GroupElement(
                     group=item_data,

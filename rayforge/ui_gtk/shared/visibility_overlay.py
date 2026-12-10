@@ -27,6 +27,7 @@ class VisibilityOverlay(Gtk.Box):
 
     def __init__(
         self,
+        show_workpiece=True,
         show_camera=False,
         show_models=False,
         show_grid=False,
@@ -51,6 +52,23 @@ class VisibilityOverlay(Gtk.Box):
 
         self._vis_on_icon = get_icon("visibility-on-symbolic")
         self._vis_off_icon = get_icon("visibility-off-symbolic")
+
+        self.workpiece_button: Gtk.ToggleButton | None = None
+        if show_workpiece:
+            self.workpiece_button = Gtk.ToggleButton()
+            self.workpiece_button.set_active(True)
+            self.workpiece_button.set_child(self._vis_on_icon)
+            self.workpiece_button.set_tooltip_text(
+                self._format_tooltip(
+                    _("Toggle workpiece visibility"),
+                    "win.show_workpieces",
+                )
+            )
+            self.workpiece_button.set_action_name("win.show_workpieces")
+            self.workpiece_button.connect(
+                "toggled", self._on_workpiece_toggled
+            )
+            self.append(self.workpiece_button)
 
         self.workpiece_image_button = None
         if show_workpiece_image:

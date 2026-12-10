@@ -408,6 +408,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.surface_overlay = Gtk.Overlay()
         self.surface_overlay.set_child(self.surface)
         self._surface_vis_overlay = VisibilityOverlay(
+            show_workpiece=True,
             show_camera=bool(
                 config.machine
                 and any(c.enabled for c in config.machine.cameras)
@@ -1293,6 +1294,16 @@ class MainWindow(Adw.ApplicationWindow):
         config.canvas_view.show_grid = is_visible
         config.changed.send(config)
 
+    def on_show_workpieces_state_change(
+        self, action: Gio.SimpleAction, value: GLib.Variant
+    ):
+        is_visible = value.get_boolean()
+        self.surface.set_workpieces_visible(is_visible)
+        action.set_state(value)
+        config = get_context().config
+        config.canvas_view.show_workpieces = is_visible
+        config.changed.send(config)
+
     def on_show_workpiece_image_state_change(
         self, action: Gio.SimpleAction, value: GLib.Variant
     ):
@@ -1388,6 +1399,14 @@ class MainWindow(Adw.ApplicationWindow):
         self.on_show_grid_state_change(
             am.get_action("show_grid"),
             GLib.Variant.new_boolean(cv.show_grid),
+        )
+
+        am.get_action("show_workpieces").set_state(
+            GLib.Variant.new_boolean(not cv.show_workpieces)
+        )
+        self.on_show_workpieces_state_change(
+            am.get_action("show_workpieces"),
+            GLib.Variant.new_boolean(cv.show_workpieces),
         )
 
         am.get_action("show_workpiece_image").set_state(
@@ -1848,6 +1867,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._canvas3d_overlay.set_child(self.canvas3d)
         machine = get_context().config.machine
         self._canvas3d_vis_overlay = VisibilityOverlay(
+            show_workpiece=False,
             show_models=True,
             show_grid=True,
             show_workpiece_image=True,

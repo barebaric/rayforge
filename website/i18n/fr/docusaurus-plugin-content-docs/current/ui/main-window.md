@@ -48,11 +48,10 @@ d'informations.
 Les bascules de visibilité ont été déplacées vers des boutons superposés sur le canevas lui-même,
 pour qu'ils soient toujours à portée de main pendant que tu travailles. Sur le canevas 2D, elles
 basculent les images de base des pièces, les onglets, le flux caméra (lorsqu'une caméra est
-activée), les blocs de brut, les déplacements rapides et les zones interdites. La
-[vue 3D](3d-preview) possède ses propres bascules pour l'image de la pièce, le modèle de la machine,
-la grille, la sous-couche d'opérations, le brut, les déplacements rapides et les zones interdites.
-La bascule des zones interdites n'apparaît que lorsque ta machine a au moins une zone interdite
-configurée.
+activée), les déplacements rapides et les zones interdites. La [vue 3D](3d-preview) possède ses
+propres bascules pour l'image de la pièce, le modèle de la machine, la grille, la sous-couche
+d'opérations, le brut, les déplacements rapides et les zones interdites. La bascule des zones
+interdites n'apparaît que lorsque ta machine a au moins une zone interdite configurée.
 
 ### 3. Canevas
 
@@ -107,8 +106,10 @@ retirer. Un <kbd>ctrl</kbd>+<kbd>shift</kbd>-clic ajoute l’intervalle à la s�
 sélection est reflétée sur le canevas et dans le panneau des propriétés, de sorte que plusieurs
 pièces peuvent être déplacées, alignées, réparties ou groupées ensemble. Appuyez sur
 <kbd>espace</kbd> pendant que la barre latérale a le focus pour afficher ou masquer les éléments
-sélectionnés. Chaque étape stocke sa propre liste de pièces ; une étape sans pièce ne s’exécute pour
-aucune pièce. Le canevas affiche toutes les pièces et matières du document.
+sélectionnés. Masquer une pièce ou un groupe ne retire que son image du canevas ; les trajectoires
+des étapes qui la ciblent restent visibles. Chaque étape stocke sa propre liste de pièces ; une
+étape sans pièce ne s’exécute pour aucune pièce. Le canevas affiche toutes les pièces et matières du
+document.
 
 La cible d'une étape peut aussi être un groupe plutôt qu'une pièce isolée. Si vous déposez un groupe
 sur une étape ou un flux de travail, le groupe est affecté comme une seule cible au lieu d'être
@@ -145,10 +146,13 @@ boîte de dialogue à onglets pour le nom, la couleur, la configuration, l’ét
 
 Le bouton en forme d’œil et le commutateur d’activation répondent à des questions différentes :
 
-- **Bouton en forme d’œil (visibilité)** masque un élément du canevas et de l’aperçu 3D. Un
-  workflow, une pièce ou une étape masquée est toujours traité, et sa trajectoire apparaît toujours
-  dans la visionneuse de G-code. Utilisez-le pour inspecter une opération à la fois sans changer ce
-  que fera la machine.
+- **Bouton en forme d’œil (visibilité)** masque un élément du canevas et de l’aperçu 3D. Pour une
+  pièce ou un groupe, seule l’image de la pièce est masquée : les trajectoires des étapes qui la
+  ciblent restent sur le canevas, ce qui permet d’inspecter une opération sans l’image en dessous.
+  L’œil de la barre superposée du canevas affiche ou masque toutes les images de pièces d’un coup et
+  laisse les yeux individuels intacts. Un workflow, une pièce ou une étape masquée est toujours
+  traité, et sa trajectoire apparaît toujours dans la visionneuse de G-code. Utilisez-le pour
+  inspecter une opération à la fois sans changer ce que fera la machine.
 - **Commutateur d’activation** décide si un élément produit une sortie. Une étape désactivée est
   traitée comme absente : sa trajectoire quitte le travail et le G-code, et elle cesse d’être
   dessinée puisqu’il ne reste rien à dessiner. Un workflow désactivé est entièrement ignoré. Cliquez

@@ -47,11 +47,10 @@ El menú desplegable WCS te permite cambiar rápidamente entre sistemas de coord
 Los controles de visibilidad se han movido a botones superpuestos en el lienzo mismo, para que
 siempre estén a mano mientras trabajas. En el lienzo 2D estos alternan las imágenes base de las
 piezas de trabajo, las pestañas, la transmisión de cámara (cuando una cámara está activada), los
-bloques de material, los movimientos de desplazamiento y las zonas prohibidas. La
-[vista 3D](3d-preview) tiene sus propios controles para la imagen de la pieza de trabajo, el modelo
-de máquina, la cuadrícula, la subcapa de operaciones, el material, los movimientos de desplazamiento
-y las zonas prohibidas. El botón de zonas prohibidas solo aparece cuando tu máquina tiene al menos
-una zona prohibida configurada.
+movimientos de desplazamiento y las zonas prohibidas. La [vista 3D](3d-preview) tiene sus propios
+controles para la imagen de la pieza de trabajo, el modelo de máquina, la cuadrícula, la subcapa de
+operaciones, el material, los movimientos de desplazamiento y las zonas prohibidas. El botón de
+zonas prohibidas solo aparece cuando tu máquina tiene al menos una zona prohibida configurada.
 
 ### 3. Lienzo
 
@@ -105,8 +104,10 @@ intermedias, y haz clic con <kbd>ctrl</kbd> en una fila para añadirla o quitarl
 <kbd>ctrl</kbd>+<kbd>shift</kbd>-clic añades un intervalo a la selección actual. La selección se
 refleja en el lienzo y en el panel de propiedades, por lo que varias piezas se pueden mover,
 alinear, distribuir o agrupar juntas. Pulsa <kbd>espacio</kbd> mientras la barra lateral tiene el
-foco para mostrar u ocultar los elementos seleccionados. Cada paso guarda su propia lista de piezas;
-un paso sin piezas no se ejecuta para ninguna. El lienzo muestra todas las piezas y materiales del
+foco para mostrar u ocultar los elementos seleccionados. Ocultar una pieza o un grupo quita solo su
+imagen del lienzo; las trayectorias de los pasos que la tienen como destino siguen visibles. Cada
+paso guarda su propia lista de piezas; un paso sin piezas no se ejecuta para ninguna. El lienzo
+muestra todas las piezas y materiales del
 
 El objetivo de un paso también puede ser un grupo en lugar de una pieza suelta. Si arrastras un
 grupo sobre un paso o un flujo de trabajo, el grupo se asigna como un solo objetivo en vez de
@@ -141,10 +142,13 @@ color, configuración, estado de activación, pasos y posprocesamiento del flujo
 
 El botón del ojo y el conmutador de activación responden a preguntas distintas:
 
-- **Botón del ojo (visibilidad)** oculta un elemento del lienzo y de la vista previa 3D. Un flujo de
-  trabajo, una pieza o un paso oculto se sigue procesando, y su trayectoria sigue apareciendo en el
-  visor de G-code. Úsalo para inspeccionar una operación cada vez sin cambiar lo que hará la
-  máquina.
+- **Botón del ojo (visibilidad)** oculta un elemento del lienzo y de la vista previa 3D. En una
+  pieza o un grupo solo se oculta la imagen de la pieza: las trayectorias de los pasos que la tienen
+  como destino siguen en el lienzo, de modo que se puede inspeccionar una operación sin la imagen
+  debajo. El ojo de la barra superpuesta del lienzo muestra u oculta todas las imágenes de piezas a
+  la vez y deja intactos los ojos individuales. Un flujo de trabajo, una pieza o un paso oculto se
+  sigue procesando, y su trayectoria sigue apareciendo en el visor de G-code. Úsalo para
+  inspeccionar una operación cada vez sin cambiar lo que hará la máquina.
 - **Conmutador de activación** decide si un elemento produce salida. Un paso desactivado se trata
   como si no estuviera: su trayectoria sale del trabajo y del G-code, y deja de dibujarse porque ya
   no queda nada que dibujar. Un flujo de trabajo desactivado se omite por completo. Haz clic derecho

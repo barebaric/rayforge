@@ -44,11 +44,11 @@ O menu suspenso WCS permite alternar rapidamente entre sistemas de coordenadas. 
 
 Botões de alternância de visibilidade foram movidos para botões de sobreposição na própria tela,
 então estão sempre à mão enquanto você trabalha. Na tela 2D eles alternam as imagens base das peças
-de trabalho, abas, feed de câmera (quando uma câmera está habilitada), blocos de material,
-movimentos de deslocamento e zonas de restrição. A [visualização 3D](3d-preview) tem seus próprios
-botões para a imagem da peça de trabalho, modelo da máquina, grade, subcamada de operações,
-material, movimentos de deslocamento e zonas de restrição. O botão de zonas de restrição só aparece
-quando sua máquina tem pelo menos uma zona de restrição configurada.
+de trabalho, abas, feed de câmera (quando uma câmera está habilitada), movimentos de deslocamento e
+zonas de restrição. A [visualização 3D](3d-preview) tem seus próprios botões para a imagem da peça
+de trabalho, modelo da máquina, grade, subcamada de operações, material, movimentos de deslocamento
+e zonas de restrição. O botão de zonas de restrição só aparece quando sua máquina tem pelo menos uma
+zona de restrição configurada.
 
 ### 3. Tela
 
@@ -101,8 +101,10 @@ com <kbd>ctrl</kbd> em uma linha para adicioná-la ou removê-la. Um clique com
 <kbd>ctrl</kbd>+<kbd>shift</kbd> adiciona o intervalo à seleção atual. A seleção é refletida na tela
 e no painel de propriedades, então várias peças podem ser movidas, alinhadas, distribuídas ou
 agrupadas juntas. Pressione <kbd>espaço</kbd> enquanto a barra lateral estiver em foco para ocultar
-ou mostrar os itens selecionados. Cada etapa armazena sua própria lista de peças; uma etapa sem
-peças não é executada para nenhuma peça. A tela mostra todas as peças e materiais do documento.
+ou mostrar os itens selecionados. Ocultar uma peça ou um grupo remove apenas a imagem dela da tela;
+as trajetórias das etapas que a têm como alvo continuam visíveis. Cada etapa armazena sua própria
+lista de peças; uma etapa sem peças não é executada para nenhuma peça. A tela mostra todas as peças
+e materiais do documento.
 
 O alvo de uma etapa também pode ser um grupo em vez de uma peça isolada. Ao arrastar um grupo sobre
 uma etapa ou um fluxo de trabalho, o grupo é atribuído como um único alvo em vez de ser dividido em
@@ -137,10 +139,13 @@ ativação, etapas e pós-processamento do fluxo.
 
 O botão de olho e o interruptor de ativação respondem a perguntas diferentes:
 
-- **Botão de olho (visibilidade)** oculta um item da tela e da pré-visualização 3D. Um fluxo de
-  trabalho, peça ou etapa oculto continua sendo processado, e sua trajetória continua aparecendo no
-  visualizador de G-code. Use-o para inspecionar uma operação de cada vez sem alterar o que a
-  máquina fará.
+- **Botão de olho (visibilidade)** oculta um item da tela e da pré-visualização 3D. Em uma peça ou
+  grupo, apenas a imagem da peça é ocultada: as trajetórias das etapas que a têm como alvo continuam
+  na tela, para que uma operação possa ser inspecionada sem a imagem por baixo. O olho na barra
+  sobreposta da tela oculta ou mostra todas as imagens de peças de uma vez e deixa os olhos
+  individuais intactos. Um fluxo de trabalho, peça ou etapa oculto continua sendo processado, e sua
+  trajetória continua aparecendo no visualizador de G-code. Use-o para inspecionar uma operação de
+  cada vez sem alterar o que a máquina fará.
 - **Interruptor de ativação** decide se um item produz saída. Uma etapa desativada é tratada como se
   não existisse: sua trajetória sai do trabalho e do G-code, e ela deixa de ser desenhada porque não
   há mais nada a desenhar. Um fluxo de trabalho desativado é ignorado por completo. Clique com o

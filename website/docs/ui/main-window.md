@@ -45,12 +45,12 @@ directly in the toolbar. During job execution, it also displays an estimated tim
 The WCS dropdown allows you to quickly switch between coordinate systems. See
 [Work Coordinate Systems](../general-info/coordinate-systems.md) for more information.
 
-Visibility toggles have moved to overlay buttons on the canvas itself, so they are always close at
-hand while you work. On the 2D canvas these toggle the workpiece base images, holding tabs, the
-camera feed (when a camera is enabled), stock blocks, travel moves, and no-go zones. The
-[3D View](3d-preview) has its own set of toggles for the workpiece image, machine model, grid, ops
-underlay, stock, travel moves, and no-go zones. The no-go zone toggle only appears when your machine
-has at least one no-go zone configured.
+Visibility toggles live in overlay buttons on the canvas itself, so they are always close at hand
+while you work. On the 2D canvas these toggle the workpiece base images, holding tabs, the camera
+feed (when a camera is enabled), travel moves, and no-go zones. The [3D View](3d-preview) has its
+own set of toggles for the workpiece image, machine model, grid, ops underlay, stock, travel moves,
+and no-go zones. The no-go zone toggle only appears when your machine has at least one no-go zone
+configured.
 
 ### 3. Canvas
 
@@ -96,8 +96,10 @@ to remove it from its step or delete it from the document. Click a part to selec
 <kbd>ctrl</kbd>-click a row to add or remove it. A <kbd>ctrl</kbd>+<kbd>shift</kbd>-click adds the
 range to the current selection. The selection is mirrored on the canvas and in the properties panel,
 so several parts can be moved, aligned, distributed, or grouped together. Press <kbd>space</kbd>
-while the sidebar has focus to hide or show the selected items. Each step stores its own target
-list, so a step with no targets runs for no parts. The canvas shows all document parts and stock.
+while the sidebar has focus to hide or show the selected items. Hiding a part or group removes only
+its image from the canvas; the toolpaths of the steps that target it stay visible. Each step stores
+its own target list, so a step with no targets runs for no parts. The canvas shows all document
+parts and stock.
 
 A step's target may be a group instead of a single part. Dropping a group on a step or a workflow
 assigns the group as one target rather than flattening it into its parts, so reorganizing the group
@@ -129,7 +131,10 @@ dialog for the workflow's name, color, setup, enabled state, steps, and workflow
 
 The eye button and the enabled switch answer different questions:
 
-- **Eye button (visibility)** hides an item from the canvas and the 3D preview. A hidden workflow,
+- **Eye button (visibility)** hides an item from the canvas and the 3D preview. For a part or group,
+  it hides only the part image: the toolpaths of the steps that target it stay on the canvas, so an
+  operation can be inspected without the image underneath. The eye button in the canvas overlay
+  hides or shows every part image at once and leaves the individual eyes alone. A hidden workflow,
   part, step, or stock item is still processed, and its toolpath still appears in the G-code viewer.
   Use it to inspect one operation at a time without changing what the machine will do.
 - **Enabled switch** decides whether an item produces output at all. A disabled step is treated as
