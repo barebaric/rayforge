@@ -163,6 +163,7 @@ def test_migrate_splits_a_segment_into_an_import_spec():
     migrated = migrate(copy.deepcopy(_v6_segment_doc()))
 
     segment = _one(migrated, "workpiece")["source_segment"]
+    assert segment["source_asset_uid"] == "asset-1"
     assert "vectorization_spec" not in segment
     import_spec = segment["import_spec"]
     assert import_spec["active_layer_ids"] == ["layer-1"]
