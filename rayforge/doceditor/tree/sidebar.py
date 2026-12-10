@@ -13,7 +13,7 @@ from ...core.item import DocItem
 from ...core.setup import Setup
 from ...core.step import Step
 from ...core.stock import StockItem
-from ...core.workflow import Workflow
+from ...core.workflow import Workflow, default_workflow
 from ...ui_gtk.doceditor.setup_settings_dialog import (
     SetupSettingsDialog,
 )
@@ -306,9 +306,7 @@ class Sidebar(Gtk.Box):
         setup = self._doc.active_setup
         if setup is None:
             return
-        workflow = Workflow(
-            _("Workflow {number}").format(number=len(self._doc.workflows) + 1)
-        )
+        workflow = default_workflow(self._doc.next_workflow_name())
         workflow.set_color(color)
         self.editor.workflow.add_workflow(setup, workflow)
         self.select_item(workflow)

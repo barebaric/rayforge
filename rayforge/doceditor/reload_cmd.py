@@ -763,7 +763,6 @@ class ReloadCmd:
         for step in workflow.steps:
             if step in before:
                 continue
-            step.set_name(source_layer.name)
             step.set_target_uids([wp.uid])
 
     def _apply(self, asset: SourceAsset, plan: _Plan) -> None:

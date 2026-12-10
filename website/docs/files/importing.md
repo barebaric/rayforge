@@ -90,9 +90,9 @@ Choosing an existing workflow instead adds every imported part to it.
 
 **Run order** appears while **New Workflow** is chosen, because it describes the workflow the import
 builds; an existing workflow already runs in its own order. It decides whether the layers run one
-after another (**Step by step**) or whether each part is finished through all of its layers before
-the next part starts (**Part by part**). Step by step suits a file whose layers are stages of one
-job, such as cutting and engraving the same drawing. Part by part suits a file whose groups hold the
+after another (**Step by Step**) or whether each part is finished through all of its layers before
+the next part starts (**Part by Part**). Step by Step suits a file whose layers are stages of one
+job, such as cutting and engraving the same drawing. Part by Part suits a file whose groups hold the
 layers of each part: the machine then completes one part at a time instead of cutting every part of
 a layer loose before engraving any of them.
 

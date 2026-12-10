@@ -16,8 +16,8 @@ from ..core.vectorization_spec import (
     RunOrder,
     VectorizationSpec,
 )
-from ..core.workflow import Workflow
-from ..core.workflow_types import WorkflowByPart, WorkflowByStep
+from ..core.workflow import Workflow, WorkflowByStep
+from ..core.workflow_registry import workflow_registry
 from ..core.workpiece import WorkPiece
 from .structures import (
     LayerStep,
@@ -184,12 +184,15 @@ class ItemAssembler:
         step exists here all the same, so the workflow this import
         contributes is complete rather than half-built.
         """
-        cls = (
-            WorkflowByPart
-            if plan.run_order is RunOrder.PART_BY_PART
-            else WorkflowByStep
+        workflow_cls = next(
+            (
+                cls
+                for cls in workflow_registry.all()
+                if cls.RUN_ORDER is plan.run_order
+            ),
+            WorkflowByStep,
         )
-        workflow = cls(_("Imported"))
+        workflow = workflow_cls(_("Imported"))
         for layer_step in plan.steps:
             ItemAssembler._add_layer_step(workflow, layer_step)
         return workflow
@@ -207,7 +210,6 @@ class ItemAssembler:
         for step in workflow.steps:
             if step in before:
                 continue
-            step.set_name(layer_step.name)
             step.set_target_uids(list(layer_step.target_uids))
 
     def create_items(
@@ -605,17 +607,18 @@ class ItemAssembler:
         handled here.
         """
         if step_type:
-            step_name, typelabel = step_type, _typelabel_of(step_type)
+            step_name = step_type
         elif settings.get("_is_image_layer"):
-            step_name, typelabel = "EngraveStep", "Engrave"
+            step_name = "EngraveStep"
         else:
-            step_name, typelabel = "ContourStep", "Contour"
+            step_name = "ContourStep"
         cls = step_registry.get(step_name)
         if cls is None:
             return
 
+        typelabel = cls.TYPELABEL or step_name
         try:
-            step = cls(typelabel=typelabel, name=name)
+            step = cls(typelabel=typelabel, name=_step_name(typelabel, name))
             per_wp, per_step = cls.get_default_transformers_dicts()
             step.per_workpiece_transformers_dicts = per_wp
             step.per_step_transformers_dicts = per_step
@@ -766,12 +769,14 @@ def _layer_settings(
     return layer.settings if layer is not None else None
 
 
-def _typelabel_of(step_type: str) -> str:
-    """The human label of a step class name, for a step built from it.
+def _step_name(typelabel: str, layer_name: str) -> str:
+    """A step name built from its operation and the layer it comes from.
 
-    "EngraveStep" reads "Engrave" to a user; a name this build does not
-    know is used as it is.
+    A color source names its layers "Color #rrggbb". The step's type says
+    what that color does, so it takes the place of "Color" rather than
+    preceding it; any other layer name is kept as it is.
     """
-    if step_type.endswith("Step"):
-        return step_type[: -len("Step")]
-    return step_type
+    prefix, _space, rest = layer_name.partition(" ")
+    if prefix.lower() == "color" and rest:
+        return f"{typelabel} {rest}"
+    return layer_name

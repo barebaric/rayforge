@@ -5,7 +5,7 @@ import pytest
 from rayforge.core.doc import Doc
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.workflow_cmd import WorkflowCmd
 
@@ -37,7 +37,7 @@ def test_set_workflow_enabled_invalidates_the_job_output(
 def test_add_workflow_uses_the_setup(workflow_cmd):
     doc = workflow_cmd._editor.doc
     setup = doc.setups[0]
-    workflow = Workflow("Second")
+    workflow = WorkflowByStep("Second")
 
     workflow_cmd.add_workflow(setup, workflow)
 
@@ -63,7 +63,7 @@ def test_set_workflow_setup(workflow_cmd):
 def test_reorder_workflows(workflow_cmd):
     doc = workflow_cmd._editor.doc
     first = doc.workflows[0]
-    second = Workflow("Second")
+    second = WorkflowByStep("Second")
     second.setup_uid = doc.setups[0].uid
     doc.add_child(second)
 

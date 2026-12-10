@@ -10,7 +10,7 @@ import logging
 import pytest
 
 from rayforge.core.doc import Doc
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import Workflow, WorkflowByStep
 from rayforge.pipeline.intent.context import canonical, hash_int
 from rayforge.pipeline.intent.machine_transform import (
     merge_post_processor_dicts,
@@ -172,7 +172,7 @@ def test_layer_entry_without_machine_default(isolated_machine):
 
 def test_post_processor_workflow_round_trip(isolated_machine):
     """Workflow.post_processors_dicts survive to_dict/from_dict."""
-    workflow = Workflow("Workflow")
+    workflow = WorkflowByStep("Workflow")
     workflow.post_processors_dicts = [dict(MESH_DICT)]
     restored = Workflow.from_dict(workflow.to_dict())
     assert restored.post_processors_dicts == [dict(MESH_DICT)]

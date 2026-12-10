@@ -1,13 +1,15 @@
 """
-Defines the Workflow class, which holds an ordered sequence of Steps.
+Defines the workflow classes, which hold an ordered sequence of Steps.
 """
 
 from __future__ import annotations
 
 import logging
+from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any, TypeVar
+from gettext import gettext as _
+from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
 
 from blinker import Signal
 
@@ -19,6 +21,7 @@ from .color import (
 from .group import Group
 from .item import DocItem, VisibleMixin
 from .step import Step
+from .vectorization_spec import RunOrder
 from .workflow_registry import workflow_registry
 from .workpiece import WorkPiece
 
@@ -31,7 +34,7 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound="DocItem")
 
 
-class Workflow(DocItem, VisibleMixin):
+class Workflow(DocItem, VisibleMixin, ABC):
     """
     An ordered sequence of Steps that defines a manufacturing process.
 
@@ -42,14 +45,20 @@ class Workflow(DocItem, VisibleMixin):
     its merged machine-space toolpath. Its parts are the union of the
     parts assigned to its steps. It automatically bubbles signals from
     its child steps.
+
+    The class is abstract: :class:`WorkflowByStep` and
+    :class:`WorkflowByPart` differ only in the order a run visits steps
+    and targets.
     """
 
     DEFAULT_COLOR = COLOR_PALETTE[0]
-    #: A short name for the structure, and a sentence saying how it runs
-    #: its work. A concrete structure fills these in; the base class has
-    #: no structure of its own to describe.
+    #: The label a run-order chooser shows, a sentence saying how the
+    #: class runs its work, and the icon the tree draws for it.
     TYPELABEL = ""
     DESCRIPTION = ""
+    TYPE_ICON = ""
+    #: The import run order this class performs, when it has one.
+    RUN_ORDER: ClassVar[RunOrder | None] = None
 
     def __init__(self, name: str):
         """
@@ -90,35 +99,31 @@ class Workflow(DocItem, VisibleMixin):
             "post_processors_dicts": self.post_processors_dicts,
             "children": [child.to_dict() for child in self.children],
         }
-        if type(self) is not Workflow:
-            # A plain Workflow predates structures, so it writes none and
-            # a reader keeps treating it as the default.
-            result["workflow_type"] = type(self).__name__
-            result.update(self._structure_dict())
+        result["workflow_type"] = type(self).__name__
         result.update(self.extra)
         return result
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Workflow:
-        """Deserializes a dictionary into a workflow of its own structure.
+        """Deserializes a dictionary into the workflow class it names.
 
-        A ``workflow_type`` this build does not know loads as the
-        default structure, so a document written by a newer version or
-        with a missing addon still opens. The type is kept in ``extra``,
-        so a save writes it back unchanged.
+        ``workflow_type`` names a registered class. A type this build
+        does not know is kept in ``extra`` so a save writes it back
+        unchanged, and the workflow runs step by step so the document
+        still does its work.
         """
-        type_name = data.get("workflow_type")
-        if type_name and cls is Workflow:
-            target = workflow_registry.get(type_name)
-            if target is None:
-                target = workflow_registry.default()
+        if cls is Workflow:
+            type_name = data.get("workflow_type")
+            target = workflow_registry.get(type_name) if type_name else None
+            if target is None and type_name:
                 logger.warning(
-                    "Unknown workflow_type %r, loading it as %s",
+                    "Unknown workflow_type %r, keeping it for a later save",
                     type_name,
-                    target.__name__ if target is not None else cls.__name__,
                 )
-            if target is not None and target is not cls:
-                return target.from_dict(data)
+                target = _UnknownWorkflow
+            if target is None:
+                target = WorkflowByStep
+            return target.from_dict(data)
 
         known_keys = {
             "uid",
@@ -146,11 +151,10 @@ class Workflow(DocItem, VisibleMixin):
             data.get("post_processors_dicts", [])
         )
         # A type this build does not know is preserved so a save keeps
-        # it, which is what lets an addon's structure round-trip.
+        # it, which is what lets an addon's class round-trip.
         if data.get("workflow_type") not in (None, cls.__name__):
             extra["workflow_type"] = data["workflow_type"]
         workflow.extra = extra
-        workflow._load_structure(data)
 
         steps = [
             Step.from_dict(d)
@@ -298,24 +302,10 @@ class Workflow(DocItem, VisibleMixin):
             for step in self.steps
         )
 
+    @abstractmethod
     def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
-        """The ordered (step, parts) runs this workflow performs.
-
-        This is the step-major plan: every step runs for all of its
-        parts before the next step starts. A structure that runs parts
-        first overrides it.
-        """
-        plan: list[tuple[Step, tuple[WorkPiece, ...]]] = []
-        for step in self.steps:
-            if not step.enabled:
-                continue
-            if not step.needs_workpieces:
-                plan.append((step, ()))
-                continue
-            workpieces = self.step_workpieces(step)
-            if workpieces:
-                plan.append((step, tuple(workpieces)))
-        return plan
+        """The ordered (step, parts) runs this workflow performs."""
+        raise NotImplementedError
 
     def has_runnable_steps(self) -> bool:
         """Whether the workflow produces at least one run."""
@@ -323,17 +313,17 @@ class Workflow(DocItem, VisibleMixin):
 
     @classmethod
     def conversion_warnings(cls) -> list[str]:
-        """What converting another structure to this one would change."""
+        """What converting another workflow class to this one would change."""
         return []
 
     @classmethod
     def from_workflow(cls, source: Workflow) -> Workflow:
-        """Builds a workflow of this structure from *source*.
+        """Builds a workflow of this class from *source*.
 
-        The shared configuration is copied and the target structure
-        adopts the source's targets and steps through :meth:`_adopt`.
-        The source is left untouched, so a caller can swap the result in
-        as one undoable step.
+        The shared configuration is copied and the target class adopts
+        the source's targets and steps through :meth:`_adopt`. The
+        source is left untouched, so a caller can swap the result in as
+        one undoable step.
         """
         converted = cls(source.name)
         converted.uid = source.uid
@@ -351,13 +341,6 @@ class Workflow(DocItem, VisibleMixin):
         """Copies *source*'s steps, each clone keeping its own targets."""
         for step in source.steps:
             self.add_step(step.clone())
-
-    def _structure_dict(self) -> dict[str, Any]:
-        """Structure-specific state, merged into ``to_dict``."""
-        return {}
-
-    def _load_structure(self, data: dict[str, Any]) -> None:
-        """Restores the state :meth:`_structure_dict` wrote."""
 
     def __iter__(self):
         """Allows iteration over the work steps."""
@@ -495,3 +478,175 @@ class Workflow(DocItem, VisibleMixin):
     def has_steps(self) -> bool:
         """Checks if the work plan contains any steps."""
         return len(self.steps) > 0
+
+
+class WorkflowByStep(Workflow):
+    """Steps in order; each step names the parts it runs for.
+
+    A step's target list is its own business, so one step can cover three
+    parts and the next a single one. Targets live on the steps, so
+    :attr:`Workflow.target_uids` derives them.
+    """
+
+    TYPELABEL = _("Step by Step")
+    DESCRIPTION = _("Steps run in order, each for the parts it names")
+    TYPE_ICON = "layers-symbolic"
+    RUN_ORDER = RunOrder.LAYER_BY_LAYER
+
+    def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
+        """The ordered (step, parts) runs, one whole step after another."""
+        plan: list[tuple[Step, tuple[WorkPiece, ...]]] = []
+        for step in self.steps:
+            if not step.enabled:
+                continue
+            if not step.needs_workpieces:
+                plan.append((step, ()))
+                continue
+            workpieces = self.step_workpieces(step)
+            if workpieces:
+                plan.append((step, tuple(workpieces)))
+        return plan
+
+
+class _UnknownWorkflow(WorkflowByStep):
+    """A workflow whose serialized class this build does not know.
+
+    It runs step by step so the document still does its work. The
+    original ``workflow_type`` stays in ``extra`` and a save writes it
+    back unchanged, so opening the file in the build that knows the
+    class restores it.
+    """
+
+
+class WorkflowByPart(Workflow):
+    """Targets in order; each target runs the steps assigned to it.
+
+    Every step names the targets it runs for, so a step can be limited to
+    one part. A target's run consists of the steps that name it, and a
+    step runs for the parts of that target it actually covers: a step
+    naming two groups runs for the one part both hold when the target is
+    that part, not for the target's other parts.
+    """
+
+    TYPELABEL = _("Part by Part")
+    DESCRIPTION = _("Parts run in order; each runs the steps that name it")
+    TYPE_ICON = "batch-symbolic"
+    RUN_ORDER = RunOrder.PART_BY_PART
+
+    @classmethod
+    def conversion_warnings(cls) -> list[str]:
+        return [
+            _(
+                "Steps that need no parts move ahead of the target runs, "
+                "so the overall run order can change."
+            ),
+        ]
+
+    def add_step(self, step: Step, target_uid: str | None = None):
+        """Adds a step, binding it to *target_uid* when it names none.
+
+        A step that already names targets keeps them. A step without any
+        target runs for *target_uid*, or for every target the workflow
+        already has, or for every part in the document when it has none
+        yet: a first step is never born with nothing to do.
+        """
+        if (
+            target_uid is not None
+            and step.needs_workpieces
+            and not step.target_uids
+        ):
+            step.set_target_uids([target_uid])
+        super().add_step(step)
+
+    def steps_for_target(self, uid: str) -> list[Step]:
+        """The steps that run for the given target, in order."""
+        return [
+            step
+            for step in self.steps
+            if step.needs_workpieces and uid in step.target_uids
+        ]
+
+    def _geometry_less_steps(self) -> list[Step]:
+        """Enabled steps that need no parts, in child order.
+
+        These run once, before the target runs: they are bound to no
+        target, so target-major execution has no other place for them.
+        """
+        return [
+            step
+            for step in self.steps
+            if step.enabled and not step.needs_workpieces
+        ]
+
+    def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
+        """Target-major, each step limited to the target's parts it covers.
+
+        Targets enter the run in the order the steps first name them. A
+        step naming a group runs for the parts of that group the current
+        target holds, so a step that names several groups does not drag
+        one target's parts into another target's run.
+        """
+        plan: list[tuple[Step, tuple[WorkPiece, ...]]] = [
+            (step, ()) for step in self._geometry_less_steps()
+        ]
+        for target_uid in self.target_uids:
+            target_parts = self.target_workpieces(target_uid)
+            if not target_parts:
+                continue
+            covered = {part.uid for part in target_parts}
+            for step in self.steps_for_target(target_uid):
+                if not step.enabled:
+                    continue
+                parts = tuple(
+                    part
+                    for part in self.step_workpieces(step)
+                    if part.uid in covered
+                )
+                if parts:
+                    plan.append((step, parts))
+        return plan
+
+    def _adopt(self, source: Workflow) -> None:
+        """Copies every step, keeping the targets it names.
+
+        A step that names no targets adopts the source's, so a
+        conversion leaves no step without work.
+        """
+        for step in source.steps:
+            clone = step.clone()
+            if clone.needs_workpieces and not clone.target_uids:
+                clone.set_target_uids(source.target_uids)
+            self.add_step(clone)
+
+
+def default_workflow(name: str) -> Workflow:
+    """A new workflow of the default class.
+
+    This lives here rather than on the Workflow class because the
+    concrete classes derive from that class: naming the default requires
+    knowing them, and only this module does.
+    """
+    workflow_cls = workflow_registry.default()
+    return (
+        workflow_cls(name)
+        if workflow_cls is not None
+        else WorkflowByStep(name)
+    )
+
+
+#: Every concrete workflow class, in the order the run-order chooser
+#: lists them. Both are equally expressive; only the order differs.
+BUILTIN_WORKFLOWS = (
+    WorkflowByStep,
+    WorkflowByPart,
+)
+
+#: A new document's workflow class. It is the per-step one because a
+#: step that names its own targets is what the app has always done, and
+#: because it is the order the pipeline already generates.
+DEFAULT_WORKFLOW = WorkflowByStep
+
+workflow_registry.register(DEFAULT_WORKFLOW, is_default=True)
+for _workflow_cls in BUILTIN_WORKFLOWS:
+    if _workflow_cls is not DEFAULT_WORKFLOW:
+        workflow_registry.register(_workflow_cls)

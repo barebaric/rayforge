@@ -7,7 +7,7 @@ from raygeo.template import CounterSettings
 from rayforge.core.doc import Doc
 from rayforge.core.setup import Setup
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import Workflow, WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.dialect.grbl import GRBL_DIALECT
 from rayforge.machine.models.laser import LaserHead
@@ -129,7 +129,7 @@ def _make_layer(name: str, workflow_count: int = 1) -> Setup:
     layer.add_child(part)
     workflows = [c for c in layer.children if isinstance(c, Workflow)]
     while len(workflows) < workflow_count:
-        workflow = Workflow(f"{name} Workflow {len(workflows) + 1}")
+        workflow = WorkflowByStep(f"{name} Workflow {len(workflows) + 1}")
         layer.add_child(workflow)
         workflows.append(workflow)
     for workflow in workflows:

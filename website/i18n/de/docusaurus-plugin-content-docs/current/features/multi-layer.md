@@ -81,22 +81,22 @@ umzubenennen, seine Einstellungen zu öffnen, ihn zu aktivieren oder zu deaktivi
 löschen. Die **+**-Schaltfläche im Bereichskopf fügt einen Workflow mit der nächsten Farbe der
 Palette hinzu; das Farbfeld daneben lässt dich zuerst eine eigene Farbe wählen.
 
-### Workflow-Strukturen
+### Workflow-Typen
 
-Die Struktur eines Workflows bestimmt, in welcher Reihenfolge die Maschine ihre Arbeit erledigt.
+Der Typ eines Workflows bestimmt, in welcher Reihenfolge die Maschine ihre Arbeit erledigt.
 **Ausführungsreihenfolge** in den Workflow-Einstellungen bietet zwei Möglichkeiten:
 
-- **Nach Schritt** — jeder Schritt läuft für die Teile, die er nennt, bevor der nächste beginnt. Das
-  ist die Standardeinstellung und funktioniert wie bisher.
-- **Nach Teil** — jedes Teil wird fertiggestellt, bevor das nächste beginnt, indem die Schritte
+- **Schritt für Schritt** — jeder Schritt läuft für die Teile, die er nennt, bevor der nächste
+  beginnt. Das ist die Standardeinstellung und funktioniert wie bisher.
+- **Teil für Teil** — jedes Teil wird fertiggestellt, bevor das nächste beginnt, indem die Schritte
   laufen, die es nennen.
 
-Beide Strukturen halten die Ziele an den Schritten: jeder Schritt nennt seine eigenen Teile, sodass
-ein Schritt drei Teile und der nächste ein einziges abdecken kann. Die Wahl von „Nach Teil“ ändert
+Beide Typen halten die Ziele an den Schritten: jeder Schritt nennt seine eigenen Teile, sodass ein
+Schritt drei Teile und der nächste ein einziges abdecken kann. Die Wahl von „Teil für Teil“ ändert
 nur die Reihenfolge, in der die Schritte laufen; sie verschiebt die Teile nicht in eine gemeinsame
 Liste.
 
-Das Umwandeln eines Workflows in eine andere Struktur behält seine Schritte, Teile, Farbe, Setup und
+Das Umwandeln eines Workflows in einen anderen Typ behält seine Schritte, Teile, Farbe, Setup und
 Identität. Der Dialog warnt, wenn die Umwandlung die Gesamtausführungsreihenfolge ändert, und die
 Umwandlung lässt sich in einem Schritt rückgängig machen.
 
@@ -145,11 +145,11 @@ Aufheben der Gruppierung bleibt jedes Teil auf seinem Workflow. Das ist unabhän
 die eine Datei selbst mitbringt; diese bleiben als verschachtelte Gruppen erhalten und werden beim
 Neuladen der Datei wieder zugeordnet.
 
-## Die Struktur eines Workflows ändern
+## Den Typ eines Workflows ändern
 
 **Ausführungsreihenfolge** in den Workflow-Einstellungen ändert, wie ein bestehender Workflow seine
 Arbeit ausführt. Die Umwandlung fragt nach, wenn sie die Gesamtausführungsreihenfolge ändert, und
-ein Rückgängig stellt die alte Struktur wieder her.
+ein Rückgängig stellt den alten Typ wieder her.
 
 ## Ausführungsreihenfolge und Hooks
 

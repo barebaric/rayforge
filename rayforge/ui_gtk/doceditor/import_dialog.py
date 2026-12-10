@@ -22,6 +22,8 @@ from ...core.vectorization_spec import (
     TraceSpec,
     VectorizationSpec,
 )
+from ...core.workflow import Workflow
+from ...core.workflow_registry import workflow_registry
 from ...core.workpiece import WorkPiece
 from ...doceditor.file_cmd import PreviewResult
 from ...image.base_importer import ImporterFeature
@@ -130,17 +132,24 @@ class ImportDialog(PatchedDialogWindow):
             "notify::selected", self._on_workflow_changed
         )
 
-        #: The order a new workflow runs its work in. Only the two
-        #: orders the pipeline can carry are offered; the part-major
-        #: structures come later.
+        #: The workflow classes that define a run order, in the order
+        #: the chooser lists them.
+        self._run_order_workflows: list[type[Workflow]] = [
+            workflow_cls
+            for workflow_cls in workflow_registry.all()
+            if workflow_cls.RUN_ORDER is not None
+        ]
         self._run_order_model = Gtk.StringList.new(
-            [_("Step by step"), _("Part by part")]
+            [
+                workflow_cls.TYPELABEL
+                for workflow_cls in self._run_order_workflows
+            ]
         )
         self.run_order_row = Adw.ComboRow(
             title=_("Run order"),
             subtitle=_(
-                "Step by step runs each layer for all its parts; part "
-                "by part finishes each part before starting the next"
+                "Step by Step runs each layer for all its parts; Part "
+                "by Part finishes each part before starting the next"
             ),
             model=self._run_order_model,
             selected=0,
@@ -858,8 +867,11 @@ class ImportDialog(PatchedDialogWindow):
         workflow runs in its own order -- but the spec still records the
         row's state, so re-opening the dialog shows what the user chose.
         """
-        if self.run_order_row.get_selected() == 1:
-            return RunOrder.PART_BY_PART
+        index = self.run_order_row.get_selected()
+        if 0 <= index < len(self._run_order_workflows):
+            run_order = self._run_order_workflows[index].RUN_ORDER
+            if run_order is not None:
+                return run_order
         return RunOrder.LAYER_BY_LAYER
 
     def _populate_workflow_row(self) -> None:

@@ -24,6 +24,10 @@ def test_shows_workflow_name_color_and_enabled(ui_context_initializer):
 
     assert dialog.name_row.get_text() == workflow.name
     assert dialog.setup_row.get_selected() == 0
+    assert [cls.TYPELABEL for cls in dialog._workflow_types] == [
+        "Step by Step",
+        "Part by Part",
+    ]
     assert dialog.color_row.color == "#123456"
     assert dialog.enabled_row.get_active() == workflow.enabled
     assert dialog.delete_button.get_label() == "Delete"

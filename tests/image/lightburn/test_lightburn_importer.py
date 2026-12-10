@@ -13,7 +13,7 @@ from rayforge.core.vectorization_spec import (
     LayerImportMode,
     PassthroughSpec,
 )
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
 from rayforge.image.dither import DitherAlgorithm
@@ -394,7 +394,7 @@ class TestLightBurnImporter:
         """Builds detached workflows exactly like FileCmd does on import."""
         workflows = []
         for info in payload.source_layers:
-            workflow = Workflow(name=info.name)
+            workflow = WorkflowByStep(name=info.name)
             if info.color:
                 workflow.set_color(info.color)
             if info.settings:
@@ -820,7 +820,7 @@ class TestApplySettingsDispatch:
     def test_image_layer_creates_engrave_step(self):
         contour_cls, engrave_cls = self._step_classes()
 
-        workflow = Workflow("img")
+        workflow = WorkflowByStep("img")
         ItemAssembler.apply_settings_to_workflow(
             workflow,
             "img",
@@ -852,7 +852,7 @@ class TestApplySettingsDispatch:
     def test_vector_layer_creates_contour_step(self):
         contour_cls, engrave_cls = self._step_classes()
 
-        workflow = Workflow("cut")
+        workflow = WorkflowByStep("cut")
         ItemAssembler.apply_settings_to_workflow(
             workflow,
             "cut",
@@ -876,7 +876,7 @@ class TestApplySettingsDispatch:
         # be tolerated on image layers without crashing.
         _contour_cls, engrave_cls = self._step_classes()
 
-        workflow = Workflow("img")
+        workflow = WorkflowByStep("img")
         ItemAssembler.apply_settings_to_workflow(
             workflow,
             "img",

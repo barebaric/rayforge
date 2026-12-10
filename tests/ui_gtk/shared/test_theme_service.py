@@ -13,7 +13,7 @@ import pytest
 from blinker import Signal
 
 from rayforge.core.color import ColorSet
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.machine.models.laser import LaserHead
 from rayforge.ui_gtk.shared.gtk_color import GtkColorResolver
 from rayforge.ui_gtk.shared.theme_service import ThemeColorService
@@ -171,7 +171,7 @@ def test_workflow_structure_change_marks_dirty(ui_context_initializer):
     doc.descendant_added = Signal()
     doc.descendant_removed = Signal()
     doc.descendant_updated = Signal()
-    workflow = Workflow("Workflow 2")
+    workflow = WorkflowByStep("Workflow 2")
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
             GtkColorResolver, "resolve", lambda self, spec: _theme_color_set()
@@ -220,7 +220,7 @@ def test_switching_doc_disconnects_old_signals(ui_context_initializer):
     new_doc.descendant_added = Signal()
     new_doc.descendant_removed = Signal()
     new_doc.descendant_updated = Signal()
-    workflow = Workflow("Workflow 2")
+    workflow = WorkflowByStep("Workflow 2")
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
             GtkColorResolver, "resolve", lambda self, spec: _theme_color_set()

@@ -7,15 +7,18 @@ from rayforge.core.color import pick_contrasting_color
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
-from rayforge.core.workflow_types import default_workflow
+from rayforge.core.workflow import (
+    Workflow,
+    WorkflowByStep,
+    default_workflow,
+)
 from rayforge.core.workpiece import WorkPiece
 
 
 @pytest.fixture
 def workflow():
     """Provides a real, but detached, Workflow for unit testing."""
-    return Workflow("Test Workflow")
+    return WorkflowByStep("Test Workflow")
 
 
 def test_add_step_to_workflow(workflow):
@@ -104,7 +107,7 @@ def test_step_change_fires_workflow_descendant_updated_signal(workflow):
 
 def test_workflow_to_dict_serialization():
     """Tests serializing a Workflow to a dictionary."""
-    workflow = Workflow("Test Workflow")
+    workflow = WorkflowByStep("Test Workflow")
 
     step1 = Step("Step 1")
     step2 = Step("Step 2")
@@ -128,7 +131,7 @@ def test_workflow_ignores_a_saved_matrix():
     so a legacy value is dropped rather than preserved in ``extra`` and
     written back on the next save.
     """
-    data = Workflow("W").to_dict()
+    data = WorkflowByStep("W").to_dict()
     data["matrix"] = Matrix.translation(5, 10).to_list()
 
     restored = Workflow.from_dict(data)
@@ -140,7 +143,7 @@ def test_workflow_ignores_a_saved_matrix():
 
 def test_workflow_visibility_roundtrip():
     """Workflow visibility is independent from its enabled flag."""
-    workflow = Workflow("Hidden Workflow")
+    workflow = WorkflowByStep("Hidden Workflow")
     workflow.set_visible(False)
     workflow.set_enabled(False)
 
@@ -228,7 +231,7 @@ def test_workflow_roundtrip_serialization():
     including the properties of child steps.
     """
     # Create a workflow with steps
-    original = Workflow("Roundtrip Workflow")
+    original = WorkflowByStep("Roundtrip Workflow")
 
     step1 = Step("Step 1")
     step1.set_cut_speed(2000)
@@ -475,7 +478,7 @@ def test_a_detached_workflow_leaves_coloring_to_the_document():
     pick the same first color as every other layer. It defers instead,
     and the document colors them all once they are attached.
     """
-    workflow = Workflow("Detached")
+    workflow = WorkflowByStep("Detached")
     step = Step(typelabel="Contour", name="S")
     workflow.add_step(step)
 

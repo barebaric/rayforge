@@ -1,11 +1,11 @@
-"""Registry for concrete workflow structures.
+"""Registry for concrete workflow classes.
 
 Mirrors the step registry pattern: concrete workflow classes register
 by class name, the serialized ``workflow_type`` discriminator.
 
-``workflow_types`` registers the built-in structures and names the
-default one when it loads. The registry itself stays a plain map so it
-does not have to import the module that imports it.
+``workflow`` registers the built-in classes and names the default one
+when it loads. The registry itself stays a plain map so it does not
+have to import the module that imports it.
 """
 
 from __future__ import annotations
@@ -27,11 +27,10 @@ class WorkflowRegistry:
     def register(
         self, workflow_cls: type[Workflow], is_default: bool = False
     ) -> None:
-        """Registers *workflow_cls*, optionally as the default structure.
+        """Registers *workflow_cls*, optionally as the default class.
 
-        The default answers deserialization for a ``workflow_type`` this
-        build does not know, so a document from a newer version or a
-        missing addon still loads as a usable structure.
+        :func:`rayforge.core.workflow.default_workflow` builds the
+        default when a new workflow is needed.
         """
         self._classes[workflow_cls.__name__] = workflow_cls
         if is_default or self._default is None:
@@ -42,7 +41,7 @@ class WorkflowRegistry:
         return self._classes.get(workflow_type)
 
     def default(self) -> type[Workflow] | None:
-        """The structure an unknown ``workflow_type`` loads as."""
+        """The class :func:`default_workflow` builds."""
         return self._default
 
     def all(self) -> Iterable[type[Workflow]]:

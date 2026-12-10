@@ -75,22 +75,23 @@ that order, and use the context menu to rename it, open its settings, enable or 
 delete it. The **+** button in the section header adds a workflow with the next palette color; the
 color swatch next to it lets you pick a custom color first.
 
-### Workflow Structures
+### Workflow Types
 
-A workflow's structure decides in which order the machine does its work. **Run order** in Workflow
+A workflow's type decides in which order the machine does its work. **Run order** in Workflow
 Settings chooses between two:
 
-- **By Step** — every step runs for the parts it names, before the next step starts. This is the
-  default, and it keeps working the way it always has.
-- **By Part** — each part is finished before the next part starts, running the steps that name it.
+- **Step by Step** — every step runs for the parts it names, before the next step starts. This is
+  the default, and it keeps working the way it always has.
+- **Part by Part** — each part is finished before the next part starts, running the steps that name
+  it.
 
-Both structures keep the targets on the steps: every step names its own parts, so one step can cover
-three parts and the next a single one. Choosing By Part only changes the order the steps run in; it
-does not move the parts to a shared list.
+Both types keep the targets on the steps: every step names its own parts, so one step can cover
+three parts and the next a single one. Choosing Part by Part only changes the order the steps run
+in; it does not move the parts to a shared list.
 
-Converting a workflow to another structure keeps its steps, parts, color, setup and identity. The
-dialog warns you when the conversion changes the overall run order, and the conversion is undone in
-one step.
+Converting a workflow to another type keeps its steps, parts, color, setup and identity. The dialog
+warns you when the conversion changes the overall run order, and the conversion is undone in one
+step.
 
 ### Workflow Settings
 
@@ -119,18 +120,18 @@ one source layer stay in the same workflow. Reusing a workflow keeps its existin
 **Workflow** decides where the parts go: **New Workflow** gives every source layer a workflow of its
 own, and choosing an existing workflow adds every imported part to it.
 
-While **New Workflow** is chosen, a **Run order** row appears next to it: **Step by step** runs one
-layer across the drawing before the next, and **Part by part** finishes each part through all of its
-layers first. Part by part suits a file that groups the layers of each part together, because the
+While **New Workflow** is chosen, a **Run order** row appears next to it: **Step by Step** runs one
+layer across the drawing before the next, and **Part by Part** finishes each part through all of its
+layers first. Part by Part suits a file that groups the layers of each part together, because the
 machine then completes a part instead of cutting every part of a layer loose before engraving any of
 them. The groups a file itself carries are kept either way, and matched again when the file is
 reloaded.
 
-## Changing a Workflow's Structure
+## Changing a Workflow's Type
 
 **Run order** in Workflow Settings changes how an existing workflow runs its work. Converting asks
-first when the conversion changes the overall run order, and one undo brings the old structure back.
-See [Workflows and Setups](#workflows) for the two structures.
+first when the conversion changes the overall run order, and one undo brings the old type back. See
+[Workflows and Setups](#workflows) for the two types.
 
 ## Run Order and Hooks
 

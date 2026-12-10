@@ -40,8 +40,7 @@ from ..core.vectorization_spec import (
     TraceSpec,
     VectorizationSpec,
 )
-from ..core.workflow import Workflow
-from ..core.workflow_types import default_workflow
+from ..core.workflow import Workflow, default_workflow
 from ..core.workpiece import WorkPiece
 from ..image import (
     Importer,
@@ -575,13 +574,15 @@ class FileCmd:
         """
         empty = [wf for wf in doc.workflows if not wf.steps]
         adopted: list[Workflow] = []
+        reserved: list[str] = []
         for workflow in workflows:
             if empty:
                 target = empty.pop(0)
                 target.set_children(list(workflow.steps))
-                target.name = workflow.name
                 adopted.append(target)
             else:
+                workflow.name = doc.next_workflow_name(reserved)
+                reserved.append(workflow.name)
                 pairs.append((doc, workflow))
                 adopted.append(workflow)
         return pairs, adopted

@@ -338,14 +338,15 @@ def setup_spec(setup: Setup, depth: int, state: TreeState) -> NodeSpec:
 def workflow_spec(
     workflow: Workflow, depth: int, state: TreeState
 ) -> NodeSpec:
-    """The row for one workflow, with its colour and step summary."""
+    """The row for one workflow, with its class and colour."""
     return NodeSpec(
         kind="workflow",
         uid=workflow.uid,
         depth=depth,
         label=workflow.name,
+        icon=workflow.TYPE_ICON,
         color=workflow.color,
-        subtitle=_steps_subtitle(workflow),
+        subtitle=workflow.TYPELABEL,
         eye=True,
         on=workflow.visible,
         disabled=not workflow.enabled,
@@ -358,31 +359,6 @@ def workflow_spec(
 def workflow_children(workflow: Workflow) -> list[Step]:
     """The steps of *workflow*, in run order."""
     return list(workflow.steps)
-
-
-_MAX_SUBTITLE_STEPS = 3
-
-
-def _step_label(step: Step) -> str:
-    mode = step.get_operation_mode_short()
-    if not mode:
-        return step.name
-    return _("{name} ({mode})").format(name=step.name, mode=mode)
-
-
-def _steps_subtitle(workflow: Workflow) -> str:
-    if not workflow.steps:
-        return _("No steps")
-    steps = [step for step in workflow.steps if step.enabled]
-    if not steps:
-        return _("No enabled steps")
-    labels = [_step_label(step) for step in steps]
-    if len(labels) <= _MAX_SUBTITLE_STEPS:
-        return ", ".join(labels)
-    shown = ", ".join(labels[:_MAX_SUBTITLE_STEPS])
-    return _("{steps}, … [{n} more]").format(
-        steps=shown, n=len(labels) - _MAX_SUBTITLE_STEPS
-    )
 
 
 def step_spec(step: Step, depth: int, state: TreeState) -> NodeSpec:

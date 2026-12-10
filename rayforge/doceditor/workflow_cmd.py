@@ -13,8 +13,7 @@ from ..core.undo import (
     DictItemCommand,
 )
 from ..core.undo.list_cmd import ListItemCommand, ReorderListCommand
-from ..core.workflow import Workflow
-from ..core.workflow_registry import workflow_registry
+from ..core.workflow import Workflow, default_workflow
 from ..image.assembler import ItemAssembler
 from ..image.structures import SourceLayerInfo
 
@@ -27,7 +26,7 @@ logger = logging.getLogger(__name__)
 class ReplaceWorkflowCommand(Command):
     """Swaps one workflow for another in its parent, keeping its place.
 
-    The dialog converts a workflow to another structure and the new
+    The dialog converts a workflow to another class and the new
     object takes the old one's position, so the document's run order is
     unchanged. The new workflow carries the same uid, so anything that
     referred to the old one refers to this one afterwards.
@@ -82,7 +81,7 @@ class WorkflowCmd:
         """
         if not isinstance(source_layer, SourceLayerInfo):
             return None
-        workflow = Workflow(name=source_layer.name)
+        workflow = default_workflow(source_layer.name)
         workflow.setup_uid = setup.uid
         if source_layer.settings:
             ItemAssembler.apply_settings_to_workflow(
@@ -238,21 +237,22 @@ class WorkflowCmd:
         used = {workflow.color for workflow in self._editor.doc.workflows}
         return pick_unused_color(used)
 
-    def set_workflow_structure(self, workflow: Workflow, structure_name: str):
-        """Gives a workflow another structure, undoably.
+    def set_workflow_type(
+        self, workflow: Workflow, workflow_cls: type[Workflow]
+    ):
+        """Gives a workflow another class, undoably.
 
         The workflow is converted, not rebuilt: its steps, targets,
         color, setup and uid carry over, so only the rules for what runs
         when change. The converted workflow replaces the old one in the
         document, and the replacement is a single undo step.
         """
-        structure = workflow_registry.get(structure_name)
-        if structure is None or type(workflow) is structure:
+        if type(workflow) is workflow_cls:
             return
-        converted = structure.from_workflow(workflow)
+        converted = workflow_cls.from_workflow(workflow)
         cmd = ReplaceWorkflowCommand(
             old=workflow,
             new=converted,
-            name=_("Change workflow structure"),
+            name=_("Change workflow type"),
         )
         self._editor.history_manager.execute(cmd)

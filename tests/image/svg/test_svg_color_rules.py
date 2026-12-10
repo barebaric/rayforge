@@ -231,5 +231,5 @@ async def test_color_rule_via_full_commit_flow(
     by_name = {step.name: step for step in workflow.steps}
     # One workflow holds a step per colour; the rule decides that
     # colour's step type, and the unmatched colour keeps the default.
-    assert type(by_name["Color #ff0000"]).__name__ == "EngraveStep"
-    assert type(by_name["Color #00ff00"]).__name__ == "ContourStep"
+    assert type(by_name["Engrave #ff0000"]).__name__ == "EngraveStep"
+    assert type(by_name["Contour #00ff00"]).__name__ == "ContourStep"

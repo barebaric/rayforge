@@ -1,24 +1,26 @@
-"""Tests for the workflow structures.
+"""Tests for the concrete workflow classes.
 
-A structure answers one question: in what order do the steps run, and for
-which parts. These check that answer for each of them, and that
+A workflow class answers one question: in what order do the steps run,
+and for which parts. These check that answer for each of them, and that
 converting between them keeps the work rather than losing it.
 """
+
+import inspect
 
 import pytest
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
-from rayforge.core.workflow_registry import workflow_registry
-from rayforge.core.workflow_types import (
+from rayforge.core.workflow import (
     BUILTIN_WORKFLOWS,
     DEFAULT_WORKFLOW,
+    Workflow,
     WorkflowByPart,
     WorkflowByStep,
     default_workflow,
 )
+from rayforge.core.workflow_registry import workflow_registry
 from rayforge.core.workpiece import WorkPiece
 
 
@@ -61,13 +63,18 @@ def _plan(workflow) -> list[tuple[str, list[str]]]:
     ]
 
 
-def test_the_default_is_the_stepwise_structure():
+def test_the_base_workflow_is_abstract():
+    """Only a concrete class defines the order a run visits its work."""
+    assert inspect.isabstract(Workflow)
+
+
+def test_the_default_is_the_stepwise_class():
     """A new document runs step by step, the pipeline's own order."""
     assert DEFAULT_WORKFLOW is WorkflowByStep
     assert isinstance(default_workflow("W"), WorkflowByStep)
 
 
-def test_every_structure_is_registered():
+def test_every_workflow_class_is_registered():
     """The chooser reads the registry, so all of them must be in it."""
     assert set(BUILTIN_WORKFLOWS) == {WorkflowByStep, WorkflowByPart}
     for cls in BUILTIN_WORKFLOWS:
@@ -151,7 +158,7 @@ def test_a_step_can_be_scoped_to_one_of_the_workflows_parts(doc):
     assert _plan(workflow) == [("S", ["A"])]
 
 
-def test_a_geometry_less_step_runs_once_in_a_part_major_structure(doc):
+def test_a_geometry_less_step_runs_once_in_a_part_major_class(doc):
     """A step with no parts has no place among the target runs."""
     workflow = _workflow(doc, WorkflowByPart, "A")
     command = CommandStep(name="Home")
@@ -164,19 +171,20 @@ def test_a_geometry_less_step_runs_once_in_a_part_major_structure(doc):
     ]
 
 
-def test_an_unknown_workflow_type_loads_as_the_default(doc):
-    """A newer file opens; the name is kept so a save keeps it."""
+def test_an_unknown_workflow_type_keeps_its_name(doc):
+    """A newer file opens and the unknown name survives a save."""
     data = WorkflowByPart("W").to_dict()
-    data["workflow_type"] = "SomeFutureStructure"
+    data["workflow_type"] = "SomeFutureWorkflow"
 
     loaded = Workflow.from_dict(data)
 
-    assert isinstance(loaded, WorkflowByStep)
-    assert loaded.extra["workflow_type"] == "SomeFutureStructure"
+    assert type(loaded) is not WorkflowByStep
+    assert loaded.extra["workflow_type"] == "SomeFutureWorkflow"
+    assert loaded.to_dict()["workflow_type"] == "SomeFutureWorkflow"
 
 
-def test_each_structure_round_trips_through_its_own_type(doc):
-    """Saving and loading keeps the structure rather than the base one."""
+def test_each_workflow_class_round_trips_through_its_own_type(doc):
+    """Saving and loading keeps the class rather than the base one."""
     for cls in BUILTIN_WORKFLOWS:
         loaded = Workflow.from_dict(cls("W").to_dict())
         assert type(loaded) is cls
@@ -184,7 +192,7 @@ def test_each_structure_round_trips_through_its_own_type(doc):
 
 @pytest.mark.parametrize("cls", BUILTIN_WORKFLOWS)
 def test_targets_are_kept_on_the_steps(cls):
-    """No structure keeps a target list of its own."""
+    """No workflow class keeps a target list of its own."""
     doc = Doc()
     doc.set_children([doc.setups[0]])
     part = WorkPiece("A")
@@ -201,7 +209,7 @@ def test_targets_are_kept_on_the_steps(cls):
     assert data["children"][0]["target_uids"] == [part.uid]
 
 
-def test_converting_to_a_part_major_structure_keeps_the_work(doc):
+def test_converting_to_a_part_major_class_keeps_the_work(doc):
     """Conversion changes the order, not which steps exist."""
     source = _workflow(doc, WorkflowByStep, "A", "B")
     source.add_step(Step(typelabel="Contour", name="S1"))

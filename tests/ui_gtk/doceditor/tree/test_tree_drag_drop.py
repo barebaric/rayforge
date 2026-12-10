@@ -22,7 +22,7 @@ from raygeo.geo import Geometry
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.document_tree import DocumentTree
 from rayforge.doceditor.tree.drag_drop import drag_payload
@@ -410,7 +410,7 @@ def _two_workflow_tree():
         doc.add_child(part)
     first = doc.workflows[0]
     first.name = "First"
-    second = Workflow("Second")
+    second = WorkflowByStep("Second")
     second.setup_uid = doc.setups[0].uid
     doc.add_child(second)
     for workflow in (first, second):
@@ -557,7 +557,7 @@ def _step_drop_tree():
     doc = Doc()
     first = doc.workflows[0]
     first.name = "Source"
-    second = Workflow("Empty")
+    second = WorkflowByStep("Empty")
     second.setup_uid = doc.setups[0].uid
     doc.add_child(second)
     step = Step(typelabel="Contour", name="Only")
@@ -1311,7 +1311,7 @@ def test_a_workflow_header_offers_no_position_past_its_own_children():
     workflows = [doc.workflows[0]]
     workflows[0].name = "First"
     for name in ("Second", "Third"):
-        workflow = Workflow(name)
+        workflow = WorkflowByStep(name)
         workflow.setup_uid = doc.setups[0].uid
         doc.add_child(workflow)
         workflows.append(workflow)
@@ -1361,7 +1361,7 @@ def test_a_collapsed_workflow_header_names_the_next_workflow():
     workflows = [doc.workflows[0]]
     workflows[0].name = "First"
     for name in ("Second", "Third"):
-        workflow = Workflow(name)
+        workflow = WorkflowByStep(name)
         workflow.setup_uid = doc.setups[0].uid
         doc.add_child(workflow)
         workflows.append(workflow)

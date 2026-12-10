@@ -7,8 +7,7 @@ from rayforge.core.group import Group
 from rayforge.core.step import Step
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
-from rayforge.core.workflow import Workflow
-from rayforge.core.workflow_types import WorkflowByStep
+from rayforge.core.workflow import WorkflowByPart, WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.nodes import build_rows, node_registry
 from rayforge.doceditor.tree.specs import (
@@ -112,7 +111,7 @@ def doc() -> Doc:
     inner.set_target_uids([rib_left.uid, rib_right.uid])
     parts_workflow.add_step(inner)
 
-    names_workflow = Workflow("Names")
+    names_workflow = WorkflowByStep("Names")
     names_workflow.setup_uid = doc.setups[0].uid
     doc.add_child(names_workflow)
     name = WorkPiece("Fuselage name")
@@ -280,7 +279,8 @@ def test_workflow_spec(doc):
     assert spec.label == "Parts"
     assert spec.color == workflow.color
     assert spec.detail == ""
-    assert spec.subtitle == "Contour outer, Contour inner"
+    assert spec.subtitle == "Step by Step"
+    assert spec.icon == "layers-symbolic"
     assert spec.multi_selectable is False
     assert spec.has_children is True
     # A workflow starts unfolded, like it always has in the tree.
@@ -297,23 +297,14 @@ def test_workflow_spec(doc):
     assert spec.disabled is True
 
 
-def test_workflow_spec_truncates_the_step_subtitle(doc):
-    workflow = doc.workflows[0]
-    workflow.add_step(CutStep(name="Third"))
-    workflow.add_step(CutStep(name="Fourth"))
+def test_workflow_spec_shows_the_run_order(doc):
+    partwise = WorkflowByPart("Partwise")
+    doc.add_child(partwise)
 
-    spec = workflow_spec(workflow, 1, _state(doc))
+    spec = workflow_spec(partwise, 1, _state(doc))
 
-    assert spec.subtitle == ("Contour outer, Contour inner, Third, … [1 more]")
-
-
-def test_workflow_spec_includes_the_operation_mode(doc):
-    workflow = doc.workflows[1]
-    workflow.set_steps([DitherEngraveStep(name="Engrave")])
-
-    spec = workflow_spec(workflow, 1, _state(doc))
-
-    assert spec.subtitle == "Engrave (Dither)"
+    assert spec.subtitle == "Part by Part"
+    assert spec.icon == "batch-symbolic"
 
 
 def test_workflow_spec_without_steps_has_no_children(doc):

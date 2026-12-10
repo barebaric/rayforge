@@ -5,7 +5,7 @@ from rayforge.context import get_context
 from rayforge.core.doc import Doc
 from rayforge.core.recipe import Recipe
 from rayforge.core.step import Step
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.step_cmd import StepCmd
 
@@ -118,7 +118,7 @@ def test_assign_workpiece_uses_first_workflow_only(step_cmd, doc_editor):
     first_step = Step(typelabel="Contour", name="Cut")
     first_workflow.add_step(first_step)
 
-    second_workflow = Workflow("Workflow 2")
+    second_workflow = WorkflowByStep("Workflow 2")
     second_step = Step(typelabel="Contour", name="Cut 2")
     second_workflow.add_step(second_step)
     doc.add_child(second_workflow)
@@ -285,7 +285,7 @@ def test_move_step_to_another_workflow(step_cmd, doc_editor):
     """A dragged step leaves its workflow and joins the target."""
     doc = doc_editor.doc
     source = doc.workflows[0]
-    target = Workflow("Target")
+    target = WorkflowByStep("Target")
     target.setup_uid = doc.setups[0].uid
     doc.add_child(target)
     step = _step_named("Moved")

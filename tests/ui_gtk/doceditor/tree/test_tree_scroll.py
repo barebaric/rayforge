@@ -12,7 +12,7 @@ import pytest
 from gi.repository import GLib, Gtk
 
 from rayforge.core.doc import Doc
-from rayforge.core.workflow import Workflow
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.doceditor.tree.document_tree import DocumentTree
 
 
@@ -55,7 +55,9 @@ def test_refresh_keeps_scroll_when_a_workflow_is_toggled():
     doc = Doc()
     workflows = [doc.workflows[0]]
     for number in range(40):
-        workflows.append(doc.add_workflow(Workflow(f"Workflow {number}")))
+        workflows.append(
+            doc.add_workflow(WorkflowByStep(f"Workflow {number}"))
+        )
 
     tree = DocumentTree()
     tree.set_doc(doc)

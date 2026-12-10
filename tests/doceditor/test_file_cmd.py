@@ -622,6 +622,18 @@ class TestCommitItemsToDocument:
         assert workflow is existing
         assert len(doc.workflows) == 1
 
+    def test_a_new_workflow_gets_the_next_name(self, file_cmd):
+        """A workflow the import adds follows the document's numbering."""
+        doc = file_cmd._editor.doc
+        doc.workflows[0].add_step(Step(typelabel="Contour", name="Existing"))
+        spec = PassthroughSpec(
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+        )
+
+        _, _, (workflow,) = self._layered_import(file_cmd, spec)
+
+        assert workflow.name == "Workflow 2"
+
     def test_commit_maps_to_existing(self, file_cmd):
         """Map to Existing assigns parts without renaming the workflow."""
         source = SourceAsset(

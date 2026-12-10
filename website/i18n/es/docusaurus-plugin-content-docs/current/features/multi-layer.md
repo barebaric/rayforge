@@ -80,21 +80,21 @@ ajustes, activarlo o desactivarlo, o eliminarlo. El botón **+** de la cabecera 
 un flujo de trabajo con el siguiente color de la paleta; la muestra de color de al lado te permite
 elegir primero un color personalizado.
 
-### Estructuras de los flujos de trabajo
+### Tipos de flujo de trabajo
 
-La estructura de un flujo de trabajo decide en qué orden la máquina hace su trabajo. **Orden de
+El tipo de un flujo de trabajo decide en qué orden la máquina hace su trabajo. **Orden de
 ejecución** en los ajustes del flujo de trabajo elige entre dos:
 
-- **Por paso** — cada paso se ejecuta para las piezas que nombra, antes de que empiece el siguiente.
-  Es la opción predeterminada y sigue funcionando como siempre.
-- **Por pieza** — cada pieza se termina antes de que empiece la siguiente, ejecutando los pasos que
-  la nombran.
+- **Paso a paso** — cada paso se ejecuta para las piezas que nombra, antes de que empiece el
+  siguiente. Es la opción predeterminada y sigue funcionando como siempre.
+- **Pieza a pieza** — cada pieza se termina antes de que empiece la siguiente, ejecutando los pasos
+  que la nombran.
 
-Ambas estructuras mantienen los objetivos en los pasos: cada paso nombra sus propias piezas, de modo
-que un paso puede cubrir tres piezas y el siguiente una sola. Elegir Por pieza solo cambia el orden
+Ambos tipos mantienen los objetivos en los pasos: cada paso nombra sus propias piezas, de modo que
+un paso puede cubrir tres piezas y el siguiente una sola. Elegir Pieza a pieza solo cambia el orden
 en que se ejecutan los pasos; no mueve las piezas a una lista compartida.
 
-Convertir un flujo de trabajo a otra estructura conserva sus pasos, piezas, color, configuración e
+Convertir un flujo de trabajo a otro tipo conserva sus pasos, piezas, color, configuración e
 identidad. El diálogo avisa cuando la conversión cambia el orden de ejecución general, y la
 conversión se deshace en un solo paso.
 

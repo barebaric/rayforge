@@ -78,21 +78,21 @@ configurações, ativá-lo ou desativá-lo, ou excluí-lo. O botão **+** no cab
 um fluxo de trabalho com a próxima cor da paleta; a amostra de cor ao lado permite escolher primeiro
 uma cor personalizada.
 
-### Estruturas dos fluxos de trabalho
+### Tipos de fluxo de trabalho
 
-A estrutura de um fluxo de trabalho decide em que ordem a máquina faz seu trabalho. A **Ordem de
+O tipo de um fluxo de trabalho decide em que ordem a máquina faz seu trabalho. A **Ordem de
 execução** nas configurações do fluxo de trabalho escolhe entre duas:
 
-- **Por passo** — cada passo é executado para as peças que nomeia, antes de o próximo começar. É o
-  padrão e continua funcionando como sempre.
-- **Por peça** — cada peça é concluída antes de a próxima começar, executando os passos que a
+- **Passo a passo** — cada passo é executado para as peças que nomeia, antes de o próximo começar. É
+  o padrão e continua funcionando como sempre.
+- **Peça a peça** — cada peça é concluída antes de a próxima começar, executando os passos que a
   nomeiam.
 
-As duas estruturas mantêm os alvos nos passos: cada passo nomeia suas próprias peças, de modo que um
-passo pode cobrir três peças e o próximo apenas uma. Escolher Por peça muda apenas a ordem em que os
-passos são executados; não move as peças para uma lista compartilhada.
+Os dois tipos mantêm os alvos nos passos: cada passo nomeia suas próprias peças, de modo que um
+passo pode cobrir três peças e o próximo apenas uma. Escolher Peça a peça muda apenas a ordem em que
+os passos são executados; não move as peças para uma lista compartilhada.
 
-Converter um fluxo de trabalho para outra estrutura mantém seus passos, peças, cor, configuração e
+Converter um fluxo de trabalho para outro tipo mantém seus passos, peças, cor, configuração e
 identidade. O diálogo avisa quando a conversão muda a ordem de execução geral, e a conversão é
 desfeita em um único passo.
 
