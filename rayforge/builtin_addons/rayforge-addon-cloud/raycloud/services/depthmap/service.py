@@ -33,18 +33,6 @@ class DepthResponse:
     seconds: float
 
 
-@dataclass
-class DepthUsage:
-    """The depth service's view of the account's daily allowances."""
-
-    plan: str
-    requests_used: int
-    requests_limit: int
-    megapixels_used: float
-    megapixels_limit: float
-    resets_at: str = ""
-
-
 class DepthMapService(CloudService):
     """Runs one depth map conversion."""
 
@@ -78,35 +66,6 @@ class DepthMapService(CloudService):
             model=response.headers.get("X-Depth-Model", ""),
             process_res=_int_header(response, "X-Depth-Process-Res"),
             seconds=_float_header(response, "X-Depth-Seconds"),
-        )
-
-    async def usage(self) -> DepthUsage:
-        """Returns the plan and the depth-specific daily allowance."""
-        data = await self.provider.account()
-        key = data.get("key") or {}
-        tier = (data.get("tier") or {}).get("name") or ""
-        services = data.get("services") or {}
-        depth = services.get("depth") or {}
-        if depth:
-            requests = depth.get("requests") or {}
-            megapixels = depth.get("megapixels") or {}
-            return DepthUsage(
-                plan=str(tier or key.get("plan", "unknown")),
-                requests_used=int(requests.get("used", 0)),
-                requests_limit=int(requests.get("limit", 0)),
-                megapixels_used=float(megapixels.get("used", 0.0)),
-                megapixels_limit=float(megapixels.get("limit", 0.0)),
-                resets_at=str(requests.get("resets_at") or ""),
-            )
-
-        limits = data.get("limits") or {}
-        today = data.get("today") or {}
-        return DepthUsage(
-            plan=str(tier or key.get("plan", "unknown")),
-            requests_used=int(today.get("requests", 0)),
-            requests_limit=int(limits.get("daily_requests", 0)),
-            megapixels_used=float(today.get("megapixels", 0.0)),
-            megapixels_limit=float(limits.get("daily_megapixels", 0.0)),
         )
 
 

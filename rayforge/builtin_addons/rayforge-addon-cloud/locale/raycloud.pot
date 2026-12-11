@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:10+0100\n"
+"POT-Creation-Date: 2026-12-11 14:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,43 +17,43 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: raycloud/settings_page.py:30
+#: raycloud/settings_page.py:25
 msgid "Rayforge Cloud"
 msgstr ""
 
-#: raycloud/settings_page.py:38
+#: raycloud/settings_page.py:33
 msgid "Connection"
 msgstr ""
 
-#: raycloud/settings_page.py:40
+#: raycloud/settings_page.py:35
 msgid "The server and account used by every Rayforge Cloud service."
 msgstr ""
 
-#: raycloud/settings_page.py:43
+#: raycloud/settings_page.py:38
 msgid "Server URL"
 msgstr ""
 
-#: raycloud/settings_page.py:47
+#: raycloud/settings_page.py:42
 msgid "API Key"
 msgstr ""
 
-#: raycloud/settings_page.py:51
+#: raycloud/settings_page.py:46
 msgid "Licence Key"
 msgstr ""
 
-#: raycloud/settings_page.py:56 raycloud/settings_page.py:59
+#: raycloud/settings_page.py:51 raycloud/settings_page.py:54
 msgid "Save"
 msgstr ""
 
-#: raycloud/settings_page.py:57
+#: raycloud/settings_page.py:52
 msgid "Applies to the next service request."
 msgstr ""
 
-#: raycloud/settings_page.py:66 raycloud/services/depthmap/dialog.py:267
+#: raycloud/settings_page.py:61 raycloud/services/depthmap/dialog.py:268
 msgid "Status"
 msgstr ""
 
-#: raycloud/settings_page.py:79
+#: raycloud/settings_page.py:74
 msgid "Settings saved."
 msgstr ""
 
@@ -112,120 +112,120 @@ msgstr ""
 msgid "No API key configured."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:70
-#: raycloud/services/depthmap/dialog.py:337
+#: raycloud/services/depthmap/dialog.py:71
+#: raycloud/services/depthmap/dialog.py:338
 msgid "Depth Map"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:79
+#: raycloud/services/depthmap/dialog.py:80
 msgid "Depth Map Generated"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:101
+#: raycloud/services/depthmap/dialog.py:102
 msgid "Generate Depth Map"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:123
+#: raycloud/services/depthmap/dialog.py:124
 msgid "Cancel"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:130
+#: raycloud/services/depthmap/dialog.py:131
 msgid "Add to Document"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:191
+#: raycloud/services/depthmap/dialog.py:192
 msgid "Depth"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:193
+#: raycloud/services/depthmap/dialog.py:194
 msgid "How the height map is derived. Changes apply to the next preview."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:198
+#: raycloud/services/depthmap/dialog.py:199
 msgid "Enhance Relief"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:200
+#: raycloud/services/depthmap/dialog.py:201
 msgid ""
 "Bring out surface detail. Turn off to keep the model's own depth range, "
 "which is flatter but strictly faithful."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:208
+#: raycloud/services/depthmap/dialog.py:209
 msgid "Invert"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:209
+#: raycloud/services/depthmap/dialog.py:210
 msgid "Bright areas become the deepest cuts."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:221
+#: raycloud/services/depthmap/dialog.py:222
 msgid "Enhancement Strength"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:223
+#: raycloud/services/depthmap/dialog.py:224
 msgid "Higher lifts more relief, and more noise."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:241
+#: raycloud/services/depthmap/dialog.py:242
 msgid "Resolution"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:249
+#: raycloud/services/depthmap/dialog.py:250
 msgid "Preview and Status"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:251
+#: raycloud/services/depthmap/dialog.py:252
 msgid ""
 "Run the conversion and check the result before adding it to the document."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:256
-#: raycloud/services/depthmap/dialog.py:259
+#: raycloud/services/depthmap/dialog.py:257
+#: raycloud/services/depthmap/dialog.py:260
 msgid "Preview"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:257
+#: raycloud/services/depthmap/dialog.py:258
 msgid "Runs the conversion and shows the result here."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:268
+#: raycloud/services/depthmap/dialog.py:269
 msgid "Checking your plan…"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:284
+#: raycloud/services/depthmap/dialog.py:285
 #, python-format
 msgid "This part cannot be converted: %s"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:326
+#: raycloud/services/depthmap/dialog.py:327
 msgid "Preparing…"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:341
+#: raycloud/services/depthmap/dialog.py:342
 msgid "Generating depth map…"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:357
+#: raycloud/services/depthmap/dialog.py:358
 #, python-format
 msgid "Conversion failed: %s"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:385
+#: raycloud/services/depthmap/dialog.py:386
 msgid "A key is issued automatically on first use."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:413
+#: raycloud/services/depthmap/dialog.py:412
 #, python-format
 msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:432
+#: raycloud/services/depthmap/dialog.py:431
 #, python-format
 msgid "Could not add the result: %s"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:440
+#: raycloud/services/depthmap/dialog.py:439
 #, python-format
 msgid "Added %s"
 msgstr ""

@@ -388,19 +388,19 @@ class DepthMapDialog(PatchedDialogWindow):
 
         service = DepthMapService(CloudProvider(cloud_settings))
         future = asyncio.run_coroutine_threadsafe(
-            service.usage(), task_mgr.loop
+            service.quota(), task_mgr.loop
         )
 
         def done(fut):
             try:
-                usage = fut.result()
+                quota = fut.result()
             except CloudServiceError as error:
                 task_mgr.schedule_on_main_thread(self._show_status, str(error))
                 return
             except Exception:
                 logger.debug("Could not read the usage", exc_info=True)
                 return
-            task_mgr.schedule_on_main_thread(self._show_usage, usage)
+            task_mgr.schedule_on_main_thread(self._show_usage, quota)
 
         future.add_done_callback(done)
 

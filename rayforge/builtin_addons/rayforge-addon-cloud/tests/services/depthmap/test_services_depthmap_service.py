@@ -93,34 +93,3 @@ async def test_missing_response_headers_become_zero():
     assert response.height == 0
     assert response.process_res == 0
     assert response.seconds == 0.0
-
-
-@pytest.mark.asyncio
-async def test_usage_reads_the_structured_depth_quota():
-    provider = _FakeProvider(
-        CloudResponse(status=200, headers={}, content=b""),
-        account={
-            "key": {"plan": "free"},
-            "tier": {"name": "pro"},
-            "services": {
-                "depth": {
-                    "requests": {
-                        "used": 2,
-                        "limit": 5,
-                        "resets_at": "2026-12-12T00:00:00+00:00",
-                    },
-                    "megapixels": {"used": 3.5, "limit": 40.0},
-                }
-            },
-        },
-    )
-    service = DepthMapService(provider)
-
-    usage = await service.usage()
-
-    assert usage.plan == "pro"
-    assert usage.requests_used == 2
-    assert usage.requests_limit == 5
-    assert usage.megapixels_used == pytest.approx(3.5)
-    assert usage.megapixels_limit == pytest.approx(40.0)
-    assert usage.resets_at == "2026-12-12T00:00:00+00:00"
