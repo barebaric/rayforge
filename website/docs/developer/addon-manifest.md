@@ -343,8 +343,8 @@ license:
 ```
 
 The **first** tier is the default and must not require a purchase: an addon with `tiers` always
-loads. An addon at a higher tier reports that tier id to its activation callback, and can read it at
-any time with `context.addon_mgr.get_active_tier("my_addon")`.
+loads. An addon at a higher tier reports that tier id to its activation callback as `context.tier`;
+the addon manager’s `get_active_tier()` exposes it for later queries.
 
 :::warning
 
