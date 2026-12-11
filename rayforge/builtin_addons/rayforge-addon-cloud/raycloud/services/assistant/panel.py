@@ -101,6 +101,7 @@ class AssistantPanel(Gtk.Box):
         self._history: list[ChatMessage] = []
         self._busy = False
         self._request: Future | None = None
+        self._request_id = 0
         self._cancel_requested = False
         self._reasoning_label: Gtk.Label | None = None
         self._reasoning_expander: Gtk.Expander | None = None
@@ -193,7 +194,6 @@ class AssistantPanel(Gtk.Box):
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
-        self._input_view.set_sensitive(not busy)
         self._clear_button.set_sensitive(not busy)
         self._send_area.set_child(
             get_icon("stop-symbolic" if busy else "magic-symbolic")
@@ -334,6 +334,7 @@ class AssistantPanel(Gtk.Box):
             return
 
         buffer.set_text("")
+        self._input_view.grab_focus()
         self._history.append(ChatMessage(role="user", content=text))
         self._sent_at = datetime.now()
         bubble, body, _label = self._bubble("user", text)
@@ -346,13 +347,17 @@ class AssistantPanel(Gtk.Box):
         self._answer_text = []
         self._markdown_scheduled = False
         self._cancel_requested = False
+        self._request_id += 1
+        request_id = self._request_id
         self._set_busy(True)
 
         history = _trim_history(self._history)
         self._request = asyncio.run_coroutine_threadsafe(
             self._ask(history), task_mgr.loop
         )
-        self._request.add_done_callback(self._on_done)
+        self._request.add_done_callback(
+            lambda future, rid=request_id: self._on_done(rid, future)
+        )
 
     async def _ask(self, history):
         """Asks the assistant, obtaining a free key first if needed."""
@@ -401,10 +406,12 @@ class AssistantPanel(Gtk.Box):
         if not self._busy:
             return
         self._cancel_requested = True
+        self._request_id += 1
         if self._request is not None:
             self._request.cancel()
             self._request = None
         self._set_busy(False)
+        self._input_view.grab_focus()
         if self._reasoning_expander is not None:
             self._reasoning_expander.set_expanded(False)
         if self._answer_view is not None:
@@ -477,8 +484,12 @@ class AssistantPanel(Gtk.Box):
             self._scroll_to_end()
         return GLib.SOURCE_REMOVE
 
-    def _on_done(self, future) -> None:
-        if future.cancelled() or self._cancel_requested:
+    def _on_done(self, request_id: int, future: Future) -> None:
+        if (
+            request_id != self._request_id
+            or future.cancelled()
+            or self._cancel_requested
+        ):
             return
         try:
             result = future.result()
@@ -499,6 +510,7 @@ class AssistantPanel(Gtk.Box):
         answer, quota = result
         self._request = None
         self._set_busy(False)
+        self._input_view.grab_focus()
         if self._answer_view is None:
             self._ensure_answer_bubble()
         if answer:
@@ -521,6 +533,7 @@ class AssistantPanel(Gtk.Box):
     def _on_error(self, message: str) -> None:
         self._request = None
         self._set_busy(False)
+        self._input_view.grab_focus()
         if self._reasoning_expander is not None:
             self._reasoning_expander.set_expanded(False)
         if (
