@@ -40,7 +40,7 @@ AVATAR_GAP = timedelta(minutes=5)
 #: Coalesce streaming Markdown re-renders to keep the UI responsive.
 MARKDOWN_UPDATE_MS = 80
 #: Inset the bubble on the side away from its avatar.
-BUBBLE_SIDE_MARGIN = 30
+BUBBLE_SIDE_MARGIN = 50
 _CITATION_RE = re.compile(
     r"\s*(?:\bsources?\s*)?\[\d+\](?:\s*\[\d+\])*",
     re.IGNORECASE,
@@ -58,6 +58,7 @@ css = """
     padding: 8px 10px;
 }
 .assistant-input {
+    color: inherit;
     background-color: transparent;
     border: none;
     padding: 4px;
