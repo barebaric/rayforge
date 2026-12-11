@@ -87,6 +87,7 @@ class WorkflowCmd:
                 source_layer.name,
                 source_layer.settings,
                 name_is_color=source_layer.name_is_color,
+                layer_id=source_layer.layer_id,
             )
         else:
             self._editor.step.add_default_steps_for_workflow(workflow, targets)
@@ -96,6 +97,7 @@ class WorkflowCmd:
                 source_layer.name,
                 {},
                 name_is_color=source_layer.name_is_color,
+                layer_id=source_layer.layer_id,
             )
         uids = [target.uid for target in targets]
         for step in workflow.steps:

@@ -409,22 +409,26 @@ def test_a_step_is_named_after_its_operation_and_layer(
 def test_a_color_layer_is_named_after_the_operation_and_color(
     context_initializer,
 ):
-    """A colour layer's generated "Color" prefix is not part of the name."""
+    """A colour layer carries its color, not its generated label."""
     workflow = WorkflowByStep("wf")
 
     ItemAssembler.apply_settings_to_workflow(
-        workflow, "Color #ff0000", {}, name_is_color=True
+        workflow,
+        "Color #ff0000",
+        {},
+        name_is_color=True,
+        layer_id="#ff0000",
     )
 
     assert [step.name for step in workflow.steps] == ["Contour #ff0000"]
 
 
-def test_a_layer_naming_the_operation_keeps_its_name(
+def test_a_nameless_layer_is_named_after_its_operation(
     context_initializer,
 ):
-    """The operation is not repeated when the layer already names it."""
+    """A layer with no name has nothing to append to the operation."""
     workflow = WorkflowByStep("wf")
 
-    ItemAssembler.apply_settings_to_workflow(workflow, "Contour", {})
+    ItemAssembler.apply_settings_to_workflow(workflow, "", {})
 
     assert [step.name for step in workflow.steps] == ["Contour"]

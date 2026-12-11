@@ -467,7 +467,7 @@ class SourceLayerInfo:
                      rather than every part inside it.
         name_is_color: True when the layer was split by colour, so its
                        name is the generated "Color #rrggbb" and the
-                       operation replaces that prefix in the step's name.
+                       step carries the layer's color instead.
     """
 
     layer_id: str | None
@@ -489,7 +489,8 @@ class LayerStep:
 
     Attributes:
         layer_id: The source layer this step comes from.
-        name: The layer's name, which the step's name is built from.
+        name: The layer's name, which the step's name is built from
+              unless the layer is a color split, which uses the color.
         target_uids: The targets the step runs for, as the layer named
                      them: a group stands for its parts whenever the
                      layer covers all of them.
@@ -503,8 +504,8 @@ class LayerStep:
                    for a color-keyed import. ``None`` means the file's
                    own settings decide, through ``settings``.
         name_is_color: True when the layer's name is the generated
-                       "Color #rrggbb", which the operation replaces in
-                       the step's name.
+                       "Color #rrggbb", so the step carries the layer's
+                       color instead.
     """
 
     layer_id: str

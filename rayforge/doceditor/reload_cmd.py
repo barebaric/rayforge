@@ -775,6 +775,7 @@ class ReloadCmd:
                 source_layer.settings,
                 step_type,
                 source_layer.name_is_color,
+                source_layer.layer_id,
             )
         else:
             self._editor.step.add_default_steps_for_workflow(
