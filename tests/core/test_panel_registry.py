@@ -48,3 +48,15 @@ def test_unregister_removes_only_the_addons_items():
     assert registry.unregister_all_from_addon("a") == 1
     assert [item.name for item in registry.get_items()] == ["two"]
     assert registry.unregister_all_from_addon("missing") == 0
+
+
+def test_item_can_name_the_area_that_should_host_it():
+    item = BottomPanelItem(
+        name="assistant",
+        label="Assistant",
+        icon_name="chat-symbolic",
+        factory=object,
+        buddy="controls",
+    )
+
+    assert item.buddy == "controls"

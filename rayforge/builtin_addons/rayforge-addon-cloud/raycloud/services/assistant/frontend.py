@@ -27,6 +27,7 @@ def register_bottom_panel_items(bottom_panel_registry):
             label=_("Assistant"),
             icon_name="chat-symbolic",
             factory=AssistantPanel,
+            buddy="controls",
         ),
         addon_name=ADDON_NAME,
     )

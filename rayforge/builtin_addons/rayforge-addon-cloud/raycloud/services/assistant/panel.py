@@ -16,7 +16,7 @@ from gi.repository import Gdk, GLib, Gtk
 
 from rayforge.core.ai.provider import ChatMessage
 from rayforge.shared.tasker import task_mgr
-from rayforge.ui_gtk.icons import get_icon
+from rayforge.ui_gtk.icons import get_icon, get_icon_pixbuf
 from rayforge.ui_gtk.shared.gtk import apply_css
 
 from ...provider import CloudProvider, CloudServiceError
@@ -50,16 +50,19 @@ css = """
 .assistant-input {
     font-family: Monospace;
     font-size: 10pt;
-    background-color: alpha(@window_fg_color, 0.05);
+    background-color: transparent;
     border: none;
-    border-radius: 4px;
     padding: 4px;
-    padding-right: 44px;
+    padding-right: 34px;
     box-shadow: none;
 }
 .assistant-input:focus {
     outline: none;
     box-shadow: none;
+}
+.assistant-input-scrolled {
+    background-color: alpha(@window_fg_color, 0.05);
+    border-radius: 4px;
 }
 .assistant-send {
     color: @accent_color;
@@ -89,6 +92,9 @@ class AssistantPanel(Gtk.Box):
 
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.set_hexpand(True)
+        self.set_vexpand(True)
+        self.set_halign(Gtk.Align.FILL)
         self.set_margin_start(0)
         self.set_margin_end(0)
         self.set_margin_top(9)
@@ -108,6 +114,7 @@ class AssistantPanel(Gtk.Box):
         self._messages = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=8
         )
+        self._messages.set_hexpand(True)
         self._messages.set_margin_start(9)
         self._messages.set_margin_end(9)
         self._messages.set_margin_top(6)
@@ -117,10 +124,12 @@ class AssistantPanel(Gtk.Box):
         self._scrolled.set_policy(
             Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC
         )
+        self._scrolled.set_hexpand(True)
         self._scrolled.set_vexpand(True)
         self._scrolled.set_child(self._messages)
 
         self._overlay = Gtk.Overlay()
+        self._overlay.set_hexpand(True)
         self._overlay.set_child(self._scrolled)
 
         self._clear_button = Gtk.Button(child=get_icon("edit-clear-symbolic"))
@@ -134,16 +143,11 @@ class AssistantPanel(Gtk.Box):
         self._overlay.add_overlay(self._clear_button)
         self.append(self._overlay)
 
-        self._input_box = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL, spacing=4
-        )
-        self._input_box.set_hexpand(True)
-        self._input_box.add_css_class("assistant-input-box")
-
         self._input_scrolled = Gtk.ScrolledWindow()
         self._input_scrolled.set_policy(
             Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC
         )
+        self._input_scrolled.set_hexpand(True)
         self._input_scrolled.set_min_content_height(24)
         self._input_scrolled.set_max_content_height(72)
         self._input_scrolled.set_propagate_natural_height(True)
@@ -156,28 +160,32 @@ class AssistantPanel(Gtk.Box):
         key_controller.connect("key-pressed", self._on_input_key_pressed)
         self._input_view.add_controller(key_controller)
         self._input_scrolled.set_child(self._input_view)
-        self._input_box.append(self._input_scrolled)
 
-        self._send_area = Gtk.Box(
+        pixbuf = get_icon_pixbuf("magic-symbolic", 16)
+        if pixbuf is not None:
+            magic = Gtk.Image.new_from_pixbuf(pixbuf)
+        else:
+            magic = get_icon("magic-symbolic")
+            magic.set_pixel_size(16)
+        self._send_area = Gtk.Button(child=magic)
+        self._send_area.set_tooltip_text(_("Ask"))
+        self._send_area.set_halign(Gtk.Align.END)
+        self._send_area.set_valign(Gtk.Align.CENTER)
+        self._send_area.set_margin_end(4)
+        self._send_area.set_size_request(24, 24)
+        self._send_area.set_has_frame(False)
+        self._send_area.add_css_class("flat")
+        self._send_area.add_css_class("assistant-send")
+        self._send_area.connect("clicked", lambda *_: self._on_send())
+
+        self._input_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL, spacing=0
         )
-        self._send_area.set_tooltip_text(_("Ask"))
-        self._send_area.set_valign(Gtk.Align.CENTER)
-        self._send_area.set_margin_end(8)
-        magic = get_icon("magic-symbolic")
-        magic.set_pixel_size(16)
-        self._send_area.append(magic)
-        click = Gtk.GestureClick()
-        click.connect("pressed", lambda *_args: self._on_send())
-        self._send_area.add_controller(click)
+        self._input_box.set_hexpand(True)
+        self._input_box.add_css_class("assistant-input-scrolled")
+        self._input_box.append(self._input_scrolled)
         self._input_box.append(self._send_area)
-
-        input_frame = Gtk.Frame()
-        input_frame.add_css_class("assistant-input-frame")
-        input_frame.set_halign(Gtk.Align.START)
-        input_frame.set_size_request(300, -1)
-        input_frame.set_child(self._input_box)
-        self.append(input_frame)
+        self.append(self._input_box)
 
     def focus_input(self) -> None:
         """Focuses the question entry when the panel is shown."""

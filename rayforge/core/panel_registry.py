@@ -26,6 +26,9 @@ class BottomPanelItem:
     icon_name: str
     factory: Callable[[], object]
     expands: bool = True
+    #: Name of another item whose dock area should host this item by
+    #: default. Empty means the assets area.
+    buddy: str = ""
 
 
 class BottomPanelRegistry:

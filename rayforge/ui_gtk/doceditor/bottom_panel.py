@@ -296,9 +296,6 @@ class BottomPanel(Gtk.Box):
         ]
         if not additions:
             return
-        area = self.dock_layout.find_item_area("assets")
-        if area is None:
-            area = self.dock_layout.add_area()
         for item in additions:
             widget = item.factory()
             if widget is None:
@@ -315,6 +312,11 @@ class BottomPanel(Gtk.Box):
             )
             self.dock_layout.register_item(dock_item)
             self._addon_item_names.add(item.name)
+            if item.buddy:
+                self.dock_layout.set_default_item_buddy(item.name, item.buddy)
+            area = self.dock_layout.find_item_area(item.buddy or "assets")
+            if area is None:
+                area = self.dock_layout.add_area()
             area.add_item(dock_item)
             logger.debug("Added bottom panel item %r", item.name)
 
