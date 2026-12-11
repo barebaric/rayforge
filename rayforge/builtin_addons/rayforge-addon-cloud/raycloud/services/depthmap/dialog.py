@@ -29,8 +29,6 @@ from .settings import (
     MAX_PROCESS_RES,
     MIN_PROCESS_RES,
     DepthMapSettings,
-    load_depth_settings,
-    save_depth_settings,
 )
 from .source_image import preview_texture_bytes, workpiece_to_png
 
@@ -38,6 +36,23 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_WIDTH = 1150
 DEFAULT_HEIGHT = 750
+
+SERVICE_NAME = "depthmap"
+
+
+def _load_depth_settings() -> DepthMapSettings:
+    """Reads the service's serialized settings from the addon store."""
+    return DepthMapSettings.from_dict(
+        load_settings().service_settings.get(SERVICE_NAME, {})
+    )
+
+
+def _save_depth_settings(settings: DepthMapSettings) -> None:
+    """Stores the service's settings through the addon store."""
+    cloud_settings = load_settings()
+    cloud_settings.service_settings[SERVICE_NAME] = settings.to_dict()
+    save_settings(cloud_settings)
+
 
 DEPTH_VIEW_PATH = "/addons/raycloud/depth"
 DEPTH_DONE_PATH = "/addons/raycloud/depth-generated"
@@ -78,7 +93,7 @@ class DepthMapDialog(PatchedDialogWindow):
         )
         self._editor = editor
         self._workpiece = workpiece
-        self._settings = load_depth_settings()
+        self._settings = _load_depth_settings()
         self._source_png: bytes | None = None
         self._result: DepthResponse | None = None
         self._params: dict = {}
@@ -215,15 +230,7 @@ class DepthMapDialog(PatchedDialogWindow):
             lambda row, _p: self._clip_row.set_visible(row.get_active()),
         )
         group.add(self._clip_row)
-        settings_box.append(group)
 
-        detail = Adw.PreferencesGroup(
-            title=_("Detail"),
-            description=_(
-                "Pixels the model works at. Higher keeps finer surface "
-                "detail and costs more time."
-            ),
-        )
         self._res_adjustment = Gtk.Adjustment(
             value=float(self._settings.process_res),
             lower=float(MIN_PROCESS_RES),
@@ -236,10 +243,16 @@ class DepthMapDialog(PatchedDialogWindow):
             adjustment=self._res_adjustment,
             digits=0,
         )
-        detail.add(self._res_row)
-        settings_box.append(detail)
+        group.add(self._res_row)
+        settings_box.append(group)
 
-        action_group = Adw.PreferencesGroup()
+        action_group = Adw.PreferencesGroup(
+            title=_("Preview and Status"),
+            description=_(
+                "Run the conversion and check the result before adding "
+                "it to the document."
+            ),
+        )
         self._preview_row = Adw.ActionRow(
             title=_("Preview"),
             subtitle=_("Runs the conversion and shows the result here."),
@@ -289,7 +302,7 @@ class DepthMapDialog(PatchedDialogWindow):
             return None
 
     def _current_settings(self):
-        settings = load_depth_settings()
+        settings = _load_depth_settings()
         settings.enhance = self._enhance_row.get_active()
         settings.invert = self._invert_row.get_active()
         settings.clip_limit = float(self._clip_scale_adjustment.get_value())
@@ -302,7 +315,7 @@ class DepthMapDialog(PatchedDialogWindow):
             return
 
         settings = self._current_settings()
-        save_depth_settings(settings)
+        _save_depth_settings(settings)
         self._params = {
             "process_res": settings.process_res,
             "enhance": settings.enhance,
@@ -360,7 +373,7 @@ class DepthMapDialog(PatchedDialogWindow):
         self._refresh_status()
 
     def _refresh_status(self) -> None:
-        """Shows the plan and how many conversions are left today.
+        """Shows the plan and the depth service's remaining allowance.
 
         Without a key there is nothing to ask the server, so the row
         explains that a key is issued on first use instead. A part that
@@ -373,35 +386,36 @@ class DepthMapDialog(PatchedDialogWindow):
             self._show_status(_("A key is issued automatically on first use."))
             return
 
-        provider = CloudProvider(cloud_settings)
+        service = DepthMapService(CloudProvider(cloud_settings))
         future = asyncio.run_coroutine_threadsafe(
-            provider.usage(), task_mgr.loop
+            service.usage(), task_mgr.loop
         )
 
         def done(fut):
             try:
-                plan, used, total = fut.result()
+                usage = fut.result()
             except CloudServiceError as error:
                 task_mgr.schedule_on_main_thread(self._show_status, str(error))
                 return
             except Exception:
                 logger.debug("Could not read the usage", exc_info=True)
                 return
-            task_mgr.schedule_on_main_thread(
-                self._show_usage, plan, used, total
-            )
+            task_mgr.schedule_on_main_thread(self._show_usage, usage)
 
         future.add_done_callback(done)
 
-    def _show_usage(self, plan: str, used: int, total: int) -> None:
-        """Renders the remaining conversions for the status row."""
-        remaining = max(total - used, 0)
+    def _show_usage(self, usage) -> None:
+        """Renders the remaining depth allowance for the status row."""
+        remaining = max(usage.megapixels_limit - usage.megapixels_used, 0.0)
         self._show_status(
-            _("%(plan)s plan: %(left)s of %(total)s conversions left today.")
+            _(
+                "%(plan)s plan: %(left).1f of %(total).1f depth "
+                "megapixels left today."
+            )
             % {
-                "plan": str(plan).capitalize(),
+                "plan": usage.plan.capitalize(),
                 "left": remaining,
-                "total": total,
+                "total": usage.megapixels_limit,
             }
         )
 

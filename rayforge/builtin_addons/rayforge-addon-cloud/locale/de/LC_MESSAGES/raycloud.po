@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:00+0100\n"
-"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"POT-Creation-Date: 2026-12-11 14:00+0100\n"
+"PO-Revision-Date: 2026-12-11 14:00+0100\n"
 "Last-Translator: German\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -60,8 +60,8 @@ msgstr "Der Cloud-Dienst wurde nicht gefunden. Aktualisiere Rayforge Cloud."
 msgid "The request is too large for the server."
 msgstr "Die Anfrage ist zu groß für den Server."
 
-msgid "Daily limit reached. Try again tomorrow."
-msgstr "Tageslimit erreicht. Versuche es morgen erneut."
+msgid "Limit reached. Try again later."
+msgstr "Limit erreicht. Versuche es später erneut."
 
 msgid "The server is busy. Try again in a few seconds."
 msgstr "Der Server ist beschäftigt. Versuche es in ein paar Sekunden erneut."
@@ -80,9 +80,6 @@ msgstr "Der Cloud-Server hat zu lange gebraucht, um zu antworten."
 
 msgid "The server did not return an API key."
 msgstr "Der Server hat keinen API-Schlüssel zurückgegeben."
-
-msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-msgstr "Verbunden. Tarif: %(plan)s. Heute %(used)s von %(total)s verwendet."
 
 msgid "No API key configured."
 msgstr "Kein API-Schlüssel konfiguriert."
@@ -126,14 +123,14 @@ msgstr "Verstärkungsstärke"
 msgid "Higher lifts more relief, and more noise."
 msgstr "Höhere Werte heben mehr Relief und mehr Rauschen an."
 
-msgid "Detail"
-msgstr "Detail"
-
-msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
-msgstr "Pixel, mit denen das Modell arbeitet. Höhere Werte erhalten feinere Oberflächendetails und kosten mehr Zeit."
-
 msgid "Resolution"
 msgstr "Auflösung"
+
+msgid "Preview and Status"
+msgstr "Vorschau und Status"
+
+msgid "Run the conversion and check the result before adding it to the document."
+msgstr "Führe die Umwandlung aus und prüfe das Ergebnis, bevor du es zum Dokument hinzufügst."
 
 msgid "Preview"
 msgstr "Vorschau"
@@ -159,8 +156,8 @@ msgstr "Umwandlung fehlgeschlagen: %s"
 msgid "A key is issued automatically on first use."
 msgstr "Beim ersten Einsatz wird automatisch ein Schlüssel ausgestellt."
 
-msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
-msgstr "Tarif %(plan)s: Heute noch %(left)s von %(total)s Umwandlungen."
+msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
+msgstr "%(plan)s-Tarif: Heute noch %(left).1f von %(total).1f Tiefen-Megapixeln."
 
 msgid "Could not add the result: %s"
 msgstr "Das Ergebnis konnte nicht hinzugefügt werden: %s"

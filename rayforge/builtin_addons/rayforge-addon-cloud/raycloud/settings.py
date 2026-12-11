@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import yaml
@@ -45,6 +45,8 @@ class Settings:
     #: not store it, so this file holds the only copy.
     license_key: str = ""
     license_product_id: str = DEFAULT_LICENSE_PRODUCT_ID
+    #: Serialized settings for individual services, keyed by service name.
+    service_settings: dict[str, dict] = field(default_factory=dict)
 
     @property
     def configured(self) -> bool:
@@ -54,7 +56,10 @@ class Settings:
     def from_dict(cls, data: dict) -> Settings:
         known = set(cls.__dataclass_fields__)
         values = {k: v for k, v in (data or {}).items() if k in known}
-        return cls(**values)
+        settings = cls(**values)
+        if not isinstance(settings.service_settings, dict):
+            settings.service_settings = {}
+        return settings
 
     def to_dict(self) -> dict:
         return asdict(self)

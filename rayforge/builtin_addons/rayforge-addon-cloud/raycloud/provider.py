@@ -69,7 +69,7 @@ def _error_message(status: int, body: Any) -> str:
     if status == 413:
         return _("The request is too large for the server.")
     if status == 429:
-        return _("Daily limit reached. Try again tomorrow.")
+        return detail or _("Limit reached. Try again later.")
     if status == 503:
         return _("The server is busy. Try again in a few seconds.")
     if status >= 500:
@@ -224,28 +224,13 @@ class CloudProvider:
             raise CloudServiceError(_("The server did not return an API key."))
         return data
 
-    async def check(self) -> str:
-        """Verifies the key and returns a short status description."""
-        plan, used, total = await self.usage()
-        return _(
-            "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-        ) % {"plan": plan, "used": used, "total": total}
-
-    async def usage(self) -> tuple[str, int, int]:
-        """Verifies the key and returns (plan, used, total) for today."""
+    async def account(self) -> dict:
+        """Returns the server's raw account, tier, and usage report."""
         if not self.settings.api_key:
             raise CloudServiceError(_("No API key configured."))
         await self._ensure_license()
         data = await self.get_json(USAGE_ENDPOINT)
-        plan = (data.get("key") or {}).get("plan", "unknown")
-        tier = (data.get("tier") or {}).get("name") or ""
-        limits = data.get("limits") or {}
-        today = data.get("today") or {}
-        return (
-            str(tier or plan),
-            int(today.get("requests", 0)),
-            int(limits.get("daily_requests", 0)),
-        )
+        return data or {}
 
     async def claim_license(self) -> str:
         """Trades the configured store licence for a server tier."""

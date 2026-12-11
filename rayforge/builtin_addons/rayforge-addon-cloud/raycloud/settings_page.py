@@ -12,12 +12,7 @@ from gi.repository import Adw, Gtk
 
 from rayforge.ui_gtk.shared.preferences_page import TrackedPreferencesPage
 
-from .settings import (
-    DEFAULT_SERVER_URL,
-    Settings,
-    load_settings,
-    save_settings,
-)
+from .settings import DEFAULT_SERVER_URL, load_settings, save_settings
 
 
 class RayforgeCloudSettingsPage(TrackedPreferencesPage):
@@ -68,12 +63,12 @@ class RayforgeCloudSettingsPage(TrackedPreferencesPage):
         self.add(group)
 
     def _save(self) -> None:
-        settings = Settings(
-            server_url=self._url_row.get_text().strip() or DEFAULT_SERVER_URL,
-            api_key=self._api_row.get_text().strip(),
-            license_key=self._license_row.get_text().strip(),
-            license_product_id=self._settings.license_product_id,
+        settings = load_settings()
+        settings.server_url = (
+            self._url_row.get_text().strip() or DEFAULT_SERVER_URL
         )
+        settings.api_key = self._api_row.get_text().strip()
+        settings.license_key = self._license_row.get_text().strip()
         save_settings(settings)
         self._settings = settings
         self._status_row.set_subtitle(_("Settings saved."))

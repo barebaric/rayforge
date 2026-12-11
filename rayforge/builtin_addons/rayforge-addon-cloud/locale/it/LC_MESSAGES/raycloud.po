@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:00+0100\n"
-"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"POT-Creation-Date: 2026-12-11 14:00+0100\n"
+"PO-Revision-Date: 2026-12-11 14:00+0100\n"
 "Last-Translator: Italian\n"
 "Language-Team: Italian\n"
 "Language: it\n"
@@ -60,8 +60,8 @@ msgstr "Il servizio cloud non è stato trovato. Aggiorna Rayforge Cloud."
 msgid "The request is too large for the server."
 msgstr "La richiesta è troppo grande per il server."
 
-msgid "Daily limit reached. Try again tomorrow."
-msgstr "Limite giornaliero raggiunto. Riprova domani."
+msgid "Limit reached. Try again later."
+msgstr "Limite raggiunto. Riprova più tardi."
 
 msgid "The server is busy. Try again in a few seconds."
 msgstr "Il server è occupato. Riprova tra qualche secondo."
@@ -80,9 +80,6 @@ msgstr "Il server cloud ha impiegato troppo tempo a rispondere."
 
 msgid "The server did not return an API key."
 msgstr "Il server non ha restituito una chiave API."
-
-msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-msgstr "Connesso. Piano: %(plan)s. Oggi usati %(used)s su %(total)s."
 
 msgid "No API key configured."
 msgstr "Nessuna chiave API configurata."
@@ -126,14 +123,14 @@ msgstr "Intensità dell'esaltazione"
 msgid "Higher lifts more relief, and more noise."
 msgstr "Valori più alti esaltano di più il rilievo e anche il rumore."
 
-msgid "Detail"
-msgstr "Dettaglio"
-
-msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
-msgstr "Pixel su cui lavora il modello. Valori più alti mantengono dettagli più fini e richiedono più tempo."
-
 msgid "Resolution"
 msgstr "Risoluzione"
+
+msgid "Preview and Status"
+msgstr "Anteprima e stato"
+
+msgid "Run the conversion and check the result before adding it to the document."
+msgstr "Esegui la conversione e controlla il risultato prima di aggiungerlo al documento."
 
 msgid "Preview"
 msgstr "Anteprima"
@@ -159,8 +156,8 @@ msgstr "Conversione non riuscita: %s"
 msgid "A key is issued automatically on first use."
 msgstr "Al primo utilizzo viene emessa automaticamente una chiave."
 
-msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
-msgstr "Piano %(plan)s: oggi restano %(left)s conversioni su %(total)s."
+msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
+msgstr "Piano %(plan)s: oggi restano %(left).1f megapixel di profondità su %(total).1f."
 
 msgid "Could not add the result: %s"
 msgstr "Impossibile aggiungere il risultato: %s"

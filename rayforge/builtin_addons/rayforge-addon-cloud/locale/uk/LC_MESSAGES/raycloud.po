@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:00+0100\n"
-"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"POT-Creation-Date: 2026-12-11 14:00+0100\n"
+"PO-Revision-Date: 2026-12-11 14:00+0100\n"
 "Last-Translator: Ukrainian\n"
 "Language-Team: Ukrainian\n"
 "Language: uk\n"
@@ -60,8 +60,8 @@ msgstr "Службу в хмарі не знайдено. Оновіть Rayforg
 msgid "The request is too large for the server."
 msgstr "Запит завеликий для сервера."
 
-msgid "Daily limit reached. Try again tomorrow."
-msgstr "Досягнуто денного ліміту. Спробуйте завтра."
+msgid "Limit reached. Try again later."
+msgstr "Ліміт вичерпано. Спробуйте пізніше."
 
 msgid "The server is busy. Try again in a few seconds."
 msgstr "Сервер зайнятий. Спробуйте за кілька секунд."
@@ -80,9 +80,6 @@ msgstr "Хмарний сервер відповідав занадто довг
 
 msgid "The server did not return an API key."
 msgstr "Сервер не повернув ключ API."
-
-msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-msgstr "Підключено. Тариф: %(plan)s. Сьогодні використано %(used)s з %(total)s."
 
 msgid "No API key configured."
 msgstr "Ключ API не налаштовано."
@@ -126,14 +123,14 @@ msgstr "Сила підсилення"
 msgid "Higher lifts more relief, and more noise."
 msgstr "Вищі значення підсилюють рельєф і шум."
 
-msgid "Detail"
-msgstr "Деталізація"
-
-msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
-msgstr "Пікселі, з якими працює модель. Вищі значення зберігають дрібніші деталі поверхні й потребують більше часу."
-
 msgid "Resolution"
 msgstr "Роздільна здатність"
+
+msgid "Preview and Status"
+msgstr "Попередній перегляд і статус"
+
+msgid "Run the conversion and check the result before adding it to the document."
+msgstr "Запустіть перетворення й перевірте результат, перш ніж додати його до документа."
 
 msgid "Preview"
 msgstr "Попередній перегляд"
@@ -159,8 +156,8 @@ msgstr "Перетворення не вдалося: %s"
 msgid "A key is issued automatically on first use."
 msgstr "Під час першого використання ключ видається автоматично."
 
-msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
-msgstr "Тариф %(plan)s: сьогодні залишилося %(left)s з %(total)s перетворень."
+msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
+msgstr "Тариф %(plan)s: сьогодні залишилося %(left).1f з %(total).1f мегапікселів глибини."
 
 msgid "Could not add the result: %s"
 msgstr "Не вдалося додати результат: %s"

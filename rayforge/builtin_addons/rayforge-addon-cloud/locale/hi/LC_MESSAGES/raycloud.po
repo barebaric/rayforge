@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:00+0100\n"
-"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"POT-Creation-Date: 2026-12-11 14:00+0100\n"
+"PO-Revision-Date: 2026-12-11 14:00+0100\n"
 "Last-Translator: Hindi\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
@@ -59,8 +59,8 @@ msgstr "क्लाउड सेवा नहीं मिली। Rayforge Cl
 msgid "The request is too large for the server."
 msgstr "अनुरोध सर्वर के लिए बहुत बड़ा है।"
 
-msgid "Daily limit reached. Try again tomorrow."
-msgstr "दैनिक सीमा पूरी हो गई। कल फिर प्रयास करें।"
+msgid "Limit reached. Try again later."
+msgstr "सीमा पूरी हो गई। बाद में फिर प्रयास करें।"
 
 msgid "The server is busy. Try again in a few seconds."
 msgstr "सर्वर व्यस्त है। कुछ सेकंड बाद फिर प्रयास करें।"
@@ -79,9 +79,6 @@ msgstr "क्लाउड सर्वर ने जवाब देने म�
 
 msgid "The server did not return an API key."
 msgstr "सर्वर ने API कुंजी नहीं लौटाई।"
-
-msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-msgstr "कनेक्टेड। योजना: %(plan)s। आज %(total)s में से %(used)s उपयोग हुए।"
 
 msgid "No API key configured."
 msgstr "कोई API कुंजी कॉन्फ़िगर नहीं है।"
@@ -125,14 +122,14 @@ msgstr "वृद्धि की तीव्रता"
 msgid "Higher lifts more relief, and more noise."
 msgstr "अधिक मान अधिक राहत और अधिक शोर उभारते हैं।"
 
-msgid "Detail"
-msgstr "विवरण"
-
-msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
-msgstr "मॉडल जिन पिक्सेल पर काम करता है। अधिक मान बारीक सतह विवरण रखते हैं और अधिक समय लेते हैं।"
-
 msgid "Resolution"
 msgstr "रिज़ॉल्यूशन"
+
+msgid "Preview and Status"
+msgstr "पूर्वावलोकन और स्थिति"
+
+msgid "Run the conversion and check the result before adding it to the document."
+msgstr "दस्तावेज़ में जोड़ने से पहले रूपांतरण चलाएँ और परिणाम जाँचें।"
 
 msgid "Preview"
 msgstr "पूर्वावलोकन"
@@ -158,8 +155,8 @@ msgstr "रूपांतरण विफल: %s"
 msgid "A key is issued automatically on first use."
 msgstr "पहली बार उपयोग पर कुंजी अपने आप जारी होती है।"
 
-msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
-msgstr "%(plan)s योजना: आज %(total)s में से %(left)s रूपांतरण शेष।"
+msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
+msgstr "%(plan)s योजना: आज %(left).1f में से %(total).1f डेप्थ मेगापिक्सेल शेष।"
 
 msgid "Could not add the result: %s"
 msgstr "परिणाम जोड़ा नहीं जा सका: %s"

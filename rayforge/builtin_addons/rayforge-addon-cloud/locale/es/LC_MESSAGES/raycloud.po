@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:00+0100\n"
-"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"POT-Creation-Date: 2026-12-11 14:00+0100\n"
+"PO-Revision-Date: 2026-12-11 14:00+0100\n"
 "Last-Translator: Spanish\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
@@ -60,8 +60,8 @@ msgstr "No se encontró el servicio en la nube. Actualiza Rayforge Cloud."
 msgid "The request is too large for the server."
 msgstr "La solicitud es demasiado grande para el servidor."
 
-msgid "Daily limit reached. Try again tomorrow."
-msgstr "Límite diario alcanzado. Inténtalo de nuevo mañana."
+msgid "Limit reached. Try again later."
+msgstr "Límite alcanzado. Inténtalo de nuevo más tarde."
 
 msgid "The server is busy. Try again in a few seconds."
 msgstr "El servidor está ocupado. Inténtalo de nuevo en unos segundos."
@@ -80,9 +80,6 @@ msgstr "El servidor en la nube tardó demasiado en responder."
 
 msgid "The server did not return an API key."
 msgstr "El servidor no devolvió una clave de API."
-
-msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-msgstr "Conectado. Plan: %(plan)s. Usadas %(used)s de %(total)s hoy."
 
 msgid "No API key configured."
 msgstr "No hay ninguna clave de API configurada."
@@ -126,14 +123,14 @@ msgstr "Intensidad del realce"
 msgid "Higher lifts more relief, and more noise."
 msgstr "Los valores altos elevan más el relieve y también más el ruido."
 
-msgid "Detail"
-msgstr "Detalle"
-
-msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
-msgstr "Píxeles con los que trabaja el modelo. Los valores altos conservan detalles de superficie más finos y tardan más."
-
 msgid "Resolution"
 msgstr "Resolución"
+
+msgid "Preview and Status"
+msgstr "Vista previa y estado"
+
+msgid "Run the conversion and check the result before adding it to the document."
+msgstr "Ejecuta la conversión y comprueba el resultado antes de añadirlo al documento."
 
 msgid "Preview"
 msgstr "Vista previa"
@@ -159,8 +156,8 @@ msgstr "La conversión falló: %s"
 msgid "A key is issued automatically on first use."
 msgstr "La primera vez se emite una clave automáticamente."
 
-msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
-msgstr "Plan %(plan)s: quedan %(left)s de %(total)s conversiones hoy."
+msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
+msgstr "Plan %(plan)s: quedan %(left).1f de %(total).1f megapíxeles de profundidad hoy."
 
 msgid "Could not add the result: %s"
 msgstr "No se pudo añadir el resultado: %s"

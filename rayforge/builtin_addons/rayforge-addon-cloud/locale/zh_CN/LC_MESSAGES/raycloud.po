@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:00+0100\n"
-"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"POT-Creation-Date: 2026-12-11 14:00+0100\n"
+"PO-Revision-Date: 2026-12-11 14:00+0100\n"
 "Last-Translator: Chinese (Simplified)\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -59,8 +59,8 @@ msgstr "未找到云服务。请更新 Rayforge Cloud。"
 msgid "The request is too large for the server."
 msgstr "请求对服务器来说过大。"
 
-msgid "Daily limit reached. Try again tomorrow."
-msgstr "已达到每日限额。请明天再试。"
+msgid "Limit reached. Try again later."
+msgstr "已达到限额。请稍后再试。"
 
 msgid "The server is busy. Try again in a few seconds."
 msgstr "服务器正忙。请几秒后重试。"
@@ -79,9 +79,6 @@ msgstr "云服务器响应超时。"
 
 msgid "The server did not return an API key."
 msgstr "服务器未返回 API 密钥。"
-
-msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
-msgstr "已连接。方案：%(plan)s。今天已使用 %(used)s/%(total)s。"
 
 msgid "No API key configured."
 msgstr "未配置 API 密钥。"
@@ -125,14 +122,14 @@ msgstr "增强强度"
 msgid "Higher lifts more relief, and more noise."
 msgstr "值越高，浮雕和噪点越明显。"
 
-msgid "Detail"
-msgstr "细节"
-
-msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
-msgstr "模型处理时使用的像素数。值越高，保留的表面细节越精细，耗时也越长。"
-
 msgid "Resolution"
 msgstr "分辨率"
+
+msgid "Preview and Status"
+msgstr "预览和状态"
+
+msgid "Run the conversion and check the result before adding it to the document."
+msgstr "在添加到文档之前，先运行转换并检查结果。"
 
 msgid "Preview"
 msgstr "预览"
@@ -158,8 +155,8 @@ msgstr "转换失败：%s"
 msgid "A key is issued automatically on first use."
 msgstr "首次使用时会自动签发密钥。"
 
-msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
-msgstr "%(plan)s 方案：今天还剩 %(left)s/%(total)s 次转换。"
+msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
+msgstr "%(plan)s 方案：今天还剩 %(left).1f/%(total).1f 深度百万像素。"
 
 msgid "Could not add the result: %s"
 msgstr "无法添加结果：%s"

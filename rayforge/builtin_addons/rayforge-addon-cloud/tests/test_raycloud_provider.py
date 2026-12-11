@@ -1,8 +1,8 @@
 """Tests for the Rayforge Cloud transport provider.
 
 The provider owns the account and the wire protocol; these cover key
-issuance, licence claiming, usage parsing, and the generic requests the
-services rely on.
+issuance, licence claiming, account reporting, and the generic requests
+the services rely on.
 """
 
 from __future__ import annotations
@@ -62,28 +62,28 @@ class TestEnsureReady:
         assert calls == [1]
 
 
-class TestUsage:
+class TestAccount:
     @pytest.mark.asyncio
-    async def test_usage_parses_the_server_report(self, monkeypatch):
+    async def test_account_returns_the_server_report(self, monkeypatch):
         provider = _provider(api_key="k")
+        report = {
+            "key": {"plan": "free"},
+            "tier": {"name": "pro"},
+            "services": {"depth": {"requests": {"used": 2, "limit": 5}}},
+        }
 
         async def get_json(path, *, timeout=30):
             assert path == "/me"
-            return {
-                "key": {"plan": "free"},
-                "tier": {"name": "pro"},
-                "limits": {"daily_requests": 5},
-                "today": {"requests": 2},
-            }
+            return report
 
         monkeypatch.setattr(provider, "get_json", get_json)
-        assert await provider.usage() == ("pro", 2, 5)
+        assert await provider.account() == report
 
     @pytest.mark.asyncio
-    async def test_usage_without_a_key_fails(self):
+    async def test_account_without_a_key_fails(self):
         provider = _provider()
         with pytest.raises(CloudServiceError, match="No API key"):
-            await provider.usage()
+            await provider.account()
 
 
 class TestClaimLicense:
@@ -141,17 +141,3 @@ class TestRequestKey:
         monkeypatch.setattr(provider, "post_json", post_json)
         with pytest.raises(CloudServiceError):
             await provider.request_key()
-
-
-class TestCheck:
-    @pytest.mark.asyncio
-    async def test_check_reports_the_plan_and_usage(self, monkeypatch):
-        provider = _provider(api_key="k")
-
-        async def usage():
-            return "free", 1, 5
-
-        monkeypatch.setattr(provider, "usage", usage)
-        message = await provider.check()
-        assert "free" in message
-        assert "1 of 5" in message
