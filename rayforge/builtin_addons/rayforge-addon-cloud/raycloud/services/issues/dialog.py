@@ -1,0 +1,197 @@
+"""The Report an Issue dialog."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from gettext import gettext as _
+
+from gi.repository import Adw, Gtk
+
+import rayforge
+from rayforge.shared.tasker import task_mgr
+from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
+
+from ...provider import CloudProvider, CloudServiceError
+from ...settings import load_settings, save_settings
+from .debug_dump import collect_debug_dump_text
+from .service import IssueResult, IssueService
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_WIDTH = 620
+DEFAULT_HEIGHT = 560
+
+
+class IssueDialog(PatchedDialogWindow):
+    """Collects a report and opens a GitHub issue through Rayforge Cloud."""
+
+    def __init__(self, parent):
+        super().__init__(
+            transient_for=parent,
+            skip_usage_tracking=True,
+            default_width=DEFAULT_WIDTH,
+            default_height=DEFAULT_HEIGHT,
+        )
+        self.set_title(_("Report an Issue"))
+        self._busy = False
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.set_content(content)
+        content.append(self._build_header())
+
+        form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        form.set_margin_start(24)
+        form.set_margin_end(24)
+        form.set_margin_top(18)
+        form.set_margin_bottom(18)
+        form.set_vexpand(True)
+        content.append(form)
+
+        description = Gtk.Label(label=_("What went wrong?"))
+        description.set_xalign(0)
+        description.add_css_class("heading")
+        form.append(description)
+
+        self._description = Gtk.TextView()
+        self._description.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        self._description.set_top_margin(6)
+        self._description.set_bottom_margin(6)
+        self._description.set_left_margin(6)
+        self._description.set_right_margin(6)
+        description_scroll = Gtk.ScrolledWindow()
+        description_scroll.set_policy(
+            Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC
+        )
+        description_scroll.set_min_content_height(120)
+        description_scroll.set_max_content_height(220)
+        description_scroll.set_propagate_natural_height(True)
+        description_scroll.add_css_class("assistant-input-scrolled")
+        description_scroll.set_child(self._description)
+        form.append(description_scroll)
+
+        self._contact = Gtk.Entry()
+        self._contact.set_placeholder_text(_("Email (optional)"))
+        form.append(self._contact)
+
+        notes = Gtk.Label(label=_("Additional notes (optional)"))
+        notes.set_xalign(0)
+        form.append(notes)
+
+        self._notes = Gtk.TextView()
+        self._notes.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        self._notes.set_top_margin(6)
+        self._notes.set_bottom_margin(6)
+        self._notes.set_left_margin(6)
+        self._notes.set_right_margin(6)
+        notes_scroll = Gtk.ScrolledWindow()
+        notes_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        notes_scroll.set_min_content_height(70)
+        notes_scroll.set_max_content_height(140)
+        notes_scroll.set_propagate_natural_height(True)
+        notes_scroll.add_css_class("assistant-input-scrolled")
+        notes_scroll.set_child(self._notes)
+        form.append(notes_scroll)
+
+        hint = Gtk.Label(
+            label=_("Your version and debug dump are attached automatically.")
+        )
+        hint.set_xalign(0)
+        hint.set_wrap(True)
+        hint.add_css_class("dim-label")
+        hint.add_css_class("caption")
+        form.append(hint)
+
+        self._status = Gtk.Label()
+        self._status.set_xalign(0)
+        self._status.set_wrap(True)
+        self._status.set_selectable(True)
+        form.append(self._status)
+
+    def _build_header(self) -> Adw.HeaderBar:
+        header = Adw.HeaderBar()
+        cancel = Gtk.Button(label=_("Cancel"))
+        cancel.connect("clicked", lambda *_: self.close())
+        header.pack_start(cancel)
+        self._send_button = Gtk.Button(label=_("Send Report"))
+        self._send_button.add_css_class("suggested-action")
+        self._send_button.connect("clicked", self._on_send)
+        header.pack_end(self._send_button)
+        return header
+
+    def _on_send(self, _button) -> None:
+        if self._busy:
+            return
+        buffer = self._description.get_buffer()
+        description = buffer.get_text(
+            buffer.get_start_iter(), buffer.get_end_iter(), False
+        ).strip()
+        if not description:
+            self._show_status(
+                _("Please describe what went wrong."), error=True
+            )
+            return
+        buffer = self._notes.get_buffer()
+        notes = buffer.get_text(
+            buffer.get_start_iter(), buffer.get_end_iter(), False
+        ).strip()
+        self._set_busy(True)
+        future = asyncio.run_coroutine_threadsafe(
+            self._send(description, notes), task_mgr.loop
+        )
+        future.add_done_callback(self._on_done)
+
+    async def _send(self, description: str, notes: str) -> IssueResult:
+        cloud_settings = load_settings()
+        provider = CloudProvider(cloud_settings)
+        issued = await provider.ensure_ready(label=_("Issue Report"))
+        if issued:
+            save_settings(cloud_settings)
+        debug_dump = await asyncio.to_thread(collect_debug_dump_text)
+        service = IssueService(provider)
+        return await service.report(
+            description=description,
+            version=rayforge.__version__ or "unknown",
+            debug_dump=debug_dump,
+            contact=self._contact.get_text().strip(),
+            notes=notes,
+        )
+
+    def _on_done(self, future) -> None:
+        try:
+            result = future.result()
+        except CloudServiceError as error:
+            task_mgr.schedule_on_main_thread(self._show_error, str(error))
+            return
+        except Exception as error:
+            logger.exception("Issue report failed")
+            task_mgr.schedule_on_main_thread(
+                self._show_error, _("Could not send the report: %s") % error
+            )
+            return
+        task_mgr.schedule_on_main_thread(self._show_success, result)
+
+    def _set_busy(self, busy: bool) -> None:
+        self._busy = busy
+        self._send_button.set_sensitive(not busy)
+
+    def _show_status(self, message: str, error: bool = False) -> None:
+        self._status.set_text(message)
+        if error:
+            self._status.add_css_class("error")
+        else:
+            self._status.remove_css_class("error")
+
+    def _show_error(self, message: str) -> None:
+        self._set_busy(False)
+        self._show_status(message, error=True)
+
+    def _show_success(self, result: IssueResult) -> None:
+        self._set_busy(False)
+        self._show_status(_("Issue #%d created.") % result.number)
+        if result.url:
+            link = Gtk.LinkButton.new_with_label(result.url, result.url)
+            link.set_halign(Gtk.Align.START)
+            parent = self._status.get_parent()
+            if isinstance(parent, Gtk.Box):
+                parent.append(link)

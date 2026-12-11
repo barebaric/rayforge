@@ -6,8 +6,7 @@ description:
 # Assistente
 
 O assistente responde perguntas sobre o Rayforge usando o código-fonte do aplicativo e a
-documentação do site. Ele mostra as fontes de cada resposta e pode pesquisar o código antes de
-responder.
+documentação do site. Ele pode pesquisar o código antes de responder.
 
 ![O assistente Ask Rayforge no painel inferior](/screenshots/addon-cloud-assistant.webp)
 
@@ -22,13 +21,12 @@ responder.
 ## Fazer uma pergunta
 
 1. Abra **Ferramentas - Ask Rayforge...** ou selecione **Assistente** no painel inferior.
-2. Digite sua pergunta e pressione **Enviar**.
-3. Leia a resposta e clique em um link de fonte para abrir o arquivo citado.
+2. Digite sua pergunta e pressione Enter ou o botão de brilho.
+3. Leia a resposta. Expanda **Raciocínio** para ver as etapas da pesquisa.
 4. Use o botão de limpar no canto superior direito para iniciar uma nova conversa.
 
 O assistente conhece o Rayforge em si, não o conteúdo do seu documento ou seleção atual. Ele
-responde a partir da cópia sincronizada do código principal e mostra o commit de origem na rodapé da
-transcrição.
+responde a partir da cópia sincronizada do código principal.
 
 ## Limites
 

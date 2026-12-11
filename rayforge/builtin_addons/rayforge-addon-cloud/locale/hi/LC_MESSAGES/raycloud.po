@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:30+0100\n"
+"POT-Creation-Date: 2026-12-11 17:05+0100\n"
 "PO-Revision-Date: 2026-12-11 14:30+0100\n"
 "Last-Translator: Hindi\n"
 "Language-Team: Hindi\n"
@@ -14,237 +14,354 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Rayforge Cloud"
-msgstr "Rayforge Cloud"
-
-msgid "Connection"
-msgstr "कनेक्शन"
-
-msgid "The server and account used by every Rayforge Cloud service."
-msgstr "वह सर्वर और खाता जो हर Rayforge Cloud सेवा उपयोग करती है।"
-
-msgid "Server URL"
-msgstr "सर्वर URL"
-
-msgid "API Key"
-msgstr "API कुंजी"
-
-msgid "Licence Key"
-msgstr "लाइसेंस कुंजी"
-
-msgid "Save"
-msgstr "सहेजें"
-
-msgid "Applies to the next service request."
-msgstr "अगली सेवा अनुरोध पर लागू होता है।"
-
-msgid "Status"
-msgstr "स्थिति"
-
-msgid "Settings saved."
-msgstr "सेटिंग्स सहेजी गईं।"
-
+#: raycloud/provider.py:59
 msgid "The server rejected the request."
 msgstr "सर्वर ने अनुरोध अस्वीकार कर दिया।"
 
+#: raycloud/provider.py:62
 msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
 msgstr "API कुंजी अस्वीकार हुई। इसे Rayforge Cloud सेटिंग्स में जाँचें।"
 
+#: raycloud/provider.py:66
 msgid "This API key is not allowed to use this service."
 msgstr "यह API कुंजी इस सेवा का उपयोग नहीं कर सकती।"
 
+#: raycloud/provider.py:68
 msgid "The cloud service was not found. Update Rayforge Cloud."
 msgstr "क्लाउड सेवा नहीं मिली। Rayforge Cloud अपडेट करें।"
 
+#: raycloud/provider.py:70
 msgid "The request is too large for the server."
 msgstr "अनुरोध सर्वर के लिए बहुत बड़ा है।"
 
+#: raycloud/provider.py:72
 msgid "Limit reached. Try again later."
 msgstr "सीमा पूरी हो गई। बाद में फिर प्रयास करें।"
 
+#: raycloud/provider.py:74
 msgid "The server is busy. Try again in a few seconds."
 msgstr "सर्वर व्यस्त है। कुछ सेकंड बाद फिर प्रयास करें।"
 
+#: raycloud/provider.py:76
+#, python-format
 msgid "The cloud server had a problem: %s"
 msgstr "क्लाउड सर्वर में समस्या हुई: %s"
 
+#: raycloud/provider.py:79
+#, python-format
 msgid "Unexpected server response (HTTP %s)."
 msgstr "सर्वर से अप्रत्याशित प्रतिक्रिया (HTTP %s)।"
 
+#: raycloud/provider.py:153 raycloud/provider.py:256
+#, python-format
 msgid "Could not reach the cloud server at %s."
 msgstr "%s पर क्लाउड सर्वर से संपर्क नहीं हो सका।"
 
+#: raycloud/provider.py:158 raycloud/provider.py:261
 msgid "The cloud server took too long to respond."
 msgstr "क्लाउड सर्वर ने जवाब देने में बहुत समय लिया।"
 
-msgid "The server did not return an API key."
-msgstr "सर्वर ने API कुंजी नहीं लौटाई।"
-
+#: raycloud/provider.py:216 raycloud/provider.py:287 raycloud/provider.py:295
 msgid "No API key configured."
 msgstr "कोई API कुंजी कॉन्फ़िगर नहीं है।"
 
-msgid "Depth Map"
-msgstr "गहराई मानचित्र"
-
-msgid "Depth Map Generated"
-msgstr "गहराई मानचित्र बनाया गया"
-
-msgid "Generate Depth Map"
-msgstr "गहराई मानचित्र बनाएँ"
-
-msgid "Cancel"
-msgstr "रद्द करें"
-
-msgid "Add to Document"
-msgstr "दस्तावेज़ में जोड़ें"
-
-msgid "Depth"
-msgstr "गहराई"
-
-msgid "How the height map is derived. Changes apply to the next preview."
-msgstr "ऊँचाई मानचित्र कैसे निकाला जाता है। बदलाव अगली पूर्वावलोकन पर लागू होते हैं।"
-
-msgid "Enhance Relief"
-msgstr "राहत बढ़ाएँ"
-
-msgid "Bring out surface detail. Turn off to keep the model's own depth range, which is flatter but strictly faithful."
-msgstr "सतह का विवरण उभारें। बंद करने पर मॉडल की अपनी गहराई सीमा रहती है, जो सपाट लेकिन पूरी तरह मूल के करीब होती है।"
-
-msgid "Invert"
-msgstr "उलटें"
-
-msgid "Bright areas become the deepest cuts."
-msgstr "चमकीले हिस्से सबसे गहरे कट बन जाते हैं।"
-
-msgid "Enhancement Strength"
-msgstr "वृद्धि की तीव्रता"
-
-msgid "Higher lifts more relief, and more noise."
-msgstr "अधिक मान अधिक राहत और अधिक शोर उभारते हैं।"
-
-msgid "Resolution"
-msgstr "रिज़ॉल्यूशन"
-
-msgid "Preview and Status"
-msgstr "पूर्वावलोकन और स्थिति"
-
-msgid "Run the conversion and check the result before adding it to the document."
-msgstr "दस्तावेज़ में जोड़ने से पहले रूपांतरण चलाएँ और परिणाम जाँचें।"
-
-msgid "Preview"
-msgstr "पूर्वावलोकन"
-
-msgid "Runs the conversion and shows the result here."
-msgstr "रूपांतरण चलाकर परिणाम यहाँ दिखाता है।"
-
-msgid "Checking your plan…"
-msgstr "आपकी योजना जाँची जा रही है…"
-
-msgid "This part cannot be converted: %s"
-msgstr "यह भाग परिवर्तित नहीं किया जा सकता: %s"
-
-msgid "Preparing…"
-msgstr "तैयारी…"
-
-msgid "Generating depth map…"
-msgstr "गहराई मानचित्र बनाया जा रहा है…"
-
-msgid "Conversion failed: %s"
-msgstr "रूपांतरण विफल: %s"
-
-msgid "A key is issued automatically on first use."
-msgstr "पहली बार उपयोग पर कुंजी अपने आप जारी होती है।"
-
-msgid "Could not add the result: %s"
-msgstr "परिणाम जोड़ा नहीं जा सका: %s"
-
-msgid "Added %s"
-msgstr "%s जोड़ा गया"
-
-msgid "Generate Depth Map..."
-msgstr "गहराई मानचित्र बनाएँ..."
-
-msgid "The source part has no size yet"
-msgstr "स्रोत भाग का अभी आकार नहीं है"
-
-msgid "%s (depth)"
-msgstr "%s (गहराई)"
-
-msgid "Add Depth Map"
-msgstr "गहराई मानचित्र जोड़ें"
-
-#: raycloud/provider.py
+#: raycloud/provider.py:248
 msgid "The server returned an invalid stream."
 msgstr "सर्वर ने अमान्य स्ट्रीम लौटाई।"
 
-#: raycloud/services/assistant/service.py
+#: raycloud/provider.py:281
+msgid "The server did not return an API key."
+msgstr "सर्वर ने API कुंजी नहीं लौटाई।"
+
+#: raycloud/settings_page.py:25
+msgid "Rayforge Cloud"
+msgstr "Rayforge Cloud"
+
+#: raycloud/settings_page.py:33
+msgid "Connection"
+msgstr "कनेक्शन"
+
+#: raycloud/settings_page.py:35
+msgid "The server and account used by every Rayforge Cloud service."
+msgstr "वह सर्वर और खाता जो हर Rayforge Cloud सेवा उपयोग करती है।"
+
+#: raycloud/settings_page.py:38
+msgid "Server URL"
+msgstr "सर्वर URL"
+
+#: raycloud/settings_page.py:42
+msgid "API Key"
+msgstr "API कुंजी"
+
+#: raycloud/settings_page.py:46
+msgid "Licence Key"
+msgstr "लाइसेंस कुंजी"
+
+#: raycloud/settings_page.py:51 raycloud/settings_page.py:54
+msgid "Save"
+msgstr "सहेजें"
+
+#: raycloud/settings_page.py:52
+msgid "Applies to the next service request."
+msgstr "अगली सेवा अनुरोध पर लागू होता है।"
+
+#: raycloud/settings_page.py:61 raycloud/services/depthmap/dialog.py:268
+msgid "Status"
+msgstr "स्थिति"
+
+#: raycloud/settings_page.py:74
+msgid "Settings saved."
+msgstr "सेटिंग्स सहेजी गईं।"
+
+#: raycloud/services/assistant/service.py:68
 msgid "The assistant returned an unexpected response."
 msgstr "सहायक ने अप्रत्याशित उत्तर लौटाया।"
 
-#: raycloud/services/assistant/service.py
+#: raycloud/services/assistant/service.py:93
 msgid "The assistant failed."
 msgstr "सहायक विफल हुआ।"
 
-#: raycloud/services/assistant/frontend.py
+#: raycloud/services/assistant/frontend.py:27
 msgid "Assistant"
 msgstr "सहायक"
 
-#: raycloud/services/assistant/frontend.py
+#: raycloud/services/assistant/frontend.py:50
 msgid "Ask Rayforge..."
 msgstr "Rayforge से पूछें..."
 
-#: raycloud/services/assistant/panel.py
+#: raycloud/services/assistant/panel.py:132
 msgid "Clear chat"
 msgstr "चैट साफ़ करें"
 
-#: raycloud/services/assistant/panel.py
+#: raycloud/services/assistant/panel.py:163
 msgid "Ask"
 msgstr "पूछें"
 
-#: raycloud/services/assistant/panel.py
-msgid "Rayforge Assistant"
-msgstr "Rayforge सहायक"
-
-#: raycloud/services/assistant/panel.py
-msgid "Reasoning"
-msgstr "तर्क"
-
-#: raycloud/services/assistant/panel.py
-#, python-format
-msgid "The answer failed: %s"
-msgstr "उत्तर विफल: %s"
-
-#: raycloud/services/assistant/panel.py
-msgid "The answer was empty."
-msgstr "उत्तर खाली था।"
-
-#: raycloud/services/assistant/panel.py
-msgid "Sources"
-msgstr "स्रोत"
-
-#: raycloud/services/assistant/panel.py
+#: raycloud/services/assistant/panel.py:254
 #, python-format
 msgid "Used %(used)s of %(total)s today"
 msgstr "आज %(total)s में से %(used)s उपयोग हुए"
 
-#: raycloud/services/assistant/panel.py
+#: raycloud/services/assistant/panel.py:320
+msgid "Rayforge Assistant"
+msgstr "Rayforge सहायक"
+
+#: raycloud/services/assistant/panel.py:368
+msgid "Reasoning"
+msgstr "तर्क"
+
+#: raycloud/services/assistant/panel.py:397
+#, python-format
+msgid "The answer failed: %s"
+msgstr "उत्तर विफल: %s"
+
+#: raycloud/services/assistant/panel.py:409
+msgid "The answer was empty."
+msgstr "उत्तर खाली था।"
+
+#: raycloud/services/assistant/panel.py:420
 #, python-format
 msgid "Error: %s"
 msgstr "त्रुटि: %s"
 
-#: raycloud/services/assistant/panel.py
+#: raycloud/services/assistant/panel.py:438
 msgid ""
 "Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
 "source code."
 msgstr ""
 "नमस्ते, मैं Rayforge सहायक हूँ। मुझसे Rayforge सुविधाओं, सेटिंग्स या स्रोत कोड के बारे में पूछें।"
 
-#: raycloud/services/depthmap/dialog.py
+#: raycloud/services/issues/service.py:50
+msgid "The server returned an unexpected issue response."
+msgstr "सर्वर ने समस्या रिपोर्ट के लिए अप्रत्याशित प्रतिक्रिया दी।"
+
+#: raycloud/services/issues/dialog.py:36
+msgid "Report an Issue"
+msgstr "समस्या रिपोर्ट करें"
+
+#: raycloud/services/issues/dialog.py:51
+msgid "What went wrong?"
+msgstr "क्या गलत हुआ?"
+
+#: raycloud/services/issues/dialog.py:74
+msgid "Email (optional)"
+msgstr "ईमेल (वैकल्पिक)"
+
+#: raycloud/services/issues/dialog.py:77
+msgid "Additional notes (optional)"
+msgstr "अतिरिक्त नोट्स (वैकल्पिक)"
+
+#: raycloud/services/issues/dialog.py:97
+msgid "Your version and debug dump are attached automatically."
+msgstr "आपका संस्करण और डीबग डंप स्वचालित रूप से संलग्न होते हैं।"
+
+#: raycloud/services/issues/dialog.py:113
+#: raycloud/services/depthmap/dialog.py:124
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: raycloud/services/issues/dialog.py:116
+msgid "Send Report"
+msgstr "रिपोर्ट भेजें"
+
+#: raycloud/services/issues/dialog.py:131
+msgid "Please describe what went wrong."
+msgstr "कृपया बताएँ कि क्या गलत हुआ।"
+
+#: raycloud/services/issues/dialog.py:147
+msgid "Issue Report"
+msgstr "समस्या रिपोर्ट"
+
+#: raycloud/services/issues/dialog.py:169
+#, python-format
+msgid "Could not send the report: %s"
+msgstr "रिपोर्ट भेजी नहीं जा सकी: %s"
+
+#: raycloud/services/issues/dialog.py:191
+#, python-format
+msgid "Issue #%d created."
+msgstr "समस्या #%d बनाई गई।"
+
+#: raycloud/services/issues/frontend.py:34
+msgid "Report an Issue..."
+msgstr "समस्या रिपोर्ट करें..."
+
+#: raycloud/services/depthmap/dialog.py:71
+#: raycloud/services/depthmap/dialog.py:338
+msgid "Depth Map"
+msgstr "गहराई मानचित्र"
+
+#: raycloud/services/depthmap/dialog.py:80
+msgid "Depth Map Generated"
+msgstr "गहराई मानचित्र बनाया गया"
+
+#: raycloud/services/depthmap/dialog.py:102
+msgid "Generate Depth Map"
+msgstr "गहराई मानचित्र बनाएँ"
+
+#: raycloud/services/depthmap/dialog.py:131
+msgid "Add to Document"
+msgstr "दस्तावेज़ में जोड़ें"
+
+#: raycloud/services/depthmap/dialog.py:192
+msgid "Depth"
+msgstr "गहराई"
+
+#: raycloud/services/depthmap/dialog.py:194
+msgid "How the height map is derived. Changes apply to the next preview."
+msgstr "ऊँचाई मानचित्र कैसे निकाला जाता है। बदलाव अगली पूर्वावलोकन पर लागू होते हैं।"
+
+#: raycloud/services/depthmap/dialog.py:199
+msgid "Enhance Relief"
+msgstr "राहत बढ़ाएँ"
+
+#: raycloud/services/depthmap/dialog.py:201
+msgid ""
+"Bring out surface detail. Turn off to keep the model's own depth range, "
+"which is flatter but strictly faithful."
+msgstr ""
+"सतह का विवरण उभारें। बंद करने पर मॉडल की अपनी गहराई सीमा रहती है, जो सपाट लेकिन "
+"पूरी तरह मूल के करीब होती है।"
+
+#: raycloud/services/depthmap/dialog.py:209
+msgid "Invert"
+msgstr "उलटें"
+
+#: raycloud/services/depthmap/dialog.py:210
+msgid "Bright areas become the deepest cuts."
+msgstr "चमकीले हिस्से सबसे गहरे कट बन जाते हैं।"
+
+#: raycloud/services/depthmap/dialog.py:222
+msgid "Enhancement Strength"
+msgstr "वृद्धि की तीव्रता"
+
+#: raycloud/services/depthmap/dialog.py:224
+msgid "Higher lifts more relief, and more noise."
+msgstr "अधिक मान अधिक राहत और अधिक शोर उभारते हैं।"
+
+#: raycloud/services/depthmap/dialog.py:242
+msgid "Resolution"
+msgstr "रिज़ॉल्यूशन"
+
+#: raycloud/services/depthmap/dialog.py:250
+msgid "Preview and Status"
+msgstr "पूर्वावलोकन और स्थिति"
+
+#: raycloud/services/depthmap/dialog.py:252
+msgid ""
+"Run the conversion and check the result before adding it to the document."
+msgstr "दस्तावेज़ में जोड़ने से पहले रूपांतरण चलाएँ और परिणाम जाँचें।"
+
+#: raycloud/services/depthmap/dialog.py:257
+#: raycloud/services/depthmap/dialog.py:260
+msgid "Preview"
+msgstr "पूर्वावलोकन"
+
+#: raycloud/services/depthmap/dialog.py:258
+msgid "Runs the conversion and shows the result here."
+msgstr "रूपांतरण चलाकर परिणाम यहाँ दिखाता है।"
+
+#: raycloud/services/depthmap/dialog.py:269
+msgid "Checking your plan…"
+msgstr "आपकी योजना जाँची जा रही है…"
+
+#: raycloud/services/depthmap/dialog.py:285
+#, python-format
+msgid "This part cannot be converted: %s"
+msgstr "यह भाग परिवर्तित नहीं किया जा सकता: %s"
+
+#: raycloud/services/depthmap/dialog.py:327
+msgid "Preparing…"
+msgstr "तैयारी…"
+
+#: raycloud/services/depthmap/dialog.py:342
+msgid "Generating depth map…"
+msgstr "गहराई मानचित्र बनाया जा रहा है…"
+
+#: raycloud/services/depthmap/dialog.py:358
+#, python-format
+msgid "Conversion failed: %s"
+msgstr "रूपांतरण विफल: %s"
+
+#: raycloud/services/depthmap/dialog.py:386
+msgid "A key is issued automatically on first use."
+msgstr "पहली बार उपयोग पर कुंजी अपने आप जारी होती है।"
+
+#: raycloud/services/depthmap/dialog.py:411
 #, python-format
 msgid "Plan: %s"
 msgstr "योजना: %s"
 
-#: raycloud/services/depthmap/dialog.py
+#: raycloud/services/depthmap/dialog.py:415
 #, python-format
 msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
 msgstr "%(plan)s योजना: आज %(total)d में से %(left)d डेप्थ रूपांतरण शेष।"
+
+#: raycloud/services/depthmap/dialog.py:434
+#, python-format
+msgid "Could not add the result: %s"
+msgstr "परिणाम जोड़ा नहीं जा सका: %s"
+
+#: raycloud/services/depthmap/dialog.py:442
+#, python-format
+msgid "Added %s"
+msgstr "%s जोड़ा गया"
+
+#: raycloud/services/depthmap/frontend.py:65
+msgid "Generate Depth Map..."
+msgstr "गहराई मानचित्र बनाएँ..."
+
+#: raycloud/services/depthmap/parts.py:113
+msgid "The source part has no size yet"
+msgstr "स्रोत भाग का अभी आकार नहीं है"
+
+#: raycloud/services/depthmap/parts.py:114
+#, python-format
+msgid "%s (depth)"
+msgstr "%s (गहराई)"
+
+#: raycloud/services/depthmap/parts.py:124
+#: raycloud/services/depthmap/parts.py:131
+#: raycloud/services/depthmap/parts.py:140
+msgid "Add Depth Map"
+msgstr "गहराई मानचित्र जोड़ें"

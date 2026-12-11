@@ -5,7 +5,7 @@ description: "Stelle Fragen zu Rayforge – gestützt auf Quellcode und Dokument
 # Assistent
 
 Der Assistent beantwortet Fragen zu Rayforge anhand des Quellcodes und der Websitedokumentation. Er
-zeigt die Quellen jeder Antwort an und kann den Code vor der Antwort recherchieren.
+kann den Code vor der Antwort recherchieren.
 
 ![Der Ask-Rayforge-Assistent im unteren Bereich](/screenshots/addon-cloud-assistant.webp)
 
@@ -20,13 +20,12 @@ zeigt die Quellen jeder Antwort an und kann den Code vor der Antwort recherchier
 ## Frage stellen
 
 1. Öffne **Werkzeuge – Ask Rayforge...** oder wähle **Assistent** im unteren Bereich.
-2. Gib deine Frage ein und drücke **Senden**.
-3. Lies die Antwort und klicke auf einen Quellenlink, um die zitierte Datei zu öffnen.
+2. Gib deine Frage ein und drücke die Eingabetaste oder den Glitzer-Button.
+3. Lies die Antwort. Klappe **Begründung** auf, um die Rechercheschritte zu sehen.
 4. Mit der Löschen-Schaltfläche oben rechts beginnst du ein neues Gespräch.
 
 Der Assistent kennt Rayforge selbst, nicht den Inhalt deines aktuellen Dokuments oder deiner
-Auswahl. Er antwortet aus dem synchronisierten Haupt-Quellcode und zeigt den Quell-Commit in der
-Transkript-Fußzeile an.
+Auswahl. Er antwortet aus dem synchronisierten Haupt-Quellcode.
 
 ## Grenzen
 

@@ -5,8 +5,7 @@ description: "Ask questions about Rayforge, grounded in its source code and docu
 # Assistant
 
 The Assistant service answers questions about Rayforge using the application's source code and
-website documentation. It shows the sources behind each answer and can research the code before
-replying.
+website documentation. It can research the code before replying.
 
 ![The Ask Rayforge assistant in the bottom panel](/screenshots/addon-cloud-assistant.webp)
 
@@ -20,13 +19,12 @@ replying.
 ## Ask a question
 
 1. Open **Tools - Ask Rayforge...**, or select **Assistant** in the bottom panel.
-2. Type your question and press **Send**.
-3. Read the answer and click a source link to open the cited file.
+2. Type your question and press Enter, or click the magic-sparkle button.
+3. Read the answer. Expand **Reasoning** to see the research steps.
 4. Use the clear button at the top right to start a fresh conversation.
 
 The assistant knows about Rayforge itself, not the contents of your current document or selection.
-It answers from the synced main source checkout and shows the source commit in the transcript
-footer.
+It answers from the synced main source checkout.
 
 ## Limits
 

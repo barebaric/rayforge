@@ -13,8 +13,7 @@ servicio es independiente y aquí aparecerán más servicios a medida que estén
   con potencia variable.
 - [Asistente](assistant.md): responde preguntas sobre Rayforge basadas en el código fuente y la
   documentación.
-- [Incidencias](issues.md): envía un informe de incidencia y, opcionalmente, un paquete de
-  depuración. Previsto.
+- [Incidencias](issues.md): abre una incidencia de GitHub con tu versión y el volcado de depuración.
 
 ## Configuración
 

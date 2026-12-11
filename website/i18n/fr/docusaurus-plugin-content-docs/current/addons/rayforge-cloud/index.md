@@ -13,7 +13,7 @@ chaque service est autonome, et d'autres services apparaîtront ici au fur et à
   pour la gravure à puissance variable.
 - [Assistant](assistant.md) : répond aux questions sur Rayforge à partir du code source et de la
   documentation.
-- [Problèmes](issues.md) : envoie un rapport de problème et, facultativement, un paquet de débogage.
+- [Problèmes](issues.md) : ouvre un problème GitHub avec votre version et le dump de débogage.
   Prévu.
 
 ## Configuration

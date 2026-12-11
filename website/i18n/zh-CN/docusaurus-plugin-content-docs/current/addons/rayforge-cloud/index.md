@@ -11,7 +11,7 @@ Rayforge Cloud 将 Rayforge 连接到托管服务。该插件是一个通用连�
 
 - [深度图](depthmap.md) - 将照片转换为灰度高度图，用于可变功率雕刻。
 - [助手](assistant.md) - 基于源代码和文档回答关于 Rayforge 的问题。
-- [问题反馈](issues.md) - 发送问题报告和可选的调试包。
+- [问题反馈](issues.md) - 使用您的版本和调试转储打开 GitHub 问题。
 
 ## 设置
 

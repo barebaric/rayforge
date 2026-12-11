@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 16:12+0100\n"
+"POT-Creation-Date: 2026-12-11 17:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,65 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: raycloud/provider.py:59
+msgid "The server rejected the request."
+msgstr ""
+
+#: raycloud/provider.py:62
+msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
+msgstr ""
+
+#: raycloud/provider.py:66
+msgid "This API key is not allowed to use this service."
+msgstr ""
+
+#: raycloud/provider.py:68
+msgid "The cloud service was not found. Update Rayforge Cloud."
+msgstr ""
+
+#: raycloud/provider.py:70
+msgid "The request is too large for the server."
+msgstr ""
+
+#: raycloud/provider.py:72
+msgid "Limit reached. Try again later."
+msgstr ""
+
+#: raycloud/provider.py:74
+msgid "The server is busy. Try again in a few seconds."
+msgstr ""
+
+#: raycloud/provider.py:76
+#, python-format
+msgid "The cloud server had a problem: %s"
+msgstr ""
+
+#: raycloud/provider.py:79
+#, python-format
+msgid "Unexpected server response (HTTP %s)."
+msgstr ""
+
+#: raycloud/provider.py:153 raycloud/provider.py:256
+#, python-format
+msgid "Could not reach the cloud server at %s."
+msgstr ""
+
+#: raycloud/provider.py:158 raycloud/provider.py:261
+msgid "The cloud server took too long to respond."
+msgstr ""
+
+#: raycloud/provider.py:216 raycloud/provider.py:287 raycloud/provider.py:295
+msgid "No API key configured."
+msgstr ""
+
+#: raycloud/provider.py:248
+msgid "The server returned an invalid stream."
+msgstr ""
+
+#: raycloud/provider.py:281
+msgid "The server did not return an API key."
+msgstr ""
 
 #: raycloud/settings_page.py:25
 msgid "Rayforge Cloud"
@@ -57,59 +116,116 @@ msgstr ""
 msgid "Settings saved."
 msgstr ""
 
-#: raycloud/provider.py:59
-msgid "The server rejected the request."
+#: raycloud/services/assistant/service.py:68
+msgid "The assistant returned an unexpected response."
 msgstr ""
 
-#: raycloud/provider.py:62
-msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
+#: raycloud/services/assistant/service.py:93
+msgid "The assistant failed."
 msgstr ""
 
-#: raycloud/provider.py:66
-msgid "This API key is not allowed to use this service."
+#: raycloud/services/assistant/frontend.py:27
+msgid "Assistant"
 msgstr ""
 
-#: raycloud/provider.py:68
-msgid "The cloud service was not found. Update Rayforge Cloud."
+#: raycloud/services/assistant/frontend.py:50
+msgid "Ask Rayforge..."
 msgstr ""
 
-#: raycloud/provider.py:70
-msgid "The request is too large for the server."
+#: raycloud/services/assistant/panel.py:132
+msgid "Clear chat"
 msgstr ""
 
-#: raycloud/provider.py:72
-msgid "Limit reached. Try again later."
+#: raycloud/services/assistant/panel.py:163
+msgid "Ask"
 msgstr ""
 
-#: raycloud/provider.py:74
-msgid "The server is busy. Try again in a few seconds."
-msgstr ""
-
-#: raycloud/provider.py:76
+#: raycloud/services/assistant/panel.py:254
 #, python-format
-msgid "The cloud server had a problem: %s"
+msgid "Used %(used)s of %(total)s today"
 msgstr ""
 
-#: raycloud/provider.py:79
+#: raycloud/services/assistant/panel.py:320
+msgid "Rayforge Assistant"
+msgstr ""
+
+#: raycloud/services/assistant/panel.py:368
+msgid "Reasoning"
+msgstr ""
+
+#: raycloud/services/assistant/panel.py:397
 #, python-format
-msgid "Unexpected server response (HTTP %s)."
+msgid "The answer failed: %s"
 msgstr ""
 
-#: raycloud/provider.py:153
+#: raycloud/services/assistant/panel.py:409
+msgid "The answer was empty."
+msgstr ""
+
+#: raycloud/services/assistant/panel.py:420
 #, python-format
-msgid "Could not reach the cloud server at %s."
+msgid "Error: %s"
 msgstr ""
 
-#: raycloud/provider.py:158
-msgid "The cloud server took too long to respond."
+#: raycloud/services/assistant/panel.py:438
+msgid ""
+"Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
+"source code."
 msgstr ""
 
-#: raycloud/provider.py:224
-msgid "The server did not return an API key."
+#: raycloud/services/issues/service.py:50
+msgid "The server returned an unexpected issue response."
 msgstr ""
 
-#: raycloud/provider.py:230 raycloud/provider.py:238
-msgid "No API key configured."
+#: raycloud/services/issues/dialog.py:36
+msgid "Report an Issue"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:51
+msgid "What went wrong?"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:74
+msgid "Email (optional)"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:77
+msgid "Additional notes (optional)"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:97
+msgid "Your version and debug dump are attached automatically."
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:113
+#: raycloud/services/depthmap/dialog.py:124
+msgid "Cancel"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:116
+msgid "Send Report"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:131
+msgid "Please describe what went wrong."
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:147
+msgid "Issue Report"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:169
+#, python-format
+msgid "Could not send the report: %s"
+msgstr ""
+
+#: raycloud/services/issues/dialog.py:191
+#, python-format
+msgid "Issue #%d created."
+msgstr ""
+
+#: raycloud/services/issues/frontend.py:34
+msgid "Report an Issue..."
 msgstr ""
 
 #: raycloud/services/depthmap/dialog.py:71
@@ -123,10 +239,6 @@ msgstr ""
 
 #: raycloud/services/depthmap/dialog.py:102
 msgid "Generate Depth Map"
-msgstr ""
-
-#: raycloud/services/depthmap/dialog.py:124
-msgid "Cancel"
 msgstr ""
 
 #: raycloud/services/depthmap/dialog.py:131
@@ -215,12 +327,22 @@ msgstr ""
 msgid "A key is issued automatically on first use."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:431
+#: raycloud/services/depthmap/dialog.py:411
+#, python-format
+msgid "Plan: %s"
+msgstr ""
+
+#: raycloud/services/depthmap/dialog.py:415
+#, python-format
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr ""
+
+#: raycloud/services/depthmap/dialog.py:434
 #, python-format
 msgid "Could not add the result: %s"
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:439
+#: raycloud/services/depthmap/dialog.py:442
 #, python-format
 msgid "Added %s"
 msgstr ""
@@ -242,79 +364,4 @@ msgstr ""
 #: raycloud/services/depthmap/parts.py:131
 #: raycloud/services/depthmap/parts.py:140
 msgid "Add Depth Map"
-msgstr ""
-
-#: raycloud/provider.py
-msgid "The server returned an invalid stream."
-msgstr ""
-
-#: raycloud/services/assistant/service.py
-msgid "The assistant returned an unexpected response."
-msgstr ""
-
-#: raycloud/services/assistant/service.py
-msgid "The assistant failed."
-msgstr ""
-
-#: raycloud/services/assistant/frontend.py
-msgid "Assistant"
-msgstr ""
-
-#: raycloud/services/assistant/frontend.py
-msgid "Ask Rayforge..."
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-msgid "Clear chat"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-msgid "Ask"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-msgid "Rayforge Assistant"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-msgid "Reasoning"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-#, python-format
-msgid "The answer failed: %s"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-msgid "The answer was empty."
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-msgid "Sources"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-#, python-format
-msgid "Used %(used)s of %(total)s today"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-#, python-format
-msgid "Error: %s"
-msgstr ""
-
-#: raycloud/services/assistant/panel.py
-msgid ""
-"Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
-"source code."
-msgstr ""
-
-#: raycloud/services/depthmap/dialog.py
-#, python-format
-msgid "Plan: %s"
-msgstr ""
-
-#: raycloud/services/depthmap/dialog.py
-#, python-format
-msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
 msgstr ""

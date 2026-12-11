@@ -12,14 +12,15 @@ import logging
 from datetime import datetime, timedelta
 from gettext import gettext as _
 
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk, Pango
 
 from rayforge.core.ai.provider import ChatMessage
 from rayforge.shared.tasker import task_mgr
-from rayforge.ui_gtk.icons import get_icon, get_icon_pixbuf
+from rayforge.ui_gtk.icons import get_icon
 from rayforge.ui_gtk.shared.gtk import apply_css
 
 from ...provider import CloudProvider, CloudServiceError
+from ...quota import QuotaReport
 from ...settings import load_settings, save_settings
 from .service import AssistantService
 
@@ -41,11 +42,6 @@ css = """
     background-color: alpha(@accent_bg_color, 0.22);
     border-radius: 10px;
     padding: 8px 10px;
-}
-.assistant-bubble-reasoning {
-    background-color: alpha(@window_fg_color, 0.03);
-    border-radius: 10px;
-    padding: 6px 9px;
 }
 .assistant-input {
     font-family: Monospace;
@@ -102,6 +98,7 @@ class AssistantPanel(Gtk.Box):
         self._history: list[ChatMessage] = []
         self._busy = False
         self._reasoning_label: Gtk.Label | None = None
+        self._reasoning_expander: Gtk.Expander | None = None
         self._answer_label: Gtk.Label | None = None
         self._answer_bubble: Gtk.Box | None = None
         self._last_bubble_at: datetime | None = None
@@ -161,12 +158,8 @@ class AssistantPanel(Gtk.Box):
         self._input_view.add_controller(key_controller)
         self._input_scrolled.set_child(self._input_view)
 
-        pixbuf = get_icon_pixbuf("magic-symbolic", 16)
-        if pixbuf is not None:
-            magic = Gtk.Image.new_from_pixbuf(pixbuf)
-        else:
-            magic = get_icon("magic-symbolic")
-            magic.set_pixel_size(16)
+        magic = get_icon("magic-symbolic")
+        magic.set_pixel_size(16)
         self._send_area = Gtk.Button(child=magic)
         self._send_area.set_tooltip_text(_("Ask"))
         self._send_area.set_halign(Gtk.Align.END)
@@ -197,10 +190,8 @@ class AssistantPanel(Gtk.Box):
         self._send_area.set_sensitive(not busy)
         self._clear_button.set_sensitive(not busy)
 
-    def _bubble(
-        self, role: str, text: str = "", sent_at: datetime | None = None
-    ) -> tuple[Gtk.Box, Gtk.Label]:
-        """Adds one message row and returns its bubble and text label."""
+    def _bubble(self, role: str, text: str = "") -> tuple[Gtk.Box, Gtk.Label]:
+        """Adds one full-width message row and returns its bubble and label."""
         now = datetime.now()
         show_avatar = (
             self._last_bubble_at is None
@@ -211,7 +202,8 @@ class AssistantPanel(Gtk.Box):
         self._last_role = role
 
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        row.set_halign(Gtk.Align.START)
+        row.set_hexpand(True)
+        row.set_halign(Gtk.Align.FILL)
         avatar_slot = Gtk.Box()
         avatar_slot.set_size_request(28, -1)
         avatar_slot.set_valign(Gtk.Align.START)
@@ -228,35 +220,59 @@ class AssistantPanel(Gtk.Box):
         row.append(avatar_slot)
 
         bubble = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        bubble.set_hexpand(True)
+        bubble.set_halign(Gtk.Align.FILL)
         if role == "user":
             bubble.add_css_class("assistant-bubble-user")
-        elif role == "reasoning":
-            bubble.add_css_class("assistant-bubble-reasoning")
         else:
             bubble.add_css_class("assistant-bubble")
 
         label = Gtk.Label(label=text)
         label.set_wrap(True)
+        label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         label.set_selectable(True)
         label.set_xalign(0)
-        label.set_max_width_chars(32)
-        if role == "reasoning":
-            label.add_css_class("dim-label")
+        label.set_hexpand(True)
+        label.set_max_width_chars(-1)
         bubble.append(label)
-        if sent_at is not None:
-            self._add_time(bubble, sent_at)
         row.append(bubble)
         self._messages.append(row)
         self._scroll_to_end()
         return bubble, label
 
     @staticmethod
-    def _add_time(bubble: Gtk.Box, sent_at: datetime) -> None:
-        label = Gtk.Label(label=sent_at.strftime("%H:%M"))
-        label.set_halign(Gtk.Align.END)
-        label.add_css_class("dim-label")
-        label.add_css_class("caption")
-        bubble.append(label)
+    def _add_footer(
+        bubble: Gtk.Box,
+        sent_at: datetime,
+        quota: QuotaReport | None = None,
+    ) -> None:
+        """Adds the left-aligned usage and right-aligned sent time."""
+        footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        footer.set_hexpand(True)
+        requests = quota.resource("requests") if quota else None
+        if requests is not None and requests.limit:
+            usage = Gtk.Label(
+                label=_("Used %(used)s of %(total)s today")
+                % {
+                    "used": int(requests.used),
+                    "total": int(requests.limit),
+                }
+            )
+            usage.set_xalign(0)
+            usage.set_hexpand(True)
+            usage.add_css_class("dim-label")
+            usage.add_css_class("caption")
+            footer.append(usage)
+        else:
+            spacer = Gtk.Box()
+            spacer.set_hexpand(True)
+            footer.append(spacer)
+        time_label = Gtk.Label(label=sent_at.strftime("%H:%M"))
+        time_label.set_xalign(1)
+        time_label.add_css_class("dim-label")
+        time_label.add_css_class("caption")
+        footer.append(time_label)
+        bubble.append(footer)
 
     def _scroll_to_end(self) -> None:
         def scroll() -> bool:
@@ -284,8 +300,10 @@ class AssistantPanel(Gtk.Box):
         buffer.set_text("")
         self._history.append(ChatMessage(role="user", content=text))
         self._sent_at = datetime.now()
-        self._bubble("user", text, sent_at=self._sent_at)
+        bubble, _label = self._bubble("user", text)
+        self._add_footer(bubble, self._sent_at)
         self._reasoning_label = None
+        self._reasoning_expander = None
         self._answer_label = None
         self._answer_bubble = None
         self._set_busy(True)
@@ -306,8 +324,6 @@ class AssistantPanel(Gtk.Box):
         service = AssistantService(provider)
 
         parts: list[str] = []
-        sources: list[dict] = []
-        meta: dict = {}
         messages = [
             {"role": message.role, "content": message.content}
             for message in history
@@ -315,10 +331,7 @@ class AssistantPanel(Gtk.Box):
         async for event in service.stream(messages):
             name = event.get("event")
             data = event.get("data") or {}
-            if name == "sources":
-                sources = list(data.get("sources") or [])
-                meta["source_commit"] = data.get("source_commit") or ""
-            elif name == "reasoning":
+            if name == "reasoning":
                 text = str(data.get("text") or "")
                 if text:
                     task_mgr.schedule_on_main_thread(
@@ -329,14 +342,11 @@ class AssistantPanel(Gtk.Box):
                 if text:
                     parts.append(text)
                     task_mgr.schedule_on_main_thread(self._append_answer, text)
-            elif name == "done":
-                meta.update(data)
-
         try:
             quota = await service.quota()
         except CloudServiceError:
             quota = None
-        return "".join(parts), sources, meta, quota
+        return "".join(parts), quota
 
     def _on_input_key_pressed(
         self, _controller, keyval, _keycode, state
@@ -348,16 +358,32 @@ class AssistantPanel(Gtk.Box):
             return True
         return False
 
+    def _ensure_answer_bubble(self) -> None:
+        if self._answer_bubble is not None:
+            return
+        self._answer_bubble, self._answer_label = self._bubble("assistant")
+
     def _append_reasoning(self, text: str) -> None:
-        if self._reasoning_label is None:
-            self._reasoning_bubble, self._reasoning_label = self._bubble(
-                "reasoning", _("Reasoning") + "\n"
-            )
+        self._ensure_answer_bubble()
+        if self._reasoning_expander is None:
+            self._reasoning_expander = Gtk.Expander(label=_("Reasoning"))
+            self._reasoning_expander.set_expanded(True)
+            self._reasoning_label = Gtk.Label()
+            self._reasoning_label.set_wrap(True)
+            self._reasoning_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            self._reasoning_label.set_xalign(0)
+            self._reasoning_label.set_hexpand(True)
+            self._reasoning_label.set_max_width_chars(-1)
+            self._reasoning_label.add_css_class("dim-label")
+            self._reasoning_expander.set_child(self._reasoning_label)
+            assert self._answer_bubble is not None
+            self._answer_bubble.prepend(self._reasoning_expander)
+        assert self._reasoning_label is not None
         self._append_text(self._reasoning_label, text)
 
     def _append_answer(self, text: str) -> None:
-        if self._answer_label is None:
-            self._answer_bubble, self._answer_label = self._bubble("assistant")
+        self._ensure_answer_bubble()
+        assert self._answer_label is not None
         self._append_text(self._answer_label, text)
 
     def _on_done(self, future) -> None:
@@ -375,73 +401,26 @@ class AssistantPanel(Gtk.Box):
         task_mgr.schedule_on_main_thread(self._on_answer, result)
 
     def _on_answer(self, result) -> None:
-        answer, sources, meta, quota = result
+        answer, quota = result
         self._set_busy(False)
         if self._answer_label is None:
-            self._answer_bubble, self._answer_label = self._bubble("assistant")
+            self._ensure_answer_bubble()
+        assert self._answer_label is not None
         if not self._answer_label.get_text():
             self._answer_label.set_text(answer or _("The answer was empty."))
         if answer:
             self._history.append(ChatMessage(role="assistant", content=answer))
-        self._render_sources(sources)
-        self._append_footer(meta, quota)
+        if self._reasoning_expander is not None:
+            self._reasoning_expander.set_expanded(False)
         if self._answer_bubble is not None:
-            self._add_time(self._answer_bubble, self._sent_at)
+            self._add_footer(self._answer_bubble, self._sent_at, quota)
         self._scroll_to_end()
-
-    def _render_sources(self, sources) -> None:
-        if not sources or self._answer_bubble is None:
-            return
-        heading = Gtk.Label(label=_("Sources"))
-        heading.set_xalign(0)
-        heading.add_css_class("caption-heading")
-        self._answer_bubble.append(heading)
-        for source in sources:
-            if not isinstance(source, dict):
-                continue
-            path = str(source.get("path") or "")
-            start = source.get("start_line") or 0
-            end = source.get("end_line") or 0
-            if not path:
-                continue
-            link = Gtk.LinkButton.new_with_label(
-                str(source.get("url") or ""),
-                f"{path}:{start}-{end}",
-            )
-            link.set_halign(Gtk.Align.START)
-            link.add_css_class("caption")
-            self._answer_bubble.append(link)
-
-    def _append_footer(self, meta, quota) -> None:
-        model = str(meta.get("model") or "")
-        commit = str(meta.get("source_commit") or "")
-        parts = []
-        if model:
-            parts.append(model)
-        if commit:
-            parts.append(commit[:7])
-        requests = quota.resource("requests") if quota else None
-        if requests is not None and requests.limit:
-            parts.append(
-                _("Used %(used)s of %(total)s today")
-                % {
-                    "used": int(requests.used),
-                    "total": int(requests.limit),
-                }
-            )
-        if parts and self._answer_bubble is not None:
-            label = Gtk.Label(label=" · ".join(parts))
-            label.set_xalign(0)
-            label.add_css_class("dim-label")
-            label.add_css_class("caption")
-            self._answer_bubble.append(label)
 
     def _on_error(self, message: str) -> None:
         self._set_busy(False)
-        _bubble, label = self._bubble(
-            "assistant", _("Error: %s") % message, sent_at=datetime.now()
-        )
+        bubble, label = self._bubble("assistant", _("Error: %s") % message)
         label.add_css_class("error")
+        self._add_footer(bubble, datetime.now())
         self._scroll_to_end()
 
     def _new_chat(self) -> None:
@@ -451,14 +430,15 @@ class AssistantPanel(Gtk.Box):
             child.unparent()
         self._history = []
         self._reasoning_label = None
+        self._reasoning_expander = None
         self._answer_label = None
         self._answer_bubble = None
-        self._bubble(
+        bubble, _label = self._bubble(
             "assistant",
             _(
                 "Hi, I'm Rayforge Assistant. Ask me about Rayforge "
                 "features, settings, or source code."
             ),
-            sent_at=datetime.now(),
         )
+        self._add_footer(bubble, datetime.now())
         self._input_view.grab_focus()
