@@ -58,7 +58,7 @@ RAYFORGE_MCP_PORT=9999 rayforge
 | `list_workflow_types`          | Liste les ordres d'exécution qu'un workflow peut utiliser : étape par étape ou pièce par pièce                       |
 | `list_step_types`              | Liste les types d'opération qu'une étape peut utiliser                                                               |
 | `add_step`, `remove_step`      | Ajoute et supprime des opérations dans un workflow                                                                   |
-| `describe_step`, `set_step`    | Lit et modifie les réglages d'une étape : puissance, vitesse, cibles et passes                                       |
+| `describe_step`, `set_step`    | Lit et modifie les réglages d'une étape : puissance, vitesse, cibles (avec portée par calque source) et passes       |
 | `list_recipes`, `apply_recipe` | Lit les recettes de matière enregistrées et en applique une à une étape                                              |
 | `preview`                      | Convertit le canevas visible en PNG                                                                                  |
 | `save_project`                 | Enregistre le document comme projet `.ryp`                                                                           |

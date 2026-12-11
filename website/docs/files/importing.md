@@ -98,6 +98,10 @@ job, such as cutting and engraving the same drawing. Part by Part suits a file w
 layers of each part: the machine then completes one part at a time instead of cutting every part of
 a layer loose before engraving any of them.
 
+When a file's groups hold the layers of a part, each layer step targets the group and is scoped to
+that layer. The target row under the step shows which layer it runs, such as **block1 · Inside**, so
+one block can be the target of several operations while each keeps to its own geometry.
+
 The dialog looks the same for every format. What changes is what a format can express: a vector file
 offers its layers, a bitmap offers the trace settings, and a format with no choice of its own hides
 the settings group altogether.
@@ -390,8 +394,8 @@ group you can move, scale or delete as a unit. Content that is not part of a blo
 workpiece.
 
 All parts of a block stay in one group, even when the block's content is spread across several
-source layers. Each part is assigned to the workflow of the layer it came from, so the block can
-still be moved, scaled or deleted as a unit.
+source layers: each layer's step targets the group and runs only that layer's geometry, and the
+block can still be moved, scaled or deleted as a unit.
 
 ### DXF Import Tips
 
@@ -537,8 +541,8 @@ settings.
 Groups in the project arrive as groups in Rayforge, so a unit you arranged in LightBurn can be
 moved, scaled or deleted as one. A group becomes a group in the document that holds one part for
 each layer the group draws on; the layer itself stays a separate object, and each part references
-the layer it came from. Each part is assigned to that layer's workflow, so a group spanning several
-layers still cuts each layer with its own settings.
+the layer it came from. Each layer's step targets the group and runs only that layer's geometry, so
+a group spanning several layers still cuts each layer with its own settings.
 
 Groups nested inside other groups arrive nested in the same way, so the structure you arranged in
 LightBurn is the structure you edit in Rayforge. Shapes outside any group stay separate workpieces.

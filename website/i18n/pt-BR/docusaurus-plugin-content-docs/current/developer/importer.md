@@ -138,7 +138,9 @@ Instancia objetos de domínio do Rayforge (`WorkPiece`, `Layer`) com base no pla
 - `source`: O `SourceAsset`
 - `items`: Lista de `DocItem` prontos para inserção
 - `workflows`: Os fluxos de trabalho criados pela importação, com seus passos
-- `source_layers`: Uma entrada por camada de origem, nomeando os destinos cobertos
+- `source_layers`: Uma entrada por camada de origem, nomeando os destinos cobertos; cada destino tem
+  como escopo essa camada, de modo que uma peça compartilhada executa apenas a geometria dessa
+  camada
 - `assets`: Lista opcional de recursos reutilizáveis, por exemplo um `Sketch`
 
 **Sistema de Coordenadas:** Todos DocItems em Coordenadas Mundiais (mm, Y-Up)

@@ -129,7 +129,7 @@ flowchart TD
 - `source`：`SourceAsset`
 - `items`：准备插入的 `DocItem` 列表
 - `workflows`：导入构建的工作流及其步骤
-- `source_layers`：每个源图层一项，列出其覆盖的目标
+- `source_layers`：每个源图层一项，列出其覆盖的目标；每个目标都限定在该图层内，因此共享的零件只运行该图层的几何图形
 - `assets`：可选的可复用资源列表，例如一个 `Sketch`
 
 **坐标系：** 所有 DocItems 在世界坐标（mm，Y-Up）中

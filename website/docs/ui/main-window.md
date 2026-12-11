@@ -105,9 +105,11 @@ A step's target may be a group instead of a single part. Dropping a group on a s
 assigns the group as one target rather than flattening it into its parts, so reorganizing the group
 later keeps the assignment intact. The group is listed under the step as a single row with the
 number of parts it covers; its parts are not listed there separately, because the assignment is the
-group, and removing the row removes the whole group from that step. A part counts as covered when it
-is either named by a step or inside a group a step targets, which is what the canvas and the 3D
-preview use to decide which workflow colours a part.
+group, and removing the row removes the whole group from that step. A target may also be scoped to
+one source layer; the row then shows which layer of the group the step runs, such as **block1** with
+**Inside**, so a block can be one target for several operations. A part counts as covered when it is
+either named by a step or inside a group a step targets, which is what the canvas and the 3D preview
+use to decide which workflow colours a part.
 
 Workflows and steps are both coloured, and the colour is drawn as a bar along the row's right edge.
 New steps are coloured and new workflows are not: steps carry the colour, so two operations in one

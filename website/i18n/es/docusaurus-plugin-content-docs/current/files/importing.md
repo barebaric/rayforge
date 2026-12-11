@@ -94,6 +94,11 @@ antes de empezar la siguiente (**Pieza por pieza**). Paso a paso encaja con un a
 son etapas de un mismo trabajo, como cortar y grabar el mismo dibujo. Pieza por pieza encaja con un
 archivo cuyos grupos reúnen las capas de cada pieza.
 
+Cuando los grupos de un archivo reúnen las capas de una pieza, el paso de cada capa tiene como
+objetivo el grupo, limitado a esa capa. La fila del objetivo bajo el paso muestra qué capa ejecuta,
+por ejemplo **block1 · Inside**, de modo que un bloque puede ser el objetivo de varias operaciones
+mientras cada una se ciñe a su propia geometría.
+
 El diálogo se ve igual para todos los formatos. Lo que cambia es lo que cada formato puede expresar:
 un archivo vectorial ofrece sus capas, un mapa de bits ofrece los ajustes de trazado, y un formato
 sin opciones propias oculta el grupo de ajustes por completo.
@@ -394,8 +399,8 @@ veces llega como un grupo que puedes mover, escalar o eliminar como una unidad. 
 forma parte de un bloque sigue siendo una pieza de trabajo independiente.
 
 Todas las piezas de un bloque permanecen en un solo grupo, aunque el contenido del bloque se reparta
-entre varias capas. Cada pieza se asigna al flujo de trabajo de la capa de la que procede, por lo
-que el bloque sigue pudiéndose mover, escalar o eliminar como una unidad.
+entre varias capas: el paso de cada capa tiene como objetivo el grupo y ejecuta solo la geometría de
+esa capa, y el bloque sigue pudiéndose mover, escalar o eliminar como una unidad.
 
 ### Consejos para importación DXF
 
@@ -546,9 +551,9 @@ configuraciones láser ajustables.
 Los grupos del proyecto llegan como grupos a Rayforge, de modo que una unidad que organizó en
 LightBurn se puede mover, escalar o eliminar como un todo. Un grupo se convierte en un grupo del
 documento que contiene una pieza por cada capa sobre la que dibuja el grupo; la capa en sí sigue
-siendo un objeto aparte, y cada pieza hace referencia a la capa de la que proviene. Cada pieza se
-asigna al flujo de trabajo de esa capa, por lo que un grupo que abarca varias capas sigue cortando
-cada capa con sus propios ajustes.
+siendo un objeto aparte, y cada pieza hace referencia a la capa de la que proviene. El paso de cada
+capa tiene como objetivo el grupo y ejecuta solo la geometría de esa capa, por lo que un grupo que
+abarca varias capas sigue cortando cada capa con sus propios ajustes.
 
 Los grupos anidados dentro de otros grupos llegan anidados de la misma forma, por lo que la
 estructura que organizó en LightBurn es la estructura que edita en Rayforge. Las formas fuera de

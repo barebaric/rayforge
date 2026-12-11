@@ -113,9 +113,12 @@ Gruppe auf einen Schritt oder einen Workflow, wird die Gruppe als ein Ziel zugew
 ihre Teile zerlegt; eine spätere Umsortierung der Gruppe lässt die Zuweisung also bestehen. Die
 Gruppe erscheint unter dem Schritt als eine Zeile mit der Anzahl der Teile, die sie umfasst; ihre
 Teile werden dort nicht einzeln aufgeführt, denn die Zuweisung ist die Gruppe, und das Entfernen der
-Zeile entfernt die ganze Gruppe aus diesem Schritt. Ein Teil gilt als abgedeckt, wenn ein Schritt es
-direkt nennt oder wenn es in einer Gruppe liegt, die ein Schritt als Ziel hat; daran entscheidet
-sich auf der Canvas und in der 3D-Vorschau, welcher Workflow ein Teil einfärbt.
+Zeile entfernt die ganze Gruppe aus diesem Schritt. Ein Ziel kann außerdem auf eine einzige
+Quell-Ebene begrenzt sein; die Zeile zeigt dann, welche Ebene der Gruppe der Schritt ausführt, etwa
+**block1** mit **Inside**, sodass ein Block ein Ziel für mehrere Operationen sein kann. Ein Teil
+gilt als abgedeckt, wenn ein Schritt es direkt nennt oder wenn es in einer Gruppe liegt, die ein
+Schritt als Ziel hat; daran entscheidet sich auf der Canvas und in der 3D-Vorschau, welcher Workflow
+ein Teil einfärbt.
 
 Workflows und Schritte sind beide eingefärbt, und die Farbe erscheint als Balken am rechten Rand der
 Zeile. Neue Schritte bekommen eine Farbe, neue Workflows nicht: die Schritte tragen die Farbe, damit

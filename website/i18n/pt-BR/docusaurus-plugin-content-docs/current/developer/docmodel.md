@@ -140,12 +140,22 @@ graph TD
 
 - **`Workflow`**
   - **Função:** Uma sequência ordenada de instruções de processamento. Possuído por uma `Layer`.
-  - **Propriedades Principais:** `children` (uma lista ordenada de `Step`s).
+  - **Propriedades Principais:** `children` (uma lista ordenada de `Step`s). Os alvos ficam nos
+    passos.
 
 - **`Step`**
   - **Função:** Uma única instrução de processamento dentro de um `Workflow` (ex., "Corte de
     Contorno" ou "Gravação Raster"). É um objeto de configuração contendo dicionários que definem o
     produtor, modificadores e transformadores a serem usados.
+  - **Propriedades Principais:** `targets` (uma lista ordenada de objetos `StepTarget`). Um alvo
+    nomeia uma peça ou um grupo e pode trazer `source_layer_ids`, que limita o passo à geometria
+    dessas camadas de origem dentro do alvo. `target_uids` é uma projeção de compatibilidade dos
+    uids.
+
+- **`StepTarget`**
+  - **Função:** Uma entrada na lista de alvos de um passo. `uid` nomeia um `WorkPiece` ou `Group`;
+    `source_layer_ids` seleciona as peças cuja cobertura de origem corresponde, ou fica vazio para
+    todas.
 
 - **`StockItem`**
   - **Função:** Representa uma peça de material físico no documento, definida por sua `geometry`

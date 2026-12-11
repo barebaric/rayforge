@@ -141,12 +141,22 @@ graph TD
 
 - **`Workflow`**
   - **Rol:** Una secuencia ordenada de instrucciones de procesamiento. Propiedad de un `Layer`.
-  - **Propiedades Clave:** `children` (una lista ordenada de `Step`s).
+  - **Propiedades Clave:** `children` (una lista ordenada de `Step`s). Los objetivos viven en los
+    pasos.
 
 - **`Step`**
   - **Rol:** Una sola instrucción de procesamiento dentro de un `Workflow` (ej., "Corte de Contorno"
     o "Grabado Raster"). Es un objeto de configuración que contiene diccionarios que definen el
     productor, modificadores y transformadores a usar.
+  - **Propiedades Clave:** `targets` (una lista ordenada de objetos `StepTarget`). Un objetivo
+    nombra una pieza o un grupo y puede llevar `source_layer_ids`, que limita el paso a la geometría
+    de esas capas de origen dentro del objetivo. `target_uids` es una proyección de compatibilidad
+    de los uid.
+
+- **`StepTarget`**
+  - **Rol:** Una entrada en la lista de objetivos de un paso. `uid` nombra un `WorkPiece` o `Group`;
+    `source_layer_ids` selecciona las piezas cuya cobertura de origen coincide, o está vacío para
+    todas.
 
 - **`StockItem`**
   - **Rol:** Representa una pieza de material físico en el documento, definida por su `geometry`

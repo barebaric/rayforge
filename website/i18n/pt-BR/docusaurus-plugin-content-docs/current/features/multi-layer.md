@@ -89,8 +89,11 @@ execução** nas configurações do fluxo de trabalho escolhe entre duas:
   nomeiam.
 
 Os dois tipos mantêm os alvos nos passos: cada passo nomeia suas próprias peças, de modo que um
-passo pode cobrir três peças e o próximo apenas uma. Escolher Peça a peça muda apenas a ordem em que
-os passos são executados; não move as peças para uma lista compartilhada.
+passo pode cobrir três peças e o próximo apenas uma. Um alvo também pode ter como escopo a camada de
+origem de onde veio. Um bloco que desenha em várias camadas é um único alvo, e o passo de cada
+camada nomeia o bloco executando apenas a geometria dessa camada; a linha do alvo mostra esse
+escopo. Escolher Peça a peça muda apenas a ordem em que os passos são executados: cada peça executa
+todos os passos que a nomeiam, na ordem dos passos, antes de a próxima começar.
 
 Converter um fluxo de trabalho para outro tipo mantém seus passos, peças, cor, configuração e
 identidade. O diálogo avisa quando a conversão muda a ordem de execução geral, e a conversão é

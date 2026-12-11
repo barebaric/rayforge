@@ -95,6 +95,11 @@ Schneiden und Gravieren derselben Zeichnung. Teil für Teil passt zu einer Datei
 Ebenen der einzelnen Teile zusammenfassen: Die Maschine vollendet dann ein Teil nach dem anderen,
 statt jedes Teil einer Ebene loszuschneiden, bevor irgendetwas graviert ist.
 
+Wenn die Gruppen einer Datei die Ebenen eines Teils zusammenfassen, hat der Schritt jeder Ebene die
+Gruppe zum Ziel, begrenzt auf genau diese Ebene. Die Zielzeile unter dem Schritt zeigt, welche Ebene
+er ausführt, etwa **block1 · Inside**, sodass ein Block Ziel mehrerer Operationen sein kann und jede
+nur ihre eigene Geometrie bearbeitet.
+
 Der Dialog sieht für jedes Format gleich aus. Was sich unterscheidet, ist das, was ein Format
 ausdrücken kann: Eine Vektordatei bietet ihre Ebenen, ein Bitmap bietet die Trace-Einstellungen, und
 ein Format ohne eigene Wahl blendet die Einstellungsgruppe ganz aus.
@@ -401,8 +406,8 @@ verwendetes Teil als eine Einheit verschoben, skaliert oder gelöscht werden kan
 zu einem Block gehören, bleiben separate Werkstücke.
 
 Alle Teile eines Blocks bleiben in einer Gruppe, auch wenn sich sein Inhalt über mehrere Ebenen
-erstreckt. Jedes Teil wird dem Workflow der Ebene zugeordnet, aus der es stammt, sodass der Block
-weiterhin als Einheit verschoben, skaliert oder gelöscht werden kann.
+erstreckt: Der Schritt jeder Ebene hat die Gruppe zum Ziel und führt nur die Geometrie dieser Ebene
+aus, und der Block kann weiterhin als Einheit verschoben, skaliert oder gelöscht werden.
 
 ### DXF-Import-Tipps
 
@@ -553,9 +558,9 @@ farbcodierten Ebenen mit konfigurierbaren Laser-Einstellungen organisiert ist.
 Gruppen im Projekt werden als Gruppen in Rayforge importiert, sodass eine in LightBurn angeordnete
 Einheit als Ganzes verschoben, skaliert oder gelöscht werden kann. Eine Gruppe wird zu einer Gruppe
 im Dokument, die einen Teil pro Ebene enthält, auf der die Gruppe zeichnet; die Ebene selbst bleibt
-ein eigenes Objekt, und jeder Teil verweist auf die Ebene, aus der er stammt. Jeder Teil wird dem
-Workflow dieser Ebene zugewiesen, sodass eine Gruppe über mehrere Ebenen hinweg jede Ebene weiterhin
-mit ihren eigenen Einstellungen schneidet.
+ein eigenes Objekt, und jeder Teil verweist auf die Ebene, aus der er stammt. Der Schritt jeder
+Ebene hat die Gruppe zum Ziel und führt nur die Geometrie dieser Ebene aus, sodass eine Gruppe über
+mehrere Ebenen hinweg jede Ebene weiterhin mit ihren eigenen Einstellungen schneidet.
 
 In andere Gruppen verschachtelte Gruppen werden ebenso verschachtelt importiert, sodass die in
 LightBurn angeordnete Struktur der Struktur entspricht, die Sie in Rayforge bearbeiten. Formen

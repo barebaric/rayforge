@@ -138,7 +138,8 @@ Instancie les objets de domaine Rayforge (`WorkPiece`, `Layer`) basés sur le pl
 - `source` : Le `SourceAsset`
 - `items` : Liste de `DocItem` prêts pour l'insertion
 - `workflows` : Les workflows créés par l'importation, avec leurs étapes
-- `source_layers` : Une entrée par calque source, nommant les cibles couvertes
+- `source_layers` : Une entrée par calque source, nommant les cibles couvertes ; chaque cible est
+  limitée à ce calque, de sorte qu'une pièce partagée n'exécute que la géométrie de ce calque
 - `assets` : Liste facultative de ressources réutilisables, p. ex. un `Sketch`
 
 **Système de coordonnées :** Tous les DocItems en Coordonnées Monde (mm, Y-Haut)
