@@ -1,0 +1,180 @@
+# Rayforge Cloud addon translations.
+# Copyright (C) 2026 The Rayforge Project
+# This file is distributed under the same license as the Rayforge package.
+msgid ""
+msgstr ""
+"Project-Id-Version: Rayforge\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 13:00+0100\n"
+"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"Last-Translator: Hindi\n"
+"Language-Team: Hindi\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Rayforge Cloud"
+msgstr "Rayforge Cloud"
+
+msgid "Connection"
+msgstr "कनेक्शन"
+
+msgid "The server and account used by every Rayforge Cloud service."
+msgstr "वह सर्वर और खाता जो हर Rayforge Cloud सेवा उपयोग करती है।"
+
+msgid "Server URL"
+msgstr "सर्वर URL"
+
+msgid "API Key"
+msgstr "API कुंजी"
+
+msgid "Licence Key"
+msgstr "लाइसेंस कुंजी"
+
+msgid "Save"
+msgstr "सहेजें"
+
+msgid "Applies to the next service request."
+msgstr "अगली सेवा अनुरोध पर लागू होता है।"
+
+msgid "Status"
+msgstr "स्थिति"
+
+msgid "Settings saved."
+msgstr "सेटिंग्स सहेजी गईं।"
+
+msgid "The server rejected the request."
+msgstr "सर्वर ने अनुरोध अस्वीकार कर दिया।"
+
+msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
+msgstr "API कुंजी अस्वीकार हुई। इसे Rayforge Cloud सेटिंग्स में जाँचें।"
+
+msgid "This API key is not allowed to use this service."
+msgstr "यह API कुंजी इस सेवा का उपयोग नहीं कर सकती।"
+
+msgid "The cloud service was not found. Update Rayforge Cloud."
+msgstr "क्लाउड सेवा नहीं मिली। Rayforge Cloud अपडेट करें।"
+
+msgid "The request is too large for the server."
+msgstr "अनुरोध सर्वर के लिए बहुत बड़ा है।"
+
+msgid "Daily limit reached. Try again tomorrow."
+msgstr "दैनिक सीमा पूरी हो गई। कल फिर प्रयास करें।"
+
+msgid "The server is busy. Try again in a few seconds."
+msgstr "सर्वर व्यस्त है। कुछ सेकंड बाद फिर प्रयास करें।"
+
+msgid "The cloud server had a problem: %s"
+msgstr "क्लाउड सर्वर में समस्या हुई: %s"
+
+msgid "Unexpected server response (HTTP %s)."
+msgstr "सर्वर से अप्रत्याशित प्रतिक्रिया (HTTP %s)।"
+
+msgid "Could not reach the cloud server at %s."
+msgstr "%s पर क्लाउड सर्वर से संपर्क नहीं हो सका।"
+
+msgid "The cloud server took too long to respond."
+msgstr "क्लाउड सर्वर ने जवाब देने में बहुत समय लिया।"
+
+msgid "The server did not return an API key."
+msgstr "सर्वर ने API कुंजी नहीं लौटाई।"
+
+msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
+msgstr "कनेक्टेड। योजना: %(plan)s। आज %(total)s में से %(used)s उपयोग हुए।"
+
+msgid "No API key configured."
+msgstr "कोई API कुंजी कॉन्फ़िगर नहीं है।"
+
+msgid "Depth Map"
+msgstr "गहराई मानचित्र"
+
+msgid "Depth Map Generated"
+msgstr "गहराई मानचित्र बनाया गया"
+
+msgid "Generate Depth Map"
+msgstr "गहराई मानचित्र बनाएँ"
+
+msgid "Cancel"
+msgstr "रद्द करें"
+
+msgid "Add to Document"
+msgstr "दस्तावेज़ में जोड़ें"
+
+msgid "Depth"
+msgstr "गहराई"
+
+msgid "How the height map is derived. Changes apply to the next preview."
+msgstr "ऊँचाई मानचित्र कैसे निकाला जाता है। बदलाव अगली पूर्वावलोकन पर लागू होते हैं।"
+
+msgid "Enhance Relief"
+msgstr "राहत बढ़ाएँ"
+
+msgid "Bring out surface detail. Turn off to keep the model's own depth range, which is flatter but strictly faithful."
+msgstr "सतह का विवरण उभारें। बंद करने पर मॉडल की अपनी गहराई सीमा रहती है, जो सपाट लेकिन पूरी तरह मूल के करीब होती है।"
+
+msgid "Invert"
+msgstr "उलटें"
+
+msgid "Bright areas become the deepest cuts."
+msgstr "चमकीले हिस्से सबसे गहरे कट बन जाते हैं।"
+
+msgid "Enhancement Strength"
+msgstr "वृद्धि की तीव्रता"
+
+msgid "Higher lifts more relief, and more noise."
+msgstr "अधिक मान अधिक राहत और अधिक शोर उभारते हैं।"
+
+msgid "Detail"
+msgstr "विवरण"
+
+msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
+msgstr "मॉडल जिन पिक्सेल पर काम करता है। अधिक मान बारीक सतह विवरण रखते हैं और अधिक समय लेते हैं।"
+
+msgid "Resolution"
+msgstr "रिज़ॉल्यूशन"
+
+msgid "Preview"
+msgstr "पूर्वावलोकन"
+
+msgid "Runs the conversion and shows the result here."
+msgstr "रूपांतरण चलाकर परिणाम यहाँ दिखाता है।"
+
+msgid "Checking your plan…"
+msgstr "आपकी योजना जाँची जा रही है…"
+
+msgid "This part cannot be converted: %s"
+msgstr "यह भाग परिवर्तित नहीं किया जा सकता: %s"
+
+msgid "Preparing…"
+msgstr "तैयारी…"
+
+msgid "Generating depth map…"
+msgstr "गहराई मानचित्र बनाया जा रहा है…"
+
+msgid "Conversion failed: %s"
+msgstr "रूपांतरण विफल: %s"
+
+msgid "A key is issued automatically on first use."
+msgstr "पहली बार उपयोग पर कुंजी अपने आप जारी होती है।"
+
+msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
+msgstr "%(plan)s योजना: आज %(total)s में से %(left)s रूपांतरण शेष।"
+
+msgid "Could not add the result: %s"
+msgstr "परिणाम जोड़ा नहीं जा सका: %s"
+
+msgid "Added %s"
+msgstr "%s जोड़ा गया"
+
+msgid "Generate Depth Map..."
+msgstr "गहराई मानचित्र बनाएँ..."
+
+msgid "The source part has no size yet"
+msgstr "स्रोत भाग का अभी आकार नहीं है"
+
+msgid "%s (depth)"
+msgstr "%s (गहराई)"
+
+msgid "Add Depth Map"
+msgstr "गहराई मानचित्र जोड़ें"

@@ -19,16 +19,15 @@ serviço é independente, e novos serviços aparecerão aqui à medida que estiv
 ## Configuração
 
 Ative **Rayforge Cloud** em **Configurações - Addons**. Não é preciso uma conta: a primeira
-solicitação a um serviço cria automaticamente um provedor Rayforge Cloud e emite uma chave de API
+solicitação a um serviço configura automaticamente o Rayforge Cloud e emite uma chave de API
 gratuita.
 
-Uma chave de licença nas
-[configurações do provedor Rayforge Cloud](../../application-settings/ai-provider.md) reivindica o
-nível pago e aumenta os limites do servidor. O servidor verifica a chave, e o Rayforge a mantém
-apenas no arquivo de configurações do addon, legível somente pelo proprietário.
+Uma chave de licença nas [configurações do Rayforge Cloud](../../application-settings/addons.md)
+reivindica o nível pago e aumenta os limites do servidor. O servidor verifica a chave, e o Rayforge
+a mantém apenas no arquivo de configurações do addon, legível somente pelo proprietário.
 
 ## Servidor
 
 Por padrão, o addon usa o servidor Rayforge Cloud em `https://ai.barebaric.com`. Uma instância
 auto-hospedada pode ser configurada com a variável de ambiente `RAYFORGE_CLOUD_URL` ou editando a
-URL base do provedor.
+URL do servidor.

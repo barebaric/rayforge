@@ -41,6 +41,5 @@ service. The new part keeps the source's physical size and is placed beside it i
 ## Limits and licence
 
 The dialog shows how many conversions are left today. The free tier is limited; a licence key in the
-[Rayforge Cloud provider settings](../../application-settings/ai-provider.md) claims the paid tier
-and raises the limit. A cold start can take a while because the server loads the depth model on
-first use.
+[Rayforge Cloud settings page](../../application-settings/addons.md) claims the paid tier and raises
+the limit. A cold start can take a while because the server loads the depth model on first use.

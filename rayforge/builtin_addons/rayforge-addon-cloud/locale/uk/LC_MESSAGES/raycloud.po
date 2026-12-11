@@ -1,0 +1,181 @@
+# Rayforge Cloud addon translations.
+# Copyright (C) 2026 The Rayforge Project
+# This file is distributed under the same license as the Rayforge package.
+msgid ""
+msgstr ""
+"Project-Id-Version: Rayforge\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 13:00+0100\n"
+"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"Last-Translator: Ukrainian\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Rayforge Cloud"
+msgstr "Rayforge Cloud"
+
+msgid "Connection"
+msgstr "Підключення"
+
+msgid "The server and account used by every Rayforge Cloud service."
+msgstr "Сервер і обліковий запис, які використовує кожна служба Rayforge Cloud."
+
+msgid "Server URL"
+msgstr "URL сервера"
+
+msgid "API Key"
+msgstr "Ключ API"
+
+msgid "Licence Key"
+msgstr "Ключ ліцензії"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Applies to the next service request."
+msgstr "Застосовується до наступного запиту до служби."
+
+msgid "Status"
+msgstr "Статус"
+
+msgid "Settings saved."
+msgstr "Налаштування збережено."
+
+msgid "The server rejected the request."
+msgstr "Сервер відхилив запит."
+
+msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
+msgstr "Ключ API відхилено. Перевірте його в налаштуваннях Rayforge Cloud."
+
+msgid "This API key is not allowed to use this service."
+msgstr "Цей ключ API не має дозволу використовувати цю службу."
+
+msgid "The cloud service was not found. Update Rayforge Cloud."
+msgstr "Службу в хмарі не знайдено. Оновіть Rayforge Cloud."
+
+msgid "The request is too large for the server."
+msgstr "Запит завеликий для сервера."
+
+msgid "Daily limit reached. Try again tomorrow."
+msgstr "Досягнуто денного ліміту. Спробуйте завтра."
+
+msgid "The server is busy. Try again in a few seconds."
+msgstr "Сервер зайнятий. Спробуйте за кілька секунд."
+
+msgid "The cloud server had a problem: %s"
+msgstr "На хмарному сервері виникла проблема: %s"
+
+msgid "Unexpected server response (HTTP %s)."
+msgstr "Неочікувана відповідь сервера (HTTP %s)."
+
+msgid "Could not reach the cloud server at %s."
+msgstr "Не вдалося зв'язатися з хмарним сервером за адресою %s."
+
+msgid "The cloud server took too long to respond."
+msgstr "Хмарний сервер відповідав занадто довго."
+
+msgid "The server did not return an API key."
+msgstr "Сервер не повернув ключ API."
+
+msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
+msgstr "Підключено. Тариф: %(plan)s. Сьогодні використано %(used)s з %(total)s."
+
+msgid "No API key configured."
+msgstr "Ключ API не налаштовано."
+
+msgid "Depth Map"
+msgstr "Карта глибини"
+
+msgid "Depth Map Generated"
+msgstr "Карту глибини створено"
+
+msgid "Generate Depth Map"
+msgstr "Створити карту глибини"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Add to Document"
+msgstr "Додати до документа"
+
+msgid "Depth"
+msgstr "Глибина"
+
+msgid "How the height map is derived. Changes apply to the next preview."
+msgstr "Як обчислюється карта висот. Зміни застосовуються до наступного попереднього перегляду."
+
+msgid "Enhance Relief"
+msgstr "Підсилити рельєф"
+
+msgid "Bring out surface detail. Turn off to keep the model's own depth range, which is flatter but strictly faithful."
+msgstr "Виявляє деталі поверхні. Вимкніть, щоб зберегти власний діапазон глибини моделі — пласкіший, але точно вірний."
+
+msgid "Invert"
+msgstr "Інвертувати"
+
+msgid "Bright areas become the deepest cuts."
+msgstr "Світлі ділянки стають найглибшими нарізами."
+
+msgid "Enhancement Strength"
+msgstr "Сила підсилення"
+
+msgid "Higher lifts more relief, and more noise."
+msgstr "Вищі значення підсилюють рельєф і шум."
+
+msgid "Detail"
+msgstr "Деталізація"
+
+msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
+msgstr "Пікселі, з якими працює модель. Вищі значення зберігають дрібніші деталі поверхні й потребують більше часу."
+
+msgid "Resolution"
+msgstr "Роздільна здатність"
+
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+msgid "Runs the conversion and shows the result here."
+msgstr "Запускає перетворення й показує результат тут."
+
+msgid "Checking your plan…"
+msgstr "Перевірка тарифу…"
+
+msgid "This part cannot be converted: %s"
+msgstr "Цю деталь неможливо перетворити: %s"
+
+msgid "Preparing…"
+msgstr "Підготовка…"
+
+msgid "Generating depth map…"
+msgstr "Створення карти глибини…"
+
+msgid "Conversion failed: %s"
+msgstr "Перетворення не вдалося: %s"
+
+msgid "A key is issued automatically on first use."
+msgstr "Під час першого використання ключ видається автоматично."
+
+msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
+msgstr "Тариф %(plan)s: сьогодні залишилося %(left)s з %(total)s перетворень."
+
+msgid "Could not add the result: %s"
+msgstr "Не вдалося додати результат: %s"
+
+msgid "Added %s"
+msgstr "%s додано"
+
+msgid "Generate Depth Map..."
+msgstr "Створити карту глибини..."
+
+msgid "The source part has no size yet"
+msgstr "Вихідна деталь ще не має розміру"
+
+msgid "%s (depth)"
+msgstr "%s (глибина)"
+
+msgid "Add Depth Map"
+msgstr "Додати карту глибини"

@@ -29,7 +29,7 @@ DEFAULT_SERVER_URL = "https://ai.barebaric.com"
 
 #: The store product a licence key is bought for. The server maps this
 #: to a tier, so it must match the server's configuration.
-DEFAULT_LICENSE_PRODUCT_ID = "aicloud-pro"
+DEFAULT_LICENSE_PRODUCT_ID = "raycloud-pro"
 
 #: The purchase URL deliberately lives in the manifest, not here. It
 #: describes the tier, Rayforge decides whether to offer an upgrade from
@@ -45,9 +45,6 @@ class Settings:
     #: not store it, so this file holds the only copy.
     license_key: str = ""
     license_product_id: str = DEFAULT_LICENSE_PRODUCT_ID
-    #: Whether the first-run setup offer was already shown, so a
-    #: dismissed offer is not repeated on every launch.
-    activation_prompted: bool = False
 
     @property
     def configured(self) -> bool:

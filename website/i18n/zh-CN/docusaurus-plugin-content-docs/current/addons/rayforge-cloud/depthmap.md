@@ -40,6 +40,6 @@ description: "将照片转换为灰度深度图，用于可变功率雕刻。"
 ## 限制与许可证
 
 对话框会显示今天剩余的转换次数。免费层级有限；在
-[Rayforge Cloud 提供商设置](../../application-settings/ai-provider.md)
+[Rayforge Cloud 设置](../../application-settings/addons.md)
 中填写许可证密钥即可领取付费层级并提高限制。首次使用时服务器需要加载
 深度模型，因此冷启动可能需要一些时间。

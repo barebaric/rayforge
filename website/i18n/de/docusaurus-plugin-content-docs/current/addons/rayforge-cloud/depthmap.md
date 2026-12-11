@@ -46,6 +46,6 @@ in einem Undo-Schritt daneben platziert.
 
 Der Dialog zeigt an, wie viele Umwandlungen heute noch verfügbar sind. Die kostenlose Stufe ist
 begrenzt; ein Lizenzschlüssel in den
-[Rayforge-Cloud-Anbietereinstellungen](../../application-settings/ai-provider.md) beansprucht die
+[Rayforge-Cloud-Einstellungen](../../application-settings/addons.md) beansprucht die
 kostenpflichtige Stufe und erhöht das Limit. Ein kalter Start kann eine Weile dauern, weil der
 Server das Tiefenmodell beim ersten Einsatz lädt.

@@ -16,23 +16,19 @@ from gettext import gettext as _
 import pyvips
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from rayforge.context import get_context
 from rayforge.shared.tasker import task_mgr
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
 from rayforge.ui_gtk.shared.slider import create_slider_row
 from rayforge.usage import get_usage_tracker
 
-from ...client import CloudServiceError
-from ...provider import (
-    RayforgeCloudProvider,
-    ensure_provider_config,
-    find_provider_config,
-)
-from .client import DepthResponse
+from ...provider import CloudProvider, CloudServiceError
+from ...settings import load_settings, save_settings
 from .parts import insert_depth_part
+from .service import DepthMapService, DepthResponse
 from .settings import (
     MAX_PROCESS_RES,
     MIN_PROCESS_RES,
+    DepthMapSettings,
     load_depth_settings,
     save_depth_settings,
 )
@@ -324,16 +320,18 @@ class DepthMapDialog(PatchedDialogWindow):
 
     async def _generate(self, png: bytes, params: dict):
         """Converts, obtaining a free API key first if there is none."""
-        config = ensure_provider_config()
-        provider = RayforgeCloudProvider(config)
-        had_key = bool(config.api_key)
-        await provider.ensure_ready(label=_("Depth Map"))
-        if not had_key and config.api_key:
-            get_context().ai_config_mgr.save()
+        cloud_settings = load_settings()
+        provider = CloudProvider(cloud_settings)
+        issued = await provider.ensure_ready(label=_("Depth Map"))
+        if issued:
+            save_settings(cloud_settings)
             task_mgr.schedule_on_main_thread(
                 self._show_status, _("Generating depth map…")
             )
-        return await provider.depthmap(params).generate(png)
+        service = DepthMapService(
+            provider, DepthMapSettings.from_params(params)
+        )
+        return await service.generate(png)
 
     def _on_done(self, future):
         try:
@@ -370,12 +368,12 @@ class DepthMapDialog(PatchedDialogWindow):
         """
         if self._source_png is None:
             return
-        config = find_provider_config()
-        if config is None or not config.api_key:
+        cloud_settings = load_settings()
+        if not cloud_settings.api_key:
             self._show_status(_("A key is issued automatically on first use."))
             return
 
-        provider = RayforgeCloudProvider(config)
+        provider = CloudProvider(cloud_settings)
         future = asyncio.run_coroutine_threadsafe(
             provider.usage(), task_mgr.loop
         )

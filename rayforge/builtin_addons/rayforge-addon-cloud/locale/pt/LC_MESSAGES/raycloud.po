@@ -1,0 +1,181 @@
+# Rayforge Cloud addon translations.
+# Copyright (C) 2026 The Rayforge Project
+# This file is distributed under the same license as the Rayforge package.
+msgid ""
+msgstr ""
+"Project-Id-Version: Rayforge\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 13:00+0100\n"
+"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"Last-Translator: Portuguese\n"
+"Language-Team: Portuguese\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Rayforge Cloud"
+msgstr "Rayforge Cloud"
+
+msgid "Connection"
+msgstr "Conexão"
+
+msgid "The server and account used by every Rayforge Cloud service."
+msgstr "O servidor e a conta usados por todos os serviços do Rayforge Cloud."
+
+msgid "Server URL"
+msgstr "URL do servidor"
+
+msgid "API Key"
+msgstr "Chave de API"
+
+msgid "Licence Key"
+msgstr "Chave de licença"
+
+msgid "Save"
+msgstr "Salvar"
+
+msgid "Applies to the next service request."
+msgstr "Aplica-se à próxima solicitação de serviço."
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Settings saved."
+msgstr "Configurações salvas."
+
+msgid "The server rejected the request."
+msgstr "O servidor rejeitou a solicitação."
+
+msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
+msgstr "A chave de API foi rejeitada. Verifique-a nas configurações do Rayforge Cloud."
+
+msgid "This API key is not allowed to use this service."
+msgstr "Esta chave de API não tem permissão para usar este serviço."
+
+msgid "The cloud service was not found. Update Rayforge Cloud."
+msgstr "O serviço na nuvem não foi encontrado. Atualize o Rayforge Cloud."
+
+msgid "The request is too large for the server."
+msgstr "A solicitação é grande demais para o servidor."
+
+msgid "Daily limit reached. Try again tomorrow."
+msgstr "Limite diário atingido. Tente novamente amanhã."
+
+msgid "The server is busy. Try again in a few seconds."
+msgstr "O servidor está ocupado. Tente novamente em alguns segundos."
+
+msgid "The cloud server had a problem: %s"
+msgstr "O servidor na nuvem teve um problema: %s"
+
+msgid "Unexpected server response (HTTP %s)."
+msgstr "Resposta inesperada do servidor (HTTP %s)."
+
+msgid "Could not reach the cloud server at %s."
+msgstr "Não foi possível alcançar o servidor na nuvem em %s."
+
+msgid "The cloud server took too long to respond."
+msgstr "O servidor na nuvem demorou demais para responder."
+
+msgid "The server did not return an API key."
+msgstr "O servidor não retornou uma chave de API."
+
+msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
+msgstr "Conectado. Plano: %(plan)s. Usadas %(used)s de %(total)s hoje."
+
+msgid "No API key configured."
+msgstr "Nenhuma chave de API configurada."
+
+msgid "Depth Map"
+msgstr "Mapa de profundidade"
+
+msgid "Depth Map Generated"
+msgstr "Mapa de profundidade gerado"
+
+msgid "Generate Depth Map"
+msgstr "Gerar mapa de profundidade"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Add to Document"
+msgstr "Adicionar ao documento"
+
+msgid "Depth"
+msgstr "Profundidade"
+
+msgid "How the height map is derived. Changes apply to the next preview."
+msgstr "Como o mapa de altura é derivado. As alterações se aplicam à próxima pré-visualização."
+
+msgid "Enhance Relief"
+msgstr "Realçar relevo"
+
+msgid "Bring out surface detail. Turn off to keep the model's own depth range, which is flatter but strictly faithful."
+msgstr "Destaca os detalhes da superfície. Desative para manter a faixa de profundidade do próprio modelo, mais plana, mas estritamente fiel."
+
+msgid "Invert"
+msgstr "Inverter"
+
+msgid "Bright areas become the deepest cuts."
+msgstr "As áreas claras se tornam os cortes mais profundos."
+
+msgid "Enhancement Strength"
+msgstr "Intensidade do realce"
+
+msgid "Higher lifts more relief, and more noise."
+msgstr "Valores mais altos elevam mais o relevo e também mais o ruído."
+
+msgid "Detail"
+msgstr "Detalhe"
+
+msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
+msgstr "Pixels com que o modelo trabalha. Valores mais altos mantêm detalhes mais finos e demoram mais."
+
+msgid "Resolution"
+msgstr "Resolução"
+
+msgid "Preview"
+msgstr "Pré-visualizar"
+
+msgid "Runs the conversion and shows the result here."
+msgstr "Executa a conversão e mostra o resultado aqui."
+
+msgid "Checking your plan…"
+msgstr "Verificando seu plano…"
+
+msgid "This part cannot be converted: %s"
+msgstr "Esta peça não pode ser convertida: %s"
+
+msgid "Preparing…"
+msgstr "Preparando…"
+
+msgid "Generating depth map…"
+msgstr "Gerando mapa de profundidade…"
+
+msgid "Conversion failed: %s"
+msgstr "A conversão falhou: %s"
+
+msgid "A key is issued automatically on first use."
+msgstr "Uma chave é emitida automaticamente no primeiro uso."
+
+msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
+msgstr "Plano %(plan)s: restam %(left)s de %(total)s conversões hoje."
+
+msgid "Could not add the result: %s"
+msgstr "Não foi possível adicionar o resultado: %s"
+
+msgid "Added %s"
+msgstr "%s adicionado"
+
+msgid "Generate Depth Map..."
+msgstr "Gerar mapa de profundidade..."
+
+msgid "The source part has no size yet"
+msgstr "A peça de origem ainda não tem tamanho"
+
+msgid "%s (depth)"
+msgstr "%s (profundidade)"
+
+msgid "Add Depth Map"
+msgstr "Adicionar mapa de profundidade"

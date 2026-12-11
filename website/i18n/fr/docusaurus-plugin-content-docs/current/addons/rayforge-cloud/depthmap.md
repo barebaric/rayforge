@@ -47,6 +47,6 @@ d'elle en une seule étape d'annulation.
 
 La boîte de dialogue indique le nombre de conversions restantes aujourd'hui. Le niveau gratuit est
 limité ; une clé de licence dans la
-[configuration du fournisseur Rayforge Cloud](../../application-settings/ai-provider.md) active le
-niveau payant et augmente la limite. Un démarrage à froid peut prendre du temps, car le serveur
-charge le modèle de profondeur à la première utilisation.
+[paramètres Rayforge Cloud](../../application-settings/addons.md) active le niveau payant et
+augmente la limite. Un démarrage à froid peut prendre du temps, car le serveur charge le modèle de
+profondeur à la première utilisation.

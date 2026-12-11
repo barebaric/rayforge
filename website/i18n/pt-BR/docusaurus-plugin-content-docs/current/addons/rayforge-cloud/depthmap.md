@@ -46,6 +46,6 @@ enviada ao serviço. A nova peça mantém o tamanho físico da origem e é coloc
 ## Limites e licença
 
 A caixa de diálogo mostra quantas conversões restam hoje. O nível gratuito é limitado; uma chave de
-licença nas [configurações do provedor Rayforge Cloud](../../application-settings/ai-provider.md)
-reivindica o nível pago e aumenta o limite. Uma inicialização a frio pode demorar porque o servidor
-carrega o modelo de profundidade no primeiro uso.
+licença nas [configurações do Rayforge Cloud](../../application-settings/addons.md) reivindica o
+nível pago e aumenta o limite. Uma inicialização a frio pode demorar porque o servidor carrega o
+modelo de profundidade no primeiro uso.

@@ -19,16 +19,15 @@ servicio es independiente y aquí aparecerán más servicios a medida que estén
 ## Configuración
 
 Activa **Rayforge Cloud** en **Ajustes - Complementos**. No hace falta una cuenta: la primera
-solicitud a un servicio crea automáticamente un proveedor de Rayforge Cloud y emite una clave de API
-gratuita.
+solicitud a un servicio configura Rayforge Cloud automáticamente y emite una clave de API gratuita.
 
-Una clave de licencia en la
-[configuración del proveedor Rayforge Cloud](../../application-settings/ai-provider.md) reclama el
-nivel de pago y eleva los límites del servidor. El servidor verifica la clave y Rayforge solo la
-guarda en el archivo de configuración del complemento, legible únicamente por su propietario.
+Una clave de licencia en la [configuración de Rayforge Cloud](../../application-settings/addons.md)
+reclama el nivel de pago y eleva los límites del servidor. El servidor verifica la clave y Rayforge
+solo la guarda en el archivo de configuración del complemento, legible únicamente por su
+propietario.
 
 ## Servidor
 
 De forma predeterminada, el complemento usa el servidor de Rayforge Cloud en
 `https://ai.barebaric.com`. Se puede configurar una instancia autoalojada con la variable de entorno
-`RAYFORGE_CLOUD_URL` o editando la URL base del proveedor.
+`RAYFORGE_CLOUD_URL` o editando la URL del servidor.

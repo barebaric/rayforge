@@ -46,7 +46,6 @@ un solo paso de deshacer.
 ## Límites y licencia
 
 El diálogo muestra cuántas conversiones quedan hoy. El nivel gratuito es limitado; una clave de
-licencia en la
-[configuración del proveedor Rayforge Cloud](../../application-settings/ai-provider.md) reclama el
+licencia en la [configuración de Rayforge Cloud](../../application-settings/addons.md) reclama el
 nivel de pago y eleva el límite. Un arranque en frío puede tardar porque el servidor carga el modelo
 de profundidad la primera vez.

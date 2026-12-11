@@ -18,16 +18,15 @@ Jeder Dienst ist eigenständig, und weitere Dienste erscheinen hier, sobald sie 
 ## Einrichtung
 
 Aktiviere **Rayforge Cloud** unter **Einstellungen – Addons**. Ein Konto ist nicht nötig: Die erste
-Dienstanfrage legt automatisch einen Rayforge-Cloud-Anbieter an und stellt einen kostenlosen
-API-Schlüssel aus.
+Dienstanfrage richtet Rayforge Cloud automatisch ein und stellt einen kostenlosen API-Schlüssel aus.
 
-Ein Lizenzschlüssel in den
-[Rayforge-Cloud-Anbietereinstellungen](../../application-settings/ai-provider.md) beansprucht die
-kostenpflichtige Stufe und erhöht die serverseitigen Limits. Der Server prüft den Schlüssel;
-Rayforge speichert ihn nur in der nur für den Besitzer lesbaren Einstellungsdatei des Addons.
+Ein Lizenzschlüssel in den [Rayforge-Cloud-Einstellungen](../../application-settings/addons.md)
+beansprucht die kostenpflichtige Stufe und erhöht die serverseitigen Limits. Der Server prüft den
+Schlüssel; Rayforge speichert ihn nur in der nur für den Besitzer lesbaren Einstellungsdatei des
+Addons.
 
 ## Server
 
 Standardmäßig verwendet das Addon den Rayforge-Cloud-Server unter `https://ai.barebaric.com`. Eine
 selbst gehostete Instanz lässt sich über die Umgebungsvariable `RAYFORGE_CLOUD_URL` oder die
-Basis-URL des Anbieters konfigurieren.
+Server-URL konfigurieren.

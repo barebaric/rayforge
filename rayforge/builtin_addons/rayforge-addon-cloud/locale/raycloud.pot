@@ -1,142 +1,181 @@
-# Translations for the AI Depth addon.
-# Run pybabel or msgmerge to update; .mo files are built at install.
+# Rayforge Cloud addon translations.
+# Copyright (C) 2026 The Rayforge Project
+# This file is distributed under the same license as the Rayforge package.
 msgid ""
 msgstr ""
+"Project-Id-Version: Rayforge\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 13:00+0100\n"
+"PO-Revision-Date: 2026-12-11 13:00+0100\n"
+"Last-Translator: LANGUAGE\n"
+"Language-Team: LANGUAGE\n"
+"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "%s (depth)"
+msgid "Rayforge Cloud"
 msgstr ""
 
-msgid "AI Depth Map"
+msgid "Connection"
 msgstr ""
 
-msgid "AI Depth Map Generated"
+msgid "The server and account used by every Rayforge Cloud service."
 msgstr ""
 
-msgid "AI Depth Settings"
+msgid "Server URL"
 msgstr ""
 
-msgid "Add Depth Map"
+msgid "API Key"
 msgstr ""
 
-msgid "Added %s"
+msgid "Licence Key"
 msgstr ""
 
-msgid "Bright areas become the deepest cuts."
+msgid "Save"
 msgstr ""
 
-msgid ""
-"Bring out surface detail. Turn off to keep the model's own depth range, "
-"which is flatter but strictly faithful."
+msgid "Applies to the next service request."
 msgstr ""
 
-msgid "Cancel"
+msgid "Status"
 msgstr ""
 
-msgid "Checking..."
+msgid "Settings saved."
 msgstr ""
 
-msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
+msgid "The server rejected the request."
 msgstr ""
 
-msgid "Conversion failed: %s"
+msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
 msgstr ""
 
-msgid "Converting %s"
+msgid "This API key is not allowed to use this service."
 msgstr ""
 
-msgid "Could not add the result: %s"
+msgid "The cloud service was not found. Update Rayforge Cloud."
 msgstr ""
 
-msgid "Could not connect: %s"
+msgid "The request is too large for the server."
 msgstr ""
 
-msgid "Could not reach the depth server at %s."
-msgstr ""
-
-msgid ""
-"Daily limit reached. You can convert %(count)s images per day; try again "
-"tomorrow."
-msgstr ""
-
-msgid "Depth"
-msgstr ""
-
-msgid "Detail"
-msgstr ""
-
-msgid "Enhance Relief"
-msgstr ""
-
-msgid "Enhancement Strength"
-msgstr ""
-
-msgid "Enter an API key first."
-msgstr ""
-
-msgid "Generate"
-msgstr ""
-
-msgid "Generate Depth Map"
-msgstr ""
-
-msgid "Generate Depth Map..."
-msgstr ""
-
-msgid "Generating depth map..."
-msgstr ""
-
-msgid "Higher lifts more relief, and more noise."
-msgstr ""
-
-msgid "Invert"
-msgstr ""
-
-msgid "Network error: %s"
-msgstr ""
-
-msgid "No API key configured. Add one under Settings - AI Depth."
-msgstr ""
-
-msgid ""
-"Pixels the model works at. Higher keeps finer surface detail and costs more "
-"time."
-msgstr ""
-
-msgid "Resolution"
-msgstr ""
-
-msgid "Saved"
-msgstr ""
-
-msgid "The API key was rejected. Check it under Settings - AI Depth."
-msgstr ""
-
-msgid "The depth server had a problem: %s"
-msgstr ""
-
-msgid "The depth server took too long to respond."
-msgstr ""
-
-msgid "The image is too large for the server."
+msgid "Daily limit reached. Try again tomorrow."
 msgstr ""
 
 msgid "The server is busy. Try again in a few seconds."
 msgstr ""
 
-msgid "The server rejected the image."
-msgstr ""
-
-msgid "This API key is not allowed to use depth maps."
-msgstr ""
-
-msgid "This part cannot be converted: %s"
+msgid "The cloud server had a problem: %s"
 msgstr ""
 
 msgid "Unexpected server response (HTTP %s)."
 msgstr ""
 
-msgid "a limited number of"
+msgid "Could not reach the cloud server at %s."
+msgstr ""
+
+msgid "The cloud server took too long to respond."
+msgstr ""
+
+msgid "The server did not return an API key."
+msgstr ""
+
+msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
+msgstr ""
+
+msgid "No API key configured."
+msgstr ""
+
+msgid "Depth Map"
+msgstr ""
+
+msgid "Depth Map Generated"
+msgstr ""
+
+msgid "Generate Depth Map"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Add to Document"
+msgstr ""
+
+msgid "Depth"
+msgstr ""
+
+msgid "How the height map is derived. Changes apply to the next preview."
+msgstr ""
+
+msgid "Enhance Relief"
+msgstr ""
+
+msgid "Bring out surface detail. Turn off to keep the model's own depth range, which is flatter but strictly faithful."
+msgstr ""
+
+msgid "Invert"
+msgstr ""
+
+msgid "Bright areas become the deepest cuts."
+msgstr ""
+
+msgid "Enhancement Strength"
+msgstr ""
+
+msgid "Higher lifts more relief, and more noise."
+msgstr ""
+
+msgid "Detail"
+msgstr ""
+
+msgid "Pixels the model works at. Higher keeps finer surface detail and costs more time."
+msgstr ""
+
+msgid "Resolution"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Runs the conversion and shows the result here."
+msgstr ""
+
+msgid "Checking your plan…"
+msgstr ""
+
+msgid "This part cannot be converted: %s"
+msgstr ""
+
+msgid "Preparing…"
+msgstr ""
+
+msgid "Generating depth map…"
+msgstr ""
+
+msgid "Conversion failed: %s"
+msgstr ""
+
+msgid "A key is issued automatically on first use."
+msgstr ""
+
+msgid "%(plan)s plan: %(left)s of %(total)s conversions left today."
+msgstr ""
+
+msgid "Could not add the result: %s"
+msgstr ""
+
+msgid "Added %s"
+msgstr ""
+
+msgid "Generate Depth Map..."
+msgstr ""
+
+msgid "The source part has no size yet"
+msgstr ""
+
+msgid "%s (depth)"
+msgstr ""
+
+msgid "Add Depth Map"
 msgstr ""

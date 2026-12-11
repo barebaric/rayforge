@@ -19,16 +19,15 @@ chaque service est autonome, et d'autres services apparaîtront ici au fur et à
 ## Configuration
 
 Activez **Rayforge Cloud** dans **Paramètres - Modules**. Aucun compte n'est nécessaire : la
-première requête à un service crée automatiquement un fournisseur Rayforge Cloud et émet une clé
-d'API gratuite.
+première requête à un service configure automatiquement Rayforge Cloud et émet une clé d'API
+gratuite.
 
-Une clé de licence dans la
-[configuration du fournisseur Rayforge Cloud](../../application-settings/ai-provider.md) active le
-niveau payant et augmente les limites côté serveur. Le serveur vérifie la clé, et Rayforge ne la
+Une clé de licence dans la [paramètres Rayforge Cloud](../../application-settings/addons.md) active
+le niveau payant et augmente les limites côté serveur. Le serveur vérifie la clé, et Rayforge ne la
 conserve que dans le fichier de configuration du module, lisible uniquement par son propriétaire.
 
 ## Serveur
 
 Par défaut, le module utilise le serveur Rayforge Cloud à l'adresse `https://ai.barebaric.com`. Une
 instance auto-hébergée peut être configurée avec la variable d'environnement `RAYFORGE_CLOUD_URL` ou
-en modifiant l'URL de base du fournisseur.
+en modifiant l'URL du serveur.
