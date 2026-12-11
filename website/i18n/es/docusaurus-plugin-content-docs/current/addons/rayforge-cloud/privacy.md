@@ -26,6 +26,10 @@ El asistente no recibe tu proyecto actual ni el contenido de tu diseño. El serv
 historial de conversaciones; utiliza los mensajes de cada solicitud para producir la respuesta y
 solo registra el número de solicitudes para tu límite diario.
 
+El servidor también puede registrar información derivada de una solicitud, como si la pregunta
+reveló un error o una laguna en la documentación. Esa información derivada puede conservarse aunque
+el mensaje original no se guarde.
+
 ### Mapa de profundidad
 
 Cuando generas un mapa de profundidad, Rayforge envía la imagen seleccionada al servidor. El

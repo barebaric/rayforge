@@ -45,6 +45,8 @@ class Settings:
     #: not store it, so this file holds the only copy.
     license_key: str = ""
     license_product_id: str = DEFAULT_LICENSE_PRODUCT_ID
+    #: When the assistant's first-use privacy notice was accepted.
+    assistant_consent_date: str = ""
     #: Serialized settings for individual services, keyed by service name.
     service_settings: dict[str, dict] = field(default_factory=dict)
 

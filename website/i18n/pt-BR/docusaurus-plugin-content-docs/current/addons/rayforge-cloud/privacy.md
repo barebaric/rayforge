@@ -26,6 +26,10 @@ O assistente não recebe o seu projeto atual nem o conteúdo do seu desenho. O s
 histórico de conversas; ele usa as mensagens de cada requisição para produzir a resposta e registra
 apenas a contagem de requisições para o seu limite diário.
 
+O servidor também pode registrar informações derivadas de uma requisição, como se a pergunta revelou
+um bug ou uma lacuna na documentação. Essas informações derivadas podem ser mantidas mesmo quando a
+mensagem original não é.
+
 ### Mapa de profundidade
 
 Quando você gera um mapa de profundidade, o Rayforge envia a imagem selecionada ao servidor. O

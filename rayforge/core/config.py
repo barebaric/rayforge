@@ -100,9 +100,6 @@ class Config:
         # Usage tracking consent date: None = not asked, "" = declined,
         # ISO date string = consent given on that date
         self.usage_consent_date: str | None = None
-        # Rayforge Cloud assistant consent date, set by the first-use
-        # notice in the assistant dock.
-        self.raycloud_assistant_consent_date: str | None = None
         # Default DPI for unitless SVG imports
         self.import_dpi: float = 96.0
         # Last-used layer source in the import dialog (a LayerSource
@@ -345,16 +342,6 @@ class Config:
         self.usage_consent_date = new_value
         self.changed.send(self)
 
-    def set_raycloud_assistant_consent(self):
-        """Records that the Rayforge Cloud assistant notice was accepted."""
-        self.raycloud_assistant_consent_date = datetime.now(tz=UTC).isoformat()
-        self.changed.send(self)
-
-    @property
-    def has_consented_raycloud_assistant(self) -> bool:
-        """Whether the first-use notice for the assistant was accepted."""
-        return bool(self.raycloud_assistant_consent_date)
-
     def set_gesture_binding(
         self, context_id: str, slot_id: str, value: str | None
     ):
@@ -435,9 +422,6 @@ class Config:
             "prevent_sleep_while_working": self.prevent_sleep_while_working,
             "ops_color_mode": self.ops_color_mode.value,
             "usage_consent_date": self.usage_consent_date,
-            "raycloud_assistant_consent_date": (
-                self.raycloud_assistant_consent_date
-            ),
             "import_dpi": self.import_dpi,
             "import_layer_source": (
                 self.import_layer_source.value
@@ -528,9 +512,6 @@ class Config:
 
         # Load usage tracking consent date
         config.usage_consent_date = data.get("usage_consent_date", None)
-        config.raycloud_assistant_consent_date = data.get(
-            "raycloud_assistant_consent_date", None
-        )
 
         # Load import DPI
         config.import_dpi = data.get("import_dpi", 96.0)

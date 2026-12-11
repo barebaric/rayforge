@@ -20,7 +20,9 @@ def test_dialog_shows_the_notice_and_link():
     )
     assert dialog.get_heading() == "Enable Test Addon?"
     assert dialog.get_body() == "This addon sends data."
-    assert isinstance(dialog.get_extra_child(), Gtk.LinkButton)
+    link = dialog.get_extra_child()
+    assert isinstance(link, Gtk.Label)
+    assert link.get_xalign() == 0
 
 
 def test_dialog_defaults_to_cancel():

@@ -26,6 +26,10 @@ L'assistant ne reçoit ni votre projet actuel ni le contenu de votre dessin. Le 
 pas l'historique des conversations ; il utilise les messages de chaque requête pour produire la
 réponse et n'enregistre que le nombre de requêtes pour votre limite quotidienne.
 
+Le serveur peut également conserver des informations dérivées d'une requête, par exemple si la
+question a révélé un bug ou une lacune dans la documentation. Ces informations dérivées peuvent être
+conservées même si le message d'origine ne l'est pas.
+
 ### Carte de profondeur
 
 Lorsque vous générez une carte de profondeur, Rayforge envoie l'image sélectionnée au serveur. Le

@@ -26,6 +26,10 @@ Der Assistent erhält weder dein aktuelles Projekt noch den Inhalt deiner Zeichn
 speichert keinen Gesprächsverlauf; er verwendet die Nachrichten der jeweiligen Anfrage für die
 Antwort und zählt nur die Anfragen für dein Tageslimit.
 
+Der Server kann außerdem abgeleitete Informationen zu einer Anfrage speichern, etwa ob die Frage auf
+einen Fehler oder eine Lücke in der Dokumentation hinweist. Abgeleitete Informationen können auch
+dann aufbewahrt werden, wenn die ursprüngliche Nachricht nicht gespeichert wird.
+
 ### Depthmap
 
 Wenn du eine Depthmap erzeugst, sendet Rayforge das ausgewählte Bild an den Server. Der Server

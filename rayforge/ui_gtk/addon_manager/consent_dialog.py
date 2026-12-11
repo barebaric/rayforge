@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from gettext import gettext as _
+from html import escape
 
 from gi.repository import Adw, Gtk
 
@@ -25,9 +26,15 @@ class AddonConsentDialog(Adw.AlertDialog):
         self.set_heading(_("Enable %s?") % addon_name)
         self.set_body(text)
         if url.startswith(("https://", "http://")):
-            link = Gtk.LinkButton(uri=url, label=_("Privacy policy"))
-            link.set_halign(Gtk.Align.START)
-            link.set_margin_top(12)
+            label = _("Rayforge privacy policy")
+            link = Gtk.Label(
+                label=f'<a href="{escape(url, quote=True)}">{label}</a>',
+                use_markup=True,
+                wrap=True,
+                xalign=0,
+                halign=Gtk.Align.START,
+                margin_top=12,
+            )
             self.set_extra_child(link)
 
         self.add_response("cancel", _("Cancel"))

@@ -23,7 +23,9 @@ information about your setup. Do not include personal or confidential informatio
 
 The assistant does not receive your current project or the contents of your design. The server does
 not keep a conversation history; it uses the messages in each request to produce the answer and
-records only the request count for your daily limit.
+records the request count for your daily limit. It may also record derived information about a
+request, such as whether the question revealed a bug or a gap in the documentation. Derived
+information can be kept even when the original message is not.
 
 ### Depth Map
 

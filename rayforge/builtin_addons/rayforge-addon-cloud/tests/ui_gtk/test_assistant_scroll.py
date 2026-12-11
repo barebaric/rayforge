@@ -1,15 +1,12 @@
 # flake8: noqa: E402
-"""Scroll-follow behavior of the Ask Rayforge assistant panel."""
+"""UI behavior of the Ask Rayforge assistant panel."""
 
 from __future__ import annotations
 
-import importlib
 import os
 import sys
 import time
-import types
 from datetime import datetime
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -25,38 +22,10 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Graphene", "1.0")
 from gi.repository import GLib, Graphene, Gtk
-
-_ADDON_ROOT = (
-    Path(__file__).parents[2]
-    / "rayforge"
-    / "builtin_addons"
-    / "rayforge-addon-cloud"
-)
-_ROOT_NS = "rayforge_addons"
-_ADDON_NS = f"{_ROOT_NS}.raycloud"
-_INNER_PKG = f"{_ADDON_NS}.raycloud"
-
-
-def _load_addon_module(name: str):
-    """Load a module under the addon manager's synthetic namespace."""
-    if _ROOT_NS not in sys.modules:
-        root = types.ModuleType(_ROOT_NS)
-        root.__path__ = []
-        root.__package__ = _ROOT_NS
-        sys.modules[_ROOT_NS] = root
-    if _ADDON_NS not in sys.modules:
-        addon = types.ModuleType(_ADDON_NS)
-        addon.__path__ = [str(_ADDON_ROOT)]
-        addon.__package__ = _ADDON_NS
-        sys.modules[_ADDON_NS] = addon
-    return importlib.import_module(f"{_INNER_PKG}.{name}")
-
-
-_panel_module = _load_addon_module("services.assistant.panel")
-AssistantPanel = _panel_module.AssistantPanel
-_quota = _load_addon_module("quota")
-QuotaReport = _quota.QuotaReport
-QuotaResource = _quota.QuotaResource
+from raycloud import settings as settings_module
+from raycloud.quota import QuotaReport, QuotaResource
+from raycloud.services.assistant.panel import AssistantPanel
+from raycloud.settings import load_settings
 
 pytestmark = pytest.mark.ui
 
@@ -184,14 +153,20 @@ def test_footer_is_scrolled_into_view(panel):
     assert point.y < adjustment.get_page_size()
 
 
-def test_first_send_asks_for_consent(panel, ui_context_initializer):
+def test_first_send_asks_for_consent(panel, monkeypatch, tmp_path):
+    settings_path = tmp_path / "settings.yaml"
+    monkeypatch.setattr(
+        settings_module, "_settings_path", lambda: settings_path
+    )
     panel._entry.set_text("hello")
     panel._send_question = MagicMock()
-    with patch.object(_panel_module.Adw, "AlertDialog") as dialog_cls:
+    with patch(
+        "raycloud.services.assistant.panel.Adw.AlertDialog"
+    ) as dialog_cls:
         dialog = dialog_cls.return_value
         panel._on_send()
         panel._send_question.assert_not_called()
         on_response = dialog.connect.call_args.args[1]
         on_response(dialog, "agree")
         panel._send_question.assert_called_once_with("hello")
-    assert ui_context_initializer.config.has_consented_raycloud_assistant
+    assert load_settings().assistant_consent_date

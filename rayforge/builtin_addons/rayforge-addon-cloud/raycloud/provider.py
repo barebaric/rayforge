@@ -86,12 +86,16 @@ def _parse_stream_line(
     line = raw.decode("utf-8", "replace").rstrip("\r\n")
     if not line or line.startswith(":"):
         return event, None
-    if line.startswith("event:"):
-        return line[6:].strip(), None
-    if not line.startswith("data:"):
+    field, separator, value = line.partition(":")
+    if not separator:
+        return event, None
+    value = value.lstrip()
+    if field == "event":
+        return value, None
+    if field != "data":
         return event, None
     try:
-        data = json.loads(line[5:].strip())
+        data = json.loads(value)
     except json.JSONDecodeError as error:
         raise CloudServiceError(
             _("The server returned an invalid stream.")
@@ -100,13 +104,14 @@ def _parse_stream_line(
 
 
 def _decode_body(content: bytes) -> Any:
-    """Decodes a response body as JSON, falling back to text."""
+    """Decodes a JSON response body."""
     if not content:
         return None
     try:
         return json.loads(content.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return content.decode("utf-8", errors="replace")
+        logger.warning("Cloud response was not valid JSON")
+        return None
 
 
 class CloudProvider:

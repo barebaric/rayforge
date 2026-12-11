@@ -18,7 +18,6 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
-from rayforge.context import get_context
 from rayforge.core.ai.provider import ChatMessage
 from rayforge.shared.tasker import task_mgr
 from rayforge.ui_gtk.icons import get_icon
@@ -40,8 +39,9 @@ MAX_HISTORY_CHARS = 7_000
 AVATAR_GAP = timedelta(minutes=5)
 #: Coalesce streaming Markdown re-renders to keep the UI responsive.
 MARKDOWN_UPDATE_MS = 80
-#: Let the footer reach the scrollable height before following it.
-FOOTER_SCROLL_MS = 50
+#: Give the footer a few frames to reach the scrollable height.
+FOOTER_SCROLL_MS = 30
+FOOTER_SCROLL_ATTEMPTS = 3
 #: Inset the bubble on the side away from its avatar.
 BUBBLE_SIDE_MARGIN = 50
 _CITATION_RE = re.compile(
@@ -350,19 +350,29 @@ class AssistantPanel(Gtk.Box):
         bubble.append(footer)
         self._reveal_footer()
 
-    def _reveal_footer(self) -> None:
-        """Follows the footer after it has changed the content height."""
+    def _reveal_footer(self, force: bool = False) -> None:
+        """Follows the footer while its layout reaches the content height."""
+        if force:
+            self._auto_scroll = True
         if not self._auto_scroll or self._footer_scroll_scheduled:
             return
         self._footer_scroll_scheduled = True
+        self._footer_scroll_attempts = 0
         GLib.timeout_add(FOOTER_SCROLL_MS, self._scroll_after_footer)
 
     def _scroll_after_footer(self) -> bool:
-        self._footer_scroll_scheduled = False
+        self._footer_scroll_attempts += 1
         if not self._auto_scroll:
+            self._footer_scroll_scheduled = False
             return GLib.SOURCE_REMOVE
         self._scroll_scheduled = False
-        return self._scroll_to_bottom()
+        self._messages.queue_resize()
+        self._scroll_to_bottom()
+        if self._footer_scroll_attempts < FOOTER_SCROLL_ATTEMPTS:
+            GLib.timeout_add(FOOTER_SCROLL_MS, self._scroll_after_footer)
+        else:
+            self._footer_scroll_scheduled = False
+        return GLib.SOURCE_REMOVE
 
     def _is_at_bottom(self) -> bool:
         adjustment = self._scrolled.get_vadjustment()
@@ -449,7 +459,7 @@ class AssistantPanel(Gtk.Box):
         text = self._entry.get_text().strip()
         if not text:
             return
-        if not get_context().config.has_consented_raycloud_assistant:
+        if not load_settings().assistant_consent_date:
             self._ask_for_consent(text)
             return
         self._send_question(text)
@@ -484,7 +494,9 @@ class AssistantPanel(Gtk.Box):
 
         def on_response(dialog, response_id):
             if response_id == "agree":
-                get_context().config.set_raycloud_assistant_consent()
+                settings = load_settings()
+                settings.assistant_consent_date = datetime.now().isoformat()
+                save_settings(settings)
                 self._send_question(text)
             dialog.close()
 
@@ -755,6 +767,7 @@ class AssistantPanel(Gtk.Box):
 
     def _on_answer(self, result) -> None:
         answer, quota = result
+        follow = self._auto_scroll
         self._request = None
         self._pending_user = None
         self._set_busy(False)
@@ -770,6 +783,7 @@ class AssistantPanel(Gtk.Box):
         if self._answer_view is not None:
             self._answer_view.remove_css_class("assistant-preparing")
         self._answer_text = [answer]
+        self._auto_scroll = follow
         self._flush_answer()
         if self._answer_bubble is not None and self._answer_body is not None:
             self._add_footer(
@@ -778,9 +792,11 @@ class AssistantPanel(Gtk.Box):
                 self._sent_at,
                 quota,
             )
+        self._reveal_footer(force=follow)
         self._scroll_to_end()
 
     def _on_error(self, message: str) -> None:
+        follow = self._auto_scroll
         self._request = None
         self._pending_user = None
         self._set_busy(False)
@@ -804,6 +820,7 @@ class AssistantPanel(Gtk.Box):
         )
         label.add_css_class("error")
         self._add_footer(bubble, body, datetime.now())
+        self._reveal_footer(force=follow)
         self._scroll_to_end()
 
     def _new_chat(self) -> None:
