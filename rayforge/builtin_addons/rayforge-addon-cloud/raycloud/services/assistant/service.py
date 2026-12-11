@@ -6,7 +6,7 @@ chat request and interprets the answer, citations, and streamed events.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any
@@ -78,7 +78,7 @@ class AssistantService(CloudService):
         mode: str = "fast",
         max_sources: int = 20,
         context: str = "",
-    ) -> AsyncIterator[dict[str, Any]]:
+    ) -> AsyncGenerator[dict[str, Any], None]:
         """Streams the server's sources, delta, and done events."""
         async for event in self.provider.post_stream(
             CHAT_ENDPOINT,

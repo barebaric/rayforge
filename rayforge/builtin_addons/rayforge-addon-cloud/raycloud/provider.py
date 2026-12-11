@@ -95,6 +95,7 @@ class CloudProvider:
     def __init__(self, settings: Settings):
         self.settings = settings
         self._license_claimed = False
+        self._active_stream: aiohttp.ClientResponse | None = None
 
     def _url(self, path: str) -> str:
         return self.settings.server_url.rstrip("/") + path
@@ -204,6 +205,12 @@ class CloudProvider:
             )
         return await self._request("POST", path, form=form, timeout=timeout)
 
+    def abort_stream(self) -> None:
+        """Closes the active streaming response, releasing its connection."""
+        response = self._active_stream
+        if response is not None:
+            response.close()
+
     async def post_stream(
         self,
         path: str,
@@ -225,6 +232,7 @@ class CloudProvider:
                     headers=self._headers,
                 ) as response,
             ):
+                self._active_stream = response
                 if response.status != 200:
                     content = await response.read()
                     body = _decode_body(content)
@@ -260,6 +268,8 @@ class CloudProvider:
             raise CloudServiceError(
                 _("The cloud server took too long to respond.")
             ) from error
+        finally:
+            self._active_stream = None
 
     async def delete(self, path: str) -> None:
         """Performs an authenticated DELETE request."""

@@ -17,3 +17,11 @@ def test_history_is_trimmed_to_the_newest_fitting_messages():
     trimmed = _trim_history(messages, limit=100)
 
     assert [message.content[0] for message in trimmed] == ["b", "c"]
+
+
+def test_citation_markers_are_removed_from_reasoning():
+    from raycloud.services.assistant.panel import _CITATION_RE
+
+    assert _CITATION_RE.sub("", "I saw Source [4] and [2][3].") == (
+        "I saw and."
+    )

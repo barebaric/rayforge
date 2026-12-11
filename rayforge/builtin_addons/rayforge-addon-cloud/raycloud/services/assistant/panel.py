@@ -12,6 +12,7 @@ import logging
 import re
 from concurrent.futures import CancelledError as FutureCancelledError
 from concurrent.futures import Future
+from contextlib import aclosing
 from datetime import datetime, timedelta
 from gettext import gettext as _
 
@@ -106,6 +107,10 @@ class AssistantPanel(Gtk.Box):
         self._history: list[ChatMessage] = []
         self._busy = False
         self._request: Future | None = None
+        self._provider: CloudProvider | None = None
+        self._async_task: (
+            asyncio.Task[tuple[str, QuotaReport | None]] | None
+        ) = None
         self._request_id = 0
         self._cancel_requested = False
         self._reasoning_label: Gtk.Label | None = None
@@ -118,6 +123,7 @@ class AssistantPanel(Gtk.Box):
         self._markdown_scheduled = False
         self._last_bubble_at: datetime | None = None
         self._last_role = ""
+        self._pending_user: ChatMessage | None = None
         self._sent_at = datetime.now()
         self._build()
         self._new_chat()
@@ -342,7 +348,9 @@ class AssistantPanel(Gtk.Box):
 
         buffer.set_text("")
         self._input_view.grab_focus()
-        self._history.append(ChatMessage(role="user", content=text))
+        message = ChatMessage(role="user", content=text)
+        self._history.append(message)
+        self._pending_user = message
         self._sent_at = datetime.now()
         bubble, body, _label = self._bubble("user", text)
         self._add_footer(bubble, body, self._sent_at)
@@ -361,16 +369,31 @@ class AssistantPanel(Gtk.Box):
 
         history = _trim_history(self._history)
         self._request = asyncio.run_coroutine_threadsafe(
-            self._ask(history), task_mgr.loop
+            self._run_request(history, request_id), task_mgr.loop
         )
         self._request.add_done_callback(
             lambda future, rid=request_id: self._on_done(rid, future)
         )
 
-    async def _ask(self, history):
+    async def _run_request(
+        self, history: list[ChatMessage], request_id: int
+    ) -> tuple[str, QuotaReport | None]:
+        """Runs one request as a cancellable asyncio task."""
+        task = asyncio.current_task()
+        if isinstance(task, asyncio.Task):
+            self._async_task = task
+        try:
+            return await self._ask(history, request_id)
+        finally:
+            self._async_task = None
+
+    async def _ask(
+        self, history: list[ChatMessage], request_id: int
+    ) -> tuple[str, QuotaReport | None]:
         """Asks the assistant, obtaining a free key first if needed."""
         cloud_settings = load_settings()
         provider = CloudProvider(cloud_settings)
+        self._provider = provider
         issued = await provider.ensure_ready(label=_("Rayforge Assistant"))
         if issued:
             save_settings(cloud_settings)
@@ -382,20 +405,30 @@ class AssistantPanel(Gtk.Box):
             {"role": message.role, "content": message.content}
             for message in history
         ]
-        async for event in service.stream(messages, context=context):
-            name = event.get("event")
-            data = event.get("data") or {}
-            if name == "reasoning":
-                text = str(data.get("text") or "")
-                if text:
-                    task_mgr.schedule_on_main_thread(
-                        self._append_reasoning, text
-                    )
-            elif name == "delta":
-                text = str(data.get("text") or "")
-                if text:
-                    parts.append(text)
-                    task_mgr.schedule_on_main_thread(self._append_answer, text)
+        stream = service.stream(messages, context=context)
+        async with aclosing(stream):
+            async for event in stream:
+                name = event.get("event")
+                data = event.get("data") or {}
+                if name == "reasoning":
+                    text = str(data.get("text") or "")
+                    if text:
+                        task_mgr.schedule_on_main_thread(
+                            self._append_stream_text,
+                            request_id,
+                            "reasoning",
+                            text,
+                        )
+                elif name == "delta":
+                    text = str(data.get("text") or "")
+                    if text:
+                        parts.append(text)
+                        task_mgr.schedule_on_main_thread(
+                            self._append_stream_text,
+                            request_id,
+                            "delta",
+                            text,
+                        )
 
         try:
             quota = await service.quota()
@@ -415,6 +448,17 @@ class AssistantPanel(Gtk.Box):
             return
         self._cancel_requested = True
         self._request_id += 1
+        if (
+            self._pending_user is not None
+            and self._history
+            and self._history[-1] is self._pending_user
+        ):
+            self._history.pop()
+        self._pending_user = None
+        if self._provider is not None:
+            task_mgr.loop.call_soon_threadsafe(self._provider.abort_stream)
+        if self._async_task is not None:
+            task_mgr.loop.call_soon_threadsafe(self._async_task.cancel)
         if self._request is not None:
             self._request.cancel()
             self._request = None
@@ -443,6 +487,16 @@ class AssistantPanel(Gtk.Box):
             self._on_send()
             return True
         return False
+
+    def _append_stream_text(
+        self, request_id: int, kind: str, text: str
+    ) -> None:
+        if request_id != self._request_id:
+            return
+        if kind == "reasoning":
+            self._append_reasoning(text)
+        else:
+            self._append_answer(text)
 
     def _ensure_answer_bubble(self) -> None:
         if self._answer_bubble is not None:
@@ -521,6 +575,7 @@ class AssistantPanel(Gtk.Box):
     def _on_answer(self, result) -> None:
         answer, quota = result
         self._request = None
+        self._pending_user = None
         self._set_busy(False)
         self._input_view.grab_focus()
         if self._answer_view is None:
@@ -544,6 +599,7 @@ class AssistantPanel(Gtk.Box):
 
     def _on_error(self, message: str) -> None:
         self._request = None
+        self._pending_user = None
         self._set_busy(False)
         self._input_view.grab_focus()
         if self._reasoning_expander is not None:
@@ -582,6 +638,7 @@ class AssistantPanel(Gtk.Box):
         self._answer_body = None
         self._answer_text = []
         self._markdown_scheduled = False
+        self._pending_user = None
         bubble, body, _label = self._bubble(
             "assistant",
             _(
