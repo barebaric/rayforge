@@ -477,7 +477,7 @@ class AssistantPanel(Gtk.Box):
             ),
             use_markup=True,
             wrap=True,
-            max_width_chars=60,
+            xalign=0,
             halign=Gtk.Align.START,
             margin_top=12,
         )
