@@ -93,3 +93,7 @@ async def test_missing_response_headers_become_zero():
     assert response.height == 0
     assert response.process_res == 0
     assert response.seconds == 0.0
+
+
+def test_service_name_matches_the_server_capability():
+    assert DepthMapService.name == "depth"

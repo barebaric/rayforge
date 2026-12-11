@@ -36,7 +36,8 @@ class DepthResponse:
 class DepthMapService(CloudService):
     """Runs one depth map conversion."""
 
-    name = "depthmap"
+    #: The server capability id; the folder is named depthmap.
+    name = "depth"
 
     def __init__(
         self,
