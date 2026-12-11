@@ -112,7 +112,9 @@ class IssueDialog(PatchedDialogWindow):
             subtitle=_("Add the current project file to the debug dump"),
         )
         self._include_project.set_active(False)
-        form.append(self._include_project)
+        project_group = Adw.PreferencesGroup()
+        project_group.add(self._include_project)
+        form.append(project_group)
 
         hint = Gtk.Label(
             label=_(
