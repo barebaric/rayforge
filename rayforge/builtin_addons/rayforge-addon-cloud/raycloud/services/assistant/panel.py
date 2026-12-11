@@ -10,9 +10,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import uuid
 from concurrent.futures import CancelledError as FutureCancelledError
 from concurrent.futures import Future
-from contextlib import aclosing
 from datetime import datetime, timedelta
 from gettext import gettext as _
 
@@ -108,6 +108,8 @@ class AssistantPanel(Gtk.Box):
         self._busy = False
         self._request: Future | None = None
         self._provider: CloudProvider | None = None
+        self._service: AssistantService | None = None
+        self._request_key = ""
         self._async_task: (
             asyncio.Task[tuple[str, QuotaReport | None]] | None
         ) = None
@@ -365,30 +367,32 @@ class AssistantPanel(Gtk.Box):
         self._cancel_requested = False
         self._request_id += 1
         request_id = self._request_id
+        self._request_key = uuid.uuid4().hex
         self._set_busy(True)
 
         history = _trim_history(self._history)
         self._request = asyncio.run_coroutine_threadsafe(
-            self._run_request(history, request_id), task_mgr.loop
+            self._run_request(history, request_id, self._request_key),
+            task_mgr.loop,
         )
         self._request.add_done_callback(
             lambda future, rid=request_id: self._on_done(rid, future)
         )
 
     async def _run_request(
-        self, history: list[ChatMessage], request_id: int
+        self, history: list[ChatMessage], request_id: int, request_key: str
     ) -> tuple[str, QuotaReport | None]:
         """Runs one request as a cancellable asyncio task."""
         task = asyncio.current_task()
         if isinstance(task, asyncio.Task):
             self._async_task = task
         try:
-            return await self._ask(history, request_id)
+            return await self._ask(history, request_id, request_key)
         finally:
             self._async_task = None
 
     async def _ask(
-        self, history: list[ChatMessage], request_id: int
+        self, history: list[ChatMessage], request_id: int, request_key: str
     ) -> tuple[str, QuotaReport | None]:
         """Asks the assistant, obtaining a free key first if needed."""
         cloud_settings = load_settings()
@@ -398,6 +402,7 @@ class AssistantPanel(Gtk.Box):
         if issued:
             save_settings(cloud_settings)
         service = AssistantService(provider)
+        self._service = service
         context = await asyncio.to_thread(collect_context)
 
         parts: list[str] = []
@@ -405,30 +410,30 @@ class AssistantPanel(Gtk.Box):
             {"role": message.role, "content": message.content}
             for message in history
         ]
-        stream = service.stream(messages, context=context)
-        async with aclosing(stream):
-            async for event in stream:
-                name = event.get("event")
-                data = event.get("data") or {}
-                if name == "reasoning":
-                    text = str(data.get("text") or "")
-                    if text:
-                        task_mgr.schedule_on_main_thread(
-                            self._append_stream_text,
-                            request_id,
-                            "reasoning",
-                            text,
-                        )
-                elif name == "delta":
-                    text = str(data.get("text") or "")
-                    if text:
-                        parts.append(text)
-                        task_mgr.schedule_on_main_thread(
-                            self._append_stream_text,
-                            request_id,
-                            "delta",
-                            text,
-                        )
+        async for event in service.stream(
+            messages, context=context, request_id=request_key
+        ):
+            name = event.get("event")
+            data = event.get("data") or {}
+            if name == "reasoning":
+                text = str(data.get("text") or "")
+                if text:
+                    task_mgr.schedule_on_main_thread(
+                        self._append_stream_text,
+                        request_id,
+                        "reasoning",
+                        text,
+                    )
+            elif name == "delta":
+                text = str(data.get("text") or "")
+                if text:
+                    parts.append(text)
+                    task_mgr.schedule_on_main_thread(
+                        self._append_stream_text,
+                        request_id,
+                        "delta",
+                        text,
+                    )
 
         try:
             quota = await service.quota()
@@ -455,6 +460,10 @@ class AssistantPanel(Gtk.Box):
         ):
             self._history.pop()
         self._pending_user = None
+        if self._service is not None and self._request_key:
+            task_mgr.loop.call_soon_threadsafe(
+                self._cancel_remote, self._service, self._request_key
+            )
         if self._provider is not None:
             task_mgr.loop.call_soon_threadsafe(self._provider.abort_stream)
         if self._async_task is not None:
@@ -469,6 +478,10 @@ class AssistantPanel(Gtk.Box):
         if self._answer_view is not None:
             self._answer_text.append("\n\n" + _("Cancelled."))
             self._flush_answer()
+
+    @staticmethod
+    def _cancel_remote(service: AssistantService, request_key: str) -> None:
+        asyncio.ensure_future(service.cancel(request_key))
 
     def _on_panel_key_pressed(
         self, _controller, keyval, _keycode, _state

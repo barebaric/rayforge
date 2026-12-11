@@ -15,6 +15,7 @@ from ...provider import CloudServiceError
 from ..base import CloudService
 
 CHAT_ENDPOINT = "/assistant/v1"
+CANCEL_ENDPOINT = "/assistant/v1/cancel"
 
 #: The server bounds its own answer; this is the outer client timeout.
 REQUEST_TIMEOUT_SECONDS = 600
@@ -53,6 +54,7 @@ class AssistantService(CloudService):
         mode: str = "fast",
         max_sources: int = 20,
         context: str = "",
+        request_id: str = "",
     ) -> ChatResult:
         """Asks a question and returns the answer with its citations."""
         data = await self.provider.post_json(
@@ -62,6 +64,7 @@ class AssistantService(CloudService):
                 "mode": mode,
                 "max_sources": max_sources,
                 "context": context,
+                "request_id": request_id,
             },
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
@@ -78,6 +81,7 @@ class AssistantService(CloudService):
         mode: str = "fast",
         max_sources: int = 20,
         context: str = "",
+        request_id: str = "",
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Streams the server's sources, delta, and done events."""
         async for event in self.provider.post_stream(
@@ -87,6 +91,7 @@ class AssistantService(CloudService):
                 "mode": mode,
                 "max_sources": max_sources,
                 "context": context,
+                "request_id": request_id,
                 "stream": True,
             },
             timeout=REQUEST_TIMEOUT_SECONDS,
@@ -97,6 +102,17 @@ class AssistantService(CloudService):
                     str(data.get("message") or _("The assistant failed."))
                 )
             yield event
+
+    async def cancel(self, request_id: str) -> bool:
+        """Asks the server to stop an in-flight streaming answer."""
+        if not request_id:
+            return False
+        data = await self.provider.post_json(
+            CANCEL_ENDPOINT,
+            {"request_id": request_id},
+            timeout=10,
+        )
+        return bool(isinstance(data, dict) and data.get("cancelled"))
 
 
 def _chat_result(data: dict[str, Any]) -> ChatResult:
