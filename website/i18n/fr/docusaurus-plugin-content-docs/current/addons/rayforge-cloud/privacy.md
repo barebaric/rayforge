@@ -17,9 +17,10 @@ Lorsque vous posez une question à l'assistant, Rayforge envoie :
 - la configuration de l'application et le profil de la machine actuelle
 - les 100 dernières entrées du journal
 
-Les clés d'API, clés de licence, mots de passe, jetons et autres secrets similaires sont supprimés
-avant l'envoi. Le journal et la configuration peuvent néanmoins contenir des noms de fichiers, des
-détails sur l'appareil ou d'autres informations sur votre installation. N'incluez pas d'informations
+Rayforge supprime les clés d'API, clés de licence, mots de passe, jetons et autres secrets connus
+avant l'envoi d'une requête. Cette suppression ne peut pas garantir que chaque valeur sensible est
+trouvée. Le journal et la configuration peuvent néanmoins contenir des noms de fichiers, des détails
+sur l'appareil ou d'autres informations sur votre installation. N'incluez pas d'informations
 personnelles ou confidentielles dans un message.
 
 L'assistant ne reçoit ni votre projet actuel ni le contenu de votre dessin. Le serveur ne conserve
@@ -58,8 +59,8 @@ d'améliorer les futures versions de Rayforge.
 ## Prestataires de services
 
 Le service public Rayforge Cloud fonctionne sur une infrastructure exploitée pour le projet
-Rayforge. GitHub stocke et publie les signalements. Rayforge Cloud ne vend pas de données
-personnelles et ne les utilise pas à des fins publicitaires.
+Rayforge. GitHub stocke les signalements et les publie publiquement. Rayforge Cloud ne vend pas de
+données personnelles et ne les utilise pas à des fins publicitaires.
 
 ## Vos choix
 

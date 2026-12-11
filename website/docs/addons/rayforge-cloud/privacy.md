@@ -17,9 +17,10 @@ When you ask the assistant a question, Rayforge sends:
 - your application configuration and current machine profile
 - the last 100 log messages
 
-API keys, licence keys, passwords, tokens, and similar secrets are redacted before the request is
-sent. Log messages and configuration can still contain file names, device details, or other
-information about your setup. Do not include personal or confidential information in a message.
+Rayforge removes known API keys, licence keys, passwords, tokens, and similar secrets before sending
+a request. Redaction cannot guarantee that every sensitive value is found. Log messages and
+configuration can still contain file names, device details, or other information about your setup.
+Do not include personal or confidential information in a message.
 
 The assistant does not receive your current project or the contents of your design. The server does
 not keep a conversation history; it uses the messages in each request to produce the answer and
@@ -52,8 +53,8 @@ analyzed, including with AI tools, to improve future releases of Rayforge.
 ## Service providers
 
 The public Rayforge Cloud service runs on infrastructure operated for the Rayforge project. Issue
-reports are stored and published by GitHub. Rayforge Cloud does not sell personal data and does not
-use it for advertising.
+reports are stored by GitHub and published publicly. Rayforge Cloud does not sell personal data and
+does not use it for advertising.
 
 ## Your choices
 

@@ -17,10 +17,11 @@ Cuando haces una pregunta al asistente, Rayforge envía:
 - la configuración de la aplicación y el perfil de la máquina actual
 - los últimos 100 mensajes del registro
 
-Las claves de API, las claves de licencia, las contraseñas, los tokens y otros secretos similares se
-eliminan antes de enviar la solicitud. Aun así, el registro y la configuración pueden contener
-nombres de archivo, detalles del dispositivo u otra información sobre tu instalación. No incluyas
-información personal o confidencial en un mensaje.
+Rayforge elimina las claves de API, claves de licencia, contraseñas, tokens y secretos similares
+conocidos antes de enviar una solicitud. La eliminación no puede garantizar que se encuentre cada
+valor sensible. El registro y la configuración aún pueden contener nombres de archivo, detalles del
+dispositivo u otra información sobre tu instalación. No incluyas información personal o confidencial
+en un mensaje.
 
 El asistente no recibe tu proyecto actual ni el contenido de tu diseño. El servidor no conserva un
 historial de conversaciones; utiliza los mensajes de cada solicitud para producir la respuesta y
@@ -57,8 +58,8 @@ versiones de Rayforge.
 ## Proveedores de servicios
 
 El servicio público Rayforge Cloud se ejecuta en infraestructura operada para el proyecto Rayforge.
-GitHub almacena y publica los informes de errores. Rayforge Cloud no vende datos personales ni los
-utiliza para publicidad.
+GitHub almacena los informes de errores y los publica públicamente. Rayforge Cloud no vende datos
+personales ni los utiliza para publicidad.
 
 ## Tus opciones
 

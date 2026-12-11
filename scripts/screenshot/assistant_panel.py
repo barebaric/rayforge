@@ -7,6 +7,7 @@ Usage: pixi run screenshot addon:cloud:assistant
 import logging
 import time
 from datetime import datetime
+from types import SimpleNamespace
 
 from utils import (
     get_target,
@@ -54,7 +55,19 @@ def main():
             bubble, body, _label = panel._bubble("user", question)
             panel._add_footer(bubble, body, panel._sent_at)
             panel._ensure_answer_bubble()
-            panel._on_answer((answer, None))
+            panel._append_reasoning(
+                "The color can be set per head and as a default."
+            )
+            panel._on_answer(
+                (
+                    answer,
+                    SimpleNamespace(
+                        resource=lambda _name: SimpleNamespace(
+                            used=1, limit=20
+                        )
+                    ),
+                )
+            )
         return shown
 
     if not run_on_main_thread(show_assistant):

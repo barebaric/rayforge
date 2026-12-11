@@ -17,10 +17,11 @@ Wenn du dem Assistenten eine Frage stellst, sendet Rayforge:
 - deine Anwendungskonfiguration und das aktuelle Maschinenprofil
 - die letzten 100 Protokollmeldungen
 
-API-Schlüssel, Lizenzschlüssel, Passwörter, Tokens und ähnliche Geheimnisse werden vor dem Senden
-entfernt. Protokollmeldungen und Konfiguration können dennoch Dateinamen, Gerätedetails oder andere
-Informationen über deine Einrichtung enthalten. Schreibe keine persönlichen oder vertraulichen
-Informationen in eine Nachricht.
+Rayforge entfernt bekannte API-Schlüssel, Lizenzschlüssel, Passwörter, Tokens und ähnliche
+Geheimnisse vor dem Senden. Das Entfernen kann nicht garantieren, dass jeder vertrauliche Wert
+gefunden wird. Protokollmeldungen und Konfiguration können dennoch Dateinamen, Gerätedetails oder
+andere Informationen über deine Einrichtung enthalten. Schreibe keine persönlichen oder
+vertraulichen Informationen in eine Nachricht.
 
 Der Assistent erhält weder dein aktuelles Projekt noch den Inhalt deiner Zeichnung. Der Server
 speichert keinen Gesprächsverlauf; er verwendet die Nachrichten der jeweiligen Anfrage für die
@@ -57,8 +58,8 @@ künftige Rayforge-Versionen zu verbessern.
 ## Dienstleister
 
 Der öffentliche Rayforge-Cloud-Dienst läuft auf einer für das Rayforge-Projekt betriebenen
-Infrastruktur. Fehlerberichte werden von GitHub gespeichert und veröffentlicht. Rayforge Cloud
-verkauft keine personenbezogenen Daten und verwendet sie nicht für Werbung.
+Infrastruktur. Fehlerberichte werden von GitHub gespeichert und öffentlich veröffentlicht. Rayforge
+Cloud verkauft keine personenbezogenen Daten und verwendet sie nicht für Werbung.
 
 ## Deine Möglichkeiten
 
