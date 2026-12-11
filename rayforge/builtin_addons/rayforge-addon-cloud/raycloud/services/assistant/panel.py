@@ -57,12 +57,11 @@ css = """
     border-radius: 10px;
     padding: 8px 10px;
 }
+
 .assistant-input {
-    color: @theme_fg_color;
-    background-color: @theme_base_color;
+    background-color: transparent;
     border: none;
     padding: 4px;
-    padding-right: 34px;
     box-shadow: none;
 }
 .assistant-input:focus {
@@ -70,8 +69,11 @@ css = """
     box-shadow: none;
 }
 .assistant-input-scrolled {
-    background-color: @theme_base_color;
+    background-color: alpha(@window_fg_color, 0.05);
     border-radius: 4px;
+}
+.assistant-preparing {
+    font-style: italic;
 }
 """
 
@@ -131,6 +133,7 @@ class AssistantPanel(Gtk.Box):
         self._sent_at = datetime.now()
         self._build()
         self._new_chat()
+        self.connect("destroy", self._on_destroy)
 
     def _build(self) -> None:
         self._messages = Gtk.Box(
@@ -149,6 +152,15 @@ class AssistantPanel(Gtk.Box):
         self._scrolled.set_hexpand(True)
         self._scrolled.set_vexpand(True)
         self._scrolled.set_child(self._messages)
+        self._auto_scroll = True
+        scroll_controller = Gtk.EventControllerScroll(
+            flags=Gtk.EventControllerScrollFlags.VERTICAL
+        )
+        scroll_controller.connect("scroll", self._on_user_scroll)
+        self._scrolled.add_controller(scroll_controller)
+        self._scrolled.get_vadjustment().connect(
+            "changed", self._on_adjustment_changed
+        )
 
         self._overlay = Gtk.Overlay()
         self._overlay.set_hexpand(True)
@@ -165,23 +177,12 @@ class AssistantPanel(Gtk.Box):
         self._overlay.add_overlay(self._clear_button)
         self.append(self._overlay)
 
-        self._input_scrolled = Gtk.ScrolledWindow()
-        self._input_scrolled.set_policy(
-            Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC
-        )
-        self._input_scrolled.set_hexpand(True)
-        self._input_scrolled.set_min_content_height(24)
-        self._input_scrolled.set_max_content_height(72)
-        self._input_scrolled.set_propagate_natural_height(True)
-
-        self._input_view = Gtk.TextView()
-        self._input_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        self._input_view.add_css_class("assistant-input")
-        self._input_view.set_hexpand(True)
-        key_controller = Gtk.EventControllerKey()
-        key_controller.connect("key-pressed", self._on_input_key_pressed)
-        self._input_view.add_controller(key_controller)
-        self._input_scrolled.set_child(self._input_view)
+        self._entry = Gtk.Entry()
+        self._entry.set_has_frame(False)
+        self._entry.set_placeholder_text(_("Ask a question..."))
+        self._entry.add_css_class("assistant-input")
+        self._entry.set_hexpand(True)
+        self._entry.connect("activate", lambda *_: self._on_send())
 
         self._send_area = Gtk.Button(child=get_icon("magic-symbolic"))
         self._send_area.set_tooltip_text(_("Ask"))
@@ -196,7 +197,7 @@ class AssistantPanel(Gtk.Box):
         )
         self._input_box.set_hexpand(True)
         self._input_box.add_css_class("assistant-input-scrolled")
-        self._input_box.append(self._input_scrolled)
+        self._input_box.append(self._entry)
         self._input_box.append(self._send_area)
         self.append(self._input_box)
 
@@ -205,9 +206,23 @@ class AssistantPanel(Gtk.Box):
         panel_keys.connect("key-pressed", self._on_panel_key_pressed)
         self.add_controller(panel_keys)
 
+    def _on_destroy(self, *_args) -> None:
+        """Stops an in-flight request when the panel is destroyed."""
+        self._cancel_requested = True
+        try:
+            if self._provider is not None:
+                task_mgr.loop.call_soon_threadsafe(self._provider.abort_stream)
+            if self._async_task is not None:
+                task_mgr.loop.call_soon_threadsafe(self._async_task.cancel)
+        except RuntimeError:
+            pass
+        if self._request is not None:
+            self._request.cancel()
+            self._request = None
+
     def focus_input(self) -> None:
         """Focuses the question entry when the panel is shown."""
-        self._input_view.grab_focus()
+        self._entry.grab_focus()
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
@@ -328,13 +343,45 @@ class AssistantPanel(Gtk.Box):
         footer.append(time_label)
         bubble.append(footer)
 
-    def _scroll_to_end(self) -> None:
-        def scroll() -> bool:
-            adjustment = self._scrolled.get_vadjustment()
-            adjustment.set_value(adjustment.get_upper())
-            return GLib.SOURCE_REMOVE
+    def _is_at_bottom(self) -> bool:
+        adjustment = self._scrolled.get_vadjustment()
+        page_size = adjustment.get_page_size()
+        if page_size == 0:
+            return True
+        max_value = adjustment.get_upper() - page_size
+        threshold = min(page_size * 0.1, 50.0)
+        return adjustment.get_value() >= max_value - threshold
 
-        GLib.idle_add(scroll)
+    def _on_user_scroll(self, _controller, _dx, dy):
+        if dy < 0:
+            self._auto_scroll = False
+        elif self._is_at_bottom():
+            self._auto_scroll = True
+        return False
+
+    def _on_adjustment_changed(self, adjustment) -> None:
+        if not self._auto_scroll:
+            return
+        target = max(
+            adjustment.get_lower(),
+            adjustment.get_upper() - adjustment.get_page_size(),
+        )
+        if adjustment.get_value() < target:
+            adjustment.set_value(target)
+
+    def _scroll_to_bottom(self) -> bool:
+        adjustment = self._scrolled.get_vadjustment()
+        adjustment.set_value(
+            max(
+                adjustment.get_lower(),
+                adjustment.get_upper() - adjustment.get_page_size(),
+            )
+        )
+        return GLib.SOURCE_REMOVE
+
+    def _scroll_to_end(self) -> None:
+        if self._auto_scroll:
+            GLib.idle_add(self._scroll_to_bottom)
 
     def _append_text(self, label: Gtk.Label, text: str) -> None:
         label.set_text(label.get_text() + text)
@@ -343,15 +390,12 @@ class AssistantPanel(Gtk.Box):
     def _on_send(self, *_args) -> None:
         if self._busy:
             return
-        buffer = self._input_view.get_buffer()
-        text = buffer.get_text(
-            buffer.get_start_iter(), buffer.get_end_iter(), False
-        ).strip()
+        text = self._entry.get_text().strip()
         if not text:
             return
 
-        buffer.set_text("")
-        self._input_view.grab_focus()
+        self._entry.set_text("")
+        self._entry.grab_focus()
         message = ChatMessage(role="user", content=text)
         self._history.append(message)
         self._pending_user = message
@@ -369,7 +413,8 @@ class AssistantPanel(Gtk.Box):
         self._placeholder_active = True
         self._ensure_answer_bubble()
         if self._answer_view is not None:
-            self._answer_view.set_text(_("Thinking..."))
+            self._answer_view.add_css_class("assistant-preparing")
+            self._answer_view.set_text(_("Preparing response..."))
         self._cancel_requested = False
         self._request_id += 1
         request_id = self._request_id
@@ -478,7 +523,7 @@ class AssistantPanel(Gtk.Box):
             self._request.cancel()
             self._request = None
         self._set_busy(False)
-        self._input_view.grab_focus()
+        self._entry.grab_focus()
         if self._reasoning_expander is not None:
             self._reasoning_expander.set_expanded(False)
         if self._answer_view is not None:
@@ -505,16 +550,6 @@ class AssistantPanel(Gtk.Box):
     ) -> bool:
         if keyval == Gdk.KEY_Escape and self._busy:
             self._cancel_request()
-            return True
-        return False
-
-    def _on_input_key_pressed(
-        self, _controller, keyval, _keycode, state
-    ) -> bool:
-        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not (
-            state & Gdk.ModifierType.SHIFT_MASK
-        ):
-            self._on_send()
             return True
         return False
 
@@ -570,6 +605,8 @@ class AssistantPanel(Gtk.Box):
     def _append_answer(self, text: str) -> None:
         self._ensure_answer_bubble()
         self._clear_placeholder()
+        if self._reasoning_expander is not None:
+            self._reasoning_expander.set_expanded(False)
         self._answer_text.append(text)
         if not self._markdown_scheduled:
             self._markdown_scheduled = True
@@ -579,6 +616,7 @@ class AssistantPanel(Gtk.Box):
         if self._placeholder_active:
             self._placeholder_active = False
             if self._answer_view is not None:
+                self._answer_view.remove_css_class("assistant-preparing")
                 self._answer_view.set_text("")
 
     def _flush_answer(self) -> bool:
@@ -615,7 +653,7 @@ class AssistantPanel(Gtk.Box):
         self._request = None
         self._pending_user = None
         self._set_busy(False)
-        self._input_view.grab_focus()
+        self._entry.grab_focus()
         if self._answer_view is None:
             self._ensure_answer_bubble()
         if answer:
@@ -625,6 +663,8 @@ class AssistantPanel(Gtk.Box):
         if not answer:
             answer = _("The answer was empty.")
         self._placeholder_active = False
+        if self._answer_view is not None:
+            self._answer_view.remove_css_class("assistant-preparing")
         self._answer_text = [answer]
         self._flush_answer()
         if self._answer_bubble is not None and self._answer_body is not None:
@@ -640,7 +680,7 @@ class AssistantPanel(Gtk.Box):
         self._request = None
         self._pending_user = None
         self._set_busy(False)
-        self._input_view.grab_focus()
+        self._entry.grab_focus()
         if self._reasoning_expander is not None:
             self._reasoning_expander.set_expanded(False)
         if (
@@ -687,4 +727,6 @@ class AssistantPanel(Gtk.Box):
             ),
         )
         self._add_footer(bubble, body, datetime.now())
-        self._input_view.grab_focus()
+        self._auto_scroll = True
+        self._scroll_to_end()
+        self._entry.grab_focus()

@@ -376,3 +376,6 @@ msgstr "思考中..."
 
 msgid "Cancelled."
 msgstr "已取消。"
+
+msgid "Preparing response..."
+msgstr "正在准备回复..."

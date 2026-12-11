@@ -385,3 +385,6 @@ msgstr "Міркую..."
 
 msgid "Cancelled."
 msgstr "Скасовано."
+
+msgid "Preparing response..."
+msgstr "Підготовка відповіді..."

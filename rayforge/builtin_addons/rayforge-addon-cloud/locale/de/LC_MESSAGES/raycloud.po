@@ -387,3 +387,6 @@ msgstr "Denkt nach..."
 
 msgid "Cancelled."
 msgstr "Abgebrochen."
+
+msgid "Preparing response..."
+msgstr "Antwort wird vorbereitet..."

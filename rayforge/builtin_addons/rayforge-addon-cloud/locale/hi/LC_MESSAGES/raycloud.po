@@ -377,3 +377,6 @@ msgstr "सोच रहा है..."
 
 msgid "Cancelled."
 msgstr "रद्द किया गया।"
+
+msgid "Preparing response..."
+msgstr "उत्तर तैयार किया जा रहा है..."
