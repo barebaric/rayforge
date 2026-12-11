@@ -22,9 +22,12 @@ behavior. It can research the material before replying.
 2. Type your question and press Enter, or click the magic-sparkle button.
 3. Read the answer. Expand **Thinking** to see the research steps.
 4. Use the clear button at the top right to start a fresh conversation.
+5. While an answer is running, press **Escape** or the stop button to cancel it.
 
 The assistant knows about Rayforge itself, not the contents of your current document or selection.
-It answers from Rayforge's documentation and application behavior.
+It answers from Rayforge's documentation and application behavior. To answer accurately, it also
+receives your Rayforge version, current configuration, and the last 100 log messages with each
+question. API keys and licence keys are removed before sending.
 
 ## Limits
 

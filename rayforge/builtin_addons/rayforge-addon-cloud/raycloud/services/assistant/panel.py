@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from concurrent.futures import CancelledError as FutureCancelledError
+from concurrent.futures import Future
 from datetime import datetime, timedelta
 from gettext import gettext as _
 
@@ -23,6 +25,7 @@ from rayforge.ui_gtk.shared.markdown import MarkdownView
 from ...provider import CloudProvider, CloudServiceError
 from ...quota import QuotaReport
 from ...settings import load_settings, save_settings
+from .context import collect_context
 from .service import AssistantService
 
 logger = logging.getLogger(__name__)
@@ -34,6 +37,8 @@ MAX_HISTORY_CHARS = 7_000
 AVATAR_GAP = timedelta(minutes=5)
 #: Coalesce streaming Markdown re-renders to keep the UI responsive.
 MARKDOWN_UPDATE_MS = 80
+#: Inset the bubble on the side away from its avatar.
+BUBBLE_SIDE_MARGIN = 30
 
 css = """
 .assistant-bubble {
@@ -47,7 +52,6 @@ css = """
     padding: 8px 10px;
 }
 .assistant-input {
-    font-family: Monospace;
     font-size: 10pt;
     background-color: transparent;
     border: none;
@@ -62,9 +66,6 @@ css = """
 .assistant-input-scrolled {
     background-color: alpha(@window_fg_color, 0.05);
     border-radius: 4px;
-}
-.assistant-send {
-    color: @accent_color;
 }
 """
 
@@ -100,6 +101,8 @@ class AssistantPanel(Gtk.Box):
         self.set_margin_bottom(9)
         self._history: list[ChatMessage] = []
         self._busy = False
+        self._request: Future | None = None
+        self._cancel_requested = False
         self._reasoning_label: Gtk.Label | None = None
         self._reasoning_expander: Gtk.Expander | None = None
         self._answer_view: MarkdownView | None = None
@@ -164,18 +167,12 @@ class AssistantPanel(Gtk.Box):
         self._input_view.add_controller(key_controller)
         self._input_scrolled.set_child(self._input_view)
 
-        magic = get_icon("magic-symbolic")
-        magic.set_pixel_size(16)
-        self._send_area = Gtk.Button(child=magic)
+        self._send_area = Gtk.Button(child=get_icon("magic-symbolic"))
         self._send_area.set_tooltip_text(_("Ask"))
-        self._send_area.set_halign(Gtk.Align.END)
         self._send_area.set_valign(Gtk.Align.CENTER)
         self._send_area.set_margin_end(4)
-        self._send_area.set_size_request(24, 24)
-        self._send_area.set_has_frame(False)
         self._send_area.add_css_class("flat")
-        self._send_area.add_css_class("assistant-send")
-        self._send_area.connect("clicked", lambda *_: self._on_send())
+        self._send_area.connect("clicked", self._on_send_or_stop)
 
         self._input_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL, spacing=0
@@ -186,6 +183,11 @@ class AssistantPanel(Gtk.Box):
         self._input_box.append(self._send_area)
         self.append(self._input_box)
 
+        panel_keys = Gtk.EventControllerKey()
+        panel_keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        panel_keys.connect("key-pressed", self._on_panel_key_pressed)
+        self.add_controller(panel_keys)
+
     def focus_input(self) -> None:
         """Focuses the question entry when the panel is shown."""
         self._input_view.grab_focus()
@@ -193,8 +195,11 @@ class AssistantPanel(Gtk.Box):
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
         self._input_view.set_sensitive(not busy)
-        self._send_area.set_sensitive(not busy)
         self._clear_button.set_sensitive(not busy)
+        self._send_area.set_child(
+            get_icon("stop-symbolic" if busy else "magic-symbolic")
+        )
+        self._send_area.set_tooltip_text(_("Stop") if busy else _("Ask"))
 
     def _message_shell(self, role: str) -> Gtk.Box:
         """Adds a message row and returns its empty bubble."""
@@ -213,6 +218,7 @@ class AssistantPanel(Gtk.Box):
         avatar_slot = Gtk.Box()
         avatar_slot.set_size_request(28, -1)
         avatar_slot.set_valign(Gtk.Align.START)
+        avatar_slot.set_margin_top(5)
         if show_avatar:
             name = (
                 "avatar-default-symbolic"
@@ -228,6 +234,7 @@ class AssistantPanel(Gtk.Box):
         if role == "user":
             bubble.add_css_class("assistant-bubble-user")
             bubble.set_halign(Gtk.Align.END)
+            bubble.set_margin_start(BUBBLE_SIDE_MARGIN)
             spacer = Gtk.Box()
             spacer.set_hexpand(True)
             row.append(spacer)
@@ -237,6 +244,7 @@ class AssistantPanel(Gtk.Box):
             bubble.add_css_class("assistant-bubble")
             bubble.set_hexpand(True)
             bubble.set_halign(Gtk.Align.FILL)
+            bubble.set_margin_end(BUBBLE_SIDE_MARGIN)
             row.append(avatar_slot)
             row.append(bubble)
         self._messages.append(row)
@@ -338,13 +346,14 @@ class AssistantPanel(Gtk.Box):
         self._answer_body = None
         self._answer_text = []
         self._markdown_scheduled = False
+        self._cancel_requested = False
         self._set_busy(True)
 
         history = _trim_history(self._history)
-        future = asyncio.run_coroutine_threadsafe(
+        self._request = asyncio.run_coroutine_threadsafe(
             self._ask(history), task_mgr.loop
         )
-        future.add_done_callback(self._on_done)
+        self._request.add_done_callback(self._on_done)
 
     async def _ask(self, history):
         """Asks the assistant, obtaining a free key first if needed."""
@@ -354,13 +363,14 @@ class AssistantPanel(Gtk.Box):
         if issued:
             save_settings(cloud_settings)
         service = AssistantService(provider)
+        context = await asyncio.to_thread(collect_context)
 
         parts: list[str] = []
         messages = [
             {"role": message.role, "content": message.content}
             for message in history
         ]
-        async for event in service.stream(messages):
+        async for event in service.stream(messages, context=context):
             name = event.get("event")
             data = event.get("data") or {}
             if name == "reasoning":
@@ -380,6 +390,35 @@ class AssistantPanel(Gtk.Box):
         except CloudServiceError:
             quota = None
         return "".join(parts), quota
+
+    def _on_send_or_stop(self, _button) -> None:
+        if self._busy:
+            self._cancel_request()
+        else:
+            self._on_send()
+
+    def _cancel_request(self) -> None:
+        """Stops the running request and returns the entry to Ask."""
+        if not self._busy:
+            return
+        self._cancel_requested = True
+        if self._request is not None:
+            self._request.cancel()
+            self._request = None
+        self._set_busy(False)
+        if self._reasoning_expander is not None:
+            self._reasoning_expander.set_expanded(False)
+        if self._answer_view is not None:
+            self._answer_text.append("\n\n" + _("Cancelled."))
+            self._flush_answer()
+
+    def _on_panel_key_pressed(
+        self, _controller, keyval, _keycode, _state
+    ) -> bool:
+        if keyval == Gdk.KEY_Escape and self._busy:
+            self._cancel_request()
+            return True
+        return False
 
     def _on_input_key_pressed(
         self, _controller, keyval, _keycode, state
@@ -440,8 +479,12 @@ class AssistantPanel(Gtk.Box):
         return GLib.SOURCE_REMOVE
 
     def _on_done(self, future) -> None:
+        if future.cancelled() or self._cancel_requested:
+            return
         try:
             result = future.result()
+        except FutureCancelledError:
+            return
         except CloudServiceError as error:
             task_mgr.schedule_on_main_thread(self._on_error, str(error))
             return
@@ -455,6 +498,7 @@ class AssistantPanel(Gtk.Box):
 
     def _on_answer(self, result) -> None:
         answer, quota = result
+        self._request = None
         self._set_busy(False)
         if self._answer_view is None:
             self._ensure_answer_bubble()
@@ -476,9 +520,22 @@ class AssistantPanel(Gtk.Box):
         self._scroll_to_end()
 
     def _on_error(self, message: str) -> None:
+        self._request = None
         self._set_busy(False)
         if self._reasoning_expander is not None:
             self._reasoning_expander.set_expanded(False)
+        if (
+            self._answer_bubble is not None
+            and not "".join(self._answer_text).strip()
+        ):
+            row = self._answer_bubble.get_parent()
+            if row is not None:
+                self._messages.remove(row)
+            self._answer_bubble = None
+            self._answer_body = None
+            self._answer_view = None
+            self._reasoning_expander = None
+            self._reasoning_label = None
         bubble, body, label = self._bubble(
             "assistant", _("Error: %s") % message
         )

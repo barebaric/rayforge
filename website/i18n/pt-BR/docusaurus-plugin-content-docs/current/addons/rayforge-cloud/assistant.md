@@ -23,9 +23,12 @@ aplicativo. Ele pode pesquisar as informações antes de responder.
 2. Digite sua pergunta e pressione Enter ou o botão de brilho.
 3. Leia a resposta. Expanda **Pensando** para ver as etapas da pesquisa.
 4. Use o botão de limpar no canto superior direito para iniciar uma nova conversa.
+5. Enquanto uma resposta está sendo gerada, pressione **Esc** ou o botão de parar para cancelar.
 
 O assistente conhece o Rayforge em si, não o conteúdo do seu documento ou seleção atual. Ele
-responde a partir da documentação e do comportamento do aplicativo.
+responde a partir da documentação e do comportamento do aplicativo. Para responder com precisão, ele
+também recebe sua versão do Rayforge, a configuração atual e as últimas 100 mensagens de log. Chaves
+de API e de licença são removidas antes do envio.
 
 ## Limites
 

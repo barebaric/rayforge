@@ -97,7 +97,10 @@ async def test_stream_forwards_events_and_raises_server_errors():
 
     events = [
         event
-        async for event in service.stream([{"role": "user", "content": "Hi"}])
+        async for event in service.stream(
+            [{"role": "user", "content": "Hi"}],
+            context="Rayforge version: 1.2.3",
+        )
     ]
 
     assert [event["event"] for event in events] == [
@@ -108,6 +111,7 @@ async def test_stream_forwards_events_and_raises_server_errors():
         "done",
     ]
     assert provider.captured["payload"]["stream"] is True
+    assert provider.captured["payload"]["context"] == "Rayforge version: 1.2.3"
 
 
 @pytest.mark.asyncio

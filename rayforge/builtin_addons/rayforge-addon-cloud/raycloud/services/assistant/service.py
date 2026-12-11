@@ -51,7 +51,8 @@ class AssistantService(CloudService):
         messages: list[dict[str, str]],
         *,
         mode: str = "fast",
-        max_sources: int = 12,
+        max_sources: int = 20,
+        context: str = "",
     ) -> ChatResult:
         """Asks a question and returns the answer with its citations."""
         data = await self.provider.post_json(
@@ -60,6 +61,7 @@ class AssistantService(CloudService):
                 "messages": messages,
                 "mode": mode,
                 "max_sources": max_sources,
+                "context": context,
             },
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
@@ -74,7 +76,8 @@ class AssistantService(CloudService):
         messages: list[dict[str, str]],
         *,
         mode: str = "fast",
-        max_sources: int = 12,
+        max_sources: int = 20,
+        context: str = "",
     ) -> AsyncIterator[dict[str, Any]]:
         """Streams the server's sources, delta, and done events."""
         async for event in self.provider.post_stream(
@@ -83,6 +86,7 @@ class AssistantService(CloudService):
                 "messages": messages,
                 "mode": mode,
                 "max_sources": max_sources,
+                "context": context,
                 "stream": True,
             },
             timeout=REQUEST_TIMEOUT_SECONDS,

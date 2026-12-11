@@ -11,8 +11,8 @@ servicio es independiente y aquí aparecerán más servicios a medida que estén
 
 - [Depthmap](depthmap.md): convierte una foto en un mapa de altura en escala de grises para grabar
   con potencia variable.
-- [Asistente](assistant.md): responde preguntas sobre Rayforge basadas en el código fuente y la
-  documentación.
+- [Asistente](assistant.md): responde preguntas sobre funciones, ajustes y flujos de trabajo de
+  Rayforge.
 - [Incidencias](issues.md): abre una incidencia de GitHub con tu versión y el volcado de depuración.
 
 ## Configuración

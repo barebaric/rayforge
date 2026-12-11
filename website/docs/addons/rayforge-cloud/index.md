@@ -10,8 +10,7 @@ is self-contained, and more services will appear here as they become available.
 ## Services
 
 - [Depthmap](depthmap.md) - turn a photo into a grayscale height map for variable-power engraving.
-- [Assistant](assistant.md) - ask questions about Rayforge, with answers grounded in the source code
-  and documentation.
+- [Assistant](assistant.md) - ask about Rayforge features, settings, and workflows.
 - [Issues](issues.md) - open a GitHub issue with your version and debug dump.
 
 ## Setup

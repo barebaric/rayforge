@@ -23,9 +23,12 @@ aplicación. Puede investigar la información antes de responder.
 2. Escribe tu pregunta y pulsa Intro o el botón de destello.
 3. Lee la respuesta. Despliega **Pensando** para ver los pasos de investigación.
 4. Usa el botón de borrar en la esquina superior derecha para empezar una conversación nueva.
+5. Mientras se genera una respuesta, pulsa **Escape** o el botón de detener para cancelarla.
 
 El asistente conoce Rayforge en sí, no el contenido de tu documento o selección actual. Responde
-desde la documentación y el comportamiento de la aplicación.
+desde la documentación y el comportamiento de la aplicación. Para responder con precisión, también
+recibe tu versión de Rayforge, la configuración actual y los últimos 100 mensajes del registro. Las
+claves de API y de licencia se eliminan antes del envío.
 
 ## Límites
 
