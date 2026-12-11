@@ -1,0 +1,142 @@
+# Translations for the AI Depth addon.
+# Run pybabel or msgmerge to update; .mo files are built at install.
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "%s (depth)"
+msgstr ""
+
+msgid "AI Depth Map"
+msgstr ""
+
+msgid "AI Depth Map Generated"
+msgstr ""
+
+msgid "AI Depth Settings"
+msgstr ""
+
+msgid "Add Depth Map"
+msgstr ""
+
+msgid "Added %s"
+msgstr ""
+
+msgid "Bright areas become the deepest cuts."
+msgstr ""
+
+msgid ""
+"Bring out surface detail. Turn off to keep the model's own depth range, "
+"which is flatter but strictly faithful."
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Checking..."
+msgstr ""
+
+msgid "Connected. Plan: %(plan)s. Used %(used)s of %(total)s today."
+msgstr ""
+
+msgid "Conversion failed: %s"
+msgstr ""
+
+msgid "Converting %s"
+msgstr ""
+
+msgid "Could not add the result: %s"
+msgstr ""
+
+msgid "Could not connect: %s"
+msgstr ""
+
+msgid "Could not reach the depth server at %s."
+msgstr ""
+
+msgid ""
+"Daily limit reached. You can convert %(count)s images per day; try again "
+"tomorrow."
+msgstr ""
+
+msgid "Depth"
+msgstr ""
+
+msgid "Detail"
+msgstr ""
+
+msgid "Enhance Relief"
+msgstr ""
+
+msgid "Enhancement Strength"
+msgstr ""
+
+msgid "Enter an API key first."
+msgstr ""
+
+msgid "Generate"
+msgstr ""
+
+msgid "Generate Depth Map"
+msgstr ""
+
+msgid "Generate Depth Map..."
+msgstr ""
+
+msgid "Generating depth map..."
+msgstr ""
+
+msgid "Higher lifts more relief, and more noise."
+msgstr ""
+
+msgid "Invert"
+msgstr ""
+
+msgid "Network error: %s"
+msgstr ""
+
+msgid "No API key configured. Add one under Settings - AI Depth."
+msgstr ""
+
+msgid ""
+"Pixels the model works at. Higher keeps finer surface detail and costs more "
+"time."
+msgstr ""
+
+msgid "Resolution"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "The API key was rejected. Check it under Settings - AI Depth."
+msgstr ""
+
+msgid "The depth server had a problem: %s"
+msgstr ""
+
+msgid "The depth server took too long to respond."
+msgstr ""
+
+msgid "The image is too large for the server."
+msgstr ""
+
+msgid "The server is busy. Try again in a few seconds."
+msgstr ""
+
+msgid "The server rejected the image."
+msgstr ""
+
+msgid "This API key is not allowed to use depth maps."
+msgstr ""
+
+msgid "This part cannot be converted: %s"
+msgstr ""
+
+msgid "Unexpected server response (HTTP %s)."
+msgstr ""
+
+msgid "a limited number of"
+msgstr ""
