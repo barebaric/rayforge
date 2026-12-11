@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from ...context import get_context
 from . import AIServiceError
-from .provider import ChatMessage
+from .provider import AICapability, ChatMessage
 
 if TYPE_CHECKING:
     from ...context import RayforgeContext
@@ -209,7 +209,10 @@ __all__ = ["is_ai_configured", "lookup_machine_specs"]
 
 
 def is_ai_configured(context: Optional["RayforgeContext"] = None) -> bool:
-    """Return True when a default AI provider is enabled."""
+    """Return True when a chat-capable AI provider is enabled."""
     if context is None:
         context = get_context()
-    return context.ai_service.get_provider() is not None
+    return (
+        context.ai_service.get_provider(capability=AICapability.CHAT)
+        is not None
+    )
