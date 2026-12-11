@@ -487,6 +487,13 @@ class AssistantPanel(Gtk.Box):
                 self._answer_text.append("\n\n" + _("Cancelled."))
             self._placeholder_active = False
             self._flush_answer()
+            if (
+                self._answer_bubble is not None
+                and self._answer_body is not None
+            ):
+                self._add_footer(
+                    self._answer_bubble, self._answer_body, datetime.now()
+                )
 
     @staticmethod
     def _cancel_remote(service: AssistantService, request_key: str) -> None:
