@@ -94,7 +94,8 @@ def register_activations(activation_registry):
 
 
 def on_activate(context):
-    # context.reason is one of STARTUP, ENABLED.
+    # context.reason is one of STARTUP, ENABLED, TIER_CHANGED.
+    # context.tier is the resolved licence tier, or "".
     if context.reason is ActivationReason.ENABLED:
         settings_page = ...
         show_setup_dialog(settings_page)

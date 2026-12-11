@@ -24,9 +24,13 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw
 
+from rayforge.core.addon_mgr.addon import AddonTier
+from rayforge.ui_gtk.addon_manager import link as addon_link
 from rayforge.ui_gtk.addon_manager.link import (
     _LINK_PREFIX,
+    AddonPurchaseButton,
     AddonSettingsLink,
+    open_purchase_page,
 )
 
 ADDON = "aicloud"
@@ -92,3 +96,67 @@ def test_the_root_window_is_used_when_no_parent_is_given():
     link = AddonSettingsLink(ADDON)
     window.set_child(link)
     assert link._root_window() is window
+
+
+class TestAddonPurchaseButton:
+    """Rayforge decides whether a purchase is offered at all."""
+
+    def _button(self, monkeypatch, tier):
+        monkeypatch.setattr(addon_link, "upgrade_tier_for", lambda _n: tier)
+        return AddonPurchaseButton("my_addon")
+
+    def test_a_purchasable_tier_shows_the_button(self, monkeypatch):
+        tier = AddonTier(
+            id="pro",
+            name="Pro",
+            purchase_url="https://example.com/buy",
+        )
+        button = self._button(monkeypatch, tier)
+        assert button.get_visible() is True
+        label = button.get_label()
+        assert label is not None
+        assert "Pro" in label
+        assert button.purchase_url == "https://example.com/buy"
+
+    def test_no_upgrade_means_no_button(self, monkeypatch):
+        """The case purchase_url being empty exists to produce."""
+        button = self._button(monkeypatch, None)
+        assert button.get_visible() is False
+        assert button.purchase_url == ""
+
+    def test_clicking_opens_the_tier_url(self, monkeypatch):
+        opened = []
+
+        tier = AddonTier(id="pro", purchase_url="https://example.com/buy")
+        monkeypatch.setattr(addon_link, "upgrade_tier_for", lambda _n: tier)
+        monkeypatch.setattr(addon_link.webbrowser, "open", opened.append)
+
+        button = AddonPurchaseButton("my_addon")
+        button._on_clicked(button)
+        assert opened == ["https://example.com/buy"]
+
+    def test_clicking_without_a_url_does_nothing(self, monkeypatch):
+        opened = []
+
+        monkeypatch.setattr(addon_link, "upgrade_tier_for", lambda _n: None)
+        monkeypatch.setattr(addon_link.webbrowser, "open", opened.append)
+
+        button = AddonPurchaseButton("my_addon")
+        button._on_clicked(button)
+        assert opened == []
+
+
+class TestOpenPurchasePage:
+    def test_reports_when_there_is_nothing_to_buy(self, monkeypatch):
+        monkeypatch.setattr(addon_link, "upgrade_tier_for", lambda _n: None)
+        assert open_purchase_page("my_addon") is False
+
+    def test_opens_the_url_when_there_is(self, monkeypatch):
+        opened = []
+
+        tier = AddonTier(id="pro", purchase_url="https://example.com/buy")
+        monkeypatch.setattr(addon_link, "upgrade_tier_for", lambda _n: tier)
+        monkeypatch.setattr(addon_link.webbrowser, "open", opened.append)
+
+        assert open_purchase_page("my_addon") is True
+        assert opened == ["https://example.com/buy"]

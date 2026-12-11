@@ -139,6 +139,18 @@ The default is `stable`; omit the field for stable addons.
 maturity: experimental
 ```
 
+### `default_state`
+
+Whether the addon is enabled the first time Rayforge sees it. The default is `enabled`; use
+`disabled` for an addon a user should opt into, such as one that adds a whole new workflow.
+
+```yaml
+default_state: "disabled"
+```
+
+The user's choice always wins: once someone enables or disables the addon, that state is stored and
+`default_state` no longer applies.
+
 ### `long_description`
 
 A longer description of your addon (at most 2000 characters), written in Markdown. It is shown in
@@ -297,18 +309,52 @@ license:
 
 ### Checking License Status in Code
 
-In your addon code, you can check if a license is valid:
+Ask the addon manager which tier is active. It returns the highest declared tier whose licence
+validates, falling back to the first tier:
 
 ```python
 @hookimpl
-def rayforge_init(context):
-    if context.license_validator:
-        # Check if user has a valid license for your product
-        is_valid = context.license_validator.is_product_valid("your_product_id")
-        if not is_valid:
-            # Optionally show a message or limit functionality
-            logger.warning("License not found - some features disabled")
+def register_activations(activation_registry):
+    activation_registry.register("my_addon", _on_activate)
+
+
+def _on_activate(context):
+    # context.tier is the resolved tier id, e.g. "free" or "pro".
+    if context.tier != "pro":
+        logger.info("Running in the free tier")
 ```
+
+## Tiers
+
+A paid addon can either be blocked until it is licensed (`required: true`, above) or ship usable for
+free and unlock more when purchased. Use `tiers` for the second shape.
+
+```yaml
+license:
+  name: BSL-1.1
+  tiers:
+    - id: free
+      name: "Free"
+    - id: pro
+      name: "Pro"
+      purchase_url: https://gum.co/my-addon
+      product_ids:
+        - "abc123def456"
+```
+
+The **first** tier is the default and must not require a purchase: an addon with `tiers` always
+loads. An addon at a higher tier reports that tier id to its activation callback as `context.tier`;
+the addon manager’s `get_active_tier()` exposes it for later queries.
+
+:::warning
+
+A tier is read from a local manifest, so it is a **UI hint, not a security boundary**. A user can
+edit the YAML, and a patched client can claim any tier. Never let a tier unlock something a server
+delivers — have the server verify the purchase itself and enforce its own limits. For a worked
+example, see the AI Cloud depth addon, whose server validates a Gumroad key and raises the API key's
+limits accordingly.
+
+:::
 
 ## Validation Rules
 
