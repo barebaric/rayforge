@@ -139,6 +139,7 @@ module.exports = {
             'addons/rayforge-cloud/depthmap',
             'addons/rayforge-cloud/assistant',
             'addons/rayforge-cloud/issues',
+            'addons/rayforge-cloud/privacy',
           ],
         },
       ],

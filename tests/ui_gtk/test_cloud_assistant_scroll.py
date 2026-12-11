@@ -3,9 +3,14 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import sys
 import time
+import types
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -18,8 +23,40 @@ if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk
-from raycloud.services.assistant.panel import AssistantPanel
+gi.require_version("Graphene", "1.0")
+from gi.repository import GLib, Graphene, Gtk
+
+_ADDON_ROOT = (
+    Path(__file__).parents[2]
+    / "rayforge"
+    / "builtin_addons"
+    / "rayforge-addon-cloud"
+)
+_ROOT_NS = "rayforge_addons"
+_ADDON_NS = f"{_ROOT_NS}.raycloud"
+_INNER_PKG = f"{_ADDON_NS}.raycloud"
+
+
+def _load_addon_module(name: str):
+    """Load a module under the addon manager's synthetic namespace."""
+    if _ROOT_NS not in sys.modules:
+        root = types.ModuleType(_ROOT_NS)
+        root.__path__ = []
+        root.__package__ = _ROOT_NS
+        sys.modules[_ROOT_NS] = root
+    if _ADDON_NS not in sys.modules:
+        addon = types.ModuleType(_ADDON_NS)
+        addon.__path__ = [str(_ADDON_ROOT)]
+        addon.__package__ = _ADDON_NS
+        sys.modules[_ADDON_NS] = addon
+    return importlib.import_module(f"{_INNER_PKG}.{name}")
+
+
+_panel_module = _load_addon_module("services.assistant.panel")
+AssistantPanel = _panel_module.AssistantPanel
+_quota = _load_addon_module("quota")
+QuotaReport = _quota.QuotaReport
+QuotaResource = _quota.QuotaResource
 
 pytestmark = pytest.mark.ui
 
@@ -33,7 +70,7 @@ def _pump(seconds: float = 0.2) -> None:
         time.sleep(0.005)
 
 
-def _bottom(panel: AssistantPanel) -> float:
+def _bottom(panel) -> float:
     adjustment = panel._scrolled.get_vadjustment()
     return adjustment.get_upper() - adjustment.get_page_size()
 
@@ -54,7 +91,7 @@ def panel():
     _pump(0.1)
 
 
-def _fill(panel: AssistantPanel) -> None:
+def _fill(panel) -> None:
     for _ in range(30):
         panel._bubble("assistant", "filler line\n" * 4)
     _pump()
@@ -105,3 +142,56 @@ def test_folding_thinking_keeps_following_the_answer(panel):
     _pump()
     assert panel._auto_scroll
     assert abs(adjustment.get_value() - _bottom(panel)) < 2
+
+
+def test_footer_is_scrolled_into_view(panel):
+    panel._ensure_answer_bubble()
+    panel._append_answer("answer line\n" * 200)
+    panel._flush_answer()
+    quota = QuotaReport(
+        plan="free",
+        resources={
+            "requests": QuotaResource(
+                service="assistant",
+                resource="requests",
+                used=2,
+                limit=20,
+                resets_at="2026-12-12T00:00:00+00:00",
+                retry_after=100,
+            )
+        },
+    )
+    assert panel._answer_bubble is not None
+    assert panel._answer_body is not None
+    panel._add_footer(
+        panel._answer_bubble,
+        panel._answer_body,
+        datetime.now(),
+        quota,
+    )
+    panel._scroll_to_end()
+    _pump(0.3)
+
+    adjustment = panel._scrolled.get_vadjustment()
+    bottom = adjustment.get_upper() - adjustment.get_page_size()
+    assert abs(adjustment.get_value() - bottom) < 2
+    footer = panel._answer_bubble.get_last_child()
+    assert footer is not None
+    ok, point = footer.compute_point(
+        panel._scrolled, Graphene.Point().init(0.0, 0.0)
+    )
+    assert ok
+    assert point.y < adjustment.get_page_size()
+
+
+def test_first_send_asks_for_consent(panel, ui_context_initializer):
+    panel._entry.set_text("hello")
+    panel._send_question = MagicMock()
+    with patch.object(_panel_module.Adw, "AlertDialog") as dialog_cls:
+        dialog = dialog_cls.return_value
+        panel._on_send()
+        panel._send_question.assert_not_called()
+        on_response = dialog.connect.call_args.args[1]
+        on_response(dialog, "agree")
+        panel._send_question.assert_called_once_with("hello")
+    assert ui_context_initializer.config.has_consented_raycloud_assistant

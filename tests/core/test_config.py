@@ -408,3 +408,22 @@ class TestSidebar:
         restored = Config.from_dict({}, get_machine_by_id=lambda mid: None)
         assert restored.sidebar_visible is True
         assert restored.sidebar_width == 300
+
+
+class TestRaycloudAssistantConsent:
+    def test_unanswered_is_not_consented(self):
+        assert Config().has_consented_raycloud_assistant is False
+
+    def test_accept_records_a_timestamp(self):
+        config = Config()
+        config.set_raycloud_assistant_consent()
+        assert config.has_consented_raycloud_assistant is True
+        assert config.raycloud_assistant_consent_date
+
+    def test_round_trip(self):
+        config = Config()
+        config.set_raycloud_assistant_consent()
+        restored = Config.from_dict(
+            config.to_dict(), get_machine_by_id=lambda mid: None
+        )
+        assert restored.has_consented_raycloud_assistant is True

@@ -16,8 +16,9 @@ from concurrent.futures import Future
 from datetime import datetime, timedelta
 from gettext import gettext as _
 
-from gi.repository import Gdk, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
+from rayforge.context import get_context
 from rayforge.core.ai.provider import ChatMessage
 from rayforge.shared.tasker import task_mgr
 from rayforge.ui_gtk.icons import get_icon
@@ -39,6 +40,8 @@ MAX_HISTORY_CHARS = 7_000
 AVATAR_GAP = timedelta(minutes=5)
 #: Coalesce streaming Markdown re-renders to keep the UI responsive.
 MARKDOWN_UPDATE_MS = 80
+#: Let the footer reach the scrollable height before following it.
+FOOTER_SCROLL_MS = 50
 #: Inset the bubble on the side away from its avatar.
 BUBBLE_SIDE_MARGIN = 50
 _CITATION_RE = re.compile(
@@ -156,6 +159,7 @@ class AssistantPanel(Gtk.Box):
         self._auto_scroll = True
         self._scrolling_to_bottom = False
         self._scroll_scheduled = False
+        self._footer_scroll_scheduled = False
         adjustment = self._scrolled.get_vadjustment()
         self._last_scroll_value = adjustment.get_value()
         self._last_scroll_upper = adjustment.get_upper()
@@ -321,6 +325,7 @@ class AssistantPanel(Gtk.Box):
             time_label.add_css_class("dim-label")
             time_label.add_css_class("caption")
             body.append(time_label)
+            self._reveal_footer()
             return
 
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -343,6 +348,21 @@ class AssistantPanel(Gtk.Box):
         time_label.add_css_class("caption")
         footer.append(time_label)
         bubble.append(footer)
+        self._reveal_footer()
+
+    def _reveal_footer(self) -> None:
+        """Follows the footer after it has changed the content height."""
+        if not self._auto_scroll or self._footer_scroll_scheduled:
+            return
+        self._footer_scroll_scheduled = True
+        GLib.timeout_add(FOOTER_SCROLL_MS, self._scroll_after_footer)
+
+    def _scroll_after_footer(self) -> bool:
+        self._footer_scroll_scheduled = False
+        if not self._auto_scroll:
+            return GLib.SOURCE_REMOVE
+        self._scroll_scheduled = False
+        return self._scroll_to_bottom()
 
     def _is_at_bottom(self) -> bool:
         adjustment = self._scrolled.get_vadjustment()
@@ -429,7 +449,50 @@ class AssistantPanel(Gtk.Box):
         text = self._entry.get_text().strip()
         if not text:
             return
+        if not get_context().config.has_consented_raycloud_assistant:
+            self._ask_for_consent(text)
+            return
+        self._send_question(text)
 
+    def _ask_for_consent(self, text: str) -> None:
+        """Shows the first-use privacy notice before sending anything."""
+        notice = Gtk.Label(
+            label=_(
+                "By using the assistant you agree to sending the "
+                '<a href="https://rayforge.org/docs/troubleshooting/debug">'
+                "debug information</a> to Rayforge Cloud, along with "
+                "anything you include in the message to the assistant."
+                "\n\nAssistant messages may be analyzed using AI to "
+                "improve future releases of Rayforge."
+            ),
+            use_markup=True,
+            wrap=True,
+            max_width_chars=60,
+            halign=Gtk.Align.START,
+            margin_top=12,
+        )
+        dialog = Adw.AlertDialog()
+        dialog.set_heading(_("Before You Use the Assistant"))
+        dialog.set_extra_child(notice)
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("agree", _("Agree"))
+        dialog.set_response_appearance(
+            "agree", Adw.ResponseAppearance.SUGGESTED
+        )
+        dialog.set_default_response("agree")
+        dialog.set_close_response("cancel")
+
+        def on_response(dialog, response_id):
+            if response_id == "agree":
+                get_context().config.set_raycloud_assistant_consent()
+                self._send_question(text)
+            dialog.close()
+
+        dialog.connect("response", on_response)
+        root = self.get_root()
+        dialog.present(root if isinstance(root, Gtk.Window) else None)
+
+    def _send_question(self, text: str) -> None:
         self._entry.set_text("")
         self._entry.grab_focus()
         message = ChatMessage(role="user", content=text)

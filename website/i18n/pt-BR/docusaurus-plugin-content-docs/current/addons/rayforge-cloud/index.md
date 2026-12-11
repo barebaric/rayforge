@@ -15,6 +15,7 @@ serviço é independente, e novos serviços aparecerão aqui à medida que estiv
   do Rayforge.
 - [Problemas](issues.md) - envia um relatório de problema e, opcionalmente, um pacote de depuração.
   Planejado.
+- [Privacidade](privacy.md) - quais dados o Rayforge Cloud recebe e como são usados.
 
 ## Configuração
 

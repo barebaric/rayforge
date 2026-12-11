@@ -77,7 +77,6 @@ include = [
     "rayforge/builtin_addons/*",
     "rayforge/private_addons/*",
 ]
-extraPaths = ["rayforge/builtin_addons/rayforge-addon-cloud"]
 
 [tool.mypy]
 mypy_path = "stubs"

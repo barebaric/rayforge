@@ -275,6 +275,36 @@ class AddonLicense:
 
 
 @dataclass
+class AddonConsent:
+    """A privacy notice an addon must show before it is enabled."""
+
+    text: str = ""
+    url: str = ""
+
+    @classmethod
+    def from_dict(
+        cls, data: dict[str, Any] | None
+    ) -> Optional["AddonConsent"]:
+        """Creates an AddonConsent from a dictionary, or None if empty."""
+        if not isinstance(data, dict):
+            return None
+        text = str(data.get("text") or "").strip()
+        url = str(data.get("url") or "").strip()
+        if not text and not url:
+            return None
+        return cls(text=text, url=url)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Converts the consent notice to a dictionary."""
+        result = {}
+        if self.text:
+            result["text"] = self.text
+        if self.url:
+            result["url"] = self.url
+        return result
+
+
+@dataclass
 class AddonProvides:
     """
     Defines what the addon provides to the system.
@@ -312,6 +342,7 @@ class AddonMetadata:
     display_name: str = ""
     requires: list[str] = field(default_factory=list)
     license: AddonLicense | None = None
+    consent: AddonConsent | None = None
     version_entries: list[dict[str, Any]] = field(default_factory=list)
     default_state: str = "enabled"
     maturity: AddonMaturity = AddonMaturity.STABLE
@@ -343,6 +374,8 @@ class AddonMetadata:
             result["version"] = None
         if self.license:
             result["license"] = self.license.to_dict()
+        if self.consent:
+            result["consent"] = self.consent.to_dict()
         if isinstance(self.maturity, AddonMaturity):
             result["maturity"] = self.maturity.name.lower()
         return result
@@ -398,6 +431,7 @@ class AddonMetadata:
             api_version=data.get("api_version", PLUGIN_API_VERSION),
             requires=requires,
             license=AddonLicense.from_dict(data.get("license")),
+            consent=AddonConsent.from_dict(data.get("consent")),
             version_entries=version_entries,
             default_state=data.get("default_state", "enabled"),
             maturity=parse_maturity(data.get("maturity")),
@@ -585,6 +619,7 @@ class Addon:
                 api_version=data.get("api_version", PLUGIN_API_VERSION),
                 requires=requires,
                 license=AddonLicense.from_dict(data.get("license")),
+                consent=AddonConsent.from_dict(data.get("consent")),
                 default_state=default_state,
                 maturity=parse_maturity(data.get("maturity")),
                 long_description=data.get("long_description", ""),

@@ -141,3 +141,43 @@ class TestRequestKey:
         monkeypatch.setattr(provider, "post_json", post_json)
         with pytest.raises(CloudServiceError):
             await provider.request_key()
+
+
+class TestStreamParsing:
+    def test_event_line_names_the_next_payload(self):
+        from raycloud.provider import _parse_stream_line
+
+        event, parsed = _parse_stream_line(b"event: delta\n", "")
+        assert event == "delta"
+        assert parsed is None
+
+        event, parsed = _parse_stream_line(b'data: {"text": "hi"}\n', event)
+        assert event == ""
+        assert parsed == {"event": "delta", "data": {"text": "hi"}}
+
+    def test_payload_without_event_is_a_message(self):
+        from raycloud.provider import _parse_stream_line
+
+        _event, parsed = _parse_stream_line(b"data: {}\n", "")
+        assert parsed == {"event": "message", "data": {}}
+
+    def test_invalid_json_is_reported(self):
+        from raycloud.provider import _parse_stream_line
+
+        with pytest.raises(CloudServiceError):
+            _parse_stream_line(b"data: nope\n", "")
+
+    @pytest.mark.asyncio
+    async def test_parse_events_reads_a_line_stream(self):
+        from raycloud.provider import CloudProvider
+
+        async def lines():
+            yield b": keepalive\n"
+            yield b"event: delta\n"
+            yield b'data: {"text": "hi"}\n'
+            yield b"\n"
+
+        events = [
+            event async for event in CloudProvider._parse_events(lines())
+        ]
+        assert events == [{"event": "delta", "data": {"text": "hi"}}]

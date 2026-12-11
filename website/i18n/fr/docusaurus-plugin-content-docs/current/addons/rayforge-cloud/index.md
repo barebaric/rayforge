@@ -15,6 +15,7 @@ chaque service est autonome, et d'autres services apparaîtront ici au fur et à
   travail de Rayforge.
 - [Problèmes](issues.md) : envoie un rapport de problème et, facultativement, un paquet de débogage.
   Prévu.
+- [Confidentialité](privacy.md) : quelles données Rayforge Cloud reçoit et comment elles sont
 
 ## Configuration
 

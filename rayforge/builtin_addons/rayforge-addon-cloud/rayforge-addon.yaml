@@ -22,6 +22,10 @@ screenshots:
   - website/static/screenshots/addon-cloud-depthmap.webp
   - website/static/screenshots/addon-cloud-assistant.webp
 api_version: 27
+default_state: "disabled"
+consent:
+  text: "Rayforge Cloud sends the messages you enter, the app version, and the debug information shown in the assistant to the Rayforge Cloud server. Assistant messages may be analyzed using AI to improve future releases of Rayforge. By enabling the addon you agree to the privacy policy."
+  url: "https://rayforge.org/docs/addons/rayforge-cloud/privacy"
 author:
   name: "Samuel Abels"
   email: "noreply@rayforge.org"

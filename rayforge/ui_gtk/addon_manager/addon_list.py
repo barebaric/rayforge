@@ -16,6 +16,7 @@ from ..icons import get_icon
 from ..shared.preferences_group import PreferencesGroupWithButton
 from .addon_detail_dialog import AddonDetailDialog
 from .addon_dialog import AddonRegistryDialog
+from .consent_dialog import AddonConsentDialog
 from .experimental_dialog import ExperimentalAddonDialog
 from .license_dialog import LicenseRequiredDialog
 
@@ -376,10 +377,10 @@ class AddonListWidget(PreferencesGroupWithButton):
 
         if enable:
             addon = am.get_installed_addon(addon_name)
-            if addon and addon.metadata.maturity == AddonMaturity.EXPERIMENTAL:
-                self._confirm_enable_experimental(addon_name, addon)
+            if addon and addon.metadata.consent:
+                self._confirm_enable_consent(addon_name, addon)
             else:
-                self._enable_addon(addon_name)
+                self._continue_enable(addon_name, addon)
         else:
             can_disable, reason = am.can_disable(addon_name)
             if not can_disable:
@@ -407,6 +408,30 @@ class AddonListWidget(PreferencesGroupWithButton):
                     )
 
             self.populate_addons()
+
+    def _confirm_enable_consent(self, addon_name: str, addon: Addon):
+        """Asks for the addon's privacy notice before enabling it."""
+        consent = addon.metadata.consent
+        if consent is None:
+            self._continue_enable(addon_name, addon)
+            return
+        display_name = addon.metadata.display_name or addon.metadata.name
+        dialog = AddonConsentDialog(
+            addon_name=display_name,
+            text=consent.text,
+            url=consent.url,
+            on_enable=lambda: self._continue_enable(addon_name, addon),
+            on_cancel=self.populate_addons,
+        )
+        root = cast(Gtk.Window, self.get_root())
+        dialog.present(root)
+
+    def _continue_enable(self, addon_name: str, addon: Addon | None):
+        """Continues enabling after any required consent was given."""
+        if addon and addon.metadata.maturity == AddonMaturity.EXPERIMENTAL:
+            self._confirm_enable_experimental(addon_name, addon)
+        else:
+            self._enable_addon(addon_name)
 
     def _confirm_enable_experimental(self, addon_name: str, addon: Addon):
         """Ask for confirmation before enabling an experimental addon."""

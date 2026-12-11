@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterable, AsyncIterator, Mapping
 from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any
@@ -77,6 +77,26 @@ def _error_message(status: int, body: Any) -> str:
             detail or f"HTTP {status}"
         )
     return detail or _("Unexpected server response (HTTP %s).") % status
+
+
+def _parse_stream_line(
+    raw: bytes, event: str
+) -> tuple[str, dict[str, Any] | None]:
+    """Parses one server-sent event line."""
+    line = raw.decode("utf-8", "replace").rstrip("\r\n")
+    if not line or line.startswith(":"):
+        return event, None
+    if line.startswith("event:"):
+        return line[6:].strip(), None
+    if not line.startswith("data:"):
+        return event, None
+    try:
+        data = json.loads(line[5:].strip())
+    except json.JSONDecodeError as error:
+        raise CloudServiceError(
+            _("The server returned an invalid stream.")
+        ) from error
+    return "", {"event": event or "message", "data": data}
 
 
 def _decode_body(content: bytes) -> Any:
@@ -222,6 +242,12 @@ class CloudProvider:
         if not self.settings.api_key:
             raise CloudServiceError(_("No API key configured."))
 
+        async for event in self._stream_events(path, payload, timeout):
+            yield event
+
+    async def _stream_events(
+        self, path: str, payload: Any, timeout: int
+    ) -> AsyncIterator[dict[str, Any]]:
         timeout_obj = aiohttp.ClientTimeout(total=timeout)
         try:
             async with (
@@ -233,31 +259,9 @@ class CloudProvider:
                 ) as response,
             ):
                 self._active_stream = response
-                if response.status != 200:
-                    content = await response.read()
-                    body = _decode_body(content)
-                    raise CloudServiceError(
-                        _error_message(response.status, body)
-                    )
-                event = ""
-                async for raw in response.content:
-                    line = raw.decode("utf-8", "replace").rstrip("\r\n")
-                    if not line or line.startswith(":"):
-                        continue
-                    if line.startswith("event:"):
-                        event = line[6:].strip()
-                        continue
-                    if not line.startswith("data:"):
-                        continue
-                    try:
-                        data = json.loads(line[5:].strip())
-                    except json.JSONDecodeError as error:
-                        raise CloudServiceError(
-                            _("The server returned an invalid stream.")
-                        ) from error
-                    name = event or "message"
-                    event = ""
-                    yield {"event": name, "data": data}
+                await self._check_stream_response(response)
+                async for event in self._parse_events(response.content):
+                    yield event
         except aiohttp.ClientError as error:
             logger.warning("Cloud stream unreachable: %s", error)
             raise CloudServiceError(
@@ -270,6 +274,23 @@ class CloudProvider:
             ) from error
         finally:
             self._active_stream = None
+
+    @staticmethod
+    async def _check_stream_response(response: aiohttp.ClientResponse) -> None:
+        if response.status == 200:
+            return
+        body = _decode_body(await response.read())
+        raise CloudServiceError(_error_message(response.status, body))
+
+    @staticmethod
+    async def _parse_events(
+        content: AsyncIterable[bytes],
+    ) -> AsyncIterator[dict[str, Any]]:
+        event = ""
+        async for raw in content:
+            event, parsed = _parse_stream_line(raw, event)
+            if parsed is not None:
+                yield parsed
 
     async def delete(self, path: str) -> None:
         """Performs an authenticated DELETE request."""

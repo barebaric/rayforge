@@ -6,6 +6,7 @@ Usage: pixi run screenshot addon:cloud:assistant
 
 import logging
 import time
+from datetime import datetime
 
 from utils import (
     get_target,
@@ -16,6 +17,7 @@ from utils import (
     wait_for_settled,
 )
 
+from rayforge.context import get_context
 from rayforge.uiscript import app, win
 
 logger = logging.getLogger(__name__)
@@ -32,9 +34,27 @@ def main():
         return
 
     def show_assistant():
+        get_context().addon_mgr.enable_addon("raycloud")
         shown = win.show_bottom_panel_item("assistant")
         full_height = win.vertical_paned.get_height()
-        win.vertical_paned.set_position(full_height - 360)
+        win.vertical_paned.set_position(full_height - 420)
+
+        item = win.bottom_panel.dock_layout.get_item("assistant")
+        panel = item.widget if item is not None else None
+        if panel is not None:
+            question = "How do I change the color of my laser operations?"
+            answer = (
+                "Open **Machine Settings → Heads** and choose the color "
+                "for the operation. The layer list and the canvas use "
+                "that color as soon as you close the dialog.\n\n"
+                "You can also change the default colors under "
+                "**Settings → Appearance → Operation Colors**."
+            )
+            panel._sent_at = datetime.now()
+            bubble, body, _label = panel._bubble("user", question)
+            panel._add_footer(bubble, body, panel._sent_at)
+            panel._ensure_answer_bubble()
+            panel._on_answer((answer, None))
         return shown
 
     if not run_on_main_thread(show_assistant):

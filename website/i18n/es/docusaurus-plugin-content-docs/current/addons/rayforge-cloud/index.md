@@ -15,6 +15,7 @@ servicio es independiente y aquí aparecerán más servicios a medida que estén
   Rayforge.
 - [Incidencias](issues.md): envía un informe de incidencia y, opcionalmente, un paquete de
   depuración. Previsto.
+- [Privacidad](privacy.md): qué datos recibe Rayforge Cloud y cómo se utilizan.
 
 ## Configuración
 
