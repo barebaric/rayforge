@@ -379,3 +379,9 @@ msgstr "Надсилання звіту..."
 
 msgid "Thinking"
 msgstr "Міркування"
+
+msgid "Thinking..."
+msgstr "Міркую..."
+
+msgid "Cancelled."
+msgstr "Скасовано."

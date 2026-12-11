@@ -123,6 +123,7 @@ class AssistantPanel(Gtk.Box):
         self._answer_body: Gtk.Box | None = None
         self._answer_text: list[str] = []
         self._markdown_scheduled = False
+        self._placeholder_active = False
         self._last_bubble_at: datetime | None = None
         self._last_role = ""
         self._pending_user: ChatMessage | None = None
@@ -364,6 +365,10 @@ class AssistantPanel(Gtk.Box):
         self._answer_body = None
         self._answer_text = []
         self._markdown_scheduled = False
+        self._placeholder_active = True
+        self._ensure_answer_bubble()
+        if self._answer_view is not None:
+            self._answer_view.set_text(_("Thinking..."))
         self._cancel_requested = False
         self._request_id += 1
         request_id = self._request_id
@@ -476,7 +481,11 @@ class AssistantPanel(Gtk.Box):
         if self._reasoning_expander is not None:
             self._reasoning_expander.set_expanded(False)
         if self._answer_view is not None:
-            self._answer_text.append("\n\n" + _("Cancelled."))
+            if self._placeholder_active and not self._answer_text:
+                self._answer_text = [_("Cancelled.")]
+            else:
+                self._answer_text.append("\n\n" + _("Cancelled."))
+            self._placeholder_active = False
             self._flush_answer()
 
     @staticmethod
@@ -525,6 +534,7 @@ class AssistantPanel(Gtk.Box):
 
     def _append_reasoning(self, text: str) -> None:
         self._ensure_answer_bubble()
+        self._clear_placeholder()
         if self._reasoning_expander is None:
             self._reasoning_expander = Gtk.Expander(label=_("Thinking"))
             title = self._reasoning_expander.get_label_widget()
@@ -551,10 +561,17 @@ class AssistantPanel(Gtk.Box):
 
     def _append_answer(self, text: str) -> None:
         self._ensure_answer_bubble()
+        self._clear_placeholder()
         self._answer_text.append(text)
         if not self._markdown_scheduled:
             self._markdown_scheduled = True
             GLib.timeout_add(MARKDOWN_UPDATE_MS, self._flush_answer)
+
+    def _clear_placeholder(self) -> None:
+        if self._placeholder_active:
+            self._placeholder_active = False
+            if self._answer_view is not None:
+                self._answer_view.set_text("")
 
     def _flush_answer(self) -> bool:
         self._markdown_scheduled = False
@@ -599,6 +616,7 @@ class AssistantPanel(Gtk.Box):
             self._reasoning_expander.set_expanded(False)
         if not answer:
             answer = _("The answer was empty.")
+        self._placeholder_active = False
         self._answer_text = [answer]
         self._flush_answer()
         if self._answer_bubble is not None and self._answer_body is not None:
@@ -651,6 +669,7 @@ class AssistantPanel(Gtk.Box):
         self._answer_body = None
         self._answer_text = []
         self._markdown_scheduled = False
+        self._placeholder_active = False
         self._pending_user = None
         bubble, body, _label = self._bubble(
             "assistant",

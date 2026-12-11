@@ -379,3 +379,9 @@ msgstr "Envoi du rapport..."
 
 msgid "Thinking"
 msgstr "Réflexion"
+
+msgid "Thinking..."
+msgstr "Réflexion..."
+
+msgid "Cancelled."
+msgstr "Annulé."

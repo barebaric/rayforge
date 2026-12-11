@@ -371,3 +371,9 @@ msgstr "रिपोर्ट भेजी जा रही है..."
 
 msgid "Thinking"
 msgstr "सोच"
+
+msgid "Thinking..."
+msgstr "सोच रहा है..."
+
+msgid "Cancelled."
+msgstr "रद्द किया गया।"

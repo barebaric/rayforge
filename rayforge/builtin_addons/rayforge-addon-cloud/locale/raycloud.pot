@@ -373,3 +373,11 @@ msgstr ""
 #: raycloud/services/assistant/panel.py
 msgid "Thinking"
 msgstr ""
+
+#: raycloud/services/assistant/panel.py
+msgid "Thinking..."
+msgstr ""
+
+#: raycloud/services/assistant/panel.py
+msgid "Cancelled."
+msgstr ""

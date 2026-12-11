@@ -370,3 +370,9 @@ msgstr "正在发送报告..."
 
 msgid "Thinking"
 msgstr "思考"
+
+msgid "Thinking..."
+msgstr "思考中..."
+
+msgid "Cancelled."
+msgstr "已取消。"

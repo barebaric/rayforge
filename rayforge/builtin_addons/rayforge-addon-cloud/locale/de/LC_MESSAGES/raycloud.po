@@ -381,3 +381,9 @@ msgstr "Bericht wird gesendet..."
 
 msgid "Thinking"
 msgstr "Denken"
+
+msgid "Thinking..."
+msgstr "Denkt nach..."
+
+msgid "Cancelled."
+msgstr "Abgebrochen."

@@ -380,3 +380,9 @@ msgstr "Invio segnalazione..."
 
 msgid "Thinking"
 msgstr "Pensando"
+
+msgid "Thinking..."
+msgstr "Sto pensando..."
+
+msgid "Cancelled."
+msgstr "Annullato."
