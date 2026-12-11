@@ -385,3 +385,7 @@ msgstr ""
 #: raycloud/services/assistant/panel.py
 msgid "Preparing response..."
 msgstr ""
+
+#: raycloud/services/assistant/panel.py
+msgid "Ask a question..."
+msgstr ""

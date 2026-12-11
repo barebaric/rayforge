@@ -389,3 +389,6 @@ msgstr "Cancelado."
 
 msgid "Preparing response..."
 msgstr "Preparando resposta..."
+
+msgid "Ask a question..."
+msgstr "Faça uma pergunta..."

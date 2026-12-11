@@ -380,3 +380,6 @@ msgstr "रद्द किया गया।"
 
 msgid "Preparing response..."
 msgstr "उत्तर तैयार किया जा रहा है..."
+
+msgid "Ask a question..."
+msgstr "प्रश्न पूछें..."

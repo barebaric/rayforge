@@ -388,3 +388,6 @@ msgstr "Скасовано."
 
 msgid "Preparing response..."
 msgstr "Підготовка відповіді..."
+
+msgid "Ask a question..."
+msgstr "Поставте запитання..."

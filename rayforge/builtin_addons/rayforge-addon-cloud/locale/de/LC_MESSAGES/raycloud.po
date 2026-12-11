@@ -390,3 +390,6 @@ msgstr "Abgebrochen."
 
 msgid "Preparing response..."
 msgstr "Antwort wird vorbereitet..."
+
+msgid "Ask a question..."
+msgstr "Frage stellen..."

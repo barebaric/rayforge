@@ -379,3 +379,6 @@ msgstr "已取消。"
 
 msgid "Preparing response..."
 msgstr "正在准备回复..."
+
+msgid "Ask a question..."
+msgstr "提问..."

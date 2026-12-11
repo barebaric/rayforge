@@ -120,6 +120,7 @@ class AssistantPanel(Gtk.Box):
         self._cancel_requested = False
         self._reasoning_label: Gtk.Label | None = None
         self._reasoning_expander: Gtk.Expander | None = None
+        self._reasoning_auto_folded = False
         self._reasoning_text: list[str] = []
         self._answer_view: MarkdownView | None = None
         self._answer_bubble: Gtk.Box | None = None
@@ -404,6 +405,7 @@ class AssistantPanel(Gtk.Box):
         self._add_footer(bubble, body, self._sent_at)
         self._reasoning_label = None
         self._reasoning_expander = None
+        self._reasoning_auto_folded = False
         self._reasoning_text = []
         self._answer_view = None
         self._answer_bubble = None
@@ -524,8 +526,7 @@ class AssistantPanel(Gtk.Box):
             self._request = None
         self._set_busy(False)
         self._entry.grab_focus()
-        if self._reasoning_expander is not None:
-            self._reasoning_expander.set_expanded(False)
+        self._fold_reasoning_once()
         if self._answer_view is not None:
             if self._placeholder_active and not self._answer_text:
                 self._answer_text = [_("Cancelled.")]
@@ -602,11 +603,16 @@ class AssistantPanel(Gtk.Box):
             )
             self._scroll_to_end()
 
+    def _fold_reasoning_once(self) -> None:
+        if self._reasoning_expander is None or self._reasoning_auto_folded:
+            return
+        self._reasoning_auto_folded = True
+        self._reasoning_expander.set_expanded(False)
+
     def _append_answer(self, text: str) -> None:
         self._ensure_answer_bubble()
         self._clear_placeholder()
-        if self._reasoning_expander is not None:
-            self._reasoning_expander.set_expanded(False)
+        self._fold_reasoning_once()
         self._answer_text.append(text)
         if not self._markdown_scheduled:
             self._markdown_scheduled = True
@@ -658,8 +664,7 @@ class AssistantPanel(Gtk.Box):
             self._ensure_answer_bubble()
         if answer:
             self._history.append(ChatMessage(role="assistant", content=answer))
-        if self._reasoning_expander is not None:
-            self._reasoning_expander.set_expanded(False)
+        self._fold_reasoning_once()
         if not answer:
             answer = _("The answer was empty.")
         self._placeholder_active = False
@@ -681,8 +686,7 @@ class AssistantPanel(Gtk.Box):
         self._pending_user = None
         self._set_busy(False)
         self._entry.grab_focus()
-        if self._reasoning_expander is not None:
-            self._reasoning_expander.set_expanded(False)
+        self._fold_reasoning_once()
         if (
             self._answer_bubble is not None
             and not "".join(self._answer_text).strip()
@@ -711,6 +715,7 @@ class AssistantPanel(Gtk.Box):
         self._history = []
         self._reasoning_label = None
         self._reasoning_expander = None
+        self._reasoning_auto_folded = False
         self._reasoning_text = []
         self._answer_view = None
         self._answer_bubble = None
