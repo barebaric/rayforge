@@ -732,6 +732,7 @@ class FileCmd:
                 info.name,
                 info.settings,
                 name_is_color=info.name_is_color,
+                layer_id=info.layer_id,
             )
         else:
             self._editor.step.add_default_steps_for_workflow(scratch, targets)

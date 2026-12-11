@@ -85,7 +85,9 @@ désactivé, de sorte qu'un import apporte toujours quelque chose.
 
 **Workflow** décide où vont les pièces importées. **Nouveau workflow** est la valeur par défaut :
 l’importation crée son propre workflow avec une étape par calque source, de sorte que le contenu
-importé reste séparé du reste du document. Choisir un workflow existant y ajoute toutes les pièces
+importé reste séparé du reste du document. Chaque étape est nommée d’après son opération et son
+calque, par exemple **Contour Inside** ; avec une source de couleurs, d’après l’opération et la
+couleur, par exemple **Contour #ff0000**. Choisir un workflow existant y ajoute toutes les pièces
 importées.
 
 **Ordre d'exécution** apparaît tant que **Nouveau flux de travail** est choisi, car il décrit le

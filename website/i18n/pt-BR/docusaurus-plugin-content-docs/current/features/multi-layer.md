@@ -121,7 +121,9 @@ de trabalho. As peças sempre mantêm a estrutura que o arquivo tem.
 
 Com uma origem de camadas ou de cores, o diálogo lista essas camadas com um interruptor para cada
 uma. Uma camada de origem se torna um passo, então todas as peças de uma camada são executadas
-juntas. Um fluxo de trabalho reutilizado mantém sua cor existente.
+juntas. O passo é nomeado pela sua operação e pela camada, por exemplo **Contorno Inside**; com uma
+origem de cores, pela operação e pela cor, por exemplo **Contorno #ff0000**. Um fluxo de trabalho
+reutilizado mantém sua cor existente.
 
 **Fluxo de trabalho** decide para onde vão as peças: **Novo fluxo de trabalho** cria um fluxo novo
 cujos passos seguem as camadas de origem do arquivo, e escolher um fluxo existente adiciona todas as

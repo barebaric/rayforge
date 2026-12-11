@@ -466,8 +466,8 @@ class SourceLayerInfo:
                      group and the document stage targets that group
                      rather than every part inside it.
         name_is_color: True when the layer was split by colour, so its
-                       name is the generated "Color #rrggbb" and a step
-                       can be named after the operation instead.
+                       name is the generated "Color #rrggbb" and the
+                       step carries the layer's color instead.
     """
 
     layer_id: str | None
@@ -489,7 +489,8 @@ class LayerStep:
 
     Attributes:
         layer_id: The source layer this step comes from.
-        name: The layer's name, which becomes the step's name.
+        name: The layer's name, which the step's name is built from
+              unless the layer is a color split, which uses the color.
         target_uids: The targets the step runs for, as the layer named
                      them: a group stands for its parts whenever the
                      layer covers all of them.
@@ -503,8 +504,8 @@ class LayerStep:
                    for a color-keyed import. ``None`` means the file's
                    own settings decide, through ``settings``.
         name_is_color: True when the layer's name is the generated
-                       "Color #rrggbb", so the step is named after its
-                       operation instead.
+                       "Color #rrggbb", so the step carries the layer's
+                       color instead.
     """
 
     layer_id: str

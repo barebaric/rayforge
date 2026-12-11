@@ -123,7 +123,9 @@ viennent les workflows. Les pièces conservent toujours la structure que le fich
 
 Avec une source de calques ou de couleurs, la boîte de dialogue liste ces calques avec un
 interrupteur pour chacun. Un calque source devient une étape, donc toutes les pièces d’un calque
-s’exécutent ensemble. Un workflow réutilisé conserve sa couleur existante.
+s’exécutent ensemble. L’étape est nommée d’après son opération et son calque, par exemple **Contour
+Inside** ; avec une source de couleurs, d’après l’opération et la couleur, par exemple **Contour
+#ff0000**. Un workflow réutilisé conserve sa couleur existante.
 
 **Workflow** décide où vont les pièces : **Nouveau workflow** crée un workflow dont les étapes
 suivent les calques source du fichier, et choisir un workflow existant y ajoute toutes les pièces
