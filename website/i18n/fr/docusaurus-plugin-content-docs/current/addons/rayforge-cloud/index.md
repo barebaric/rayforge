@@ -12,7 +12,7 @@ chaque service est autonome, et d'autres services apparaîtront ici au fur et à
 - [Carte de profondeur](depthmap.md) : transforme une photo en carte de hauteur en niveaux de gris
   pour la gravure à puissance variable.
 - [Assistant](assistant.md) : répond aux questions sur Rayforge à partir du code source et de la
-  documentation. Prévu.
+  documentation.
 - [Problèmes](issues.md) : envoie un rapport de problème et, facultativement, un paquet de débogage.
   Prévu.
 

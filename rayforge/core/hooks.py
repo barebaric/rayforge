@@ -557,6 +557,18 @@ class RayforgeSpecs:
         """
 
     @hookspec
+    def register_bottom_panel_items(self, bottom_panel_registry):
+        """Called to allow addons to contribute bottom-panel items.
+
+        Addons call
+        ``bottom_panel_registry.register(BottomPanelItem(...),
+        addon_name=...)``. The item carries a no-argument factory that
+        returns the widget to place in the dock.
+
+        .. versionadded:: 27
+        """
+
+    @hookspec
     def register_services(self, service_registry):
         """
         Called to allow addons to publish services for cross-addon use.

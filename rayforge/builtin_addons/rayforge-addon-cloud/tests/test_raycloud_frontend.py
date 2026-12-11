@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from raycloud import frontend
+from raycloud.services.assistant.panel import AssistantPanel
 from raycloud.settings_page import RayforgeCloudSettingsPage
 
 
@@ -18,10 +19,18 @@ class _FakeActionRegistry:
     window = None
 
     def __init__(self):
-        self.registration = None
+        self.registrations = []
 
     def register(self, **kwargs):
-        self.registration = kwargs
+        self.registrations.append(kwargs)
+
+
+class _FakePanelRegistry:
+    def __init__(self):
+        self.items = []
+
+    def register(self, item, addon_name=""):
+        self.items.append((item, addon_name))
 
 
 def test_the_settings_page_is_registered():
@@ -32,11 +41,28 @@ def test_the_settings_page_is_registered():
     assert registry.pages == [(RayforgeCloudSettingsPage, "raycloud")]
 
 
-def test_the_depth_action_is_registered():
+def test_the_service_actions_are_registered():
     registry = _FakeActionRegistry()
 
     frontend.register_actions(registry)
 
-    assert registry.registration is not None
-    assert registry.registration["action_name"] == "raycloud-generate-depth"
-    assert registry.registration["addon_name"] == "raycloud"
+    actions = {
+        registration["action_name"] for registration in registry.registrations
+    }
+    assert actions == {"raycloud-generate-depth", "raycloud-ask"}
+    assert all(
+        registration["addon_name"] == "raycloud"
+        for registration in registry.registrations
+    )
+
+
+def test_the_assistant_panel_is_registered():
+    registry = _FakePanelRegistry()
+
+    frontend.register_bottom_panel_items(registry)
+
+    assert len(registry.items) == 1
+    item, addon_name = registry.items[0]
+    assert item.name == "assistant"
+    assert item.factory is AssistantPanel
+    assert addon_name == "raycloud"

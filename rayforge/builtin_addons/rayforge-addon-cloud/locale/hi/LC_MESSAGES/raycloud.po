@@ -155,12 +155,6 @@ msgstr "रूपांतरण विफल: %s"
 msgid "A key is issued automatically on first use."
 msgstr "पहली बार उपयोग पर कुंजी अपने आप जारी होती है।"
 
-msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
-msgstr "%(plan)s योजना: आज %(total)d में से %(left)d डेप्थ रूपांतरण शेष।"
-
-msgid "Plan: %s"
-msgstr "योजना: %s"
-
 msgid "Could not add the result: %s"
 msgstr "परिणाम जोड़ा नहीं जा सका: %s"
 
@@ -178,3 +172,79 @@ msgstr "%s (गहराई)"
 
 msgid "Add Depth Map"
 msgstr "गहराई मानचित्र जोड़ें"
+
+#: raycloud/provider.py
+msgid "The server returned an invalid stream."
+msgstr "सर्वर ने अमान्य स्ट्रीम लौटाई।"
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant returned an unexpected response."
+msgstr "सहायक ने अप्रत्याशित उत्तर लौटाया।"
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant failed."
+msgstr "सहायक विफल हुआ।"
+
+#: raycloud/services/assistant/frontend.py
+msgid "Assistant"
+msgstr "सहायक"
+
+#: raycloud/services/assistant/frontend.py
+msgid "Ask Rayforge..."
+msgstr "Rayforge से पूछें..."
+
+#: raycloud/services/assistant/panel.py
+msgid "Clear chat"
+msgstr "चैट साफ़ करें"
+
+#: raycloud/services/assistant/panel.py
+msgid "Ask"
+msgstr "पूछें"
+
+#: raycloud/services/assistant/panel.py
+msgid "Rayforge Assistant"
+msgstr "Rayforge सहायक"
+
+#: raycloud/services/assistant/panel.py
+msgid "Reasoning"
+msgstr "तर्क"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "The answer failed: %s"
+msgstr "उत्तर विफल: %s"
+
+#: raycloud/services/assistant/panel.py
+msgid "The answer was empty."
+msgstr "उत्तर खाली था।"
+
+#: raycloud/services/assistant/panel.py
+msgid "Sources"
+msgstr "स्रोत"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Used %(used)s of %(total)s today"
+msgstr "आज %(total)s में से %(used)s उपयोग हुए"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Error: %s"
+msgstr "त्रुटि: %s"
+
+#: raycloud/services/assistant/panel.py
+msgid ""
+"Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
+"source code."
+msgstr ""
+"नमस्ते, मैं Rayforge सहायक हूँ। मुझसे Rayforge सुविधाओं, सेटिंग्स या स्रोत कोड के बारे में पूछें।"
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "Plan: %s"
+msgstr "योजना: %s"
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr "%(plan)s योजना: आज %(total)d में से %(left)d डेप्थ रूपांतरण शेष।"

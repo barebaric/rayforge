@@ -8,6 +8,12 @@ from __future__ import annotations
 
 from rayforge.core.hooks import hookimpl
 
+from .services.assistant.frontend import (
+    register_actions as register_assistant_actions,
+)
+from .services.assistant.frontend import (
+    register_bottom_panel_items as register_assistant_panel,
+)
 from .services.depthmap.frontend import (
     register_actions as register_depth_actions,
 )
@@ -24,6 +30,13 @@ def register_settings_pages(settings_page_registry):
 
 
 @hookimpl
+def register_bottom_panel_items(bottom_panel_registry):
+    """Contribute the assistant panel to the bottom dock."""
+    register_assistant_panel(bottom_panel_registry)
+
+
+@hookimpl
 def register_actions(action_registry):
     """Register the actions of every cloud service."""
     register_depth_actions(action_registry)
+    register_assistant_actions(action_registry)

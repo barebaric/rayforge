@@ -2474,6 +2474,19 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             action.change_state(GLib.Variant.new_boolean(True))
 
+    def show_bottom_panel_item(self, name: str) -> bool:
+        """Shows the bottom panel with the named item active.
+
+        Returns whether the item exists. Addons use this instead of
+        reaching into the dock layout or opening a separate dialog.
+        """
+        if not self.bottom_panel.show_item(name):
+            return False
+        action = self.action_manager.get_action("toggle_bottom_panel")
+        if action is not None:
+            action.change_state(GLib.Variant.new_boolean(True))
+        return True
+
     def on_toggle_bottom_panel_state_change(
         self, action: Gio.SimpleAction, value: GLib.Variant
     ):

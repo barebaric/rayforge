@@ -12,7 +12,7 @@ Jeder Dienst ist eigenständig, und weitere Dienste erscheinen hier, sobald sie 
 - [Depthmap](depthmap.md) – verwandelt ein Foto in eine Graustufen-Höhenkarte für die Gravur mit
   variabler Leistung.
 - [Assistent](assistant.md) – beantwortet Fragen zu Rayforge, gestützt auf Quellcode und
-  Dokumentation. Geplant.
+  Dokumentation.
 - [Fehlerberichte](issues.md) – sendet einen Fehlerbericht und optional ein Debug-Paket. Geplant.
 
 ## Einrichtung

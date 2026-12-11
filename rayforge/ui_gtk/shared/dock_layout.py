@@ -61,6 +61,10 @@ class DockLayout(Gtk.Widget):
     def register_item(self, item):
         self._items[item.name] = item
 
+    def unregister_item(self, name):
+        """Forgets a registered item without touching any dock area."""
+        self._items.pop(name, None)
+
     def set_default_item_buddy(self, item_name, buddy_name):
         self._default_buddies[item_name] = buddy_name
 

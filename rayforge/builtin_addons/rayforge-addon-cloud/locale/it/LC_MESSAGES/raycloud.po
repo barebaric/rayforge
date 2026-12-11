@@ -156,12 +156,6 @@ msgstr "Conversione non riuscita: %s"
 msgid "A key is issued automatically on first use."
 msgstr "Al primo utilizzo viene emessa automaticamente una chiave."
 
-msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
-msgstr "Piano %(plan)s: oggi restano %(left)d conversioni di profondità su %(total)d."
-
-msgid "Plan: %s"
-msgstr "Piano: %s"
-
 msgid "Could not add the result: %s"
 msgstr "Impossibile aggiungere il risultato: %s"
 
@@ -179,3 +173,80 @@ msgstr "%s (profondità)"
 
 msgid "Add Depth Map"
 msgstr "Aggiungi mappa di profondità"
+
+#: raycloud/provider.py
+msgid "The server returned an invalid stream."
+msgstr "Il server ha restituito un flusso non valido."
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant returned an unexpected response."
+msgstr "L'assistente ha restituito una risposta inattesa."
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant failed."
+msgstr "L'assistente non è riuscito."
+
+#: raycloud/services/assistant/frontend.py
+msgid "Assistant"
+msgstr "Assistente"
+
+#: raycloud/services/assistant/frontend.py
+msgid "Ask Rayforge..."
+msgstr "Chiedi a Rayforge..."
+
+#: raycloud/services/assistant/panel.py
+msgid "Clear chat"
+msgstr "Cancella chat"
+
+#: raycloud/services/assistant/panel.py
+msgid "Ask"
+msgstr "Chiedi"
+
+#: raycloud/services/assistant/panel.py
+msgid "Rayforge Assistant"
+msgstr "Assistente Rayforge"
+
+#: raycloud/services/assistant/panel.py
+msgid "Reasoning"
+msgstr "Ragionamento"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "The answer failed: %s"
+msgstr "La risposta non è riuscita: %s"
+
+#: raycloud/services/assistant/panel.py
+msgid "The answer was empty."
+msgstr "La risposta era vuota."
+
+#: raycloud/services/assistant/panel.py
+msgid "Sources"
+msgstr "Fonti"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Used %(used)s of %(total)s today"
+msgstr "Oggi usati %(used)s su %(total)s"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Error: %s"
+msgstr "Errore: %s"
+
+#: raycloud/services/assistant/panel.py
+msgid ""
+"Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
+"source code."
+msgstr ""
+"Ciao, sono l'Assistente Rayforge. Chiedimi informazioni su funzioni, "
+"impostazioni o codice sorgente di Rayforge."
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "Plan: %s"
+msgstr "Piano: %s"
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr "Piano %(plan)s: oggi restano %(left)d conversioni di profondità su %(total)d."

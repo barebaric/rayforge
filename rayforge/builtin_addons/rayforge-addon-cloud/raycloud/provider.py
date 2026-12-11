@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any
@@ -203,6 +203,63 @@ class CloudProvider:
                 content_type=content_type,
             )
         return await self._request("POST", path, form=form, timeout=timeout)
+
+    async def post_stream(
+        self,
+        path: str,
+        payload: Any,
+        *,
+        timeout: int = DEFAULT_TIMEOUT_SECONDS,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Posts JSON and yields parsed server-sent events."""
+        if not self.settings.api_key:
+            raise CloudServiceError(_("No API key configured."))
+
+        timeout_obj = aiohttp.ClientTimeout(total=timeout)
+        try:
+            async with (
+                aiohttp.ClientSession(timeout=timeout_obj) as session,
+                session.post(
+                    self._url(path),
+                    json=payload,
+                    headers=self._headers,
+                ) as response,
+            ):
+                if response.status != 200:
+                    content = await response.read()
+                    body = _decode_body(content)
+                    raise CloudServiceError(
+                        _error_message(response.status, body)
+                    )
+                event = ""
+                async for raw in response.content:
+                    line = raw.decode("utf-8", "replace").rstrip("\r\n")
+                    if not line or line.startswith(":"):
+                        continue
+                    if line.startswith("event:"):
+                        event = line[6:].strip()
+                        continue
+                    if not line.startswith("data:"):
+                        continue
+                    try:
+                        data = json.loads(line[5:].strip())
+                    except json.JSONDecodeError as error:
+                        raise CloudServiceError(
+                            _("The server returned an invalid stream.")
+                        ) from error
+                    name = event or "message"
+                    event = ""
+                    yield {"event": name, "data": data}
+        except aiohttp.ClientError as error:
+            logger.warning("Cloud stream unreachable: %s", error)
+            raise CloudServiceError(
+                _("Could not reach the cloud server at %s.")
+                % self.settings.server_url
+            ) from error
+        except TimeoutError as error:
+            raise CloudServiceError(
+                _("The cloud server took too long to respond.")
+            ) from error
 
     async def delete(self, path: str) -> None:
         """Performs an authenticated DELETE request."""

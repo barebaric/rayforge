@@ -12,11 +12,16 @@ long_description: |
     the original in one undo step, and existing image edits such as
     Invert or Adjust are applied first.
 
-  More services will appear here as they become available. Rayforge
-  Cloud sets itself up on first use; a licence key on the Rayforge
-  Cloud settings page under **Settings - Addons** raises the limit.
+  The addon also includes an **Assistant** service: choose
+  **Tools - Ask Rayforge...** to ask about features, settings, or the
+  source code, with citations.
+
+  Rayforge Cloud sets itself up on first use; a licence key on the
+  Rayforge Cloud settings page under **Settings - Addons** raises the
+  limit.
 screenshots:
   - website/static/screenshots/addon-cloud-depthmap.webp
+  - website/static/screenshots/addon-cloud-assistant.webp
 api_version: 27
 author:
   name: "Samuel Abels"

@@ -18,7 +18,7 @@ class _FakeProvider(CloudProvider):
 
 
 class _DepthLikeService(CloudService):
-    name = "depth"
+    name = "depthmap"
 
 
 @pytest.mark.asyncio
@@ -28,9 +28,9 @@ async def test_quota_parses_the_services_resource_map():
             "key": {"plan": "free"},
             "tier": {"name": "pro"},
             "services": {
-                "depth": {
+                "depthmap": {
                     "requests": {
-                        "service": "depth",
+                        "service": "depthmap",
                         "resource": "requests",
                         "used": 2,
                         "limit": 5,
@@ -38,7 +38,7 @@ async def test_quota_parses_the_services_resource_map():
                         "retry_after": 3600,
                     },
                     "megapixels": {
-                        "service": "depth",
+                        "service": "depthmap",
                         "resource": "megapixels",
                         "used": 3.5,
                         "limit": 40.0,

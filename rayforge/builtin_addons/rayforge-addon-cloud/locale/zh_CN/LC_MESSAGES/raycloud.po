@@ -155,12 +155,6 @@ msgstr "转换失败：%s"
 msgid "A key is issued automatically on first use."
 msgstr "首次使用时会自动签发密钥。"
 
-msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
-msgstr "%(plan)s 方案：今天还剩 %(left)d/%(total)d 次深度转换。"
-
-msgid "Plan: %s"
-msgstr "方案：%s"
-
 msgid "Could not add the result: %s"
 msgstr "无法添加结果：%s"
 
@@ -178,3 +172,79 @@ msgstr "%s（深度）"
 
 msgid "Add Depth Map"
 msgstr "添加深度图"
+
+#: raycloud/provider.py
+msgid "The server returned an invalid stream."
+msgstr "服务器返回了无效的数据流。"
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant returned an unexpected response."
+msgstr "助手返回了异常响应。"
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant failed."
+msgstr "助手失败。"
+
+#: raycloud/services/assistant/frontend.py
+msgid "Assistant"
+msgstr "助手"
+
+#: raycloud/services/assistant/frontend.py
+msgid "Ask Rayforge..."
+msgstr "询问 Rayforge..."
+
+#: raycloud/services/assistant/panel.py
+msgid "Clear chat"
+msgstr "清除对话"
+
+#: raycloud/services/assistant/panel.py
+msgid "Ask"
+msgstr "询问"
+
+#: raycloud/services/assistant/panel.py
+msgid "Rayforge Assistant"
+msgstr "Rayforge 助手"
+
+#: raycloud/services/assistant/panel.py
+msgid "Reasoning"
+msgstr "思考"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "The answer failed: %s"
+msgstr "回答失败：%s"
+
+#: raycloud/services/assistant/panel.py
+msgid "The answer was empty."
+msgstr "回答为空。"
+
+#: raycloud/services/assistant/panel.py
+msgid "Sources"
+msgstr "来源"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Used %(used)s of %(total)s today"
+msgstr "今天已使用 %(used)s/%(total)s"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Error: %s"
+msgstr "错误：%s"
+
+#: raycloud/services/assistant/panel.py
+msgid ""
+"Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
+"source code."
+msgstr ""
+"你好，我是 Rayforge 助手。可以询问我关于 Rayforge 功能、设置或源代码的问题。"
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "Plan: %s"
+msgstr "方案：%s"
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr "%(plan)s 方案：今天还剩 %(left)d/%(total)d 次深度转换。"

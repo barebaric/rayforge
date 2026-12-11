@@ -12,7 +12,7 @@ serviço é independente, e novos serviços aparecerão aqui à medida que estiv
 - [Mapa de profundidade](depthmap.md) - transforma uma foto em um mapa de altura em tons de cinza
   para gravação com potência variável.
 - [Assistente](assistant.md) - responde perguntas sobre o Rayforge com base no código-fonte e na
-  documentação. Planejado.
+  documentação.
 - [Problemas](issues.md) - envia um relatório de problema e, opcionalmente, um pacote de depuração.
   Planejado.
 

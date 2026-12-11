@@ -156,12 +156,6 @@ msgstr "Перетворення не вдалося: %s"
 msgid "A key is issued automatically on first use."
 msgstr "Під час першого використання ключ видається автоматично."
 
-msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
-msgstr "Тариф %(plan)s: сьогодні залишилося %(left)d з %(total)d перетворень глибини."
-
-msgid "Plan: %s"
-msgstr "Тариф: %s"
-
 msgid "Could not add the result: %s"
 msgstr "Не вдалося додати результат: %s"
 
@@ -179,3 +173,80 @@ msgstr "%s (глибина)"
 
 msgid "Add Depth Map"
 msgstr "Додати карту глибини"
+
+#: raycloud/provider.py
+msgid "The server returned an invalid stream."
+msgstr "Сервер повернув недійсний потік."
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant returned an unexpected response."
+msgstr "Асистент повернув неочікувану відповідь."
+
+#: raycloud/services/assistant/service.py
+msgid "The assistant failed."
+msgstr "Асистент зазнав помилки."
+
+#: raycloud/services/assistant/frontend.py
+msgid "Assistant"
+msgstr "Асистент"
+
+#: raycloud/services/assistant/frontend.py
+msgid "Ask Rayforge..."
+msgstr "Запитати Rayforge..."
+
+#: raycloud/services/assistant/panel.py
+msgid "Clear chat"
+msgstr "Очистити чат"
+
+#: raycloud/services/assistant/panel.py
+msgid "Ask"
+msgstr "Запитати"
+
+#: raycloud/services/assistant/panel.py
+msgid "Rayforge Assistant"
+msgstr "Асистент Rayforge"
+
+#: raycloud/services/assistant/panel.py
+msgid "Reasoning"
+msgstr "Міркування"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "The answer failed: %s"
+msgstr "Відповідь не вдалася: %s"
+
+#: raycloud/services/assistant/panel.py
+msgid "The answer was empty."
+msgstr "Відповідь була порожньою."
+
+#: raycloud/services/assistant/panel.py
+msgid "Sources"
+msgstr "Джерела"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Used %(used)s of %(total)s today"
+msgstr "Сьогодні використано %(used)s з %(total)s"
+
+#: raycloud/services/assistant/panel.py
+#, python-format
+msgid "Error: %s"
+msgstr "Помилка: %s"
+
+#: raycloud/services/assistant/panel.py
+msgid ""
+"Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
+"source code."
+msgstr ""
+"Привіт, я Асистент Rayforge. Запитайте мене про функції, налаштування чи "
+"вихідний код Rayforge."
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "Plan: %s"
+msgstr "Тариф: %s"
+
+#: raycloud/services/depthmap/dialog.py
+#, python-format
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr "Тариф %(plan)s: сьогодні залишилося %(left)d з %(total)d перетворень глибини."
