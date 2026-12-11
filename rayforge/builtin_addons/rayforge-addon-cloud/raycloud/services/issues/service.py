@@ -32,14 +32,18 @@ class IssueService(CloudService):
         debug_dump: str,
         contact: str = "",
         notes: str = "",
+        title: str = "",
+        debug_dump_zip: str = "",
     ) -> IssueResult:
         """Sends one report and returns the created issue."""
         data = await self.provider.post_json(
             ISSUE_ENDPOINT,
             {
+                "title": title,
                 "description": description,
                 "version": version,
                 "debug_dump": debug_dump,
+                "debug_dump_zip": debug_dump_zip,
                 "contact": contact,
                 "notes": notes,
             },

@@ -44,6 +44,8 @@ configuração do aplicativo, os perfis das máquinas, informações do sistema 
 da sessão atual e os dados de identificação de dispositivos. Por padrão, ele não contém o projeto
 atual; se você ativar **Incluir projeto atual**, o arquivo do projeto é adicionado ao despejo.
 
+O arquivo de depuração é armazenado no servidor do Rayforge Cloud e vinculado na issue.
+
 Os relatórios são publicados como issues do GitHub no
 [repositório do Rayforge](https://github.com/barebaric/rayforge/issues), então tudo o que você
 incluir na descrição ou no despejo se torna público.

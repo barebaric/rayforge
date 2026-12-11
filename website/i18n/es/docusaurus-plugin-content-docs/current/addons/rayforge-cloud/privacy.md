@@ -45,6 +45,9 @@ máquinas, la información del sistema y de las dependencias, el registro de la 
 datos de identificación de dispositivos. Por defecto no contiene el proyecto actual; si activas
 **Incluir proyecto actual**, se añade el archivo del proyecto al volcado.
 
+El archivo de depuración se almacena en el servidor de Rayforge Cloud y se enlaza desde la
+incidencia.
+
 Los informes de errores se publican como incidencias de GitHub en el
 [repositorio de Rayforge](https://github.com/barebaric/rayforge/issues), por lo que todo lo que
 incluyas en la descripción o en el volcado de depuración se hace público.

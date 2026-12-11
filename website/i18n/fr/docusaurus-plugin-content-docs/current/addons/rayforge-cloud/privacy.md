@@ -46,6 +46,8 @@ sur les dépendances, le journal de la session en cours et les informations d'id
 appareils. Par défaut, il ne contient pas le projet actuel ; si vous activez **Inclure le projet
 actuel**, le fichier du projet est ajouté au vidage.
 
+L'archive de débogage est stockée sur le serveur Rayforge Cloud et liée depuis le ticket.
+
 Les signalements sont publiés comme tickets GitHub dans le
 [dépôt Rayforge](https://github.com/barebaric/rayforge/issues) ; tout ce que vous incluez dans la
 description ou le vidage devient donc public.

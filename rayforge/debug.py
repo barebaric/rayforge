@@ -187,20 +187,3 @@ class DebugDumpManager:
         if len(dumped) > limit:
             dumped = dumped[:limit] + "\n\n[debug dump truncated]"
         return dumped or "The debug dump contained no text files."
-
-    def create_text_dump(
-        self,
-        editor: Optional["DocEditor"] = None,
-        limit: int = MAX_TEXT_DUMP_CHARS,
-    ) -> str | None:
-        """Creates a debug dump and returns its text entries."""
-        archive = self.create_dump_archive(editor=editor)
-        if archive is None:
-            return None
-        try:
-            return self.read_archive_text(Path(archive), limit)
-        finally:
-            try:
-                Path(archive).unlink()
-            except OSError:
-                logger.debug("Could not remove %s", archive, exc_info=True)

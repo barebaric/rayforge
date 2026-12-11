@@ -27,5 +27,15 @@ def test_project_is_not_included_by_default():
     window = Gtk.Window()
     dialog = IssueDialog(window)
     assert dialog._include_project.get_active() is False
+    assert dialog._title.get_text() == ""
+    dialog.destroy()
+    window.destroy()
+
+
+def test_a_title_is_required_before_sending():
+    window = Gtk.Window()
+    dialog = IssueDialog(window)
+    dialog._on_send(None)
+    assert dialog._status.get_text() == "Please add a title."
     dialog.destroy()
     window.destroy()

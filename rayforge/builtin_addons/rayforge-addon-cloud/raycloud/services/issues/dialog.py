@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 from gettext import gettext as _
+from pathlib import Path
 
 from gi.repository import Adw, Gtk
 
@@ -62,6 +64,15 @@ class IssueDialog(PatchedDialogWindow):
         form.set_vexpand(True)
         content.append(form)
 
+        title_label = Gtk.Label(label=_("Title"))
+        title_label.set_xalign(0)
+        title_label.add_css_class("heading")
+        form.append(title_label)
+
+        self._title = Gtk.Entry()
+        self._title.set_placeholder_text(_("A short summary of the problem"))
+        form.append(self._title)
+
         description = Gtk.Label(label=_("What went wrong?"))
         description.set_xalign(0)
         description.add_css_class("heading")
@@ -118,7 +129,7 @@ class IssueDialog(PatchedDialogWindow):
 
         hint = Gtk.Label(
             label=_(
-                "Your version and debug dump are attached automatically. "
+                "Your version and debug archive are attached automatically. "
                 "The current project is only included if selected above."
             )
         )
@@ -148,6 +159,10 @@ class IssueDialog(PatchedDialogWindow):
     def _on_send(self, _button) -> None:
         if self._busy:
             return
+        title = self._title.get_text().strip()
+        if not title:
+            self._show_status(_("Please add a title."), error=True)
+            return
         buffer = self._description.get_buffer()
         description = buffer.get_text(
             buffer.get_start_iter(), buffer.get_end_iter(), False
@@ -166,6 +181,7 @@ class IssueDialog(PatchedDialogWindow):
         self._show_status(_("Sending report..."))
         future = asyncio.run_coroutine_threadsafe(
             self._send(
+                title,
                 description,
                 notes,
                 contact,
@@ -177,6 +193,7 @@ class IssueDialog(PatchedDialogWindow):
 
     async def _send(
         self,
+        title: str,
         description: str,
         notes: str,
         contact: str,
@@ -189,14 +206,29 @@ class IssueDialog(PatchedDialogWindow):
             save_settings(cloud_settings)
         editor = self._editor if include_project else None
         manager = get_context().debug_dump_manager
-        debug_dump = await asyncio.to_thread(manager.create_text_dump, editor)
-        if debug_dump is None:
+        archive = await asyncio.to_thread(manager.create_dump_archive, editor)
+        if archive is None:
             raise RuntimeError(_("Rayforge could not create a debug dump."))
+        archive_path = Path(archive)
+        try:
+            debug_dump = await asyncio.to_thread(
+                manager.read_archive_text, archive_path
+            )
+            archive_bytes = await asyncio.to_thread(archive_path.read_bytes)
+        finally:
+            try:
+                archive_path.unlink()
+            except OSError:
+                logger.debug(
+                    "Could not remove %s", archive_path, exc_info=True
+                )
         service = IssueService(provider)
         return await service.report(
+            title=title,
             description=description,
             version=rayforge.__version__ or "unknown",
             debug_dump=debug_dump,
+            debug_dump_zip=base64.b64encode(archive_bytes).decode("ascii"),
             contact=contact,
             notes=notes,
         )

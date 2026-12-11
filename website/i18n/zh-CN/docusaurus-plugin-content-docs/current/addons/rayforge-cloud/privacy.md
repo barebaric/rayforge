@@ -36,6 +36,8 @@ Rayforge 版本以及对话框中显示的调试转储。调试转储包含应�
 系统和依赖信息、当前会话日志以及设备识别信息。默认情况下不包含当前项目；如果启用
 **包含当前项目**，项目文件会被加入转储。
 
+调试归档存储在 Rayforge Cloud 服务器上，并在问题中提供链接。
+
 问题报告会作为 GitHub issue 发布在
 [Rayforge 仓库](https://github.com/barebaric/rayforge/issues)中，因此你在描述
 或调试转储中包含的任何内容都会公开。

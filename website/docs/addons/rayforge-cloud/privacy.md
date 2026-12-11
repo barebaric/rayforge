@@ -41,6 +41,8 @@ application configuration, machine profiles, system and dependency information, 
 log, and device identification information. By default it does not contain the current project; if
 you enable **Include current project**, the project file is added to the dump.
 
+The debug archive is stored by the Rayforge Cloud server and linked from the issue.
+
 Issue reports are published as GitHub issues in the
 [Rayforge repository](https://github.com/barebaric/rayforge/issues), so anything you include in the
 description or debug dump becomes public.

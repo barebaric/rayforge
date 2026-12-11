@@ -33,9 +33,11 @@ async def test_report_posts_version_and_debug_dump():
     service = IssueService(provider)
 
     result = await service.report(
+        title="Laser stops",
         description="It stopped",
         version="1.2.3",
         debug_dump="logs",
+        debug_dump_zip="UEsDBA==",
         contact="me@example.test",
         notes="note",
     )
@@ -43,6 +45,8 @@ async def test_report_posts_version_and_debug_dump():
     assert result.number == 7
     assert result.url == "https://example.test/7"
     assert provider.captured["path"] == ISSUE_ENDPOINT
+    assert provider.captured["payload"]["title"] == "Laser stops"
     assert provider.captured["payload"]["version"] == "1.2.3"
     assert provider.captured["payload"]["debug_dump"] == "logs"
+    assert provider.captured["payload"]["debug_dump_zip"] == "UEsDBA=="
     assert provider.captured["timeout"] == REQUEST_TIMEOUT_SECONDS
