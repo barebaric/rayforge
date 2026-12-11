@@ -156,8 +156,11 @@ msgstr "Перетворення не вдалося: %s"
 msgid "A key is issued automatically on first use."
 msgstr "Під час першого використання ключ видається автоматично."
 
-msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
-msgstr "Тариф %(plan)s: сьогодні залишилося %(left).1f з %(total).1f мегапікселів глибини."
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr "Тариф %(plan)s: сьогодні залишилося %(left)d з %(total)d перетворень глибини."
+
+msgid "Plan: %s"
+msgstr "Тариф: %s"
 
 msgid "Could not add the result: %s"
 msgstr "Не вдалося додати результат: %s"

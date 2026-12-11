@@ -404,18 +404,21 @@ class DepthMapDialog(PatchedDialogWindow):
 
         future.add_done_callback(done)
 
-    def _show_usage(self, usage) -> None:
+    def _show_usage(self, quota) -> None:
         """Renders the remaining depth allowance for the status row."""
-        remaining = max(usage.megapixels_limit - usage.megapixels_used, 0.0)
+        requests = quota.resource("requests")
+        if requests is None:
+            self._show_status(_("Plan: %s") % quota.plan.capitalize())
+            return
         self._show_status(
             _(
-                "%(plan)s plan: %(left).1f of %(total).1f depth "
-                "megapixels left today."
+                "%(plan)s plan: %(left)d of %(total)d depth conversions "
+                "left today."
             )
             % {
-                "plan": usage.plan.capitalize(),
-                "left": remaining,
-                "total": usage.megapixels_limit,
+                "plan": quota.plan.capitalize(),
+                "left": int(requests.remaining),
+                "total": int(requests.limit),
             }
         )
 

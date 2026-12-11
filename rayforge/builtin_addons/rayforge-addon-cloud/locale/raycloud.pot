@@ -215,9 +215,14 @@ msgstr ""
 msgid "A key is issued automatically on first use."
 msgstr ""
 
-#: raycloud/services/depthmap/dialog.py:412
+#: raycloud/services/depthmap/dialog.py:407
 #, python-format
-msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr ""
+
+#: raycloud/services/depthmap/dialog.py:411
+#, python-format
+msgid "Plan: %s"
 msgstr ""
 
 #: raycloud/services/depthmap/dialog.py:431

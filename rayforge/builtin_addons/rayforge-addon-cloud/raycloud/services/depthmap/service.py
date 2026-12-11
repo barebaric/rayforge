@@ -20,7 +20,7 @@ REQUEST_TIMEOUT_SECONDS = 600
 
 #: Capabilities are versioned independently on the server; see its
 #: README. Bump only when this addon is ready for a new version.
-DEPTH_ENDPOINT = "/depth/v1"
+DEPTH_ENDPOINT = "/depthmap/v1"
 
 
 @dataclass
@@ -37,7 +37,7 @@ class DepthMapService(CloudService):
     """Runs one depth map conversion."""
 
     #: The server capability id; the folder is named depthmap.
-    name = "depth"
+    name = "depthmap"
 
     def __init__(
         self,

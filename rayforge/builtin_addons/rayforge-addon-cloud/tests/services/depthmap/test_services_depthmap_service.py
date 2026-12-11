@@ -96,4 +96,4 @@ async def test_missing_response_headers_become_zero():
 
 
 def test_service_name_matches_the_server_capability():
-    assert DepthMapService.name == "depth"
+    assert DepthMapService.name == "depthmap"

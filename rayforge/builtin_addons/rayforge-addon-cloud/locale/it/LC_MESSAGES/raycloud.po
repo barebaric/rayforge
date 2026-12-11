@@ -156,8 +156,11 @@ msgstr "Conversione non riuscita: %s"
 msgid "A key is issued automatically on first use."
 msgstr "Al primo utilizzo viene emessa automaticamente una chiave."
 
-msgid "%(plan)s plan: %(left).1f of %(total).1f depth megapixels left today."
-msgstr "Piano %(plan)s: oggi restano %(left).1f megapixel di profondità su %(total).1f."
+msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
+msgstr "Piano %(plan)s: oggi restano %(left)d conversioni di profondità su %(total)d."
+
+msgid "Plan: %s"
+msgstr "Piano: %s"
 
 msgid "Could not add the result: %s"
 msgstr "Impossibile aggiungere il risultato: %s"
