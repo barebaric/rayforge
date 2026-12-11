@@ -1805,6 +1805,7 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
                     source_asset_uid=self.source_segment.source_asset_uid,
                     import_spec=self.source_segment.import_spec,
                     layer_id=self.source_segment.layer_id,
+                    layer_ids=self.source_segment.layer_ids,
                     pristine_geometry=None,  # Prevents massive array copy
                     normalization_matrix=mtx,
                     crop_window_px=self.source_segment.crop_window_px,

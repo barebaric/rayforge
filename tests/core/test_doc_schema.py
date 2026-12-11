@@ -430,7 +430,7 @@ def test_migrate_keeps_an_existing_enabled_flag():
 
 
 def test_migrate_v3_renames_step_targets():
-    """A step's old workpiece_uids key becomes target_uids."""
+    """A step's old workpiece_uids key becomes a target object list."""
     data = Doc().to_dict()
     data["schema_version"] = 3
     data["children"].append(
@@ -456,7 +456,8 @@ def test_migrate_v3_renames_step_targets():
     )
     step = migrated_workflow["children"][-1]
     assert migrated["schema_version"] == CURRENT_DOC_SCHEMA_VERSION
-    assert step["target_uids"] == ["wp-a", "wp-b"]
+    assert step["targets"] == [{"uid": "wp-a"}, {"uid": "wp-b"}]
+    assert "target_uids" not in step
     assert "workpiece_uids" not in step
     assert "generated_workpiece_uid" not in step
 
@@ -486,8 +487,39 @@ def test_migrate_v3_folds_the_single_workpiece_key():
         child for child in migrated["children"] if child["uid"] == "wf-1"
     )
     step = migrated_workflow["children"][-1]
-    assert step["target_uids"] == ["wp-only"]
+    assert step["targets"] == [{"uid": "wp-only"}]
+    assert "target_uids" not in step
     assert "generated_workpiece_uid" not in step
+
+
+def test_migrate_v7_turns_target_uids_into_target_objects():
+    """A v7 step's bare target uids become explicit target objects."""
+    data = Doc().to_dict()
+    data["schema_version"] = 7
+    data["children"].append(
+        {"uid": "wf-1", "type": "workflow", "name": "W", "children": []}
+    )
+    workflow = data["children"][-1]
+    workflow["children"].append(
+        {
+            "uid": "step-1",
+            "type": "step",
+            "step_type": "ContourStep",
+            "name": "Cut",
+            "visible": True,
+            "target_uids": ["wp-a"],
+        }
+    )
+
+    migrated = migrate(data)
+
+    migrated_workflow = next(
+        child for child in migrated["children"] if child["uid"] == "wf-1"
+    )
+    step = migrated_workflow["children"][-1]
+    assert migrated["schema_version"] == CURRENT_DOC_SCHEMA_VERSION
+    assert step["targets"] == [{"uid": "wp-a"}]
+    assert "target_uids" not in step
 
 
 def test_migrate_v5_gives_every_workflow_its_type():

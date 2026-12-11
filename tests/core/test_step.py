@@ -6,6 +6,7 @@ from raygeo.ops.state import CoolantMode
 
 from rayforge.core.doc import Doc
 from rayforge.core.step import Step
+from rayforge.core.step_target import StepTarget
 from rayforge.core.workpiece import WorkPiece
 from rayforge.machine.models.laser import LaserHead
 from rayforge.machine.models.spindle import SpindleHead
@@ -165,7 +166,7 @@ def test_serialization_to_dict_all_properties(step):
     step.name = "My Engrave Step"
     step.visible = False
     step.selected_head_uid = "laser-abc"
-    step.target_uids = ["wp-xyz"]
+    step.set_targets([StepTarget("wp-xyz")])
     step.applied_recipe_uid = "recipe-123"
     step.per_step_transformers_dicts = [{"type": "CoolingPause"}]
     step.pixels_per_mm = (100, 100)
@@ -181,7 +182,8 @@ def test_serialization_to_dict_all_properties(step):
     assert data["typelabel"] == "TestType"
     assert data["visible"] is False
     assert data["selected_head_uid"] == "laser-abc"
-    assert data["target_uids"] == ["wp-xyz"]
+    assert data["targets"] == [{"uid": "wp-xyz"}]
+    assert "target_uids" not in data
     assert data["applied_recipe_uid"] == "recipe-123"
     assert data["per_step_transformers_dicts"] == [{"type": "CoolingPause"}]
     assert data["pixels_per_mm"] == (100, 100)
@@ -199,7 +201,7 @@ def test_deserialization_from_dict(step):
         "typelabel": "RestoredType",
         "visible": False,
         "selected_head_uid": "laser-def",
-        "target_uids": ["wp-123"],
+        "targets": [{"uid": "wp-123"}],
         "applied_recipe_uid": "recipe-456",
         "per_workpiece_transformers_dicts": [],
         "per_step_transformers_dicts": [],
@@ -220,6 +222,7 @@ def test_deserialization_from_dict(step):
     assert restored.visible is False
     assert restored.selected_head_uid == "laser-def"
     assert restored.target_uids == ["wp-123"]
+    assert restored.targets == [StepTarget("wp-123")]
     assert restored.applied_recipe_uid == "recipe-456"
     assert restored.pixels_per_mm == (20, 20)
     assert restored.cut_speed == 2500
@@ -374,12 +377,8 @@ def test_legacy_selected_laser_uid_key_migrates():
     assert "selected_laser_uid" not in data
 
 
-def test_from_dict_reads_only_the_current_target_key():
-    """Legacy key handling is the migration's job, not the model's.
-
-    A step dict that reached the model has already been migrated, so
-    the model reads the current key and nothing else.
-    """
+def test_from_dict_reads_the_current_target_key():
+    """The model reads target objects and writes them back unchanged."""
     step_dict = {
         "uid": "step-current",
         "type": "step",
@@ -387,14 +386,37 @@ def test_from_dict_reads_only_the_current_target_key():
         "visible": True,
         "per_workpiece_transformers_dicts": [],
         "per_step_transformers_dicts": [],
-        "target_uids": ["wp-a", "wp-b"],
+        "targets": [{"uid": "wp-a"}, {"uid": "wp-b"}],
     }
 
     step = Step.from_dict(step_dict)
 
     assert step.target_uids == ["wp-a", "wp-b"]
     data = step.to_dict()
-    assert data["target_uids"] == ["wp-a", "wp-b"]
+    assert data["targets"] == [{"uid": "wp-a"}, {"uid": "wp-b"}]
+    assert "target_uids" not in data
+
+
+def test_from_dict_falls_back_to_a_legacy_uid_list():
+    """A step dict from before target objects still loads its targets.
+
+    The schema migration is the canonical path, but a caller that hands
+    the model an old dict should not silently lose the assignment.
+    """
+    step_dict = {
+        "uid": "step-legacy",
+        "type": "step",
+        "typelabel": "SomeType",
+        "visible": True,
+        "per_workpiece_transformers_dicts": [],
+        "per_step_transformers_dicts": [],
+        "target_uids": ["wp-a"],
+    }
+
+    step = Step.from_dict(step_dict)
+
+    assert step.targets == [StepTarget("wp-a")]
+    assert "target_uids" not in step.to_dict()
 
 
 def test_selected_workpieces_empty_filter_matches_none():
@@ -771,3 +793,24 @@ def test_check_warns_on_travel_speed_with_support(sync_machine):
     assert sync_machine.supports_travel_speed()
     warnings = step.check(sync_machine)
     assert any("Travel speed" in w for w in warnings)
+
+
+def test_setting_uids_keeps_the_scope_of_a_kept_target():
+    """A uid edit keeps the scope of a target that stays."""
+    step = Step(typelabel="Test")
+    step.set_targets([StepTarget("a", ("name",)), StepTarget("b")])
+
+    step.set_target_uids(["b", "a"])
+
+    assert step.target_uids == ["b", "a"]
+    assert step.targets == [StepTarget("b"), StepTarget("a", ("name",))]
+
+
+def test_merging_targets_unions_their_scopes():
+    """Two entries for one uid become one target with both layers."""
+    step = Step(typelabel="Test")
+    step.set_targets(
+        [StepTarget("a", ("name",)), StepTarget("a", ("inside",))]
+    )
+
+    assert step.targets == [StepTarget("a", ("name", "inside"))]

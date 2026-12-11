@@ -35,9 +35,9 @@ T_Desc = TypeVar("T_Desc", bound="DocItem")
 class IContentItem(Protocol):
     """Anything a step can target: a WorkPiece or a Group.
 
-    A step's ``target_uids`` name content, so the code that inspects a
-    step's targets can rely on this shape without knowing which of the
-    two it holds.
+    A step's targets name content, so the code that inspects a step's
+    targets can rely on this shape without knowing which of the two it
+    holds.
     """
 
     uid: str
