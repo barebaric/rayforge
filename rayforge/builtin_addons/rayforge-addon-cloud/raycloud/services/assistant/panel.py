@@ -58,8 +58,8 @@ css = """
     padding: 8px 10px;
 }
 .assistant-input {
-    color: @theme_text_color;
-    background-color: transparent;
+    color: @theme_fg_color;
+    background-color: @theme_bg_color;
     border: none;
     padding: 4px;
     padding-right: 34px;
@@ -70,7 +70,7 @@ css = """
     box-shadow: none;
 }
 .assistant-input-scrolled {
-    background-color: @theme_base_color;
+    background-color: @theme_bg_color;
     border-radius: 4px;
 }
 """
