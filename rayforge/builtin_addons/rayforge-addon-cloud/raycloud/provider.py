@@ -79,30 +79,6 @@ def _error_message(status: int, body: Any) -> str:
     return detail or _("Unexpected server response (HTTP %s).") % status
 
 
-def _parse_stream_line(
-    raw: bytes, event: str
-) -> tuple[str, dict[str, Any] | None]:
-    """Parses one server-sent event line."""
-    line = raw.decode("utf-8", "replace").rstrip("\r\n")
-    if not line or line.startswith(":"):
-        return event, None
-    field, separator, value = line.partition(":")
-    if not separator:
-        return event, None
-    value = value.lstrip()
-    if field == "event":
-        return value, None
-    if field != "data":
-        return event, None
-    try:
-        data = json.loads(value)
-    except json.JSONDecodeError as error:
-        raise CloudServiceError(
-            _("The server returned an invalid stream.")
-        ) from error
-    return "", {"event": event or "message", "data": data}
-
-
 def _decode_body(content: bytes) -> Any:
     """Decodes a JSON response body."""
     if not content:
@@ -291,11 +267,21 @@ class CloudProvider:
     async def _parse_events(
         content: AsyncIterable[bytes],
     ) -> AsyncIterator[dict[str, Any]]:
-        event = ""
         async for raw in content:
-            event, parsed = _parse_stream_line(raw, event)
-            if parsed is not None:
-                yield parsed
+            line = raw.decode("utf-8", "replace").strip()
+            if not line:
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise CloudServiceError(
+                    _("The server returned an invalid stream.")
+                ) from error
+            if not isinstance(event, dict):
+                raise CloudServiceError(
+                    _("The server returned an invalid stream.")
+                )
+            yield event
 
     async def delete(self, path: str) -> None:
         """Performs an authenticated DELETE request."""

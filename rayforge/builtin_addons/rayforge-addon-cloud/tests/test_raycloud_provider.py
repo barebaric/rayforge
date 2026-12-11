@@ -8,11 +8,7 @@ the services rely on.
 from __future__ import annotations
 
 import pytest
-from raycloud.provider import (
-    CloudProvider,
-    CloudServiceError,
-    _parse_stream_line,
-)
+from raycloud.provider import CloudProvider, CloudServiceError
 from raycloud.settings import Settings
 
 
@@ -148,32 +144,26 @@ class TestRequestKey:
 
 
 class TestStreamParsing:
-    def test_event_line_names_the_next_payload(self):
-        event, parsed = _parse_stream_line(b"event: delta\n", "")
-        assert event == "delta"
-        assert parsed is None
-
-        event, parsed = _parse_stream_line(b'data: {"text": "hi"}\n', event)
-        assert event == ""
-        assert parsed == {"event": "delta", "data": {"text": "hi"}}
-
-    def test_payload_without_event_is_a_message(self):
-        _event, parsed = _parse_stream_line(b"data: {}\n", "")
-        assert parsed == {"event": "message", "data": {}}
-
-    def test_invalid_json_is_reported(self):
-        with pytest.raises(CloudServiceError):
-            _parse_stream_line(b"data: nope\n", "")
-
     @pytest.mark.asyncio
-    async def test_parse_events_reads_a_line_stream(self):
+    async def test_parse_events_reads_structured_json_lines(self):
         async def lines():
-            yield b": keepalive\n"
-            yield b"event: delta\n"
-            yield b'data: {"text": "hi"}\n'
+            yield b'{"event": "delta", "data": {"text": "hi"}}\n'
             yield b"\n"
+            yield b'{"event": "done", "data": {}}\n'
 
         events = [
             event async for event in CloudProvider._parse_events(lines())
         ]
-        assert events == [{"event": "delta", "data": {"text": "hi"}}]
+        assert events == [
+            {"event": "delta", "data": {"text": "hi"}},
+            {"event": "done", "data": {}},
+        ]
+
+    @pytest.mark.asyncio
+    async def test_invalid_json_is_reported(self):
+        async def lines():
+            yield b"not json\n"
+
+        with pytest.raises(CloudServiceError):
+            async for _event in CloudProvider._parse_events(lines()):
+                pass
