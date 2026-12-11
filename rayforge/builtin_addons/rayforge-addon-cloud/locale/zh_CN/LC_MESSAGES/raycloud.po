@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 17:05+0100\n"
+"POT-Creation-Date: 2026-12-11 20:10+0100\n"
 "PO-Revision-Date: 2026-12-11 14:30+0100\n"
 "Last-Translator: Chinese (Simplified)\n"
 "Language-Team: Chinese (Simplified)\n"
@@ -52,24 +52,24 @@ msgstr "云服务器出现问题：%s"
 msgid "Unexpected server response (HTTP %s)."
 msgstr "服务器响应异常（HTTP %s）。"
 
-#: raycloud/provider.py:153 raycloud/provider.py:256
+#: raycloud/provider.py:154 raycloud/provider.py:264
 #, python-format
 msgid "Could not reach the cloud server at %s."
 msgstr "无法连接到 %s 的云服务器。"
 
-#: raycloud/provider.py:158 raycloud/provider.py:261
+#: raycloud/provider.py:159 raycloud/provider.py:269
 msgid "The cloud server took too long to respond."
 msgstr "云服务器响应超时。"
 
-#: raycloud/provider.py:216 raycloud/provider.py:287 raycloud/provider.py:295
+#: raycloud/provider.py:223 raycloud/provider.py:297 raycloud/provider.py:305
 msgid "No API key configured."
 msgstr "未配置 API 密钥。"
 
-#: raycloud/provider.py:248
+#: raycloud/provider.py:256
 msgid "The server returned an invalid stream."
 msgstr "服务器返回了无效的数据流。"
 
-#: raycloud/provider.py:281
+#: raycloud/provider.py:291
 msgid "The server did not return an API key."
 msgstr "服务器未返回 API 密钥。"
 
@@ -113,11 +113,11 @@ msgstr "状态"
 msgid "Settings saved."
 msgstr "设置已保存。"
 
-#: raycloud/services/assistant/service.py:68
+#: raycloud/services/assistant/service.py:73
 msgid "The assistant returned an unexpected response."
 msgstr "助手返回了异常响应。"
 
-#: raycloud/services/assistant/service.py:93
+#: raycloud/services/assistant/service.py:102
 msgid "The assistant failed."
 msgstr "助手失败。"
 
@@ -129,102 +129,64 @@ msgstr "助手"
 msgid "Ask Rayforge..."
 msgstr "询问 Rayforge..."
 
-#: raycloud/services/assistant/panel.py:132
+#: raycloud/services/assistant/panel.py:171
 msgid "Clear chat"
 msgstr "清除对话"
 
-#: raycloud/services/assistant/panel.py:163
+#: raycloud/services/assistant/panel.py:183
+msgid "Ask a question..."
+msgstr "提问..."
+
+#: raycloud/services/assistant/panel.py:189
+#: raycloud/services/assistant/panel.py:234
 msgid "Ask"
 msgstr "询问"
 
-#: raycloud/services/assistant/panel.py:254
+#: raycloud/services/assistant/panel.py:234
+msgid "Stop"
+msgstr "停止"
+
+#: raycloud/services/assistant/panel.py:329
 #, python-format
 msgid "Used %(used)s of %(total)s today"
 msgstr "今天已使用 %(used)s/%(total)s"
 
-#: raycloud/services/assistant/panel.py:320
+#: raycloud/services/assistant/panel.py:419
+msgid "Preparing response..."
+msgstr "正在准备回复..."
+
+#: raycloud/services/assistant/panel.py:454
 msgid "Rayforge Assistant"
 msgstr "Rayforge 助手"
 
-#: raycloud/services/assistant/panel.py:368
-msgid "Reasoning"
+#: raycloud/services/assistant/panel.py:532
+#: raycloud/services/assistant/panel.py:534
+msgid "Cancelled."
+msgstr "已取消。"
+
+#: raycloud/services/assistant/panel.py:583
+msgid "Thinking"
 msgstr "思考"
 
-#: raycloud/services/assistant/panel.py:397
+#: raycloud/services/assistant/panel.py:652
 #, python-format
 msgid "The answer failed: %s"
 msgstr "回答失败：%s"
 
-#: raycloud/services/assistant/panel.py:409
+#: raycloud/services/assistant/panel.py:669
 msgid "The answer was empty."
 msgstr "回答为空。"
 
-#: raycloud/services/assistant/panel.py:420
+#: raycloud/services/assistant/panel.py:704
 #, python-format
 msgid "Error: %s"
 msgstr "错误：%s"
 
-#: raycloud/services/assistant/panel.py:438
+#: raycloud/services/assistant/panel.py:730
 msgid ""
 "Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
-"source code."
-msgstr ""
-"你好，我是 Rayforge 助手。可以询问我关于 Rayforge 功能、设置或源代码的问题。"
-
-#: raycloud/services/issues/service.py:50
-msgid "The server returned an unexpected issue response."
-msgstr "服务器返回了意外的报告响应。"
-
-#: raycloud/services/issues/dialog.py:36
-msgid "Report an Issue"
-msgstr "报告问题"
-
-#: raycloud/services/issues/dialog.py:51
-msgid "What went wrong?"
-msgstr "出了什么问题？"
-
-#: raycloud/services/issues/dialog.py:74
-msgid "Email (optional)"
-msgstr "电子邮件（可选）"
-
-#: raycloud/services/issues/dialog.py:77
-msgid "Additional notes (optional)"
-msgstr "附加说明（可选）"
-
-#: raycloud/services/issues/dialog.py:97
-msgid "Your version and debug dump are attached automatically."
-msgstr "您的版本和调试转储会自动附带。"
-
-#: raycloud/services/issues/dialog.py:113
-#: raycloud/services/depthmap/dialog.py:124
-msgid "Cancel"
-msgstr "取消"
-
-#: raycloud/services/issues/dialog.py:116
-msgid "Send Report"
-msgstr "发送报告"
-
-#: raycloud/services/issues/dialog.py:131
-msgid "Please describe what went wrong."
-msgstr "请描述出了什么问题。"
-
-#: raycloud/services/issues/dialog.py:147
-msgid "Issue Report"
-msgstr "问题报告"
-
-#: raycloud/services/issues/dialog.py:169
-#, python-format
-msgid "Could not send the report: %s"
-msgstr "无法发送报告：%s"
-
-#: raycloud/services/issues/dialog.py:191
-#, python-format
-msgid "Issue #%d created."
-msgstr "已创建问题 #%d。"
-
-#: raycloud/services/issues/frontend.py:34
-msgid "Report an Issue..."
-msgstr "报告问题..."
+"workflows."
+msgstr "你好，我是 Rayforge 助手。可以问我关于功能、设置或工作流的问题。"
 
 #: raycloud/services/depthmap/dialog.py:71
 #: raycloud/services/depthmap/dialog.py:338
@@ -238,6 +200,10 @@ msgstr "已生成深度图"
 #: raycloud/services/depthmap/dialog.py:102
 msgid "Generate Depth Map"
 msgstr "生成深度图"
+
+#: raycloud/services/depthmap/dialog.py:124
+msgid "Cancel"
+msgstr "取消"
 
 #: raycloud/services/depthmap/dialog.py:131
 msgid "Add to Document"
@@ -364,21 +330,3 @@ msgstr "%s（深度）"
 #: raycloud/services/depthmap/parts.py:140
 msgid "Add Depth Map"
 msgstr "添加深度图"
-
-msgid "Sending report..."
-msgstr "正在发送报告..."
-
-msgid "Thinking"
-msgstr "思考"
-
-msgid "Thinking..."
-msgstr "思考中..."
-
-msgid "Cancelled."
-msgstr "已取消。"
-
-msgid "Preparing response..."
-msgstr "正在准备回复..."
-
-msgid "Ask a question..."
-msgstr "提问..."

@@ -1,28 +1,12 @@
 ---
-description: "Öffne ein Rayforge-GitHub-Issue mit deiner Version und dem Debug-Dump."
+description: "Sende einen Fehlerbericht und optional ein Debug-Paket an Rayforge Cloud."
 ---
 
 # Fehlerberichte
 
-Der Fehlerberichte-Dienst öffnet für dich ein GitHub-Issue im Rayforge-Tracker. Jeder Bericht
-enthält deine Rayforge-Version und einen Debug-Dump, damit Maintainer das Problem ohne eine weitere
-Rückfrage diagnostizieren können.
+Der Fehlerberichte-Dienst ist geplant. Er wird dir ermöglichen, einen Fehlerbericht zusammen mit
+einem optionalen Debug-Paket zu senden, damit ein Problem diagnostiziert werden kann, ohne
+Protokolle von Hand zu kopieren.
 
-## Vorbereitung
-
-- Aktiviere **Rayforge Cloud** unter **Einstellungen - Addons**.
-- Der erste Bericht stellt automatisch einen kostenlosen API-Schlüssel aus.
-- Ein GitHub-Konto ist nicht erforderlich.
-
-## Problem melden
-
-1. Öffne **Werkzeuge - Problem melden...**.
-2. Beschreibe, was schiefgelaufen ist, und ergänze optional E-Mail und Hinweise.
-3. Klicke auf **Bericht senden**.
-4. Öffne den angezeigten Issue-Link, um die Diskussion zu verfolgen.
-
-Rayforge hängt automatisch das Sitzungsprotokoll, Systeminformationen, die Konfiguration und das
-Geräte-Identifikationsjournal an. Das aktuelle Projekt wird nicht mitgesendet.
-
-Der kostenlose Tarif erlaubt fünf Berichte pro Tag. Ein Lizenzschlüssel auf der
-[Rayforge-Cloud-Einstellungsseite](../../application-settings/addons.md) erhöht dieses Limit nicht.
+Der Dienst ist nicht Teil der aktuellen Version. Diese Seite wird aktualisiert, sobald er verfügbar
+ist.

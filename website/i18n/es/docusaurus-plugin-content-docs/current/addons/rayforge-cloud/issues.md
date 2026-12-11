@@ -1,29 +1,10 @@
 ---
-description: "Abre una incidencia de GitHub de Rayforge con tu versión y el volcado de depuración."
+description: "Envía un informe de incidencia y un paquete de depuración opcional a Rayforge Cloud."
 ---
 
 # Incidencias
 
-El servicio Incidencias abre por ti una incidencia de GitHub en el rastreador de Rayforge. Cada
-informe incluye tu versión de Rayforge y un volcado de depuración, para que el equipo pueda
-diagnosticar el problema sin pedir más información.
+El servicio Incidencias está previsto. Permitirá enviar un informe de incidencia junto con un
+paquete de depuración opcional, para diagnosticar un problema sin copiar registros a mano.
 
-## Antes de empezar
-
-- Activa **Rayforge Cloud** en **Configuración - Addons**.
-- El primer informe emite automáticamente una clave de API gratuita.
-- No se necesita una cuenta de GitHub.
-
-## Informar de un problema
-
-1. Abre **Herramientas - Informar de un problema...**.
-2. Describe qué salió mal y, opcionalmente, añade un correo y notas.
-3. Pulsa **Enviar informe**.
-4. Abre el enlace de la incidencia que aparece para seguir la conversación.
-
-Rayforge adjunta automáticamente el registro de esta sesión, la información del sistema, la
-configuración y el diario de identificación del dispositivo. No incluye el proyecto actual.
-
-El nivel gratuito permite cinco informes al día. Una clave de licencia en la
-[página de configuración de Rayforge Cloud](../../application-settings/addons.md) no aumenta este
-límite.
+El servicio no forma parte de la versión actual. Esta página se actualizará cuando esté disponible.

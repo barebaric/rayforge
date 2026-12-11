@@ -14,8 +14,7 @@ long_description: |
 
   The addon also includes an **Assistant** service: choose
   **Tools - Ask Rayforge...** to ask about features, settings, and
-  workflows. **Tools - Report an Issue...** opens a
-  GitHub issue with your version and debug dump attached.
+  workflows.
   Rayforge Cloud sets itself up on first use; a licence key on the
   Rayforge Cloud settings page under **Settings - Addons** raises the
   limit.

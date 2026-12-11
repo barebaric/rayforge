@@ -17,9 +17,6 @@ from .services.assistant.frontend import (
 from .services.depthmap.frontend import (
     register_actions as register_depth_actions,
 )
-from .services.issues.frontend import (
-    register_actions as register_issue_actions,
-)
 from .settings import ADDON_NAME
 from .settings_page import RayforgeCloudSettingsPage
 
@@ -43,4 +40,3 @@ def register_actions(action_registry):
     """Register the actions of every cloud service."""
     register_depth_actions(action_registry)
     register_assistant_actions(action_registry)
-    register_issue_actions(action_registry)

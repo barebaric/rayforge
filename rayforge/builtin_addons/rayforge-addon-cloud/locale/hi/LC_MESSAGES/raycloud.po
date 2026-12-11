@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 17:05+0100\n"
+"POT-Creation-Date: 2026-12-11 20:10+0100\n"
 "PO-Revision-Date: 2026-12-11 14:30+0100\n"
 "Last-Translator: Hindi\n"
 "Language-Team: Hindi\n"
@@ -52,24 +52,24 @@ msgstr "क्लाउड सर्वर में समस्या हु�
 msgid "Unexpected server response (HTTP %s)."
 msgstr "सर्वर से अप्रत्याशित प्रतिक्रिया (HTTP %s)।"
 
-#: raycloud/provider.py:153 raycloud/provider.py:256
+#: raycloud/provider.py:154 raycloud/provider.py:264
 #, python-format
 msgid "Could not reach the cloud server at %s."
 msgstr "%s पर क्लाउड सर्वर से संपर्क नहीं हो सका।"
 
-#: raycloud/provider.py:158 raycloud/provider.py:261
+#: raycloud/provider.py:159 raycloud/provider.py:269
 msgid "The cloud server took too long to respond."
 msgstr "क्लाउड सर्वर ने जवाब देने में बहुत समय लिया।"
 
-#: raycloud/provider.py:216 raycloud/provider.py:287 raycloud/provider.py:295
+#: raycloud/provider.py:223 raycloud/provider.py:297 raycloud/provider.py:305
 msgid "No API key configured."
 msgstr "कोई API कुंजी कॉन्फ़िगर नहीं है।"
 
-#: raycloud/provider.py:248
+#: raycloud/provider.py:256
 msgid "The server returned an invalid stream."
 msgstr "सर्वर ने अमान्य स्ट्रीम लौटाई।"
 
-#: raycloud/provider.py:281
+#: raycloud/provider.py:291
 msgid "The server did not return an API key."
 msgstr "सर्वर ने API कुंजी नहीं लौटाई।"
 
@@ -113,11 +113,11 @@ msgstr "स्थिति"
 msgid "Settings saved."
 msgstr "सेटिंग्स सहेजी गईं।"
 
-#: raycloud/services/assistant/service.py:68
+#: raycloud/services/assistant/service.py:73
 msgid "The assistant returned an unexpected response."
 msgstr "सहायक ने अप्रत्याशित उत्तर लौटाया।"
 
-#: raycloud/services/assistant/service.py:93
+#: raycloud/services/assistant/service.py:102
 msgid "The assistant failed."
 msgstr "सहायक विफल हुआ।"
 
@@ -129,102 +129,64 @@ msgstr "सहायक"
 msgid "Ask Rayforge..."
 msgstr "Rayforge से पूछें..."
 
-#: raycloud/services/assistant/panel.py:132
+#: raycloud/services/assistant/panel.py:171
 msgid "Clear chat"
 msgstr "चैट साफ़ करें"
 
-#: raycloud/services/assistant/panel.py:163
+#: raycloud/services/assistant/panel.py:183
+msgid "Ask a question..."
+msgstr "प्रश्न पूछें..."
+
+#: raycloud/services/assistant/panel.py:189
+#: raycloud/services/assistant/panel.py:234
 msgid "Ask"
 msgstr "पूछें"
 
-#: raycloud/services/assistant/panel.py:254
+#: raycloud/services/assistant/panel.py:234
+msgid "Stop"
+msgstr "रोकें"
+
+#: raycloud/services/assistant/panel.py:329
 #, python-format
 msgid "Used %(used)s of %(total)s today"
 msgstr "आज %(total)s में से %(used)s उपयोग हुए"
 
-#: raycloud/services/assistant/panel.py:320
+#: raycloud/services/assistant/panel.py:419
+msgid "Preparing response..."
+msgstr "उत्तर तैयार किया जा रहा है..."
+
+#: raycloud/services/assistant/panel.py:454
 msgid "Rayforge Assistant"
 msgstr "Rayforge सहायक"
 
-#: raycloud/services/assistant/panel.py:368
-msgid "Reasoning"
-msgstr "तर्क"
+#: raycloud/services/assistant/panel.py:532
+#: raycloud/services/assistant/panel.py:534
+msgid "Cancelled."
+msgstr "रद्द किया गया।"
 
-#: raycloud/services/assistant/panel.py:397
+#: raycloud/services/assistant/panel.py:583
+msgid "Thinking"
+msgstr "सोच"
+
+#: raycloud/services/assistant/panel.py:652
 #, python-format
 msgid "The answer failed: %s"
 msgstr "उत्तर विफल: %s"
 
-#: raycloud/services/assistant/panel.py:409
+#: raycloud/services/assistant/panel.py:669
 msgid "The answer was empty."
 msgstr "उत्तर खाली था।"
 
-#: raycloud/services/assistant/panel.py:420
+#: raycloud/services/assistant/panel.py:704
 #, python-format
 msgid "Error: %s"
 msgstr "त्रुटि: %s"
 
-#: raycloud/services/assistant/panel.py:438
+#: raycloud/services/assistant/panel.py:730
 msgid ""
 "Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
-"source code."
-msgstr ""
-"नमस्ते, मैं Rayforge सहायक हूँ। मुझसे Rayforge सुविधाओं, सेटिंग्स या स्रोत कोड के बारे में पूछें।"
-
-#: raycloud/services/issues/service.py:50
-msgid "The server returned an unexpected issue response."
-msgstr "सर्वर ने समस्या रिपोर्ट के लिए अप्रत्याशित प्रतिक्रिया दी।"
-
-#: raycloud/services/issues/dialog.py:36
-msgid "Report an Issue"
-msgstr "समस्या रिपोर्ट करें"
-
-#: raycloud/services/issues/dialog.py:51
-msgid "What went wrong?"
-msgstr "क्या गलत हुआ?"
-
-#: raycloud/services/issues/dialog.py:74
-msgid "Email (optional)"
-msgstr "ईमेल (वैकल्पिक)"
-
-#: raycloud/services/issues/dialog.py:77
-msgid "Additional notes (optional)"
-msgstr "अतिरिक्त नोट्स (वैकल्पिक)"
-
-#: raycloud/services/issues/dialog.py:97
-msgid "Your version and debug dump are attached automatically."
-msgstr "आपका संस्करण और डीबग डंप स्वचालित रूप से संलग्न होते हैं।"
-
-#: raycloud/services/issues/dialog.py:113
-#: raycloud/services/depthmap/dialog.py:124
-msgid "Cancel"
-msgstr "रद्द करें"
-
-#: raycloud/services/issues/dialog.py:116
-msgid "Send Report"
-msgstr "रिपोर्ट भेजें"
-
-#: raycloud/services/issues/dialog.py:131
-msgid "Please describe what went wrong."
-msgstr "कृपया बताएँ कि क्या गलत हुआ।"
-
-#: raycloud/services/issues/dialog.py:147
-msgid "Issue Report"
-msgstr "समस्या रिपोर्ट"
-
-#: raycloud/services/issues/dialog.py:169
-#, python-format
-msgid "Could not send the report: %s"
-msgstr "रिपोर्ट भेजी नहीं जा सकी: %s"
-
-#: raycloud/services/issues/dialog.py:191
-#, python-format
-msgid "Issue #%d created."
-msgstr "समस्या #%d बनाई गई।"
-
-#: raycloud/services/issues/frontend.py:34
-msgid "Report an Issue..."
-msgstr "समस्या रिपोर्ट करें..."
+"workflows."
+msgstr "नमस्ते, मैं Rayforge सहायक हूँ। मुझसे Rayforge की सुविधाओं, सेटिंग्स या वर्कफ़्लो के बारे में पूछें।"
 
 #: raycloud/services/depthmap/dialog.py:71
 #: raycloud/services/depthmap/dialog.py:338
@@ -238,6 +200,10 @@ msgstr "गहराई मानचित्र बनाया गया"
 #: raycloud/services/depthmap/dialog.py:102
 msgid "Generate Depth Map"
 msgstr "गहराई मानचित्र बनाएँ"
+
+#: raycloud/services/depthmap/dialog.py:124
+msgid "Cancel"
+msgstr "रद्द करें"
 
 #: raycloud/services/depthmap/dialog.py:131
 msgid "Add to Document"
@@ -365,21 +331,3 @@ msgstr "%s (गहराई)"
 #: raycloud/services/depthmap/parts.py:140
 msgid "Add Depth Map"
 msgstr "गहराई मानचित्र जोड़ें"
-
-msgid "Sending report..."
-msgstr "रिपोर्ट भेजी जा रही है..."
-
-msgid "Thinking"
-msgstr "सोच"
-
-msgid "Thinking..."
-msgstr "सोच रहा है..."
-
-msgid "Cancelled."
-msgstr "रद्द किया गया।"
-
-msgid "Preparing response..."
-msgstr "उत्तर तैयार किया जा रहा है..."
-
-msgid "Ask a question..."
-msgstr "प्रश्न पूछें..."

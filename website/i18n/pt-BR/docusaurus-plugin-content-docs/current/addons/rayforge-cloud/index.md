@@ -13,7 +13,8 @@ serviço é independente, e novos serviços aparecerão aqui à medida que estiv
   para gravação com potência variável.
 - [Assistente](assistant.md) - responde perguntas sobre recursos, configurações e fluxos de trabalho
   do Rayforge.
-- [Problemas](issues.md) - abre um problema no GitHub com sua versão e dump de depuração. Planejado.
+- [Problemas](issues.md) - envia um relatório de problema e, opcionalmente, um pacote de depuração.
+  Planejado.
 
 ## Configuração
 

@@ -1,29 +1,11 @@
 ---
-description: "Ouvrez un problème GitHub Rayforge avec votre version et le dump de débogage."
+description: "Envoyez un rapport de problème et un paquet de débogage facultatif à Rayforge Cloud."
 ---
 
 # Problèmes
 
-Le service Problèmes ouvre pour vous un problème GitHub dans le suivi de Rayforge. Chaque rapport
-contient votre version de Rayforge et un dump de débogage, afin que l'équipe puisse diagnostiquer le
-problème sans demander d'autres informations.
+Le service Problèmes est prévu. Il permettra d'envoyer un rapport de problème accompagné d'un paquet
+de débogage facultatif, afin de diagnostiquer un problème sans copier les journaux à la main.
 
-## Avant de commencer
-
-- Activez **Rayforge Cloud** dans **Paramètres - Modules**.
-- Le premier rapport émet automatiquement une clé d'API gratuite.
-- Un compte GitHub n'est pas nécessaire.
-
-## Signaler un problème
-
-1. Ouvrez **Outils - Signaler un problème...**.
-2. Décrivez ce qui a mal tourné et ajoutez éventuellement un e-mail et des notes.
-3. Appuyez sur **Envoyer le rapport**.
-4. Ouvrez le lien du problème affiché pour suivre la discussion.
-
-Rayforge joint automatiquement le journal de cette session, les informations système, la
-configuration et le journal d'identification de l'appareil. Le projet en cours n'est pas inclus.
-
-Le niveau gratuit autorise cinq rapports par jour. Une clé de licence sur la
-[page de paramètres Rayforge Cloud](../../application-settings/addons.md) n'augmente pas cette
-limite.
+Le service ne fait pas partie de la version actuelle. Cette page sera mise à jour lorsqu'il sera
+disponible.
