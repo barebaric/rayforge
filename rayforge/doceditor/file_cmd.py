@@ -68,6 +68,7 @@ from ..image.svg.exporter import (
 from ..pipeline.artifact import JobArtifact
 from ..pipeline.artifact.handle import BaseArtifactHandle
 from .layout.align import PositionAtStrategy
+from .workflow_cmd import ReplaceWorkflowCommand
 
 if TYPE_CHECKING:
     from ..core.asset import IAsset
@@ -152,12 +153,15 @@ class _CommitPlan:
         steps: (workflow, step) additions, for steps that move into an
                existing workflow.
         targets: (step, targets) target-list changes.
+        replacements: (old, new) workflow swaps, for an empty workflow
+                      that changes its run order to take an import.
         workflows: The workflows that received imported content.
     """
 
     pairs: list[tuple[DocItem, DocItem]] = field(default_factory=list)
     steps: list[tuple[Workflow, Step]] = field(default_factory=list)
     targets: list[tuple[Step, list[StepTarget]]] = field(default_factory=list)
+    replacements: list[tuple[Workflow, Workflow]] = field(default_factory=list)
     workflows: list[Workflow] = field(default_factory=list)
 
 
@@ -601,8 +605,11 @@ class FileCmd:
 
         A document that starts with an empty workflow keeps it: the
         import's steps move into it rather than leaving an empty
-        workflow behind and adding a second one. The moves are part of
-        the plan, so undoing the import takes the steps out again.
+        workflow behind and adding a second one. The kept workflow takes
+        the run order the import built its steps for, so the order chosen
+        in the import dialog holds on a new document as well. The moves
+        and the swap are part of the plan, so undoing the import takes
+        the steps out and puts the empty workflow back.
         """
         empty = [wf for wf in doc.workflows if not wf.steps]
         adopted: list[Workflow] = []
@@ -612,6 +619,10 @@ class FileCmd:
                 workflow.setup_uid = target_setup.uid
             if empty:
                 target = empty.pop(0)
+                if target.RUN_ORDER is not workflow.RUN_ORDER:
+                    converted = type(workflow).from_workflow(target)
+                    plan.replacements.append((target, converted))
+                    target = converted
                 for step in list(workflow.steps):
                     plan.steps.append((target, step))
                 adopted.append(target)
@@ -898,6 +909,8 @@ class FileCmd:
                         redo_command="add_child",
                     )
                 )
+            for old, new in plan.replacements:
+                t.execute(ReplaceWorkflowCommand(old=old, new=new))
             for workflow, step in plan.steps:
                 t.execute(
                     ListItemCommand(
