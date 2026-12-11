@@ -10,6 +10,7 @@ from gi.repository import Adw, Gtk
 
 import rayforge
 from rayforge.shared.tasker import task_mgr
+from rayforge.ui_gtk.shared.gtk import apply_css
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
 
 from ...provider import CloudProvider, CloudServiceError
@@ -20,7 +21,19 @@ from .service import IssueResult, IssueService
 logger = logging.getLogger(__name__)
 
 DEFAULT_WIDTH = 620
-DEFAULT_HEIGHT = 560
+DEFAULT_HEIGHT = 520
+
+css = """
+.issue-text-scrolled {
+    background-color: alpha(@window_fg_color, 0.05);
+    border-radius: 4px;
+}
+.issue-text-scrolled textview {
+    background: transparent;
+}
+"""
+
+apply_css(css)
 
 
 class IssueDialog(PatchedDialogWindow):
@@ -66,7 +79,7 @@ class IssueDialog(PatchedDialogWindow):
         description_scroll.set_min_content_height(120)
         description_scroll.set_max_content_height(220)
         description_scroll.set_propagate_natural_height(True)
-        description_scroll.add_css_class("assistant-input-scrolled")
+        description_scroll.add_css_class("issue-text-scrolled")
         description_scroll.set_child(self._description)
         form.append(description_scroll)
 
@@ -89,7 +102,7 @@ class IssueDialog(PatchedDialogWindow):
         notes_scroll.set_min_content_height(70)
         notes_scroll.set_max_content_height(140)
         notes_scroll.set_propagate_natural_height(True)
-        notes_scroll.add_css_class("assistant-input-scrolled")
+        notes_scroll.add_css_class("issue-text-scrolled")
         notes_scroll.set_child(self._notes)
         form.append(notes_scroll)
 
