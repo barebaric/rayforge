@@ -374,3 +374,6 @@ msgstr "%s (profondità)"
 #: raycloud/services/depthmap/parts.py:140
 msgid "Add Depth Map"
 msgstr "Aggiungi mappa di profondità"
+
+msgid "Sending report..."
+msgstr "Invio segnalazione..."

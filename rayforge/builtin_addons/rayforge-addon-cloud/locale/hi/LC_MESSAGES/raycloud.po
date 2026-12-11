@@ -365,3 +365,6 @@ msgstr "%s (गहराई)"
 #: raycloud/services/depthmap/parts.py:140
 msgid "Add Depth Map"
 msgstr "गहराई मानचित्र जोड़ें"
+
+msgid "Sending report..."
+msgstr "रिपोर्ट भेजी जा रही है..."

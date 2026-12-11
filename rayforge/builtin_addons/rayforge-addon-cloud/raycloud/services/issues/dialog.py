@@ -136,6 +136,7 @@ class IssueDialog(PatchedDialogWindow):
             buffer.get_start_iter(), buffer.get_end_iter(), False
         ).strip()
         self._set_busy(True)
+        self._show_status(_("Sending report..."))
         future = asyncio.run_coroutine_threadsafe(
             self._send(description, notes), task_mgr.loop
         )
