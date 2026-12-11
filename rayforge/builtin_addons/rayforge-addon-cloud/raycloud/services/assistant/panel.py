@@ -154,14 +154,14 @@ class AssistantPanel(Gtk.Box):
         self._scrolled.set_vexpand(True)
         self._scrolled.set_child(self._messages)
         self._auto_scroll = True
-        scroll_controller = Gtk.EventControllerScroll(
-            flags=Gtk.EventControllerScrollFlags.VERTICAL
-        )
-        scroll_controller.connect("scroll", self._on_user_scroll)
-        self._scrolled.add_controller(scroll_controller)
-        self._scrolled.get_vadjustment().connect(
-            "changed", self._on_adjustment_changed
-        )
+        self._scrolling_to_bottom = False
+        self._scroll_scheduled = False
+        adjustment = self._scrolled.get_vadjustment()
+        self._last_scroll_value = adjustment.get_value()
+        self._last_scroll_upper = adjustment.get_upper()
+        self._content_shrinking = False
+        adjustment.connect("changed", self._on_adjustment_changed)
+        adjustment.connect("value-changed", self._on_adjustment_value_changed)
 
         self._overlay = Gtk.Overlay()
         self._overlay.set_hexpand(True)
@@ -353,36 +353,71 @@ class AssistantPanel(Gtk.Box):
         threshold = min(page_size * 0.1, 50.0)
         return adjustment.get_value() >= max_value - threshold
 
-    def _on_user_scroll(self, _controller, _dx, dy):
-        if dy < 0:
+    def _on_adjustment_value_changed(self, adjustment) -> None:
+        """Tracks scrolling whether it comes from a wheel or scrollbar."""
+        value = adjustment.get_value()
+        if self._scrolling_to_bottom:
+            self._last_scroll_value = value
+            self._last_scroll_upper = adjustment.get_upper()
+            return
+        upper = adjustment.get_upper()
+        shrank = self._content_shrinking or (
+            upper < self._last_scroll_upper - 0.5
+        )
+        fits = upper <= adjustment.get_page_size() + 0.5
+        if fits:
+            self._auto_scroll = True
+        elif shrank:
+            if self._is_at_bottom():
+                self._auto_scroll = True
+        elif value < self._last_scroll_value - 0.5:
             self._auto_scroll = False
         elif self._is_at_bottom():
             self._auto_scroll = True
-        return False
+        self._last_scroll_upper = upper
+        self._last_scroll_value = value
+        self._content_shrinking = False
 
     def _on_adjustment_changed(self, adjustment) -> None:
+        upper = adjustment.get_upper()
+        if upper < self._last_scroll_upper - 0.5:
+            self._content_shrinking = True
+            GLib.idle_add(self._clear_content_shrinking)
+        self._last_scroll_upper = upper
+        if self._auto_scroll:
+            self._scroll_to_bottom()
+
+    def _clear_content_shrinking(self) -> bool:
+        self._content_shrinking = False
+        return GLib.SOURCE_REMOVE
+
+    def _scroll_to_bottom(self) -> bool:
+        self._scroll_scheduled = False
         if not self._auto_scroll:
-            return
+            return GLib.SOURCE_REMOVE
+        adjustment = self._scrolled.get_vadjustment()
         target = max(
             adjustment.get_lower(),
             adjustment.get_upper() - adjustment.get_page_size(),
         )
-        if adjustment.get_value() < target:
+        if adjustment.get_value() >= target:
+            return GLib.SOURCE_REMOVE
+        self._scrolling_to_bottom = True
+        try:
             adjustment.set_value(target)
-
-    def _scroll_to_bottom(self) -> bool:
-        adjustment = self._scrolled.get_vadjustment()
-        adjustment.set_value(
-            max(
-                adjustment.get_lower(),
-                adjustment.get_upper() - adjustment.get_page_size(),
-            )
-        )
+        finally:
+            self._scrolling_to_bottom = False
+        self._last_scroll_value = adjustment.get_value()
         return GLib.SOURCE_REMOVE
 
     def _scroll_to_end(self) -> None:
-        if self._auto_scroll:
+        if self._auto_scroll and not self._scroll_scheduled:
+            self._scroll_scheduled = True
             GLib.idle_add(self._scroll_to_bottom)
+
+    def _scroll_to_bottom_and_follow(self) -> bool:
+        self._auto_scroll = True
+        return self._scroll_to_bottom()
 
     def _append_text(self, label: Gtk.Label, text: str) -> None:
         label.set_text(label.get_text() + text)
@@ -401,6 +436,7 @@ class AssistantPanel(Gtk.Box):
         self._history.append(message)
         self._pending_user = message
         self._sent_at = datetime.now()
+        self._auto_scroll = True
         bubble, body, _label = self._bubble("user", text)
         self._add_footer(bubble, body, self._sent_at)
         self._reasoning_label = None
@@ -733,5 +769,5 @@ class AssistantPanel(Gtk.Box):
         )
         self._add_footer(bubble, body, datetime.now())
         self._auto_scroll = True
-        self._scroll_to_end()
+        GLib.idle_add(self._scroll_to_bottom_and_follow)
         self._entry.grab_focus()
