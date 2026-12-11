@@ -170,3 +170,49 @@ def test_first_send_asks_for_consent(panel, monkeypatch, tmp_path):
         on_response(dialog, "agree")
         panel._send_question.assert_called_once_with("hello")
     assert load_settings().assistant_consent_date
+
+
+def test_final_answer_restores_following_for_the_footer(panel):
+    panel._ensure_answer_bubble()
+    panel._append_answer("answer line\n" * 200)
+    panel._flush_answer()
+    quota = QuotaReport(
+        plan="free",
+        resources={
+            "requests": QuotaResource(
+                service="assistant",
+                resource="requests",
+                used=2,
+                limit=20,
+                resets_at="2026-12-12T00:00:00+00:00",
+                retry_after=100,
+            )
+        },
+    )
+
+    original_flush = panel._flush_answer
+
+    def finalize_with_shrink():
+        panel._auto_scroll = False
+        original_flush()
+
+    panel._flush_answer = finalize_with_shrink
+    panel._on_answer(("answer line\n" * 200, quota))
+    _pump(0.5)
+
+    adjustment = panel._scrolled.get_vadjustment()
+    assert panel._auto_scroll
+    assert (
+        abs(
+            adjustment.get_value()
+            - (adjustment.get_upper() - adjustment.get_page_size())
+        )
+        < 2
+    )
+    footer = panel._answer_bubble.get_last_child()
+    assert footer is not None
+    ok, point = footer.compute_point(
+        panel._scrolled, Graphene.Point().init(0.0, 0.0)
+    )
+    assert ok
+    assert point.y < adjustment.get_page_size()

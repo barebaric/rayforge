@@ -171,7 +171,7 @@ class AssistantPanel(Gtk.Box):
         self._overlay.set_hexpand(True)
         self._overlay.set_child(self._scrolled)
 
-        self._clear_button = Gtk.Button(child=get_icon("edit-clear-symbolic"))
+        self._clear_button = Gtk.Button(child=get_icon("clean-symbolic"))
         self._clear_button.set_tooltip_text(_("Clear chat"))
         self._clear_button.add_css_class("flat")
         self._clear_button.set_halign(Gtk.Align.END)
