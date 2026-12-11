@@ -55,16 +55,12 @@ class DepthMapSettings:
     def from_params(cls, params: dict | None) -> DepthMapSettings:
         """Builds settings from one request's conversion options."""
         options = dict(params or {})
-        settings = cls()
-        if "process_res" in options:
-            settings.process_res = int(options["process_res"])
-        if "enhance" in options:
-            settings.enhance = bool(options["enhance"])
-        if "invert" in options:
-            settings.invert = bool(options["invert"])
-        if "clip_limit" in options:
-            settings.clip_limit = float(options["clip_limit"])
-        return settings
+        return cls(
+            process_res=options.get("process_res", DEFAULT_PROCESS_RES),
+            enhance=options.get("enhance", True),
+            invert=options.get("invert", False),
+            clip_limit=options.get("clip_limit", 2.0),
+        )
 
     def to_dict(self) -> dict:
         return asdict(self)

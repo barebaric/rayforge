@@ -32,6 +32,11 @@ def test_params_override_the_defaults():
     assert settings.clip_limit == pytest.approx(3.5)
 
 
+def test_params_are_clamped_to_the_supported_range():
+    settings = DepthMapSettings.from_params({"process_res": 99999})
+    assert settings.process_res == MAX_PROCESS_RES
+
+
 def test_unknown_params_are_ignored():
     settings = DepthMapSettings.from_params({"unknown": "value"})
     assert settings == DepthMapSettings()
