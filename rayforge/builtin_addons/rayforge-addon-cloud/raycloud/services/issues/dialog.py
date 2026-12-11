@@ -9,13 +9,13 @@ from gettext import gettext as _
 from gi.repository import Adw, Gtk
 
 import rayforge
+from rayforge.context import get_context
 from rayforge.shared.tasker import task_mgr
 from rayforge.ui_gtk.shared.gtk import apply_css
 from rayforge.ui_gtk.shared.patched_dialog_window import PatchedDialogWindow
 
 from ...provider import CloudProvider, CloudServiceError
 from ...settings import load_settings, save_settings
-from .debug_dump import collect_debug_dump_text
 from .service import IssueResult, IssueService
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ apply_css(css)
 class IssueDialog(PatchedDialogWindow):
     """Collects a report and opens a GitHub issue through Rayforge Cloud."""
 
-    def __init__(self, parent):
+    def __init__(self, parent, editor=None):
         super().__init__(
             transient_for=parent,
             skip_usage_tracking=True,
@@ -47,6 +47,7 @@ class IssueDialog(PatchedDialogWindow):
             default_height=DEFAULT_HEIGHT,
         )
         self.set_title(_("Report an Issue"))
+        self._editor = editor
         self._busy = False
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -106,8 +107,18 @@ class IssueDialog(PatchedDialogWindow):
         notes_scroll.set_child(self._notes)
         form.append(notes_scroll)
 
+        self._include_project = Adw.SwitchRow(
+            title=_("Include current project"),
+            subtitle=_("Add the current project file to the debug dump"),
+        )
+        self._include_project.set_active(False)
+        form.append(self._include_project)
+
         hint = Gtk.Label(
-            label=_("Your version and debug dump are attached automatically.")
+            label=_(
+                "Your version and debug dump are attached automatically. "
+                "The current project is only included if selected above."
+            )
         )
         hint.set_xalign(0)
         hint.set_wrap(True)
@@ -152,19 +163,33 @@ class IssueDialog(PatchedDialogWindow):
         self._set_busy(True)
         self._show_status(_("Sending report..."))
         future = asyncio.run_coroutine_threadsafe(
-            self._send(description, notes, contact), task_mgr.loop
+            self._send(
+                description,
+                notes,
+                contact,
+                self._include_project.get_active(),
+            ),
+            task_mgr.loop,
         )
         future.add_done_callback(self._on_done)
 
     async def _send(
-        self, description: str, notes: str, contact: str
+        self,
+        description: str,
+        notes: str,
+        contact: str,
+        include_project: bool,
     ) -> IssueResult:
         cloud_settings = load_settings()
         provider = CloudProvider(cloud_settings)
         issued = await provider.ensure_ready(label=_("Issue Report"))
         if issued:
             save_settings(cloud_settings)
-        debug_dump = await asyncio.to_thread(collect_debug_dump_text)
+        editor = self._editor if include_project else None
+        manager = get_context().debug_dump_manager
+        debug_dump = await asyncio.to_thread(manager.create_text_dump, editor)
+        if debug_dump is None:
+            raise RuntimeError(_("Rayforge could not create a debug dump."))
         service = IssueService(provider)
         return await service.report(
             description=description,

@@ -17,6 +17,17 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+MAX_TEXT_DUMP_CHARS = 45_000
+_TEXT_SUFFIXES = {
+    ".yaml",
+    ".yml",
+    ".json",
+    ".txt",
+    ".log",
+    ".md",
+    ".csv",
+}
+
 
 class DebugDumpManager:
     """
@@ -153,3 +164,43 @@ class DebugDumpManager:
         finally:
             if archive_path.exists():
                 archive_path.unlink()
+
+    @staticmethod
+    def read_archive_text(
+        archive: Path, limit: int = MAX_TEXT_DUMP_CHARS
+    ) -> str:
+        """Returns the text entries of a debug dump archive."""
+        parts: list[str] = []
+        with zipfile.ZipFile(archive) as zf:
+            for name in sorted(zf.namelist()):
+                path = Path(name)
+                if path.suffix.lower() not in _TEXT_SUFFIXES:
+                    continue
+                try:
+                    text = zf.read(name).decode("utf-8", "replace")
+                except (OSError, KeyError):
+                    continue
+                parts.append(f"===== {name} =====\n{text.strip()}\n")
+                if sum(len(part) for part in parts) >= limit:
+                    break
+        dumped = "\n".join(parts)
+        if len(dumped) > limit:
+            dumped = dumped[:limit] + "\n\n[debug dump truncated]"
+        return dumped or "The debug dump contained no text files."
+
+    def create_text_dump(
+        self,
+        editor: Optional["DocEditor"] = None,
+        limit: int = MAX_TEXT_DUMP_CHARS,
+    ) -> str | None:
+        """Creates a debug dump and returns its text entries."""
+        archive = self.create_dump_archive(editor=editor)
+        if archive is None:
+            return None
+        try:
+            return self.read_archive_text(Path(archive), limit)
+        finally:
+            try:
+                Path(archive).unlink()
+            except OSError:
+                logger.debug("Could not remove %s", archive, exc_info=True)

@@ -41,8 +41,9 @@ liefert die erzeugte Höhenkarte zurück und zählt die Anfrage für dein Tagesl
 Wenn du einen Fehler meldest, sendet Rayforge die eingegebene Beschreibung, eine optionale
 E-Mail-Adresse, deine Rayforge-Version und den im Dialog angezeigten Debug-Dump. Der Debug-Dump
 enthält die Anwendungskonfiguration, Maschinenprofile, System- und Abhängigkeitsinformationen, das
-Protokoll der aktuellen Sitzung und Informationen zur Geräteerkennung. Das aktuelle Projekt ist
-nicht enthalten.
+Protokoll der aktuellen Sitzung und Informationen zur Geräteerkennung. Standardmäßig ist das
+aktuelle Projekt nicht enthalten; wenn du **Aktuelles Projekt einschließen** aktivierst, wird die
+Projektdatei hinzugefügt.
 
 Fehlerberichte werden als GitHub-Issues im
 [Rayforge-Repository](https://github.com/barebaric/rayforge/issues) veröffentlicht. Alles, was du in

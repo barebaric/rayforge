@@ -42,7 +42,8 @@ Cuando informas de un error, Rayforge envía la descripción que escribes, una d
 electrónico opcional, la versión de Rayforge y el volcado de depuración que se muestra en el
 diálogo. El volcado de depuración contiene la configuración de la aplicación, los perfiles de las
 máquinas, la información del sistema y de las dependencias, el registro de la sesión actual y los
-datos de identificación de dispositivos. No contiene el proyecto actual.
+datos de identificación de dispositivos. Por defecto no contiene el proyecto actual; si activas
+**Incluir proyecto actual**, se añade el archivo del proyecto al volcado.
 
 Los informes de errores se publican como incidencias de GitHub en el
 [repositorio de Rayforge](https://github.com/barebaric/rayforge/issues), por lo que todo lo que

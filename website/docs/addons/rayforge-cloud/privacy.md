@@ -38,7 +38,8 @@ the generated height map and records the request against your daily limit.
 When you report an issue, Rayforge sends the description you enter, an optional email address, your
 Rayforge version, and the debug dump that is shown in the dialog. The debug dump contains the
 application configuration, machine profiles, system and dependency information, the current session
-log, and device identification information. It does not contain the current project.
+log, and device identification information. By default it does not contain the current project; if
+you enable **Include current project**, the project file is added to the dump.
 
 Issue reports are published as GitHub issues in the
 [Rayforge repository](https://github.com/barebaric/rayforge/issues), so anything you include in the

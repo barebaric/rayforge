@@ -50,9 +50,9 @@ def test_the_service_actions_are_registered():
         registration["action_name"] for registration in registry.registrations
     }
     assert actions == {
-        "raycloud-generate-depth",
-        "raycloud-ask",
-        "raycloud-report-issue",
+        "raycloud-depthmap",
+        "raycloud-assistant",
+        "raycloud-issues",
     }
     assert all(
         registration["addon_name"] == "raycloud"

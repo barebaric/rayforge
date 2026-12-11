@@ -16,13 +16,14 @@ another round of information.
 
 ## Report a problem
 
-1. Open **Tools - Report an Issue...**.
+1. Open **Help - Report an Issue...**.
 2. Describe what went wrong and, optionally, add an email address and notes.
 3. Press **Send Report**.
 4. Open the issue link shown in the dialog to follow the discussion.
 
 Rayforge attaches this session's log, system information, configuration, and device identification
-journal automatically. It does not include the current project.
+journal automatically. By default it does not include the current project; select **Include current
+project** to add it to the debug dump.
 
 The free tier allows five reports per day. A licence key on the
 [Rayforge Cloud settings page](../../application-settings/addons.md) does not raise this limit.

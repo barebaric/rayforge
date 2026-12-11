@@ -14,7 +14,7 @@ from .dialog import DepthMapDialog
 
 logger = logging.getLogger(__name__)
 
-DEPTH_ACTION = "raycloud-generate-depth"
+DEPTH_ACTION = "raycloud-depthmap"
 
 
 def _selected_part(action_manager):

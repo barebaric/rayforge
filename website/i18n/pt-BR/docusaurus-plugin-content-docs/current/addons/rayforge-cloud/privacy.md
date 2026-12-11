@@ -41,7 +41,8 @@ servidor devolve o mapa de altura gerado e contabiliza a requisição no seu lim
 Quando você relata um problema, o Rayforge envia a descrição digitada, um endereço de e-mail
 opcional, a versão do Rayforge e o despejo de depuração mostrado no diálogo. O despejo contém a
 configuração do aplicativo, os perfis das máquinas, informações do sistema e das dependências, o log
-da sessão atual e os dados de identificação de dispositivos. Ele não contém o projeto atual.
+da sessão atual e os dados de identificação de dispositivos. Por padrão, ele não contém o projeto
+atual; se você ativar **Incluir projeto atual**, o arquivo do projeto é adicionado ao despejo.
 
 Os relatórios são publicados como issues do GitHub no
 [repositório do Rayforge](https://github.com/barebaric/rayforge/issues), então tudo o que você

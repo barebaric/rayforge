@@ -15,7 +15,7 @@ from .panel import AssistantPanel
 
 logger = logging.getLogger(__name__)
 
-ASK_ACTION = "raycloud-ask"
+ASK_ACTION = "raycloud-assistant"
 PANEL_NAME = "assistant"
 
 

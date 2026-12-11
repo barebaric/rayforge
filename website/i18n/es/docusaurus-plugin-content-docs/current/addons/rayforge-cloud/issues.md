@@ -16,13 +16,14 @@ diagnosticar el problema sin pedir más información.
 
 ## Informar de un problema
 
-1. Abre **Herramientas - Informar de un problema...**.
+1. Abre **Ayuda - Informar de un problema...**.
 2. Describe qué salió mal y, opcionalmente, añade un correo y notas.
 3. Pulsa **Enviar informe**.
 4. Abre el enlace de la incidencia que aparece para seguir la conversación.
 
 Rayforge adjunta automáticamente el registro de esta sesión, la información del sistema, la
-configuración y el diario de identificación del dispositivo. No incluye el proyecto actual.
+configuración y el diario de identificación del dispositivo. Por defecto no incluye el proyecto
+actual; selecciona **Incluir proyecto actual** para añadirlo al volcado de depuración.
 
 El nivel gratuito permite cinco informes al día. Una clave de licencia en la
 [página de configuración de Rayforge Cloud](../../application-settings/addons.md) no aumenta este

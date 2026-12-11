@@ -258,6 +258,8 @@ class MainMenu(Gio.Menu):
         help_menu.append(_("About"), "win.about")
         help_menu.append(_("Donate"), "win.donate")
         help_menu.append(_("Save Debug Log"), "win.save_debug_log")
+        self._addon_sections["help"] = Gio.Menu()
+        help_menu.append_section(None, self._addon_sections["help"])
         self.append_submenu(_("_Help"), help_menu)
 
         # Populate addon menu items

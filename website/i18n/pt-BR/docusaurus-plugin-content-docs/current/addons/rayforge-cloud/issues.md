@@ -16,13 +16,14 @@ pedir mais informações.
 
 ## Relatar um problema
 
-1. Abra **Ferramentas - Relatar um problema...**.
+1. Abra **Ajuda - Relatar um problema...**.
 2. Descreva o que deu errado e, opcionalmente, adicione e-mail e notas.
 3. Pressione **Enviar relatório**.
 4. Abra o link do problema exibido para acompanhar a discussão.
 
 O Rayforge anexa automaticamente o log desta sessão, as informações do sistema, a configuração e o
-diário de identificação do dispositivo. O projeto atual não é incluído.
+diário de identificação do dispositivo. Por padrão, o projeto atual não é incluído; selecione
+**Incluir projeto atual** para adicioná-lo ao dump.
 
 O nível gratuito permite cinco relatórios por dia. Uma chave de licença na
 [página de configurações do Rayforge Cloud](../../application-settings/addons.md) não aumenta esse

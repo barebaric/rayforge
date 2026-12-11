@@ -1,4 +1,4 @@
-"""Tools-menu integration for issue reporting."""
+"""Help-menu integration for issue reporting."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .dialog import IssueDialog
 
 logger = logging.getLogger(__name__)
 
-ISSUE_ACTION = "raycloud-report-issue"
+ISSUE_ACTION = "raycloud-issues"
 
 
 def register_actions(action_registry):
@@ -23,7 +23,9 @@ def register_actions(action_registry):
 
     def on_report(action, param) -> None:
         window = action_registry.window
-        dialog = IssueDialog(window)
+        dialog = IssueDialog(
+            window, editor=getattr(window, "doc_editor", None)
+        )
         dialog.present()
 
     action.connect("activate", on_report)
@@ -32,6 +34,6 @@ def register_actions(action_registry):
         action=action,
         addon_name=ADDON_NAME,
         label=_("Report an Issue..."),
-        menu=MenuPlacement(menu_id="tools", priority=64),
+        menu=MenuPlacement(menu_id="help", priority=64),
     )
     logger.debug("Registered %s", ISSUE_ACTION)

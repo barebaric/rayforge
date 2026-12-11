@@ -43,7 +43,8 @@ Lorsque vous signalez un bug, Rayforge envoie la description saisie, une adresse
 votre version de Rayforge et le vidage de débogage affiché dans la boîte de dialogue. Le vidage
 contient la configuration de l'application, les profils des machines, les informations système et
 sur les dépendances, le journal de la session en cours et les informations d'identification des
-appareils. Il ne contient pas le projet actuel.
+appareils. Par défaut, il ne contient pas le projet actuel ; si vous activez **Inclure le projet
+actuel**, le fichier du projet est ajouté au vidage.
 
 Les signalements sont publiés comme tickets GitHub dans le
 [dépôt Rayforge](https://github.com/barebaric/rayforge/issues) ; tout ce que vous incluez dans la
