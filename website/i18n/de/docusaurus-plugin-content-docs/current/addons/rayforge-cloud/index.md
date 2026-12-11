@@ -13,7 +13,7 @@ Jeder Dienst ist eigenständig, und weitere Dienste erscheinen hier, sobald sie 
   variabler Leistung.
 - [Assistent](assistant.md) – beantwortet Fragen zu Rayforge-Funktionen, Einstellungen und
   Arbeitsabläufen.
-- [Fehlerberichte](issues.md) – sendet einen Fehlerbericht und optional ein Debug-Paket. Geplant.
+- [Fehlerberichte](issues.md) – öffnet ein GitHub-Issue mit deiner Version und dem Debug-Dump.
 - [Datenschutz](privacy.md) – welche Daten Rayforge Cloud erhält und wie sie verwendet werden.
 
 ## Einrichtung

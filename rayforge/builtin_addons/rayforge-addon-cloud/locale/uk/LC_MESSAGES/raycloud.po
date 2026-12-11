@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 20:10+0100\n"
+"POT-Creation-Date: 2026-12-11 17:05+0100\n"
 "PO-Revision-Date: 2026-12-11 14:30+0100\n"
 "Last-Translator: Ukrainian\n"
 "Language-Team: Ukrainian\n"
@@ -53,24 +53,24 @@ msgstr "На хмарному сервері виникла проблема: %s
 msgid "Unexpected server response (HTTP %s)."
 msgstr "Неочікувана відповідь сервера (HTTP %s)."
 
-#: raycloud/provider.py:154 raycloud/provider.py:264
+#: raycloud/provider.py:153 raycloud/provider.py:256
 #, python-format
 msgid "Could not reach the cloud server at %s."
 msgstr "Не вдалося зв'язатися з хмарним сервером за адресою %s."
 
-#: raycloud/provider.py:159 raycloud/provider.py:269
+#: raycloud/provider.py:158 raycloud/provider.py:261
 msgid "The cloud server took too long to respond."
 msgstr "Хмарний сервер відповідав занадто довго."
 
-#: raycloud/provider.py:223 raycloud/provider.py:297 raycloud/provider.py:305
+#: raycloud/provider.py:216 raycloud/provider.py:287 raycloud/provider.py:295
 msgid "No API key configured."
 msgstr "Ключ API не налаштовано."
 
-#: raycloud/provider.py:256
+#: raycloud/provider.py:248
 msgid "The server returned an invalid stream."
 msgstr "Сервер повернув недійсний потік."
 
-#: raycloud/provider.py:291
+#: raycloud/provider.py:281
 msgid "The server did not return an API key."
 msgstr "Сервер не повернув ключ API."
 
@@ -115,11 +115,11 @@ msgstr "Статус"
 msgid "Settings saved."
 msgstr "Налаштування збережено."
 
-#: raycloud/services/assistant/service.py:73
+#: raycloud/services/assistant/service.py:68
 msgid "The assistant returned an unexpected response."
 msgstr "Асистент повернув неочікувану відповідь."
 
-#: raycloud/services/assistant/service.py:102
+#: raycloud/services/assistant/service.py:93
 msgid "The assistant failed."
 msgstr "Асистент зазнав помилки."
 
@@ -131,64 +131,103 @@ msgstr "Асистент"
 msgid "Ask Rayforge..."
 msgstr "Запитати Rayforge..."
 
-#: raycloud/services/assistant/panel.py:171
+#: raycloud/services/assistant/panel.py:132
 msgid "Clear chat"
 msgstr "Очистити чат"
 
-#: raycloud/services/assistant/panel.py:183
-msgid "Ask a question..."
-msgstr "Поставте запитання..."
-
-#: raycloud/services/assistant/panel.py:189
-#: raycloud/services/assistant/panel.py:234
+#: raycloud/services/assistant/panel.py:163
 msgid "Ask"
 msgstr "Запитати"
 
-#: raycloud/services/assistant/panel.py:234
-msgid "Stop"
-msgstr "Зупинити"
-
-#: raycloud/services/assistant/panel.py:329
+#: raycloud/services/assistant/panel.py:254
 #, python-format
 msgid "Used %(used)s of %(total)s today"
 msgstr "Сьогодні використано %(used)s з %(total)s"
 
-#: raycloud/services/assistant/panel.py:419
-msgid "Preparing response..."
-msgstr "Підготовка відповіді..."
-
-#: raycloud/services/assistant/panel.py:454
+#: raycloud/services/assistant/panel.py:320
 msgid "Rayforge Assistant"
 msgstr "Асистент Rayforge"
 
-#: raycloud/services/assistant/panel.py:532
-#: raycloud/services/assistant/panel.py:534
-msgid "Cancelled."
-msgstr "Скасовано."
-
-#: raycloud/services/assistant/panel.py:583
-msgid "Thinking"
+#: raycloud/services/assistant/panel.py:368
+msgid "Reasoning"
 msgstr "Міркування"
 
-#: raycloud/services/assistant/panel.py:652
+#: raycloud/services/assistant/panel.py:397
 #, python-format
 msgid "The answer failed: %s"
 msgstr "Відповідь не вдалася: %s"
 
-#: raycloud/services/assistant/panel.py:669
+#: raycloud/services/assistant/panel.py:409
 msgid "The answer was empty."
 msgstr "Відповідь була порожньою."
 
-#: raycloud/services/assistant/panel.py:704
+#: raycloud/services/assistant/panel.py:420
 #, python-format
 msgid "Error: %s"
 msgstr "Помилка: %s"
 
-#: raycloud/services/assistant/panel.py:730
+#: raycloud/services/assistant/panel.py:438
 msgid ""
 "Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
-"workflows."
-msgstr "Привіт, я асистент Rayforge. Запитуйте про функції, налаштування або робочі процеси."
+"source code."
+msgstr ""
+"Привіт, я Асистент Rayforge. Запитайте мене про функції, налаштування чи "
+"вихідний код Rayforge."
+
+#: raycloud/services/issues/service.py:50
+msgid "The server returned an unexpected issue response."
+msgstr "Сервер повернув неочікувану відповідь на звіт."
+
+#: raycloud/services/issues/dialog.py:36
+msgid "Report an Issue"
+msgstr "Повідомити про проблему"
+
+#: raycloud/services/issues/dialog.py:51
+msgid "What went wrong?"
+msgstr "Що пішло не так?"
+
+#: raycloud/services/issues/dialog.py:74
+msgid "Email (optional)"
+msgstr "Електронна пошта (необов’язково)"
+
+#: raycloud/services/issues/dialog.py:77
+msgid "Additional notes (optional)"
+msgstr "Додаткові нотатки (необов’язково)"
+
+#: raycloud/services/issues/dialog.py:97
+msgid "Your version and debug dump are attached automatically."
+msgstr "Ваша версія й аварійний дамп додаються автоматично."
+
+#: raycloud/services/issues/dialog.py:113
+#: raycloud/services/depthmap/dialog.py:124
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: raycloud/services/issues/dialog.py:116
+msgid "Send Report"
+msgstr "Надіслати звіт"
+
+#: raycloud/services/issues/dialog.py:131
+msgid "Please describe what went wrong."
+msgstr "Опишіть, що пішло не так."
+
+#: raycloud/services/issues/dialog.py:147
+msgid "Issue Report"
+msgstr "Звіт про проблему"
+
+#: raycloud/services/issues/dialog.py:169
+#, python-format
+msgid "Could not send the report: %s"
+msgstr "Не вдалося надіслати звіт: %s"
+
+#: raycloud/services/issues/dialog.py:191
+#, python-format
+msgid "Issue #%d created."
+msgstr "Проблему #%d створено."
+
+#: raycloud/services/issues/frontend.py:34
+msgid "Report an Issue..."
+msgstr "Повідомити про проблему..."
 
 #: raycloud/services/depthmap/dialog.py:71
 #: raycloud/services/depthmap/dialog.py:338
@@ -202,10 +241,6 @@ msgstr "Карту глибини створено"
 #: raycloud/services/depthmap/dialog.py:102
 msgid "Generate Depth Map"
 msgstr "Створити карту глибини"
-
-#: raycloud/services/depthmap/dialog.py:124
-msgid "Cancel"
-msgstr "Скасувати"
 
 #: raycloud/services/depthmap/dialog.py:131
 msgid "Add to Document"
@@ -338,3 +373,21 @@ msgstr "%s (глибина)"
 #: raycloud/services/depthmap/parts.py:140
 msgid "Add Depth Map"
 msgstr "Додати карту глибини"
+
+msgid "Sending report..."
+msgstr "Надсилання звіту..."
+
+msgid "Thinking"
+msgstr "Міркування"
+
+msgid "Thinking..."
+msgstr "Міркую..."
+
+msgid "Cancelled."
+msgstr "Скасовано."
+
+msgid "Preparing response..."
+msgstr "Підготовка відповіді..."
+
+msgid "Ask a question..."
+msgstr "Поставте запитання..."
