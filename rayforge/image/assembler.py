@@ -158,9 +158,12 @@ class ItemAssembler:
 
     @staticmethod
     def _ordered(steps: list[LayerStep], order: RunOrder) -> list[LayerStep]:
-        """Engraving first, then the cutting layers, in import order."""
-        if order is RunOrder.PART_BY_PART:
-            return steps
+        """Engraving first, then the cutting layers, in import order.
+
+        The order holds inside every part as well as across the whole
+        job: a part's name is engraved before its contours are cut,
+        whichever axis the workflow visits first.
+        """
         engraving = [step for step in steps if step.engraving]
         cutting = [step for step in steps if not step.engraving]
         return engraving + cutting

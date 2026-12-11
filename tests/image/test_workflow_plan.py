@@ -102,6 +102,22 @@ def test_engraving_layers_run_before_cutting_ones():
     assert [step.engraving for step in plan.steps] == [True, False]
 
 
+def test_engraving_layers_also_run_first_part_by_part():
+    """A part's name is engraved before its contours, in either order."""
+    cut = _part("Cut", "cut", _outline())
+    engrave = _part("Engrave", "engrave", _outline())
+    layers = [
+        _layer("cut", "Cut", cut),
+        _layer("engrave", "Engrave", engrave, engraving=True),
+    ]
+
+    plan = ItemAssembler.plan_workflow(
+        [cut, engrave], layers, RunOrder.PART_BY_PART
+    )
+
+    assert [step.name for step in plan.steps] == ["Engrave", "Cut"]
+
+
 def test_a_color_rule_can_make_a_layer_engraving():
     """A colour rule naming an engrave class moves that layer first."""
     cut = _part("Cut", "#00ff00", _outline())
