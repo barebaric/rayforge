@@ -30,8 +30,7 @@ class AddonConsentDialog(Adw.AlertDialog):
             link = Gtk.Label(
                 label=f'<a href="{escape(url, quote=True)}">{label}</a>',
                 use_markup=True,
-                xalign=0,
-                halign=Gtk.Align.START,
+                halign=Gtk.Align.CENTER,
                 margin_top=12,
             )
             self.set_extra_child(link)

@@ -22,7 +22,7 @@ def test_dialog_shows_the_notice_and_link():
     assert dialog.get_body() == "This addon sends data."
     link = dialog.get_extra_child()
     assert isinstance(link, Gtk.Label)
-    assert link.get_xalign() == 0
+    assert link.get_halign() == Gtk.Align.CENTER
 
 
 def test_dialog_defaults_to_cancel():
