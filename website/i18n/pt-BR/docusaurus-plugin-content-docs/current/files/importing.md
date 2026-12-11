@@ -83,8 +83,10 @@ modo que uma importação sempre traz algo.
 
 **Fluxo de trabalho** decide para onde vão as peças importadas. **Novo fluxo de trabalho** é o
 padrão: a importação cria um fluxo próprio com um passo por camada de origem, de modo que o conteúdo
-importado fica separado do que já existe no documento. Escolher um fluxo existente em vez disso
-adiciona todas as peças importadas a ele.
+importado fica separado do que já existe no documento. Cada passo é nomeado pela sua operação e pela
+camada, por exemplo **Contorno Inside**; com uma origem de cores, pela operação e pela cor, por
+exemplo **Contorno #ff0000**. Escolher um fluxo existente em vez disso adiciona todas as peças
+importadas a ele.
 
 **Ordem de execução** aparece enquanto **Novo fluxo de trabalho** está escolhido, porque descreve o
 fluxo que a importação cria; um fluxo existente já roda na própria ordem. Ela decide se as camadas

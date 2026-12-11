@@ -124,7 +124,9 @@ de trabajo. Las piezas siempre conservan la estructura que tiene el archivo.
 
 Con un origen de capas o de colores, el diálogo lista esas capas con un interruptor para cada una.
 Una capa de origen se convierte en un paso, así que todas las piezas de una capa se ejecutan juntas.
-Un flujo de trabajo reutilizado conserva su color existente.
+El paso se nombra según su operación y su capa, por ejemplo **Contorno Inside**; con un origen de
+colores, según la operación y el color, por ejemplo **Contorno #ff0000**. Un flujo de trabajo
+reutilizado conserva su color existente.
 
 **Flujo de trabajo** decide adónde van las piezas: **Nuevo flujo de trabajo** crea un flujo nuevo
 cuyos pasos siguen las capas de origen del archivo, y elegir un flujo existente añade todas las

@@ -10,6 +10,7 @@ from rayforge.core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
 )
+from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
 from rayforge.image.structures import LayoutItem, SourceLayer
@@ -392,3 +393,38 @@ def test_a_layer_without_a_listed_order_still_gets_a_color(assembler, source):
 
     assert set(colors) == {"A", "B"}
     assert colors["A"] != colors["B"]
+
+
+def test_a_step_is_named_after_its_operation_and_layer(
+    context_initializer,
+):
+    """A layer's step says what it does and which layer it does it to."""
+    workflow = WorkflowByStep("wf")
+
+    ItemAssembler.apply_settings_to_workflow(workflow, "Inside", {})
+
+    assert [step.name for step in workflow.steps] == ["Contour Inside"]
+
+
+def test_a_color_layer_is_named_after_the_operation_and_color(
+    context_initializer,
+):
+    """A colour layer's generated "Color" prefix is not part of the name."""
+    workflow = WorkflowByStep("wf")
+
+    ItemAssembler.apply_settings_to_workflow(
+        workflow, "Color #ff0000", {}, name_is_color=True
+    )
+
+    assert [step.name for step in workflow.steps] == ["Contour #ff0000"]
+
+
+def test_a_layer_naming_the_operation_keeps_its_name(
+    context_initializer,
+):
+    """The operation is not repeated when the layer already names it."""
+    workflow = WorkflowByStep("wf")
+
+    ItemAssembler.apply_settings_to_workflow(workflow, "Contour", {})
+
+    assert [step.name for step in workflow.steps] == ["Contour"]

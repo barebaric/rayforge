@@ -86,7 +86,9 @@ import always brings something in.
 
 **Workflow** decides where the imported parts go. **New Workflow** is the default: the import builds
 its own workflow with one step per source layer, so imported content stays separate from what is
-already in the document. Choosing an existing workflow instead adds every imported part to it.
+already in the document. Each step is named after its operation and layer, such as **Contour
+Inside**; a color source names it after the operation and color, such as **Contour #ff0000**.
+Choosing an existing workflow instead adds every imported part to it.
 
 **Run order** appears while **New Workflow** is chosen, because it describes the workflow the import
 builds; an existing workflow already runs in its own order. It decides whether the layers run one

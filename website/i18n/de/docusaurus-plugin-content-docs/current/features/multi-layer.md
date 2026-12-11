@@ -125,8 +125,10 @@ aufteilt — nach den Ebenen der Datei, nach ihren Farben oder nach gar nichts �
 Workflows. Die Teile behalten immer die Struktur, die die Datei hat.
 
 Bei einer Ebenen- oder Farbquelle listet der Dialog diese Ebenen mit je einem Schalter auf. Eine
-Quell-Ebene wird ein Schritt, sodass alle Teile einer Ebene zusammen laufen. Ein wiederverwendeter
-Workflow behält seine vorhandene Farbe.
+Quell-Ebene wird ein Schritt, sodass alle Teile einer Ebene zusammen laufen. Der Schritt ist nach
+seiner Operation und seiner Ebene benannt, etwa **Kontur Inside**; bei einer Farbquelle nach der
+Operation und der Farbe, etwa **Kontur #ff0000**. Ein wiederverwendeter Workflow behält seine
+vorhandene Farbe.
 
 **Workflow** entscheidet, wohin die Teile gehen: **Neuer Workflow** baut einen Workflow, dessen
 Schritte den Quell-Ebenen der Datei folgen, und ein gewählter bestehender Workflow nimmt alle

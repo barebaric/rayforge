@@ -588,7 +588,7 @@ class TestCommitItemsToDocument:
         assert len(workflows) == 1
         assert doc.workflows == workflows
         names = [step.name for step in workflows[0].steps]
-        assert names == ["Cut", "Engrave"]
+        assert names == ["Contour Cut", "Contour Engrave"]
 
     def test_a_run_order_limits_each_step_to_its_layer(self, file_cmd):
         spec = ImportSpec(
@@ -598,7 +598,10 @@ class TestCommitItemsToDocument:
         (cut, engrave), _, (workflow,) = self._layered_import(file_cmd, spec)
 
         targets = {step.name: step.target_uids for step in workflow.steps}
-        assert targets == {"Cut": [cut.uid], "Engrave": [engrave.uid]}
+        assert targets == {
+            "Contour Cut": [cut.uid],
+            "Contour Engrave": [engrave.uid],
+        }
 
     def test_an_import_always_builds_one_workflow(self, file_cmd):
         """There is no one-workflow-per-layer any more."""
@@ -609,7 +612,10 @@ class TestCommitItemsToDocument:
         _, _, workflows = self._layered_import(file_cmd, spec)
 
         assert len(workflows) == 1
-        assert [step.name for step in workflows[0].steps] == ["Cut", "Engrave"]
+        assert [step.name for step in workflows[0].steps] == [
+            "Contour Cut",
+            "Contour Engrave",
+        ]
 
     def test_a_run_order_reuses_the_empty_workflow(self, file_cmd):
         doc = file_cmd._editor.doc

@@ -439,7 +439,7 @@ class ItemAssembler:
             colors,
         )
         # A colour split names its layers after the colour it found, so
-        # a step built from one can be named after its operation instead.
+        # the colour name is generated rather than picked by the user.
         vectorization = spec.vectorization
         layer_source = (
             vectorization.layer_source
@@ -630,9 +630,10 @@ class ItemAssembler:
         that an image layer gets an ``EngraveStep`` and everything else
         a ``ContourStep``.
 
-        ``name_is_color`` says the layer name is the generated
-        "Color #rrggbb", so the step is named after its operation
-        instead of carrying the colour's source name.
+        The step is named after its operation and the layer it comes
+        from. ``name_is_color`` says the layer name is the generated
+        "Color #rrggbb", whose generated prefix the operation replaces
+        rather than preceding it.
 
         The settings dict uses the step's own attribute names
         (canonicalised by the importer); the step applies the domain
@@ -649,7 +650,7 @@ class ItemAssembler:
         try:
             step = cls(
                 typelabel=typelabel,
-                name=(_step_name(typelabel, name) if name_is_color else name),
+                name=_step_name(typelabel, name, name_is_color),
             )
             per_wp, per_step = cls.get_default_transformers_dicts()
             step.per_workpiece_transformers_dicts = per_wp
@@ -801,14 +802,24 @@ def _layer_settings(
     return layer.settings if layer is not None else None
 
 
-def _step_name(typelabel: str, layer_name: str) -> str:
+def _step_name(
+    typelabel: str, layer_name: str, name_is_color: bool = False
+) -> str:
     """A step name built from its operation and the layer it comes from.
 
-    A color source names its layers "Color #rrggbb". The step's type says
-    what that color does, so it takes the place of "Color" rather than
-    preceding it; any other layer name is kept as it is.
+    A step is an operation, so its name says what it does and the layer
+    it does it to: ``Contour Inside`` for the Inside layer of a contour
+    cut. A color source names its layers "Color #rrggbb"; that prefix is
+    generated, so the operation takes its place rather than preceding
+    it, giving ``Contour #rrggbb``. A layer that already names the
+    operation keeps its name rather than repeating it.
     """
-    prefix, _space, rest = layer_name.partition(" ")
-    if prefix.lower() == "color" and rest:
-        return f"{typelabel} {rest}"
-    return layer_name
+    if name_is_color:
+        prefix, _space, rest = layer_name.partition(" ")
+        if prefix.lower() == "color" and rest:
+            layer_name = rest
+    if not layer_name:
+        return typelabel
+    if layer_name.casefold().startswith(typelabel.casefold()):
+        return layer_name
+    return f"{typelabel} {layer_name}"

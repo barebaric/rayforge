@@ -115,8 +115,9 @@ layers, its colors, or nothing at all — and that decides the workflows. The pa
 structure the file has.
 
 With a layer or color source, the dialog lists those layers with a switch for each one. A source
-layer becomes one step, so all parts of one source layer run together. Reusing a workflow keeps its
-existing color.
+layer becomes one step, so all parts of one source layer run together. The step is named after its
+operation and layer, such as **Contour Inside**; a color source names it after the operation and
+color, such as **Contour #ff0000**. Reusing a workflow keeps its existing color.
 
 **Workflow** decides where the parts go: **New Workflow** builds a new workflow whose steps follow
 the file's source layers, and choosing an existing workflow adds every imported part to it.
