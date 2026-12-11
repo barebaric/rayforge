@@ -148,14 +148,17 @@ class IssueDialog(PatchedDialogWindow):
         notes = buffer.get_text(
             buffer.get_start_iter(), buffer.get_end_iter(), False
         ).strip()
+        contact = self._contact.get_text().strip()
         self._set_busy(True)
         self._show_status(_("Sending report..."))
         future = asyncio.run_coroutine_threadsafe(
-            self._send(description, notes), task_mgr.loop
+            self._send(description, notes, contact), task_mgr.loop
         )
         future.add_done_callback(self._on_done)
 
-    async def _send(self, description: str, notes: str) -> IssueResult:
+    async def _send(
+        self, description: str, notes: str, contact: str
+    ) -> IssueResult:
         cloud_settings = load_settings()
         provider = CloudProvider(cloud_settings)
         issued = await provider.ensure_ready(label=_("Issue Report"))
@@ -167,7 +170,7 @@ class IssueDialog(PatchedDialogWindow):
             description=description,
             version=rayforge.__version__ or "unknown",
             debug_dump=debug_dump,
-            contact=self._contact.get_text().strip(),
+            contact=contact,
             notes=notes,
         )
 
