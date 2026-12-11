@@ -22,6 +22,8 @@ MAX_CONTEXT_CHARS = 12_000
 MAX_LOGS = 100
 _SECRET_PARTS = ("api_key", "license_key", "password", "secret", "token")
 _TOKEN_RE = re.compile(r"github_pat_[A-Za-z0-9_]+")
+_BEARER_RE = re.compile(r"(?i)(bearer\s+)\S+")
+_API_KEY_RE = re.compile(r"(?i)(api[_ -]?key\s*[=:]\s*)\S+")
 
 
 def collect_context() -> str:
@@ -85,4 +87,6 @@ def _redact(value: Any) -> Any:
 
 
 def _redact_text(text: str) -> str:
-    return _TOKEN_RE.sub("***", text)
+    text = _TOKEN_RE.sub("***", text)
+    text = _BEARER_RE.sub(r"\1***", text)
+    return _API_KEY_RE.sub(r"\1***", text)
