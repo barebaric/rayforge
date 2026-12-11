@@ -368,3 +368,6 @@ msgstr "गहराई मानचित्र जोड़ें"
 
 msgid "Sending report..."
 msgstr "रिपोर्ट भेजी जा रही है..."
+
+msgid "Thinking"
+msgstr "सोच"

@@ -369,3 +369,7 @@ msgstr ""
 #: raycloud/services/issues/dialog.py
 msgid "Sending report..."
 msgstr ""
+
+#: raycloud/services/assistant/panel.py
+msgid "Thinking"
+msgstr ""

@@ -377,3 +377,6 @@ msgstr "Aggiungi mappa di profondità"
 
 msgid "Sending report..."
 msgstr "Invio segnalazione..."
+
+msgid "Thinking"
+msgstr "Pensando"

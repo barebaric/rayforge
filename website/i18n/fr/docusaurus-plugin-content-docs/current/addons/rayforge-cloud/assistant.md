@@ -1,13 +1,12 @@
 ---
 description:
-  "Posez des questions sur Rayforge, avec des réponses fondées sur le code source et la
-  documentation."
+  "Posez des questions sur les fonctions, les paramètres et les flux de travail de Rayforge."
 ---
 
 # Assistant
 
-L'assistant répond aux questions sur Rayforge en s'appuyant sur le code source de l'application et
-la documentation du site. Il peut rechercher dans le code avant de répondre.
+L'assistant répond aux questions sur Rayforge en s'appuyant sur la documentation et le comportement
+de l'application. Il peut rechercher les informations avant de répondre.
 
 ![L'assistant Ask Rayforge dans le panneau inférieur](/screenshots/addon-cloud-assistant.webp)
 
@@ -23,11 +22,11 @@ la documentation du site. Il peut rechercher dans le code avant de répondre.
 
 1. Ouvrez **Outils - Ask Rayforge...** ou sélectionnez **Assistant** dans le panneau inférieur.
 2. Saisissez votre question et appuyez sur Entrée ou sur le bouton étincelle.
-3. Lisez la réponse. Dépliez **Raisonnement** pour voir les étapes de recherche.
+3. Lisez la réponse. Dépliez **Réflexion** pour voir les étapes de recherche.
 4. Utilisez le bouton d'effacement en haut à droite pour démarrer une nouvelle conversation.
 
 L'assistant connaît Rayforge lui-même, pas le contenu de votre document ou sélection actuel. Il
-répond à partir de la copie synchronisée du code principal.
+répond à partir de la documentation et du comportement de l'application.
 
 ## Limites
 

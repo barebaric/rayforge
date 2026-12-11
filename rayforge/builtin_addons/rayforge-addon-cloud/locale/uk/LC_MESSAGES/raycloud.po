@@ -376,3 +376,6 @@ msgstr "Додати карту глибини"
 
 msgid "Sending report..."
 msgstr "Надсилання звіту..."
+
+msgid "Thinking"
+msgstr "Міркування"

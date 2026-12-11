@@ -367,3 +367,6 @@ msgstr "添加深度图"
 
 msgid "Sending report..."
 msgstr "正在发送报告..."
+
+msgid "Thinking"
+msgstr "思考"

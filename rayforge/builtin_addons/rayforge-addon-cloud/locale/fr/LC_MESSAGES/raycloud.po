@@ -376,3 +376,6 @@ msgstr "Ajouter la carte de profondeur"
 
 msgid "Sending report..."
 msgstr "Envoi du rapport..."
+
+msgid "Thinking"
+msgstr "Réflexion"

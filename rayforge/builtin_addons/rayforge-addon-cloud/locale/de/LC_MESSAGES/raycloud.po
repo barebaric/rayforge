@@ -378,3 +378,6 @@ msgstr "Tiefenkarte hinzufügen"
 
 msgid "Sending report..."
 msgstr "Bericht wird gesendet..."
+
+msgid "Thinking"
+msgstr "Denken"
