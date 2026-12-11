@@ -177,6 +177,7 @@ class AssistantPanel(Gtk.Box):
         self._send_area.set_tooltip_text(_("Ask"))
         self._send_area.set_valign(Gtk.Align.CENTER)
         self._send_area.set_margin_end(4)
+        self._send_area.set_focus_on_click(False)
         self._send_area.add_css_class("flat")
         self._send_area.connect("clicked", self._on_send_or_stop)
 
