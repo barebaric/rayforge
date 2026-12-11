@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from concurrent.futures import CancelledError as FutureCancelledError
 from concurrent.futures import Future
 from datetime import datetime, timedelta
@@ -39,6 +40,10 @@ AVATAR_GAP = timedelta(minutes=5)
 MARKDOWN_UPDATE_MS = 80
 #: Inset the bubble on the side away from its avatar.
 BUBBLE_SIDE_MARGIN = 30
+_CITATION_RE = re.compile(
+    r"\s*(?:\bsources?\s*)?\[\d+\](?:\s*\[\d+\])*",
+    re.IGNORECASE,
+)
 
 css = """
 .assistant-bubble {
@@ -105,6 +110,7 @@ class AssistantPanel(Gtk.Box):
         self._cancel_requested = False
         self._reasoning_label: Gtk.Label | None = None
         self._reasoning_expander: Gtk.Expander | None = None
+        self._reasoning_text: list[str] = []
         self._answer_view: MarkdownView | None = None
         self._answer_bubble: Gtk.Box | None = None
         self._answer_body: Gtk.Box | None = None
@@ -341,6 +347,7 @@ class AssistantPanel(Gtk.Box):
         self._add_footer(bubble, body, self._sent_at)
         self._reasoning_label = None
         self._reasoning_expander = None
+        self._reasoning_text = []
         self._answer_view = None
         self._answer_bubble = None
         self._answer_body = None
@@ -468,7 +475,11 @@ class AssistantPanel(Gtk.Box):
             if self._answer_bubble is not None:
                 self._answer_bubble.prepend(self._reasoning_expander)
         if self._reasoning_label is not None:
-            self._append_text(self._reasoning_label, text)
+            self._reasoning_text.append(text)
+            self._reasoning_label.set_text(
+                _CITATION_RE.sub("", "".join(self._reasoning_text))
+            )
+            self._scroll_to_end()
 
     def _append_answer(self, text: str) -> None:
         self._ensure_answer_bubble()
@@ -548,6 +559,7 @@ class AssistantPanel(Gtk.Box):
             self._answer_view = None
             self._reasoning_expander = None
             self._reasoning_label = None
+            self._reasoning_text = []
         bubble, body, label = self._bubble(
             "assistant", _("Error: %s") % message
         )
@@ -563,6 +575,7 @@ class AssistantPanel(Gtk.Box):
         self._history = []
         self._reasoning_label = None
         self._reasoning_expander = None
+        self._reasoning_text = []
         self._answer_view = None
         self._answer_bubble = None
         self._answer_body = None
