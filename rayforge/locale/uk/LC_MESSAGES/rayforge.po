@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 19:13+0100\n"
+"POT-Creation-Date: 2026-12-11 22:36+0100\n"
 "PO-Revision-Date: 2026-02-23 01:17+0100\n"
 "Last-Translator: Samuel Abels <knipknap@gmail.com>\n"
 "Language-Team: Ukrainian\n"
@@ -2793,6 +2793,7 @@ msgstr ""
 #: rayforge/ui_gtk/addon_manager/community_dialog.py
 #: rayforge/ui_gtk/addon_manager/license_dialog.py
 #: rayforge/ui_gtk/addon_manager/addon_list.py
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
 #: rayforge/ui_gtk/addon_manager/experimental_dialog.py
 #: rayforge/ui_gtk/shared/markdown/dialog.py
 #: rayforge/ui_gtk/shared/model_selection_dialog.py
@@ -7902,6 +7903,11 @@ msgstr "Встановити"
 msgid "Open this addon's settings to configure it"
 msgstr "Відкрийте налаштування цього додатка, щоб налаштувати його"
 
+#: rayforge/ui_gtk/addon_manager/link.py
+#, python-format
+msgid "Buy %(tier)s"
+msgstr "Купити %(tier)s"
+
 #: rayforge/ui_gtk/addon_manager/community_dialog.py
 msgid "Install Community Addon?"
 msgstr "Встановити додаток спільноти?"
@@ -8137,6 +8143,19 @@ msgstr "Помилка при видаленні додатка."
 #: rayforge/ui_gtk/addon_manager/addon_list.py
 msgid "Info"
 msgstr "Інформація"
+
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
+#, python-format
+msgid "Enable %s?"
+msgstr "Увімкнути %s?"
+
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
+msgid "Rayforge privacy policy"
+msgstr "Політика конфіденційності Rayforge"
+
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
+msgid "Agree and Enable"
+msgstr "Погодитися й увімкнути"
 
 #: rayforge/ui_gtk/addon_manager/screenshot_dialog.py
 msgid "Screenshot"

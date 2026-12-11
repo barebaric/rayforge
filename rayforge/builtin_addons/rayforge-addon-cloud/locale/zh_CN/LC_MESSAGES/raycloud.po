@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 17:05+0100\n"
+"POT-Creation-Date: 2026-12-11 22:36+0100\n"
 "PO-Revision-Date: 2026-12-11 14:30+0100\n"
 "Last-Translator: Chinese (Simplified)\n"
 "Language-Team: Chinese (Simplified)\n"
@@ -14,371 +14,418 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: raycloud/provider.py:59
-msgid "The server rejected the request."
-msgstr "服务器拒绝了请求。"
-
-#: raycloud/provider.py:62
-msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
-msgstr "API 密钥被拒绝。请在 Rayforge Cloud 设置中检查。"
-
-#: raycloud/provider.py:66
-msgid "This API key is not allowed to use this service."
-msgstr "此 API 密钥无权使用此服务。"
-
-#: raycloud/provider.py:68
-msgid "The cloud service was not found. Update Rayforge Cloud."
-msgstr "未找到云服务。请更新 Rayforge Cloud。"
-
-#: raycloud/provider.py:70
-msgid "The request is too large for the server."
-msgstr "请求对服务器来说过大。"
-
-#: raycloud/provider.py:72
-msgid "Limit reached. Try again later."
-msgstr "已达到限额。请稍后再试。"
-
-#: raycloud/provider.py:74
-msgid "The server is busy. Try again in a few seconds."
-msgstr "服务器正忙。请几秒后重试。"
-
-#: raycloud/provider.py:76
-#, python-format
-msgid "The cloud server had a problem: %s"
-msgstr "云服务器出现问题：%s"
-
-#: raycloud/provider.py:79
-#, python-format
-msgid "Unexpected server response (HTTP %s)."
-msgstr "服务器响应异常（HTTP %s）。"
-
-#: raycloud/provider.py:153 raycloud/provider.py:256
-#, python-format
-msgid "Could not reach the cloud server at %s."
-msgstr "无法连接到 %s 的云服务器。"
-
-#: raycloud/provider.py:158 raycloud/provider.py:261
-msgid "The cloud server took too long to respond."
-msgstr "云服务器响应超时。"
-
-#: raycloud/provider.py:216 raycloud/provider.py:287 raycloud/provider.py:295
-msgid "No API key configured."
-msgstr "未配置 API 密钥。"
-
-#: raycloud/provider.py:248
-msgid "The server returned an invalid stream."
-msgstr "服务器返回了无效的数据流。"
-
-#: raycloud/provider.py:281
-msgid "The server did not return an API key."
-msgstr "服务器未返回 API 密钥。"
-
-#: raycloud/settings_page.py:25
-msgid "Rayforge Cloud"
-msgstr "Rayforge Cloud"
-
-#: raycloud/settings_page.py:33
-msgid "Connection"
-msgstr "连接"
-
-#: raycloud/settings_page.py:35
-msgid "The server and account used by every Rayforge Cloud service."
-msgstr "所有 Rayforge Cloud 服务使用的服务器和账户。"
-
-#: raycloud/settings_page.py:38
-msgid "Server URL"
-msgstr "服务器 URL"
-
-#: raycloud/settings_page.py:42
-msgid "API Key"
-msgstr "API 密钥"
-
-#: raycloud/settings_page.py:46
-msgid "Licence Key"
-msgstr "许可证密钥"
-
-#: raycloud/settings_page.py:51 raycloud/settings_page.py:54
-msgid "Save"
-msgstr "保存"
-
-#: raycloud/settings_page.py:52
-msgid "Applies to the next service request."
-msgstr "应用于下一次服务请求。"
-
-#: raycloud/settings_page.py:61 raycloud/services/depthmap/dialog.py:268
-msgid "Status"
-msgstr "状态"
-
-#: raycloud/settings_page.py:74
-msgid "Settings saved."
-msgstr "设置已保存。"
-
-#: raycloud/services/assistant/service.py:68
+#: raycloud/services/assistant/service.py
 msgid "The assistant returned an unexpected response."
 msgstr "助手返回了异常响应。"
 
-#: raycloud/services/assistant/service.py:93
+#: raycloud/services/assistant/service.py
 msgid "The assistant failed."
 msgstr "助手失败。"
 
-#: raycloud/services/assistant/frontend.py:27
+#: raycloud/services/assistant/frontend.py
 msgid "Assistant"
 msgstr "助手"
 
-#: raycloud/services/assistant/frontend.py:50
+#: raycloud/services/assistant/frontend.py
 msgid "Ask Rayforge..."
 msgstr "询问 Rayforge..."
 
-#: raycloud/services/assistant/panel.py:132
+#: raycloud/services/assistant/panel.py
 msgid "Clear chat"
 msgstr "清除对话"
 
-#: raycloud/services/assistant/panel.py:163
+#: raycloud/services/assistant/panel.py
+msgid "Ask a question..."
+msgstr "提问..."
+
+#: raycloud/services/assistant/panel.py
 msgid "Ask"
 msgstr "询问"
 
-#: raycloud/services/assistant/panel.py:254
+#: raycloud/services/assistant/panel.py
+msgid "Stop"
+msgstr "停止"
+
+#: raycloud/services/assistant/panel.py
 #, python-format
 msgid "Used %(used)s of %(total)s today"
 msgstr "今天已使用 %(used)s/%(total)s"
 
-#: raycloud/services/assistant/panel.py:320
+#: raycloud/services/assistant/panel.py
+msgid ""
+"By using the assistant you agree to sending the <a href=\"https://"
+"rayforge.org/docs/troubleshooting/debug\">debug information</a> to Rayforge "
+"Cloud, along with anything you include in the message to the assistant.\n"
+"\n"
+"Assistant messages may be analyzed using AI to improve future releases of "
+"Rayforge."
+msgstr ""
+"使用助手即表示您同意将<a href=\"https://rayforge.org/docs/troubleshooting/"
+"debug\">调试信息</a>发送到 Rayforge Cloud，以及您在给助手的消息中包含的任何内"
+"容。\n"
+"\n"
+"助手消息可能会使用 AI 进行分析，以改进 Rayforge 的未来版本。"
+
+#: raycloud/services/assistant/panel.py
+msgid "Before You Use the Assistant"
+msgstr "使用助手之前"
+
+#: raycloud/services/assistant/panel.py raycloud/services/issues/dialog.py
+#: raycloud/services/depthmap/dialog.py
+msgid "Cancel"
+msgstr "取消"
+
+#: raycloud/services/assistant/panel.py
+msgid "Agree"
+msgstr "同意"
+
+#: raycloud/services/assistant/panel.py
+msgid "Preparing response..."
+msgstr "正在准备回复..."
+
+#: raycloud/services/assistant/panel.py
 msgid "Rayforge Assistant"
 msgstr "Rayforge 助手"
 
-#: raycloud/services/assistant/panel.py:368
-msgid "Reasoning"
+#: raycloud/services/assistant/panel.py
+msgid "Cancelled."
+msgstr "已取消。"
+
+#: raycloud/services/assistant/panel.py
+msgid "Thinking"
 msgstr "思考"
 
-#: raycloud/services/assistant/panel.py:397
+#: raycloud/services/assistant/panel.py
 #, python-format
 msgid "The answer failed: %s"
 msgstr "回答失败：%s"
 
-#: raycloud/services/assistant/panel.py:409
+#: raycloud/services/assistant/panel.py
 msgid "The answer was empty."
 msgstr "回答为空。"
 
-#: raycloud/services/assistant/panel.py:420
+#: raycloud/services/assistant/panel.py
 #, python-format
 msgid "Error: %s"
 msgstr "错误：%s"
 
-#: raycloud/services/assistant/panel.py:438
+#: raycloud/services/assistant/panel.py
 msgid ""
 "Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
-"source code."
+"workflows."
 msgstr ""
-"你好，我是 Rayforge 助手。可以询问我关于 Rayforge 功能、设置或源代码的问题。"
+"你好，我是 Rayforge 助手。可以问我关于 Rayforge 的功能、设置或工作流程。"
 
-#: raycloud/services/issues/service.py:50
+#: raycloud/services/issues/service.py
 msgid "The server returned an unexpected issue response."
 msgstr "服务器返回了意外的报告响应。"
 
-#: raycloud/services/issues/dialog.py:36
+#: raycloud/services/issues/dialog.py
 msgid "Report an Issue"
 msgstr "报告问题"
 
-#: raycloud/services/issues/dialog.py:51
+#: raycloud/services/issues/dialog.py
+msgid "Title"
+msgstr "标题"
+
+#: raycloud/services/issues/dialog.py
+msgid "A short summary of the problem"
+msgstr "问题的简要说明"
+
+#: raycloud/services/issues/dialog.py
 msgid "What went wrong?"
 msgstr "出了什么问题？"
 
-#: raycloud/services/issues/dialog.py:74
+#: raycloud/services/issues/dialog.py
 msgid "Email (optional)"
 msgstr "电子邮件（可选）"
 
-#: raycloud/services/issues/dialog.py:77
+#: raycloud/services/issues/dialog.py
 msgid "Additional notes (optional)"
 msgstr "附加说明（可选）"
 
-#: raycloud/services/issues/dialog.py:97
-msgid "Your version and debug dump are attached automatically."
-msgstr "您的版本和调试转储会自动附带。"
+#: raycloud/services/issues/dialog.py
+msgid "Include current project"
+msgstr "包含当前项目"
 
-#: raycloud/services/issues/dialog.py:113
-#: raycloud/services/depthmap/dialog.py:124
-msgid "Cancel"
-msgstr "取消"
+#: raycloud/services/issues/dialog.py
+msgid "Add the current project file to the debug dump"
+msgstr "将当前项目文件添加到调试转储中"
 
-#: raycloud/services/issues/dialog.py:116
+#: raycloud/services/issues/dialog.py
+msgid ""
+"Your version and debug archive are attached automatically. The current "
+"project is only included if selected above."
+msgstr "您的版本和调试归档会自动附加。仅当在上方选中时才会包含当前项目。"
+
+#: raycloud/services/issues/dialog.py
 msgid "Send Report"
 msgstr "发送报告"
 
-#: raycloud/services/issues/dialog.py:131
+#: raycloud/services/issues/dialog.py
+msgid "Please add a title."
+msgstr "请添加标题。"
+
+#: raycloud/services/issues/dialog.py
 msgid "Please describe what went wrong."
 msgstr "请描述出了什么问题。"
 
-#: raycloud/services/issues/dialog.py:147
+#: raycloud/services/issues/dialog.py
+msgid "Sending report..."
+msgstr "正在发送报告..."
+
+#: raycloud/services/issues/dialog.py
 msgid "Issue Report"
 msgstr "问题报告"
 
-#: raycloud/services/issues/dialog.py:169
+#: raycloud/services/issues/dialog.py
+msgid "Rayforge could not create a debug dump."
+msgstr "Rayforge 无法创建调试转储。"
+
+#: raycloud/services/issues/dialog.py
 #, python-format
 msgid "Could not send the report: %s"
 msgstr "无法发送报告：%s"
 
-#: raycloud/services/issues/dialog.py:191
+#: raycloud/services/issues/dialog.py
 #, python-format
 msgid "Issue #%d created."
 msgstr "已创建问题 #%d。"
 
-#: raycloud/services/issues/frontend.py:34
+#: raycloud/services/issues/frontend.py
 msgid "Report an Issue..."
 msgstr "报告问题..."
 
-#: raycloud/services/depthmap/dialog.py:71
-#: raycloud/services/depthmap/dialog.py:338
+#: raycloud/services/depthmap/dialog.py
 msgid "Depth Map"
 msgstr "深度图"
 
-#: raycloud/services/depthmap/dialog.py:80
+#: raycloud/services/depthmap/dialog.py
 msgid "Depth Map Generated"
 msgstr "已生成深度图"
 
-#: raycloud/services/depthmap/dialog.py:102
+#: raycloud/services/depthmap/dialog.py
 msgid "Generate Depth Map"
 msgstr "生成深度图"
 
-#: raycloud/services/depthmap/dialog.py:131
+#: raycloud/services/depthmap/dialog.py
 msgid "Add to Document"
 msgstr "添加到文档"
 
-#: raycloud/services/depthmap/dialog.py:192
+#: raycloud/services/depthmap/dialog.py
 msgid "Depth"
 msgstr "深度"
 
-#: raycloud/services/depthmap/dialog.py:194
+#: raycloud/services/depthmap/dialog.py
 msgid "How the height map is derived. Changes apply to the next preview."
 msgstr "高度图的生成方式。更改将应用于下一次预览。"
 
-#: raycloud/services/depthmap/dialog.py:199
+#: raycloud/services/depthmap/dialog.py
 msgid "Enhance Relief"
 msgstr "增强浮雕"
 
-#: raycloud/services/depthmap/dialog.py:201
+#: raycloud/services/depthmap/dialog.py
 msgid ""
 "Bring out surface detail. Turn off to keep the model's own depth range, "
 "which is flatter but strictly faithful."
 msgstr ""
 "突出表面细节。关闭后会保留模型自身的深度范围，结果更平坦，但严格忠实于原图。"
 
-#: raycloud/services/depthmap/dialog.py:209
+#: raycloud/services/depthmap/dialog.py
 msgid "Invert"
 msgstr "反转"
 
-#: raycloud/services/depthmap/dialog.py:210
+#: raycloud/services/depthmap/dialog.py
 msgid "Bright areas become the deepest cuts."
 msgstr "明亮区域成为最深的雕刻区域。"
 
-#: raycloud/services/depthmap/dialog.py:222
+#: raycloud/services/depthmap/dialog.py
 msgid "Enhancement Strength"
 msgstr "增强强度"
 
-#: raycloud/services/depthmap/dialog.py:224
+#: raycloud/services/depthmap/dialog.py
 msgid "Higher lifts more relief, and more noise."
 msgstr "值越高，浮雕和噪点越明显。"
 
-#: raycloud/services/depthmap/dialog.py:242
+#: raycloud/services/depthmap/dialog.py
 msgid "Resolution"
 msgstr "分辨率"
 
-#: raycloud/services/depthmap/dialog.py:250
+#: raycloud/services/depthmap/dialog.py
 msgid "Preview and Status"
 msgstr "预览和状态"
 
-#: raycloud/services/depthmap/dialog.py:252
+#: raycloud/services/depthmap/dialog.py
 msgid ""
 "Run the conversion and check the result before adding it to the document."
 msgstr "在添加到文档之前，先运行转换并检查结果。"
 
-#: raycloud/services/depthmap/dialog.py:257
-#: raycloud/services/depthmap/dialog.py:260
+#: raycloud/services/depthmap/dialog.py
 msgid "Preview"
 msgstr "预览"
 
-#: raycloud/services/depthmap/dialog.py:258
+#: raycloud/services/depthmap/dialog.py
 msgid "Runs the conversion and shows the result here."
 msgstr "运行转换并在此显示结果。"
 
-#: raycloud/services/depthmap/dialog.py:269
+#: raycloud/services/depthmap/dialog.py raycloud/settings_page.py
+msgid "Status"
+msgstr "状态"
+
+#: raycloud/services/depthmap/dialog.py
 msgid "Checking your plan…"
 msgstr "正在检查您的方案…"
 
-#: raycloud/services/depthmap/dialog.py:285
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "This part cannot be converted: %s"
 msgstr "此部件无法转换：%s"
 
-#: raycloud/services/depthmap/dialog.py:327
+#: raycloud/services/depthmap/dialog.py
 msgid "Preparing…"
 msgstr "正在准备…"
 
-#: raycloud/services/depthmap/dialog.py:342
+#: raycloud/services/depthmap/dialog.py
 msgid "Generating depth map…"
 msgstr "正在生成深度图…"
 
-#: raycloud/services/depthmap/dialog.py:358
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Conversion failed: %s"
 msgstr "转换失败：%s"
 
-#: raycloud/services/depthmap/dialog.py:386
+#: raycloud/services/depthmap/dialog.py
 msgid "A key is issued automatically on first use."
 msgstr "首次使用时会自动签发密钥。"
 
-#: raycloud/services/depthmap/dialog.py:411
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Plan: %s"
 msgstr "方案：%s"
 
-#: raycloud/services/depthmap/dialog.py:415
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
 msgstr "%(plan)s 方案：今天还剩 %(left)d/%(total)d 次深度转换。"
 
-#: raycloud/services/depthmap/dialog.py:434
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Could not add the result: %s"
 msgstr "无法添加结果：%s"
 
-#: raycloud/services/depthmap/dialog.py:442
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Added %s"
 msgstr "已添加 %s"
 
-#: raycloud/services/depthmap/frontend.py:65
+#: raycloud/services/depthmap/frontend.py
 msgid "Generate Depth Map..."
 msgstr "生成深度图..."
 
-#: raycloud/services/depthmap/parts.py:113
+#: raycloud/services/depthmap/parts.py
 msgid "The source part has no size yet"
 msgstr "源部件尚无尺寸"
 
-#: raycloud/services/depthmap/parts.py:114
+#: raycloud/services/depthmap/parts.py
 #, python-format
 msgid "%s (depth)"
 msgstr "%s（深度）"
 
-#: raycloud/services/depthmap/parts.py:124
-#: raycloud/services/depthmap/parts.py:131
-#: raycloud/services/depthmap/parts.py:140
+#: raycloud/services/depthmap/parts.py
 msgid "Add Depth Map"
 msgstr "添加深度图"
 
-msgid "Sending report..."
-msgstr "正在发送报告..."
+#: raycloud/provider.py
+msgid "The server rejected the request."
+msgstr "服务器拒绝了请求。"
 
-msgid "Thinking"
-msgstr "思考"
+#: raycloud/provider.py
+msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
+msgstr "API 密钥被拒绝。请在 Rayforge Cloud 设置中检查。"
 
-msgid "Thinking..."
-msgstr "思考中..."
+#: raycloud/provider.py
+msgid "This API key is not allowed to use this service."
+msgstr "此 API 密钥无权使用此服务。"
 
-msgid "Cancelled."
-msgstr "已取消。"
+#: raycloud/provider.py
+msgid "The cloud service was not found. Update Rayforge Cloud."
+msgstr "未找到云服务。请更新 Rayforge Cloud。"
 
-msgid "Preparing response..."
-msgstr "正在准备回复..."
+#: raycloud/provider.py
+msgid "The request is too large for the server."
+msgstr "请求对服务器来说过大。"
 
-msgid "Ask a question..."
-msgstr "提问..."
+#: raycloud/provider.py
+msgid "Limit reached. Try again later."
+msgstr "已达到限额。请稍后再试。"
+
+#: raycloud/provider.py
+msgid "The server is busy. Try again in a few seconds."
+msgstr "服务器正忙。请几秒后重试。"
+
+#: raycloud/provider.py
+#, python-format
+msgid "The cloud server had a problem: %s"
+msgstr "云服务器出现问题：%s"
+
+#: raycloud/provider.py
+#, python-format
+msgid "Unexpected server response (HTTP %s)."
+msgstr "服务器响应异常（HTTP %s）。"
+
+#: raycloud/provider.py
+#, python-format
+msgid "Could not reach the cloud server at %s."
+msgstr "无法连接到 %s 的云服务器。"
+
+#: raycloud/provider.py
+msgid "The cloud server took too long to respond."
+msgstr "云服务器响应超时。"
+
+#: raycloud/provider.py
+msgid "No API key configured."
+msgstr "未配置 API 密钥。"
+
+#: raycloud/provider.py
+msgid "The server returned an invalid stream."
+msgstr "服务器返回了无效的数据流。"
+
+#: raycloud/provider.py
+msgid "The server did not return an API key."
+msgstr "服务器未返回 API 密钥。"
+
+#: raycloud/settings_page.py
+msgid "Rayforge Cloud"
+msgstr "Rayforge Cloud"
+
+#: raycloud/settings_page.py
+msgid "Connection"
+msgstr "连接"
+
+#: raycloud/settings_page.py
+msgid "The server and account used by every Rayforge Cloud service."
+msgstr "所有 Rayforge Cloud 服务使用的服务器和账户。"
+
+#: raycloud/settings_page.py
+msgid "Server URL"
+msgstr "服务器 URL"
+
+#: raycloud/settings_page.py
+msgid "API Key"
+msgstr "API 密钥"
+
+#: raycloud/settings_page.py
+msgid "Licence Key"
+msgstr "许可证密钥"
+
+#: raycloud/settings_page.py
+msgid "Save"
+msgstr "保存"
+
+#: raycloud/settings_page.py
+msgid "Applies to the next service request."
+msgstr "应用于下一次服务请求。"
+
+#: raycloud/settings_page.py
+msgid "Settings saved."
+msgstr "设置已保存。"

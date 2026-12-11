@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 19:13+0100\n"
+"POT-Creation-Date: 2026-12-11 22:36+0100\n"
 "PO-Revision-Date: 2025-10-15 07:10+0200\n"
 "Last-Translator: Samuel <knipknap@gmail.com>\n"
 "Language-Team: French\n"
@@ -2822,6 +2822,7 @@ msgstr ""
 #: rayforge/ui_gtk/addon_manager/community_dialog.py
 #: rayforge/ui_gtk/addon_manager/license_dialog.py
 #: rayforge/ui_gtk/addon_manager/addon_list.py
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
 #: rayforge/ui_gtk/addon_manager/experimental_dialog.py
 #: rayforge/ui_gtk/shared/markdown/dialog.py
 #: rayforge/ui_gtk/shared/model_selection_dialog.py
@@ -7998,6 +7999,11 @@ msgstr "Installer"
 msgid "Open this addon's settings to configure it"
 msgstr "Ouvrez les paramètres de cette extension pour la configurer"
 
+#: rayforge/ui_gtk/addon_manager/link.py
+#, python-format
+msgid "Buy %(tier)s"
+msgstr "Acheter %(tier)s"
+
 #: rayforge/ui_gtk/addon_manager/community_dialog.py
 msgid "Install Community Addon?"
 msgstr "Installer l’extension communautaire ?"
@@ -8242,6 +8248,19 @@ msgstr "Erreur lors de la suppression de l'extension."
 #: rayforge/ui_gtk/addon_manager/addon_list.py
 msgid "Info"
 msgstr "Info"
+
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
+#, python-format
+msgid "Enable %s?"
+msgstr "Activer %s ?"
+
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
+msgid "Rayforge privacy policy"
+msgstr "Politique de confidentialité de Rayforge"
+
+#: rayforge/ui_gtk/addon_manager/consent_dialog.py
+msgid "Agree and Enable"
+msgstr "Accepter et activer"
 
 #: rayforge/ui_gtk/addon_manager/screenshot_dialog.py
 msgid "Screenshot"

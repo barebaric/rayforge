@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Rayforge\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 17:05+0100\n"
+"POT-Creation-Date: 2026-12-11 22:36+0100\n"
 "PO-Revision-Date: 2026-12-11 14:30+0100\n"
 "Last-Translator: German\n"
 "Language-Team: German\n"
@@ -15,255 +15,224 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: raycloud/provider.py:59
-msgid "The server rejected the request."
-msgstr "Der Server hat die Anfrage abgelehnt."
-
-#: raycloud/provider.py:62
-msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
-msgstr ""
-"Der API-Schlüssel wurde abgelehnt. Prüfe ihn in den Rayforge-Cloud-"
-"Einstellungen."
-
-#: raycloud/provider.py:66
-msgid "This API key is not allowed to use this service."
-msgstr "Dieser API-Schlüssel darf diesen Dienst nicht verwenden."
-
-#: raycloud/provider.py:68
-msgid "The cloud service was not found. Update Rayforge Cloud."
-msgstr "Der Cloud-Dienst wurde nicht gefunden. Aktualisiere Rayforge Cloud."
-
-#: raycloud/provider.py:70
-msgid "The request is too large for the server."
-msgstr "Die Anfrage ist zu groß für den Server."
-
-#: raycloud/provider.py:72
-msgid "Limit reached. Try again later."
-msgstr "Limit erreicht. Versuche es später erneut."
-
-#: raycloud/provider.py:74
-msgid "The server is busy. Try again in a few seconds."
-msgstr "Der Server ist beschäftigt. Versuche es in ein paar Sekunden erneut."
-
-#: raycloud/provider.py:76
-#, python-format
-msgid "The cloud server had a problem: %s"
-msgstr "Der Cloud-Server hatte ein Problem: %s"
-
-#: raycloud/provider.py:79
-#, python-format
-msgid "Unexpected server response (HTTP %s)."
-msgstr "Unerwartete Serverantwort (HTTP %s)."
-
-#: raycloud/provider.py:153 raycloud/provider.py:256
-#, python-format
-msgid "Could not reach the cloud server at %s."
-msgstr "Der Cloud-Server unter %s ist nicht erreichbar."
-
-#: raycloud/provider.py:158 raycloud/provider.py:261
-msgid "The cloud server took too long to respond."
-msgstr "Der Cloud-Server hat zu lange gebraucht, um zu antworten."
-
-#: raycloud/provider.py:216 raycloud/provider.py:287 raycloud/provider.py:295
-msgid "No API key configured."
-msgstr "Kein API-Schlüssel konfiguriert."
-
-#: raycloud/provider.py:248
-msgid "The server returned an invalid stream."
-msgstr "Der Server hat einen ungültigen Stream zurückgegeben."
-
-#: raycloud/provider.py:281
-msgid "The server did not return an API key."
-msgstr "Der Server hat keinen API-Schlüssel zurückgegeben."
-
-#: raycloud/settings_page.py:25
-msgid "Rayforge Cloud"
-msgstr "Rayforge Cloud"
-
-#: raycloud/settings_page.py:33
-msgid "Connection"
-msgstr "Verbindung"
-
-#: raycloud/settings_page.py:35
-msgid "The server and account used by every Rayforge Cloud service."
-msgstr ""
-"Der Server und das Konto, die von jedem Rayforge-Cloud-Dienst verwendet "
-"werden."
-
-#: raycloud/settings_page.py:38
-msgid "Server URL"
-msgstr "Server-URL"
-
-#: raycloud/settings_page.py:42
-msgid "API Key"
-msgstr "API-Schlüssel"
-
-#: raycloud/settings_page.py:46
-msgid "Licence Key"
-msgstr "Lizenzschlüssel"
-
-#: raycloud/settings_page.py:51 raycloud/settings_page.py:54
-msgid "Save"
-msgstr "Speichern"
-
-#: raycloud/settings_page.py:52
-msgid "Applies to the next service request."
-msgstr "Gilt für die nächste Dienstanfrage."
-
-#: raycloud/settings_page.py:61 raycloud/services/depthmap/dialog.py:268
-msgid "Status"
-msgstr "Status"
-
-#: raycloud/settings_page.py:74
-msgid "Settings saved."
-msgstr "Einstellungen gespeichert."
-
-#: raycloud/services/assistant/service.py:68
+#: raycloud/services/assistant/service.py
 msgid "The assistant returned an unexpected response."
 msgstr "Der Assistent hat eine unerwartete Antwort zurückgegeben."
 
-#: raycloud/services/assistant/service.py:93
+#: raycloud/services/assistant/service.py
 msgid "The assistant failed."
 msgstr "Der Assistent ist fehlgeschlagen."
 
-#: raycloud/services/assistant/frontend.py:27
+#: raycloud/services/assistant/frontend.py
 msgid "Assistant"
 msgstr "Assistent"
 
-#: raycloud/services/assistant/frontend.py:50
+#: raycloud/services/assistant/frontend.py
 msgid "Ask Rayforge..."
 msgstr "Rayforge fragen..."
 
-#: raycloud/services/assistant/panel.py:132
+#: raycloud/services/assistant/panel.py
 msgid "Clear chat"
 msgstr "Chat leeren"
 
-#: raycloud/services/assistant/panel.py:163
+#: raycloud/services/assistant/panel.py
+msgid "Ask a question..."
+msgstr "Frage stellen..."
+
+#: raycloud/services/assistant/panel.py
 msgid "Ask"
 msgstr "Fragen"
 
-#: raycloud/services/assistant/panel.py:254
+#: raycloud/services/assistant/panel.py
+msgid "Stop"
+msgstr "Stopp"
+
+#: raycloud/services/assistant/panel.py
 #, python-format
 msgid "Used %(used)s of %(total)s today"
 msgstr "Heute %(used)s von %(total)s verwendet"
 
-#: raycloud/services/assistant/panel.py:320
+#: raycloud/services/assistant/panel.py
+msgid ""
+"By using the assistant you agree to sending the <a href=\"https://"
+"rayforge.org/docs/troubleshooting/debug\">debug information</a> to Rayforge "
+"Cloud, along with anything you include in the message to the assistant.\n"
+"\n"
+"Assistant messages may be analyzed using AI to improve future releases of "
+"Rayforge."
+msgstr ""
+"Durch die Nutzung des Assistenten stimmst du zu, dass die <a href=\"https://"
+"rayforge.org/docs/troubleshooting/debug\">Debug-Informationen</a> an "
+"Rayforge Cloud gesendet werden, zusammen mit allem, was du in der Nachricht "
+"an den Assistenten angibst.\n"
+"\n"
+"Assistentennachrichten können mit KI analysiert werden, um zukünftige "
+"Rayforge-Versionen zu verbessern."
+
+#: raycloud/services/assistant/panel.py
+msgid "Before You Use the Assistant"
+msgstr "Bevor du den Assistenten verwendest"
+
+#: raycloud/services/assistant/panel.py raycloud/services/issues/dialog.py
+#: raycloud/services/depthmap/dialog.py
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: raycloud/services/assistant/panel.py
+msgid "Agree"
+msgstr "Zustimmen"
+
+#: raycloud/services/assistant/panel.py
+msgid "Preparing response..."
+msgstr "Antwort wird vorbereitet..."
+
+#: raycloud/services/assistant/panel.py
 msgid "Rayforge Assistant"
 msgstr "Rayforge-Assistent"
 
-#: raycloud/services/assistant/panel.py:368
-msgid "Reasoning"
-msgstr "Überlegung"
+#: raycloud/services/assistant/panel.py
+msgid "Cancelled."
+msgstr "Abgebrochen."
 
-#: raycloud/services/assistant/panel.py:397
+#: raycloud/services/assistant/panel.py
+msgid "Thinking"
+msgstr "Denken"
+
+#: raycloud/services/assistant/panel.py
 #, python-format
 msgid "The answer failed: %s"
 msgstr "Die Antwort ist fehlgeschlagen: %s"
 
-#: raycloud/services/assistant/panel.py:409
+#: raycloud/services/assistant/panel.py
 msgid "The answer was empty."
 msgstr "Die Antwort war leer."
 
-#: raycloud/services/assistant/panel.py:420
+#: raycloud/services/assistant/panel.py
 #, python-format
 msgid "Error: %s"
 msgstr "Fehler: %s"
 
-#: raycloud/services/assistant/panel.py:438
+#: raycloud/services/assistant/panel.py
 msgid ""
 "Hi, I'm Rayforge Assistant. Ask me about Rayforge features, settings, or "
-"source code."
+"workflows."
 msgstr ""
 "Hallo, ich bin der Rayforge-Assistent. Frag mich nach Rayforge-Funktionen, "
-"Einstellungen oder Quellcode."
+"Einstellungen oder Arbeitsabläufen."
 
-#: raycloud/services/issues/service.py:50
+#: raycloud/services/issues/service.py
 msgid "The server returned an unexpected issue response."
 msgstr "Der Server hat eine unerwartete Antwort zum Fehlerbericht geliefert."
 
-#: raycloud/services/issues/dialog.py:36
+#: raycloud/services/issues/dialog.py
 msgid "Report an Issue"
 msgstr "Problem melden"
 
-#: raycloud/services/issues/dialog.py:51
+#: raycloud/services/issues/dialog.py
+msgid "Title"
+msgstr "Titel"
+
+#: raycloud/services/issues/dialog.py
+msgid "A short summary of the problem"
+msgstr "Eine kurze Zusammenfassung des Problems"
+
+#: raycloud/services/issues/dialog.py
 msgid "What went wrong?"
 msgstr "Was ist schiefgelaufen?"
 
-#: raycloud/services/issues/dialog.py:74
+#: raycloud/services/issues/dialog.py
 msgid "Email (optional)"
 msgstr "E-Mail (optional)"
 
-#: raycloud/services/issues/dialog.py:77
+#: raycloud/services/issues/dialog.py
 msgid "Additional notes (optional)"
 msgstr "Zusätzliche Hinweise (optional)"
 
-#: raycloud/services/issues/dialog.py:97
-msgid "Your version and debug dump are attached automatically."
-msgstr "Deine Version und der Debug-Dump werden automatisch angehängt."
+#: raycloud/services/issues/dialog.py
+msgid "Include current project"
+msgstr "Aktuelles Projekt einbeziehen"
 
-#: raycloud/services/issues/dialog.py:113
-#: raycloud/services/depthmap/dialog.py:124
-msgid "Cancel"
-msgstr "Abbrechen"
+#: raycloud/services/issues/dialog.py
+msgid "Add the current project file to the debug dump"
+msgstr "Aktuelle Projektdatei zum Debug-Dump hinzufügen"
 
-#: raycloud/services/issues/dialog.py:116
+#: raycloud/services/issues/dialog.py
+msgid ""
+"Your version and debug archive are attached automatically. The current "
+"project is only included if selected above."
+msgstr ""
+"Deine Version und das Debug-Archiv werden automatisch angehängt. Das "
+"aktuelle Projekt wird nur einbezogen, wenn es oben ausgewählt ist."
+
+#: raycloud/services/issues/dialog.py
 msgid "Send Report"
 msgstr "Bericht senden"
 
-#: raycloud/services/issues/dialog.py:131
+#: raycloud/services/issues/dialog.py
+msgid "Please add a title."
+msgstr "Bitte gib einen Titel an."
+
+#: raycloud/services/issues/dialog.py
 msgid "Please describe what went wrong."
 msgstr "Bitte beschreibe, was schiefgelaufen ist."
 
-#: raycloud/services/issues/dialog.py:147
+#: raycloud/services/issues/dialog.py
+msgid "Sending report..."
+msgstr "Bericht wird gesendet..."
+
+#: raycloud/services/issues/dialog.py
 msgid "Issue Report"
 msgstr "Fehlerbericht"
 
-#: raycloud/services/issues/dialog.py:169
+#: raycloud/services/issues/dialog.py
+msgid "Rayforge could not create a debug dump."
+msgstr "Rayforge konnte keinen Debug-Dump erstellen."
+
+#: raycloud/services/issues/dialog.py
 #, python-format
 msgid "Could not send the report: %s"
 msgstr "Der Bericht konnte nicht gesendet werden: %s"
 
-#: raycloud/services/issues/dialog.py:191
+#: raycloud/services/issues/dialog.py
 #, python-format
 msgid "Issue #%d created."
 msgstr "Issue #%d erstellt."
 
-#: raycloud/services/issues/frontend.py:34
+#: raycloud/services/issues/frontend.py
 msgid "Report an Issue..."
 msgstr "Problem melden..."
 
-#: raycloud/services/depthmap/dialog.py:71
-#: raycloud/services/depthmap/dialog.py:338
+#: raycloud/services/depthmap/dialog.py
 msgid "Depth Map"
 msgstr "Tiefenkarte"
 
-#: raycloud/services/depthmap/dialog.py:80
+#: raycloud/services/depthmap/dialog.py
 msgid "Depth Map Generated"
 msgstr "Tiefenkarte erzeugt"
 
-#: raycloud/services/depthmap/dialog.py:102
+#: raycloud/services/depthmap/dialog.py
 msgid "Generate Depth Map"
 msgstr "Tiefenkarte erzeugen"
 
-#: raycloud/services/depthmap/dialog.py:131
+#: raycloud/services/depthmap/dialog.py
 msgid "Add to Document"
 msgstr "Zum Dokument hinzufügen"
 
-#: raycloud/services/depthmap/dialog.py:192
+#: raycloud/services/depthmap/dialog.py
 msgid "Depth"
 msgstr "Tiefe"
 
-#: raycloud/services/depthmap/dialog.py:194
+#: raycloud/services/depthmap/dialog.py
 msgid "How the height map is derived. Changes apply to the next preview."
 msgstr ""
 "Wie die Höhenkarte abgeleitet wird. Änderungen gelten für die nächste "
 "Vorschau."
 
-#: raycloud/services/depthmap/dialog.py:199
+#: raycloud/services/depthmap/dialog.py
 msgid "Enhance Relief"
 msgstr "Relief verstärken"
 
-#: raycloud/services/depthmap/dialog.py:201
+#: raycloud/services/depthmap/dialog.py
 msgid ""
 "Bring out surface detail. Turn off to keep the model's own depth range, "
 "which is flatter but strictly faithful."
@@ -271,125 +240,207 @@ msgstr ""
 "Oberflächendetails hervorheben. Ausschalten, um den ursprünglichen "
 "Tiefenbereich des Modells zu behalten; flacher, aber streng originalgetreu."
 
-#: raycloud/services/depthmap/dialog.py:209
+#: raycloud/services/depthmap/dialog.py
 msgid "Invert"
 msgstr "Invertieren"
 
-#: raycloud/services/depthmap/dialog.py:210
+#: raycloud/services/depthmap/dialog.py
 msgid "Bright areas become the deepest cuts."
 msgstr "Helle Bereiche werden zu den tiefsten Schnitten."
 
-#: raycloud/services/depthmap/dialog.py:222
+#: raycloud/services/depthmap/dialog.py
 msgid "Enhancement Strength"
 msgstr "Verstärkungsstärke"
 
-#: raycloud/services/depthmap/dialog.py:224
+#: raycloud/services/depthmap/dialog.py
 msgid "Higher lifts more relief, and more noise."
 msgstr "Höhere Werte heben mehr Relief und mehr Rauschen an."
 
-#: raycloud/services/depthmap/dialog.py:242
+#: raycloud/services/depthmap/dialog.py
 msgid "Resolution"
 msgstr "Auflösung"
 
-#: raycloud/services/depthmap/dialog.py:250
+#: raycloud/services/depthmap/dialog.py
 msgid "Preview and Status"
 msgstr "Vorschau und Status"
 
-#: raycloud/services/depthmap/dialog.py:252
+#: raycloud/services/depthmap/dialog.py
 msgid ""
 "Run the conversion and check the result before adding it to the document."
 msgstr ""
 "Führe die Umwandlung aus und prüfe das Ergebnis, bevor du es zum Dokument "
 "hinzufügst."
 
-#: raycloud/services/depthmap/dialog.py:257
-#: raycloud/services/depthmap/dialog.py:260
+#: raycloud/services/depthmap/dialog.py
 msgid "Preview"
 msgstr "Vorschau"
 
-#: raycloud/services/depthmap/dialog.py:258
+#: raycloud/services/depthmap/dialog.py
 msgid "Runs the conversion and shows the result here."
 msgstr "Führt die Umwandlung aus und zeigt das Ergebnis hier."
 
-#: raycloud/services/depthmap/dialog.py:269
+#: raycloud/services/depthmap/dialog.py raycloud/settings_page.py
+msgid "Status"
+msgstr "Status"
+
+#: raycloud/services/depthmap/dialog.py
 msgid "Checking your plan…"
 msgstr "Dein Tarif wird geprüft…"
 
-#: raycloud/services/depthmap/dialog.py:285
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "This part cannot be converted: %s"
 msgstr "Dieser Teil kann nicht umgewandelt werden: %s"
 
-#: raycloud/services/depthmap/dialog.py:327
+#: raycloud/services/depthmap/dialog.py
 msgid "Preparing…"
 msgstr "Vorbereiten…"
 
-#: raycloud/services/depthmap/dialog.py:342
+#: raycloud/services/depthmap/dialog.py
 msgid "Generating depth map…"
 msgstr "Tiefenkarte wird erzeugt…"
 
-#: raycloud/services/depthmap/dialog.py:358
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Conversion failed: %s"
 msgstr "Umwandlung fehlgeschlagen: %s"
 
-#: raycloud/services/depthmap/dialog.py:386
+#: raycloud/services/depthmap/dialog.py
 msgid "A key is issued automatically on first use."
 msgstr "Beim ersten Einsatz wird automatisch ein Schlüssel ausgestellt."
 
-#: raycloud/services/depthmap/dialog.py:411
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Plan: %s"
 msgstr "Tarif: %s"
 
-#: raycloud/services/depthmap/dialog.py:415
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "%(plan)s plan: %(left)d of %(total)d depth conversions left today."
 msgstr "%(plan)s-Tarif: Heute noch %(left)d von %(total)d Tiefenumwandlungen."
 
-#: raycloud/services/depthmap/dialog.py:434
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Could not add the result: %s"
 msgstr "Das Ergebnis konnte nicht hinzugefügt werden: %s"
 
-#: raycloud/services/depthmap/dialog.py:442
+#: raycloud/services/depthmap/dialog.py
 #, python-format
 msgid "Added %s"
 msgstr "%s hinzugefügt"
 
-#: raycloud/services/depthmap/frontend.py:65
+#: raycloud/services/depthmap/frontend.py
 msgid "Generate Depth Map..."
 msgstr "Tiefenkarte erzeugen..."
 
-#: raycloud/services/depthmap/parts.py:113
+#: raycloud/services/depthmap/parts.py
 msgid "The source part has no size yet"
 msgstr "Das Quellteil hat noch keine Größe"
 
-#: raycloud/services/depthmap/parts.py:114
+#: raycloud/services/depthmap/parts.py
 #, python-format
 msgid "%s (depth)"
 msgstr "%s (Tiefe)"
 
-#: raycloud/services/depthmap/parts.py:124
-#: raycloud/services/depthmap/parts.py:131
-#: raycloud/services/depthmap/parts.py:140
+#: raycloud/services/depthmap/parts.py
 msgid "Add Depth Map"
 msgstr "Tiefenkarte hinzufügen"
 
-msgid "Sending report..."
-msgstr "Bericht wird gesendet..."
+#: raycloud/provider.py
+msgid "The server rejected the request."
+msgstr "Der Server hat die Anfrage abgelehnt."
 
-msgid "Thinking"
-msgstr "Denken"
+#: raycloud/provider.py
+msgid "The API key was rejected. Check it in the Rayforge Cloud settings."
+msgstr ""
+"Der API-Schlüssel wurde abgelehnt. Prüfe ihn in den Rayforge-Cloud-"
+"Einstellungen."
 
-msgid "Thinking..."
-msgstr "Denkt nach..."
+#: raycloud/provider.py
+msgid "This API key is not allowed to use this service."
+msgstr "Dieser API-Schlüssel darf diesen Dienst nicht verwenden."
 
-msgid "Cancelled."
-msgstr "Abgebrochen."
+#: raycloud/provider.py
+msgid "The cloud service was not found. Update Rayforge Cloud."
+msgstr "Der Cloud-Dienst wurde nicht gefunden. Aktualisiere Rayforge Cloud."
 
-msgid "Preparing response..."
-msgstr "Antwort wird vorbereitet..."
+#: raycloud/provider.py
+msgid "The request is too large for the server."
+msgstr "Die Anfrage ist zu groß für den Server."
 
-msgid "Ask a question..."
-msgstr "Frage stellen..."
+#: raycloud/provider.py
+msgid "Limit reached. Try again later."
+msgstr "Limit erreicht. Versuche es später erneut."
+
+#: raycloud/provider.py
+msgid "The server is busy. Try again in a few seconds."
+msgstr "Der Server ist beschäftigt. Versuche es in ein paar Sekunden erneut."
+
+#: raycloud/provider.py
+#, python-format
+msgid "The cloud server had a problem: %s"
+msgstr "Der Cloud-Server hatte ein Problem: %s"
+
+#: raycloud/provider.py
+#, python-format
+msgid "Unexpected server response (HTTP %s)."
+msgstr "Unerwartete Serverantwort (HTTP %s)."
+
+#: raycloud/provider.py
+#, python-format
+msgid "Could not reach the cloud server at %s."
+msgstr "Der Cloud-Server unter %s ist nicht erreichbar."
+
+#: raycloud/provider.py
+msgid "The cloud server took too long to respond."
+msgstr "Der Cloud-Server hat zu lange gebraucht, um zu antworten."
+
+#: raycloud/provider.py
+msgid "No API key configured."
+msgstr "Kein API-Schlüssel konfiguriert."
+
+#: raycloud/provider.py
+msgid "The server returned an invalid stream."
+msgstr "Der Server hat einen ungültigen Stream zurückgegeben."
+
+#: raycloud/provider.py
+msgid "The server did not return an API key."
+msgstr "Der Server hat keinen API-Schlüssel zurückgegeben."
+
+#: raycloud/settings_page.py
+msgid "Rayforge Cloud"
+msgstr "Rayforge Cloud"
+
+#: raycloud/settings_page.py
+msgid "Connection"
+msgstr "Verbindung"
+
+#: raycloud/settings_page.py
+msgid "The server and account used by every Rayforge Cloud service."
+msgstr ""
+"Der Server und das Konto, die von jedem Rayforge-Cloud-Dienst verwendet "
+"werden."
+
+#: raycloud/settings_page.py
+msgid "Server URL"
+msgstr "Server-URL"
+
+#: raycloud/settings_page.py
+msgid "API Key"
+msgstr "API-Schlüssel"
+
+#: raycloud/settings_page.py
+msgid "Licence Key"
+msgstr "Lizenzschlüssel"
+
+#: raycloud/settings_page.py
+msgid "Save"
+msgstr "Speichern"
+
+#: raycloud/settings_page.py
+msgid "Applies to the next service request."
+msgstr "Gilt für die nächste Dienstanfrage."
+
+#: raycloud/settings_page.py
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."

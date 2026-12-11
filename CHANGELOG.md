@@ -5,6 +5,48 @@ All notable changes to Rayforge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## UNRELEASED
+
+### Added
+
+- Rayforge Cloud: a built-in, disabled-by-default add-on with hosted
+  services, enabled under Settings → Addons. The first request issues
+  a free API key automatically, and a licence key on the Rayforge
+  Cloud settings page raises the assistant and depth map limits
+- Assistant: `Tools → Ask Rayforge...`, or the **Assistant** tab in
+  the bottom panel, answers questions about Rayforge with streaming
+  Markdown, collapsible thinking steps and a usage footer; answers can
+  be stopped and the conversation cleared. A question sends your
+  version, configuration and the last 100 log messages, with keys and
+  tokens removed, and never the current project; a consent notice
+  appears before the first question
+- Depth map: `Tools → Generate Depth Map...` turns the selected image
+  into a grayscale height map for variable-power engraving, with a
+  preview and relief, invert, strength and resolution settings. The
+  result keeps the source's size and is added beside it in one undo
+  step
+- Issue reports: `Help → Report an Issue...` opens a GitHub issue with
+  your version and debug archive attached, plus the description you
+  enter and, optionally, your email, notes and the current project.
+  The dialog shows progress and links the created issue
+
+### Changed
+
+- Add-ons: an add-on that declares licence tiers now loads in its
+  free tier without a licence instead of staying blocked until a key
+  is entered
+- Add-ons: enabling an add-on that carries a privacy notice now asks
+  for consent first
+
+### Fixed
+
+- Import: steps are named after their operation and layer (Contour
+  Inside), so a step no longer repeats the name of the part beneath
+  it; a color split uses the operation and color (Contour #ff0000),
+  and names no longer depend on the UI language
+- AI: chat is only routed to a chat-capable provider, so an image-only
+  cloud provider is no longer used as the chat endpoint
+
 ## 1.15.0-beta5
 
 ### Added
