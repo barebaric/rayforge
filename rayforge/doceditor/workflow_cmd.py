@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from ..core.color import pick_unused_color
 from ..core.item import IContentItem
 from ..core.setup import Setup
+from ..core.step_target import StepTarget
 from ..core.undo import (
     ChangePropertyCommand,
     Command,
@@ -99,9 +100,12 @@ class WorkflowCmd:
                 name_is_color=source_layer.name_is_color,
                 layer_id=source_layer.layer_id,
             )
-        uids = [target.uid for target in targets]
+        step_targets = [
+            StepTarget(target.uid, source_layer.target_scope)
+            for target in targets
+        ]
         for step in workflow.steps:
-            step.set_target_uids(uids)
+            step.set_targets(step_targets)
             # The source layer's color describes the operation, and the
             # operation is the step. It becomes the step's color so the
             # workflow itself stays uncolored, which is the default.

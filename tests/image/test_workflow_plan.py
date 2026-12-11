@@ -5,12 +5,13 @@ from raygeo.geo import Geometry
 from rayforge.core.group import Group
 from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from rayforge.core.source_asset_segment import SourceAssetSegment
+from rayforge.core.step_target import StepTarget
 from rayforge.core.vectorization_spec import (
     PassthroughSpec,
 )
 from rayforge.core.workpiece import WorkPiece
 from rayforge.image.assembler import ItemAssembler
-from rayforge.image.structures import SourceLayerInfo
+from rayforge.image.structures import DEFAULT_LAYER_ID, SourceLayerInfo
 
 
 def _spec() -> ImportSpec:
@@ -52,7 +53,7 @@ def _layer(
     return SourceLayerInfo(
         layer_id=layer_id,
         name=name,
-        target_uids=[part.uid for part in parts],
+        targets=[StepTarget(part.uid, (layer_id,)) for part in parts],
         settings=settings,
     )
 
@@ -78,7 +79,7 @@ def test_each_layer_becomes_one_step():
     )
 
     assert [step.name for step in plan.steps] == ["Cut", "Engrave"]
-    assert [step.target_uids for step in plan.steps] == [
+    assert [[t.uid for t in step.targets] for step in plan.steps] == [
         [cut.uid],
         [engrave.uid],
     ]
@@ -110,13 +111,13 @@ def test_a_color_rule_can_make_a_layer_engraving():
             layer_id="#00ff00",
             name="Color #00ff00",
             color="#00ff00",
-            target_uids=[cut.uid],
+            targets=[StepTarget(cut.uid, ("#00ff00",))],
         ),
         SourceLayerInfo(
             layer_id="#ff0000",
             name="Color #ff0000",
             color="#ff0000",
-            target_uids=[engrave.uid],
+            targets=[StepTarget(engrave.uid, ("#ff0000",))],
         ),
     ]
 
@@ -195,3 +196,39 @@ def test_a_part_without_a_layer_is_not_a_step_of_its_own():
     plan = ItemAssembler.plan_workflow([part], [], RunOrder.LAYER_BY_LAYER)
 
     assert plan.steps == []
+
+
+def test_a_layer_targets_the_group_with_a_scope():
+    """A block is one target; the layer it comes from is the scope."""
+    cut = _part("Cut", "cut", _outline())
+    engrave = _part("Engrave", "engrave", _outline())
+    group = Group("Assembly")
+    group.add_child(cut)
+    group.add_child(engrave)
+    part_layers: dict[str, list[str | None]] = {
+        cut.uid: ["cut"],
+        engrave.uid: ["engrave"],
+    }
+
+    infos = ItemAssembler._layer_targets(
+        [group], part_layers, ["cut", "engrave"], {}, {}
+    )
+
+    assert [
+        [(target.uid, target.source_layer_ids) for target in info.targets]
+        for info in infos
+    ] == [
+        [(group.uid, ("cut",))],
+        [(group.uid, ("engrave",))],
+    ]
+
+
+def test_only_a_named_layer_scopes_its_targets():
+    """The default layer of a layerless import selects no geometry."""
+    default = SourceLayerInfo(layer_id=DEFAULT_LAYER_ID, name="Page")
+    layerless = SourceLayerInfo(layer_id=None, name="Page")
+    named = SourceLayerInfo(layer_id="inside", name="Inside")
+
+    assert default.target_scope == ()
+    assert layerless.target_scope == ()
+    assert named.target_scope == ("inside",)

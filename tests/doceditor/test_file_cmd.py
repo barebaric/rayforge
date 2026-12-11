@@ -13,6 +13,7 @@ from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
+from rayforge.core.step_target import StepTarget
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.vectorization_spec import (
     PassthroughSpec,
@@ -535,7 +536,7 @@ class TestCommitItemsToDocument:
         )
         wp.source_segment = segment
         return wp, SourceLayerInfo(
-            layer_id=layer_id, name=name, target_uids=[wp.uid]
+            layer_id=layer_id, name=name, targets=[StepTarget(wp.uid)]
         )
 
     @staticmethod
@@ -551,8 +552,8 @@ class TestCommitItemsToDocument:
         engrave, engrave_info = TestCommitItemsToDocument._imported_workpiece(
             "Engrave", "engrave"
         )
-        cut_info.target_uids = [cut.uid]
-        engrave_info.target_uids = [engrave.uid]
+        cut_info.targets = [StepTarget(cut.uid)]
+        engrave_info.targets = [StepTarget(engrave.uid)]
         source = SourceAsset(
             source_file=Path("two-layers.svg"),
             original_data=b"<svg></svg>",
@@ -799,8 +800,8 @@ class TestCommitItemsToDocument:
         group = Group(name="Block")
         group.set_children([first, second])
         # Each layer covers the group.
-        first_info.target_uids = [group.uid]
-        second_info.target_uids = [group.uid]
+        first_info.targets = [StepTarget(group.uid, ("one",))]
+        second_info.targets = [StepTarget(group.uid, ("two",))]
         spec = ImportSpec(
             PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )

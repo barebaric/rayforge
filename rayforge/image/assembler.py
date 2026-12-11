@@ -13,6 +13,7 @@ from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step_registry import step_registry
+from ..core.step_target import StepTarget
 from ..core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
@@ -97,7 +98,7 @@ class ItemAssembler:
         """
         steps: list[LayerStep] = []
         for layer in source_layers:
-            if not layer.target_uids:
+            if not layer.targets:
                 continue
             step_type = (
                 step_type_of(layer.color)
@@ -108,7 +109,7 @@ class ItemAssembler:
                 LayerStep(
                     layer_id=layer.layer_id or "",
                     name=layer.name,
-                    target_uids=list(layer.target_uids),
+                    targets=list(layer.targets),
                     engraving=cls._is_engraving(layer, step_type),
                     settings=layer.settings,
                     step_type=step_type,
@@ -138,11 +139,11 @@ class ItemAssembler:
         for item in ItemAssembler._walk_items(items):
             if not isinstance(item, Group):
                 continue
-            layers = {
-                part.source_segment.layer_id
-                for part in item.all_workpieces
-                if part.source_segment is not None
-            }
+            layers: set[str] = set()
+            for part in item.all_workpieces:
+                segment = part.source_segment
+                if segment is not None:
+                    layers.update(segment.all_layer_ids)
             if len(layers) > 1:
                 return True
         return False
@@ -223,7 +224,7 @@ class ItemAssembler:
         for step in workflow.steps:
             if step in before:
                 continue
-            step.set_target_uids(list(layer_step.target_uids))
+            step.set_targets(layer_step.targets)
 
     def create_items(
         self,
@@ -362,6 +363,7 @@ class ItemAssembler:
                 source_asset_uid=source_asset.uid,
                 import_spec=spec,
                 layer_id=placement_layer,
+                layer_ids=tuple(layer for layer in covering if layer),
                 pristine_geometry=geo,
                 normalization_matrix=item.normalization_matrix,
                 crop_window_px=item.crop_window,
@@ -475,14 +477,15 @@ class ItemAssembler:
         source_layers_by_id: dict[str | None, SourceLayer],
         colors: dict[str, str],
     ) -> list[SourceLayerInfo]:
-        """The targets of each layer, with no target naming a larger one.
+        """The targets of each layer: the physical part, scoped to it.
 
-        A layer names the content it covers. Naming every part would be
-        correct but redundant, so a group stands for its parts whenever
-        the layer covers all of them. A group the layer only partly
-        covers cannot stand for it, and that layer names the parts it
-        does cover instead, so each layer's steps run its own parts and
-        nothing else.
+        A layer names the top-level item that contains its geometry and
+        carries the layer as the target's scope. A block that draws on
+        several layers is therefore one target for every one of its
+        layer steps, and the scope keeps each step to its own geometry.
+        Descending to the child parts would lose the block as the unit of
+        ordering, which is what makes a part finish before the next one
+        starts.
         """
         infos: list[SourceLayerInfo] = []
         for layer_id in layer_order:
@@ -493,53 +496,32 @@ class ItemAssembler:
                 settings=_layer_settings(source_layers_by_id, layer_id),
             )
             for item in items:
-                cls._add_targets(item, layer_id, part_layers, info)
+                if cls._item_covers_layer(item, layer_id, part_layers):
+                    info.targets.append(
+                        StepTarget(item.uid, info.target_scope)
+                    )
             infos.append(info)
         return infos
 
-    @classmethod
-    def _add_targets(
-        cls,
-        item: DocItem,
-        layer_id: str,
-        part_layers: dict[str, list[str | None]],
-        info: SourceLayerInfo,
-    ) -> None:
-        """Name the biggest item of this subtree that *layer_id* covers.
-
-        A group fully covered by the layer stands for all of it, so the
-        walk stops there. A group only partly covered is entered, and the
-        parts of it the layer covers are named instead.
-        """
-        covers = cls._covers_everything(item, layer_id, part_layers)
-        if covers:
-            info.target_uids.append(item.uid)
-            return
-        if isinstance(item, Group):
-            for child in item.children:
-                cls._add_targets(child, layer_id, part_layers, info)
-
     @staticmethod
-    def _covers_everything(
+    def _item_covers_layer(
         item: DocItem,
         layer_id: str,
         part_layers: dict[str, list[str | None]],
     ) -> bool:
-        """Whether *layer_id* covers every part of an item.
+        """Whether *layer_id* has geometry anywhere inside *item*.
 
-        A part is covered by the layers it was placed for. A group is
-        covered only when the layer covers all of its parts, which is
-        what lets the group stand in for them.
+        A group stands for every part inside it, so a layer that covers
+        only one child still targets the group; the scope selects that
+        child at run time.
         """
-        if isinstance(item, WorkPiece):
-            parts: list[WorkPiece] = [item]
-        elif isinstance(item, Group):
+        if isinstance(item, Group):
             parts = item.all_workpieces
+        elif isinstance(item, WorkPiece):
+            parts = [item]
         else:
             return False
-        if not parts:
-            return False
-        return all(layer_id in part_layers.get(part.uid, []) for part in parts)
+        return any(layer_id in part_layers.get(part.uid, []) for part in parts)
 
     @staticmethod
     def _layer_colors(

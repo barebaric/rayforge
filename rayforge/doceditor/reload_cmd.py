@@ -19,6 +19,7 @@ from ..core.item import DocItem
 from ..core.source_asset import SourceAsset
 from ..core.source_asset_segment import SourceAssetSegment
 from ..core.step import Step
+from ..core.step_target import StepTarget
 from ..core.tab import Tab
 from ..core.undo import Command, ListItemCommand
 from ..core.vectorization_spec import LayerSource, PassthroughSpec
@@ -37,6 +38,14 @@ if TYPE_CHECKING:
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
+
+
+def _physical_target(item: WorkPiece | Group) -> WorkPiece | Group:
+    """The outermost group around an item, or the item itself."""
+    while isinstance(item.parent, Group):
+        item = item.parent
+    return item
+
 
 TAB_TOLERANCE_MM = 1.0
 MAX_LISTED_TABS = 5
@@ -751,15 +760,17 @@ class ReloadCmd:
         self,
         source_layer: SourceLayerInfo,
         wp: WorkPiece,
+        target: WorkPiece | Group,
     ) -> list[Step]:
         """Builds the steps a reloaded layer adds, detached for the history.
 
         The step gets the same operation a new workflow for that layer
         would — the importer's settings, a colour rule, or the defaults
         for its parts — so a layer added by a reload behaves like one
-        present when the document was created. The caller adds the steps
-        inside the reload transaction, which keeps the reload one undo
-        step.
+        present when the document was created. It runs for *target*, the
+        block the part belongs to, scoped to the layer. The caller adds
+        the steps inside the reload transaction, which keeps the reload
+        one undo step.
         """
         scratch = default_workflow("temporary")
         step_type = None
@@ -782,12 +793,26 @@ class ReloadCmd:
                 scratch, [wp], force=True
             )
         steps = list(scratch.steps)
+        scoped = StepTarget(target.uid, source_layer.target_scope)
         for step in steps:
-            step.set_target_uids([wp.uid])
+            step.set_targets([scoped])
             if color and not step.color:
                 step.set_color(color)
         scratch.set_children([])
         return steps
+
+    @staticmethod
+    def _added_target(plan: _Plan, wp: WorkPiece) -> WorkPiece | Group:
+        """The block a new part is about to join, or the part itself.
+
+        The steps of a new layer are built before the transaction inserts
+        the part, so it has no parent yet. The block it will belong to is
+        the owner recorded for its addition.
+        """
+        for owner, item in plan.additions:
+            if item is wp and isinstance(owner, Group):
+                return _physical_target(owner)
+        return wp
 
     def _apply(self, asset: SourceAsset, plan: _Plan) -> None:
         name = _("Reload {name}").format(name=asset.name)
@@ -800,17 +825,18 @@ class ReloadCmd:
         for source_layer, wp, reference, mode in plan.new_layers:
             if mode != LayerImportMode.NEW_WORKFLOWS.value:
                 continue
+            target = self._added_target(plan, wp)
             workflow = self._workflow_holding(reference)
             if workflow is not None:
                 new_steps.append(
                     (
                         workflow,
-                        self._build_layer_steps(source_layer, wp),
+                        self._build_layer_steps(source_layer, wp, target),
                     )
                 )
                 continue
             workflow = self._editor.workflow.create_for_source_layer(
-                target_setup, source_layer, [wp]
+                target_setup, source_layer, [target]
             )
             if workflow is not None:
                 new_workflows.append(workflow)

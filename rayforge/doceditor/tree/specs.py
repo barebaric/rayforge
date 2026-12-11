@@ -401,17 +401,16 @@ def step_children(
 def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
     """The document items the step operates on, in its own order.
 
-    The uids select targets; a uid that names nothing, or a step that
-    operates on no parts, contributes nothing. A target is a part or a
-    group of parts, which is why this resolves against the document
-    rather than against the workflow's flat part list.
+    A target names a part or a group; a uid that names nothing, or a
+    step that operates on no parts, contributes nothing. Resolving against
+    the document rather than the workflow's flat part list is what keeps a
+    group target one assignment.
     """
     if not step.needs_workpieces:
         return []
-    uids = step.target_uids
     targets: list[Group | WorkPiece] = []
-    for uid in uids:
-        item = doc.find_descendant_by_uid(uid)
+    for target in step.targets:
+        item = doc.find_descendant_by_uid(target.uid)
         if isinstance(item, (Group, WorkPiece)):
             targets.append(item)
     return targets
@@ -430,9 +429,13 @@ def target_spec(
     """
     step, target = pair
     if isinstance(target, Group):
-        members = len(target.all_workpieces)
-        detail = ngettext("{n} part", "{n} parts", members).format(n=members)
         icon = _GROUP_ICON
+        detail = _scope_detail(step, target)
+        if not detail:
+            members = len(target.all_workpieces)
+            detail = ngettext("{n} part", "{n} parts", members).format(
+                n=members
+            )
     else:
         detail = _target_detail(target)
         icon = _WORKPIECE_ICON
@@ -451,6 +454,27 @@ def target_spec(
         multi_selectable=True,
         selected=state.selected_uid(target.uid),
     )
+
+
+def _scope_detail(step: Step, target: Group | WorkPiece) -> str:
+    """The parts a scoped target selects, or an empty string.
+
+    An imported step names the physical part and scopes its work to the
+    source layer it came from. Showing the selected part names makes that
+    visible: the row says which of the group's layers this step runs.
+    """
+    step_target = step.target_for(target.uid)
+    if step_target is None or not step_target.source_layer_ids:
+        return ""
+    workflow = step.workflow
+    if workflow is not None:
+        names = [part.name for part in workflow.expand_target(step_target)]
+    else:
+        names = list(step_target.source_layer_ids)
+    names = list(dict.fromkeys(names))
+    if not names:
+        return _("No geometry")
+    return " · ".join(names)
 
 
 def _target_detail(target: WorkPiece) -> str:

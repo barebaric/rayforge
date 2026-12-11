@@ -1148,10 +1148,11 @@ class TestLightBurnGroups:
             for item in [top] + top.get_descendants()
         }
         for info in result.payload.source_layers:
-            assert group.uid not in info.target_uids
+            assert any(target.uid == group.uid for target in info.targets)
             covered: set[str | None] = set()
-            for uid in info.target_uids:
-                item = by_uid[uid]
+            for target in info.targets:
+                assert target.source_layer_ids == (info.layer_id,)
+                item = by_uid[target.uid]
                 if isinstance(item, Group):
                     parts: list[WorkPiece] = item.all_workpieces
                 elif isinstance(item, WorkPiece):
@@ -1161,7 +1162,9 @@ class TestLightBurnGroups:
                 assert parts
                 for part in parts:
                     segment = part.source_segment
-                    covered.add(segment.layer_id if segment else None)
+                    assert segment is not None
+                    if target.covers(segment.all_layer_ids):
+                        covered.add(segment.layer_id)
             assert covered == {info.layer_id}
 
     def test_a_layer_covering_a_whole_group_targets_the_group(self):
@@ -1189,4 +1192,6 @@ class TestLightBurnGroups:
 
         (group,) = _groups_of(result.payload.items)
         (info,) = result.payload.source_layers
-        assert info.target_uids == [group.uid]
+        (target,) = info.targets
+        assert target.uid == group.uid
+        assert target.source_layer_ids == (info.layer_id,)

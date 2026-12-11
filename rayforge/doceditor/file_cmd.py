@@ -33,6 +33,7 @@ from ..core.item import DocItem, IContentItem
 from ..core.setup import Setup
 from ..core.source_asset import SourceAsset
 from ..core.step import Step
+from ..core.step_target import StepTarget, merge_targets
 from ..core.undo import ChangePropertyCommand, ListItemCommand
 from ..core.vectorization_spec import TraceSpec
 from ..core.workflow import Workflow, default_workflow
@@ -150,13 +151,13 @@ class _CommitPlan:
         pairs: (owner, item) additions, for items and whole workflows.
         steps: (workflow, step) additions, for steps that move into an
                existing workflow.
-        targets: (step, uids) target-list changes.
+        targets: (step, targets) target-list changes.
         workflows: The workflows that received imported content.
     """
 
     pairs: list[tuple[DocItem, DocItem]] = field(default_factory=list)
     steps: list[tuple[Workflow, Step]] = field(default_factory=list)
-    targets: list[tuple[Step, list[str]]] = field(default_factory=list)
+    targets: list[tuple[Step, list[StepTarget]]] = field(default_factory=list)
     workflows: list[Workflow] = field(default_factory=list)
 
 
@@ -672,7 +673,9 @@ class FileCmd:
         by_layer: dict[str | None, list[IContentItem]] = {}
         for info in source_layers:
             targets = [
-                by_uid[uid] for uid in info.target_uids if uid in by_uid
+                by_uid[target.uid]
+                for target in info.targets
+                if target.uid in by_uid
             ]
             if targets:
                 by_layer[info.layer_id] = targets
@@ -746,11 +749,17 @@ class FileCmd:
         steps: list[Step],
         targets: list[IContentItem],
     ) -> None:
-        """Plans adding the imported targets to each step's target list."""
-        uids = [target.uid for target in targets]
+        """Plans adding the imported targets to each step's target list.
+
+        The existing targets keep their scopes. An imported target is
+        unscoped: mapping to an existing workflow means its operations run
+        the new geometry, and the steps have no source-layer identity to
+        scope it by.
+        """
+        imported = [StepTarget(target.uid) for target in targets]
         for step in steps:
-            merged = list(dict.fromkeys([*step.target_uids, *uids]))
-            if merged != step.target_uids:
+            merged = merge_targets([*step.targets, *imported])
+            if merged != step.targets:
                 plan.targets.append((step, merged))
 
     def _imported_targets(
@@ -898,13 +907,13 @@ class FileCmd:
                         redo_command="add_child",
                     )
                 )
-            for step, uids in plan.targets:
+            for step, targets in plan.targets:
                 t.execute(
                     ChangePropertyCommand(
                         target=step,
-                        property_name="target_uids",
-                        new_value=uids,
-                        setter_method_name="set_target_uids",
+                        property_name="targets",
+                        new_value=targets,
+                        setter_method_name="set_targets",
                     )
                 )
 
