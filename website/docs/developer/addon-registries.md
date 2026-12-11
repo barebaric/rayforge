@@ -191,6 +191,31 @@ toolbar_items = action_registry.get_toolbar_items("main")
 shortcuts = action_registry.get_all_with_shortcuts()
 ```
 
+## Bottom Panel Registry
+
+The bottom panel registry (`BottomPanelRegistry`) collects tabs contributed to the dock below the
+canvas. Items are keyed by a stable name and store a no-argument factory instead of a live widget.
+
+```python
+from rayforge.core.panel_registry import BottomPanelItem
+
+@hookimpl
+def register_bottom_panel_items(bottom_panel_registry):
+    bottom_panel_registry.register(
+        BottomPanelItem(
+            name="my-panel",
+            label="My Panel",
+            icon_name="document-new-symbolic",
+            factory=MyPanel,
+        ),
+        addon_name="my_addon",
+    )
+```
+
+The dock creates the widget on first use and removes it when the addon is disabled. `buddy` selects
+the dock area that should host the item by default, and `expands` controls whether it grows with the
+dock. Use `register_actions` for the menu item or shortcut that reveals the panel.
+
 ## Command Registry
 
 The command registry (`CommandRegistry`) manages editor commands. Commands extend the document
