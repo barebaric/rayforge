@@ -1,0 +1,39 @@
+name: raycloud
+display_name: "Rayforge Cloud"
+description: "Cloud services for Rayforge"
+long_description: |
+  Connect Rayforge to hosted services on Rayforge Cloud.
+
+  The addon currently provides:
+
+  - **Depth Map** - select a part on the canvas, then choose
+    **Tools - Generate Depth Map...** to make a grayscale height map
+    ready to engrave with variable power. The result is added beside
+    the original in one undo step, and existing image edits such as
+    Invert or Adjust are applied first.
+
+  More services will appear here as they become available. Rayforge
+  Cloud sets itself up on first use; a licence key in the Rayforge
+  Cloud provider settings raises the limit.
+screenshots:
+  - website/static/screenshots/addon-cloud-depthmap.webp
+api_version: 27
+author:
+  name: "Samuel Abels"
+  email: "noreply@rayforge.org"
+provides:
+  frontend: "raycloud.frontend"
+license:
+  name: "MIT"
+  # Local labels only. Which tier is actually in effect for server
+  # work is decided by the server after it verifies the purchase, and
+  # is reported by /me; a manifest can always be edited by the user.
+  tiers:
+    - id: free
+      name: "Free"
+    - id: pro
+      name: "Pro"
+      # Empty on purpose: there is no store listing yet. Rayforge
+      # offers a purchase only when this is set, so leaving it blank
+      # hides the Buy affordance instead of linking nowhere.
+      purchase_url: ""

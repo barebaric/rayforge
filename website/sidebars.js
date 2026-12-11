@@ -131,6 +131,16 @@ module.exports = {
         'addons/print-and-cut',
         'addons/projector-mode',
         'addons/smart-stock',
+        {
+          type: 'category',
+          label: 'Rayforge Cloud',
+          items: [
+            'addons/rayforge-cloud/index',
+            'addons/rayforge-cloud/depthmap',
+            'addons/rayforge-cloud/assistant',
+            'addons/rayforge-cloud/issues',
+          ],
+        },
       ],
     },
     {

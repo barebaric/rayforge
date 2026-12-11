@@ -1,7 +1,7 @@
 """
 Screenshot: The Generate Depth Map dialog.
 
-Usage: pixi run screenshot addon:aicloud:depth
+Usage: pixi run screenshot addon:cloud:depthmap
 """
 
 import logging
@@ -25,7 +25,7 @@ from rayforge.uiscript import app, win
 
 logger = logging.getLogger(__name__)
 
-TARGET = get_target("addon:aicloud:depth")
+TARGET = get_target("addon:cloud:depthmap")
 
 # The addon is loaded by path at runtime, not importable by name; the
 # tests' root conftest puts builtin addon directories on sys.path too.
@@ -33,7 +33,7 @@ ADDON_DIR = (
     Path(__file__).parent.parent.parent
     / "rayforge"
     / "builtin_addons"
-    / "rayforge-addon-aicloud"
+    / "rayforge-addon-cloud"
 )
 sys.path.insert(0, str(ADDON_DIR))
 
@@ -81,7 +81,7 @@ def main():
         app.quit_idle()
         return
 
-    from aicloud.widgets.depth_dialog import DepthMapDialog
+    from raycloud.services.depthmap.dialog import DepthMapDialog
 
     def open_dialog():
         selection = win.surface.get_selected_workpieces()
