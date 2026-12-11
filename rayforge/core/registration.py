@@ -98,6 +98,14 @@ REGISTRY_TABLE = [
         needs_window=False,
     ),
     RegistryEntry(
+        "register_bottom_panel_items",
+        "bottom_panel_registry",
+        "rayforge.core.panel_registry",
+        "bottom_panel_registry",
+        worker_ok=False,
+        needs_window=True,
+    ),
+    RegistryEntry(
         "register_actions",
         "action_registry",
         "rayforge.ui_gtk.action_registry",

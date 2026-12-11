@@ -52,12 +52,13 @@ apply_css("""
 class MarkdownView(Gtk.Box):
     """Render limited Markdown using native GTK widgets."""
 
-    def __init__(self, text: str = "", **kwargs):
+    def __init__(self, text: str = "", selectable: bool = False, **kwargs):
         super().__init__(
             orientation=Gtk.Orientation.VERTICAL, spacing=8, **kwargs
         )
         self._parser = MarkdownParser()
         self._text = ""
+        self._selectable = selectable
         self._details_expanded: dict[tuple[str, int], bool] = {}
         self._details_seen: dict[str, int] = {}
         self._style_handler_ids: list[int] = []
@@ -188,6 +189,7 @@ class MarkdownView(Gtk.Box):
         label = Gtk.Label(xalign=0, hexpand=True)
         label.set_wrap(True)
         label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        label.set_selectable(self._selectable)
         label.set_markup(self._inline_markup(nodes))
         return label
 

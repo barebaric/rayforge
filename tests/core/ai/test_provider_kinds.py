@@ -10,9 +10,12 @@ longer exists does not take the working providers down with it.
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
+from rayforge.context import RayforgeContext
 from rayforge.core.ai.ai_service import AIService
 from rayforge.core.ai.kinds import (
     AIProviderKind,
@@ -26,6 +29,7 @@ from rayforge.core.ai.provider import (
     AIProviderConfig,
     ChatResponse,
 )
+from rayforge.core.ai.spec_lookup import is_ai_configured
 
 
 class _ChatOnly(AIProvider):
@@ -60,6 +64,15 @@ class _ImageProvider(_ChatOnly):
         return b"transformed:" + image
 
 
+class _ImageOnly(_ChatOnly):
+    """An image-only provider that still has chat methods from the base."""
+
+    capabilities = frozenset({AICapability.IMAGE_TO_IMAGE})
+
+    async def transform_image(self, image, *, params) -> bytes:
+        return b"transformed:" + image
+
+
 def _image_kind(addon_name="test_addon"):
     return AIProviderKind(
         id="image_kind",
@@ -68,6 +81,24 @@ def _image_kind(addon_name="test_addon"):
         capabilities=frozenset({AICapability.IMAGE_TO_IMAGE}),
         extra_fields=(FieldSpec(key="res", label="Resolution", kind="int"),),
         addon_name=addon_name,
+    )
+
+
+def _image_only_kind():
+    return AIProviderKind(
+        id="image_only",
+        label="Image Only",
+        factory=_ImageOnly,
+        capabilities=frozenset({AICapability.IMAGE_TO_IMAGE}),
+    )
+
+
+def _chat_kind():
+    return AIProviderKind(
+        id="chat_kind",
+        label="Chat Kind",
+        factory=_ChatOnly,
+        capabilities=frozenset({AICapability.CHAT}),
     )
 
 
@@ -209,6 +240,52 @@ class TestCapabilityRouting:
         service = self._service_with(_image_kind())
         provider = service.get_provider(capability=AICapability.CHAT)
         assert provider is not None
+
+    @pytest.mark.asyncio
+    async def test_chat_skips_an_image_only_default(self):
+        service = self._service_with(_image_only_kind())
+        assert service.default_provider_id == "p"
+        assert await service.chat([]) is None
+
+    @pytest.mark.asyncio
+    async def test_chat_picks_a_chat_provider_past_an_image_only_default(self):
+        service = self._service_with(_image_only_kind())
+        from rayforge.core.ai import kinds as kinds_module
+
+        kinds_module.ai_provider_kind_registry.register(_chat_kind())
+        service.add_provider(
+            AIProviderConfig(
+                id="chat",
+                name="Chat",
+                provider_type="chat_kind",
+                api_key="",
+                base_url="",
+                default_model="",
+            )
+        )
+        response = await service.chat([])
+        assert response is not None
+        assert response.content == "ok"
+
+    def test_is_ai_configured_requires_a_chat_provider(self):
+        service = self._service_with(_image_only_kind())
+        context = SimpleNamespace(ai_service=service)
+        assert is_ai_configured(cast(RayforgeContext, context)) is False
+
+        from rayforge.core.ai import kinds as kinds_module
+
+        kinds_module.ai_provider_kind_registry.register(_chat_kind())
+        service.add_provider(
+            AIProviderConfig(
+                id="chat",
+                name="Chat",
+                provider_type="chat_kind",
+                api_key="",
+                base_url="",
+                default_model="",
+            )
+        )
+        assert is_ai_configured(cast(RayforgeContext, context)) is True
 
     @pytest.mark.asyncio
     async def test_transform_image_returns_none_without_a_provider(self):

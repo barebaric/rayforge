@@ -76,7 +76,7 @@ class FakeAIService:
         self._provider = provider
         self._response = response
 
-    def get_provider(self):
+    def get_provider(self, provider_id=None, capability=None):
         return self._provider
 
     async def chat(self, messages):

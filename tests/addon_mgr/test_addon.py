@@ -73,6 +73,23 @@ class TestAddonMetadata:
         assert meta.author.name == ""
         assert meta.author.email == ""
 
+    def test_from_registry_entry_parses_consent(self):
+        data = {
+            "depends": [],
+            "consent": {
+                "text": "This addon sends data.",
+                "url": "https://example.com/privacy",
+            },
+        }
+        meta = AddonMetadata.from_registry_entry("my_addon", data)
+        assert meta.consent is not None
+        assert meta.consent.text == "This addon sends data."
+        assert meta.consent.url == "https://example.com/privacy"
+
+    def test_from_registry_entry_without_consent(self):
+        meta = AddonMetadata.from_registry_entry("my_addon", {"depends": []})
+        assert meta.consent is None
+
     def test_from_registry_entry_detail_fields(self):
         """The registry provides detail-view content for addons."""
         data = {

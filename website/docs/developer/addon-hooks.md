@@ -309,6 +309,34 @@ def register_actions(action_registry):
     )
 ```
 
+### `register_bottom_panel_items(bottom_panel_registry)`
+
+Contribute a tab to the bottom dock. The registry stores a factory, so the widget is created only
+when the dock is built and removed when the addon is disabled. `bottom_panel_registry` is a
+`BottomPanelRegistry` instance.
+
+```python
+from rayforge.core.panel_registry import BottomPanelItem
+
+@hookimpl
+def register_bottom_panel_items(bottom_panel_registry):
+    bottom_panel_registry.register(
+        BottomPanelItem(
+            name="my-panel",
+            label="My Panel",
+            icon_name="document-new-symbolic",
+            factory=MyPanel,
+            buddy="controls",
+        ),
+        addon_name="my_addon",
+    )
+```
+
+`name` is the stable identifier used by actions and saved layouts. `factory` takes no arguments and
+returns the widget. Set `buddy` to the name of another dock item to choose the area that hosts the
+item by default; leave it empty for the assets area. `expands=False` keeps the item at its natural
+width.
+
 ### `register_layout_strategies(layout_registry)`
 
 Register custom layout strategies for arranging content in the document. The `layout_registry` is a

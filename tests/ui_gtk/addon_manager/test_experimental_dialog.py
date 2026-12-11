@@ -8,6 +8,7 @@ import pytest
 from rayforge.core.addon_mgr.addon import (
     Addon,
     AddonAuthor,
+    AddonConsent,
     AddonMaturity,
     AddonMetadata,
     AddonProvides,
@@ -20,7 +21,11 @@ from rayforge.ui_gtk.addon_manager.experimental_dialog import (
 pytestmark = pytest.mark.ui
 
 
-def _addon(name: str, maturity: AddonMaturity = AddonMaturity.STABLE) -> Addon:
+def _addon(
+    name: str,
+    maturity: AddonMaturity = AddonMaturity.STABLE,
+    consent: AddonConsent | None = None,
+) -> Addon:
     metadata = AddonMetadata(
         name=name,
         display_name=name,
@@ -30,6 +35,7 @@ def _addon(name: str, maturity: AddonMaturity = AddonMaturity.STABLE) -> Addon:
         author=AddonAuthor(name="Test", email="test@test.com"),
         provides=AddonProvides(),
         maturity=maturity,
+        consent=consent,
     )
     return Addon(path=Path(name), metadata=metadata)
 
@@ -105,3 +111,27 @@ def test_toggle_stable_enables_directly(ui_context_initializer):
         widget._on_toggle_addon("test_stable", True)
         am.enable_addon.assert_called_once_with("test_stable")
         mock_dialog.assert_not_called()
+
+
+def test_toggle_addon_with_consent_asks_first(ui_context_initializer):
+    """A privacy notice must be accepted before the addon is enabled."""
+    addon = _addon(
+        "test_consent",
+        consent=AddonConsent(
+            text="This addon sends data.",
+            url="https://example.com/privacy",
+        ),
+    )
+    am = ui_context_initializer.addon_mgr
+    am.disabled_addons["test_consent"] = addon
+    am.enable_addon = MagicMock(return_value=True)
+
+    widget = AddonListWidget()
+    with patch(
+        "rayforge.ui_gtk.addon_manager.addon_list.AddonConsentDialog"
+    ) as mock_dialog:
+        widget._on_toggle_addon("test_consent", True)
+        mock_dialog.assert_called_once()
+        am.enable_addon.assert_not_called()
+        mock_dialog.call_args.kwargs["on_enable"]()
+        am.enable_addon.assert_called_once_with("test_consent")

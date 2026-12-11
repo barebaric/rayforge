@@ -8,6 +8,7 @@ from gi.repository import Adw, Gtk
 from raygeo.ops.axis import Axis
 
 from ...context import get_context
+from ...core.panel_registry import bottom_panel_registry
 from ...logging_setup import ui_log_event_received
 from ...machine.cmd import MachineCmd
 from ...machine.models.machine import Machine
@@ -216,10 +217,17 @@ class BottomPanel(Gtk.Box):
 
         self._register_items()
         self._build_default_layout()
+        self._addon_item_names: set[str] = set()
+        self._register_addon_items()
         self.append(self.dock_layout)
 
         self._config_handler_id = get_context().config.changed.connect(
             self._on_config_changed
+        )
+        self._panel_registry_handler_id = (
+            bottom_panel_registry.changed.connect(
+                self._on_panel_registry_changed
+            )
         )
         self.connect("destroy", self._on_destroy)
 
@@ -278,6 +286,67 @@ class BottomPanel(Gtk.Box):
         controls_area.add_item(self.dock_layout.get_item("laser"))
 
         self.dock_layout.set_default_item_buddy("laser", "controls")
+
+    def _register_addon_items(self) -> None:
+        """Instantiates panel items contributed by addons."""
+        additions = [
+            item
+            for item in bottom_panel_registry.get_items()
+            if self.dock_layout.get_item(item.name) is None
+        ]
+        if not additions:
+            return
+        for item in additions:
+            widget = item.factory()
+            if widget is None:
+                logger.warning(
+                    "Bottom panel item %r returned no widget", item.name
+                )
+                continue
+            dock_item = DockItem(
+                name=item.name,
+                icon_name=item.icon_name,
+                widget=widget,
+                label=item.label,
+                expands=item.expands,
+            )
+            self.dock_layout.register_item(dock_item)
+            self._addon_item_names.add(item.name)
+            if item.buddy:
+                self.dock_layout.set_default_item_buddy(item.name, item.buddy)
+            area = self.dock_layout.find_item_area(item.buddy or "assets")
+            if area is None:
+                area = self.dock_layout.add_area()
+            area.add_item(dock_item)
+            logger.debug("Added bottom panel item %r", item.name)
+
+    def _on_panel_registry_changed(self, _sender) -> None:
+        """Adds and removes addon items while the window is open."""
+        desired = {item.name for item in bottom_panel_registry.get_items()}
+        for name in list(self._addon_item_names):
+            if name in desired:
+                continue
+            area = self.dock_layout.find_item_area(name)
+            if area is not None:
+                area.remove_item(name)
+            self.dock_layout.unregister_item(name)
+            self._addon_item_names.discard(name)
+            logger.debug("Removed bottom panel item %r", name)
+        self._register_addon_items()
+
+    def show_item(self, name: str) -> bool:
+        """Shows and activates one bottom-panel item."""
+        area = self.dock_layout.find_item_area(name)
+        if area is None:
+            return False
+        area.set_active_item(name)
+        self.set_visible(True)
+        item = self.dock_layout.get_item(name)
+        if item is not None:
+            focus_input = getattr(item.widget, "focus_input", None)
+            if callable(focus_input):
+                focus_input()
+        return True
 
     def to_dict(self):
         return {
@@ -747,6 +816,9 @@ class BottomPanel(Gtk.Box):
 
     def _on_destroy(self, *args):
         get_context().config.changed.disconnect(self._config_handler_id)
+        bottom_panel_registry.changed.disconnect(
+            self._panel_registry_handler_id
+        )
 
     def _on_config_changed(self, sender, **kwargs):
         self._sync_shop_mode()

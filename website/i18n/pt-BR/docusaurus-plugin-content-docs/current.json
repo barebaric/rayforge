@@ -41,5 +41,8 @@
   },
   "sidebar.developerSidebar.category.Plugins": {
     "message": "Plugins"
+  },
+  "sidebar.tutorialSidebar.category.Rayforge Cloud": {
+    "message": "Rayforge Cloud"
   }
 }

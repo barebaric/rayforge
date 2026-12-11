@@ -21,6 +21,8 @@ TEST_CONFIG_DIR = PROJECT_ROOT / "tests" / "config"
 
 TARGETS = {
     "about-dialog": "about_dialog",
+    "addon:cloud:assistant": "assistant_panel",
+    "addon:cloud:depthmap": "depth_dialog",
     "addon:ai-workpiece-generator": "ai_workpiece_generator",
     "addon:barcodes": "barcode_properties",
     "addon:cnc:adaptive-clearing": "cnc_adaptive_clearing",

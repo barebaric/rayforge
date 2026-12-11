@@ -230,7 +230,7 @@ class AIService:
         Returns:
             ChatResponse if successful, None if no provider available.
         """
-        provider = self.get_provider(provider_id)
+        provider = self.get_provider(provider_id, capability=AICapability.CHAT)
         if provider is None:
             return None
         return await provider.chat(messages, **kwargs)
@@ -249,7 +249,7 @@ class AIService:
         Yields:
             Content chunks as they arrive.
         """
-        provider = self.get_provider(provider_id)
+        provider = self.get_provider(provider_id, capability=AICapability.CHAT)
         if provider is None:
             return
         async for chunk in provider.chat_stream(messages, **kwargs):
