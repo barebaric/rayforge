@@ -52,7 +52,6 @@ css = """
     padding: 8px 10px;
 }
 .assistant-input {
-    font-size: 10pt;
     background-color: transparent;
     border: none;
     padding: 4px;
