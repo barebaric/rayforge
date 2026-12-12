@@ -163,8 +163,6 @@ corrigée pour que tout le cadre de la caméra reste visible au lieu de rogner l
 Les coins du cadre peuvent présenter des zones noires là où la caméra ne voit rien, mais les objets
 près du bord du cadre restent visibles dans l'aperçu de calibration de l'objectif.
 
-![Calibration de l'objectif avec une caméra grand-angle corrigée](/screenshots/machine-settings-camera-fisheye-compensation.webp)
-
 Les caméras calibrées et alignées avec une version précédente de Rayforge continuent de fonctionner
 sans répéter l'une ou l'autre étape : la calibration et les points d'alignement enregistrés sont
 réutilisés, et l'alignement est automatiquement reporté sur le cadre corrigé.

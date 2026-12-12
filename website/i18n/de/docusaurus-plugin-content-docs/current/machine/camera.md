@@ -160,8 +160,6 @@ korrigierte Bild so an, dass der gesamte Kameraausschnitt sichtbar bleibt, statt
 abzuschneiden. In den Ecken des Bildes können schwarze Keile auftreten, wo die Kamera nichts sieht;
 Objekte am Bildrand bleiben jedoch in der Vorschau der Objektivkalibrierung sichtbar.
 
-![Objektivkalibrierung mit korrigierter Weitwinkelkamera](/screenshots/machine-settings-camera-fisheye-compensation.webp)
-
 Kameras, die mit einer früheren Rayforge-Version kalibriert und ausgerichtet wurden, funktionieren
 ohne Wiederholung beider Schritte weiter: Die gespeicherte Kalibrierung und die Ausrichtungspunkte
 werden wiederverwendet, und die Ausrichtung wird automatisch auf das korrigierte Bild abgebildet.

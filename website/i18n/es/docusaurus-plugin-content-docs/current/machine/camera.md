@@ -162,8 +162,6 @@ exteriores. Las esquinas del encuadre pueden mostrar cuñas negras donde la cám
 cobertura, pero los objetos cerca del borde del encuadre permanecen a la vista en la vista previa de
 calibración de la lente.
 
-![Calibración de la lente con una cámara gran angular corregida](/screenshots/machine-settings-camera-fisheye-compensation.webp)
-
 Las cámaras calibradas y alineadas con una versión anterior de Rayforge siguen funcionando sin
 repetir ninguno de los dos pasos: se reutilizan la calibración y los puntos de alineación guardados,
 y la alineación se asigna automáticamente al encuadre corregido.

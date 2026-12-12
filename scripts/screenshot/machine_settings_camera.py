@@ -4,11 +4,8 @@ import logging
 import subprocess
 import time
 
-import cv2
-import numpy as np
 from gi.repository import GLib, Gtk
 from utils import (
-    PROJECT_ROOT,
     align_mock_camera,
     get_target,
     inject_mock_image,
@@ -18,7 +15,6 @@ from utils import (
     take_screenshot,
 )
 
-from rayforge.camera.calibration.result import CalibrationResult
 from rayforge.camera.models.camera import Camera
 from rayforge.context import get_context
 from rayforge.ui_gtk.camera.alignment_dialog import CameraAlignmentDialog
@@ -44,101 +40,6 @@ DIALOGS = {
     "image-alignment": {"dialog_cls": CameraAlignmentDialog},
 }
 
-FISHEYE_SIZE = (1024, 768)
-FISHEYE_CAMERA_MATRIX = np.array(
-    [
-        [780.0, 0.0, FISHEYE_SIZE[0] / 2],
-        [0.0, 780.0, FISHEYE_SIZE[1] / 2],
-        [0.0, 0.0, 1.0],
-    ],
-    dtype=np.float64,
-)
-FISHEYE_DISTORTION = np.array([-0.38, 0.14, 0.0, 0.0, -0.02], dtype=np.float64)
-FISHEYE_IMAGE_PATH = (
-    PROJECT_ROOT / "website" / "static" / "images" / "cnc-part.webp"
-)
-# The raw sensor frame sees a little more of the rectilinear scene
-# than the calibrated frame. The scene is sized and offset to cover
-# that extra area, so the old correction cropped the part's outer
-# edges while the content-preserving correction keeps them visible.
-FISHEYE_SCENE_SIZE = (1500, 1125)
-FISHEYE_SCENE_OFFSET = (-238, -178)
-
-
-def _load_realistic_scene() -> np.ndarray:
-    """The real CNC part photo as a rectilinear camera scene.
-
-    The photo fills the area the raw sensor frame covers, so the
-    calibrated frame shows a crop of it. The part's outer edges are
-    what the old correction lost and the content-preserving
-    correction keeps.
-    """
-    image = cv2.imread(str(FISHEYE_IMAGE_PATH), cv2.IMREAD_COLOR)
-    if image is None:
-        raise RuntimeError(f"Could not load {FISHEYE_IMAGE_PATH}")
-    scene_width, scene_height = FISHEYE_SCENE_SIZE
-    target_aspect = scene_width / scene_height
-    height, width = image.shape[:2]
-    if width / height > target_aspect:
-        crop_width = round(height * target_aspect)
-        left = (width - crop_width) // 2
-        image = image[:, left : left + crop_width]
-    else:
-        crop_height = round(width / target_aspect)
-        top = (height - crop_height) // 2
-        image = image[top : top + crop_height, :]
-    return cv2.resize(
-        image, (scene_width, scene_height), interpolation=cv2.INTER_CUBIC
-    )
-
-
-def _ideal_coordinates() -> tuple[np.ndarray, np.ndarray]:
-    """The rectilinear scene pixel for every sensor pixel.
-
-    Inverts the radial lens model with Newton iterations so the
-    corrected frame reproduces the rectilinear scene exactly. The
-    synthetic lens only uses radial terms.
-    """
-    width, height = FISHEYE_SIZE
-    fx = FISHEYE_CAMERA_MATRIX[0, 0]
-    fy = FISHEYE_CAMERA_MATRIX[1, 1]
-    cx = FISHEYE_CAMERA_MATRIX[0, 2]
-    cy = FISHEYE_CAMERA_MATRIX[1, 2]
-    k1, k2, _p1, _p2, k3 = FISHEYE_DISTORTION
-    cols, rows = np.meshgrid(
-        np.arange(width, dtype=np.float64),
-        np.arange(height, dtype=np.float64),
-    )
-    x = (cols - cx) / fx
-    y = (rows - cy) / fy
-    radius = np.hypot(x, y)
-    ideal_radius = radius.copy()
-    for _ in range(30):
-        r2 = ideal_radius * ideal_radius
-        radial = 1 + k1 * r2 + k2 * r2**2 + k3 * r2**3
-        slope = 1 + 3 * k1 * r2 + 5 * k2 * r2**2 + 7 * k3 * r2**3
-        ideal_radius -= (ideal_radius * radial - radius) / np.maximum(
-            slope, 1e-9
-        )
-    safe_radius = np.maximum(radius, 1e-12)
-    scale = np.where(radius > 1e-12, ideal_radius / safe_radius, 1.0)
-    offset_x, offset_y = FISHEYE_SCENE_OFFSET
-    map_x = fx * x * scale + cx - offset_x
-    map_y = fy * y * scale + cy - offset_y
-    return map_x, map_y
-
-
-def _distort_scene(scene: np.ndarray) -> np.ndarray:
-    """The sensor view of a rectilinear scene through the wide lens."""
-    map_x, map_y = _ideal_coordinates()
-    return cv2.remap(
-        scene,
-        map_x.astype(np.float32),
-        map_y.astype(np.float32),
-        cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_REFLECT_101,
-    )
-
 
 def parse_target(target: str) -> dict | None:
     """Parse target into a handler config, or None for the settings page."""
@@ -155,86 +56,10 @@ def parse_target(target: str) -> dict | None:
             logger.error(f"Unknown wizard page: {wizard_page}")
             return None
         return {"type": "wizard", "page": wizard_page}
-    if sub == "fisheye-compensation":
-        return {"type": "fisheye"}
     if sub in DIALOGS:
         return {"type": "dialog", "key": sub}
     logger.error(f"Unknown target: {target}")
     return None
-
-
-def take_fisheye_screenshot(parent_dialog):
-    """The lens calibration view of a wide-angle camera.
-
-    The mock frame is a real photo of a CNC-milled part seen through a
-    simulated fisheye lens. Before the content-preserving correction,
-    the live view cropped the part's outer edges; the screenshot is
-    the manual regression check that the whole camera frame stays
-    visible next to the calibration coefficients.
-    """
-    camera, controller = add_mock_camera(parent_dialog)
-    if not controller:
-        logger.error("Failed to create mock camera controller")
-        return
-
-    result = CalibrationResult(
-        camera_matrix=FISHEYE_CAMERA_MATRIX,
-        distortion_coeffs=FISHEYE_DISTORTION,
-        rms_error=0.42,
-        image_size=FISHEYE_SIZE,
-        num_frames_used=12,
-    )
-    scene = _load_realistic_scene()
-    raw = _distort_scene(scene)
-
-    def _apply():
-        camera.set_calibration_result(result)
-        processed = controller._process_frame(raw)
-        with controller._frame_lock:
-            controller._raw_image_data = raw
-            controller._image_data = processed
-        controller._running = True
-        controller.image_captured.send(controller)
-
-    run_on_main_thread(_apply)
-    time.sleep(0.5)
-
-    dialog = None
-
-    def _open():
-        nonlocal dialog
-        dialog = LensCalibrationDialog(parent_dialog, controller)
-        dialog.present()
-        return dialog
-
-    dialog = run_on_main_thread(_open)
-    time.sleep(1.0)
-
-    try:
-        subprocess.run(
-            [
-                "xdotool",
-                "search",
-                "--name",
-                "Lens Calibration",
-                "windowactivate",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        time.sleep(0.25)
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        logger.warning("xdotool not available, relying on window focus")
-
-    take_screenshot()
-
-    def _close():
-        dialog.close()
-
-    run_on_main_thread(_close)
-    time.sleep(0.25)
 
 
 def add_mock_camera(dialog):
@@ -410,12 +235,6 @@ def main():
 
     if target_info["type"] == "wizard":
         take_wizard_screenshot(dialog, target_info["page"])
-        time.sleep(0.25)
-        app.quit_idle()
-        return
-
-    if target_info["type"] == "fisheye":
-        take_fisheye_screenshot(dialog)
         time.sleep(0.25)
         app.quit_idle()
         return

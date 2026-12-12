@@ -158,8 +158,6 @@ corrigida para que todo o quadro da câmera permaneça visível, em vez de corta
 Os cantos do quadro podem mostrar áreas pretas onde a câmera não tem cobertura, mas os objetos
 próximos à borda do quadro continuam visíveis na visualização da calibração da lente.
 
-![Calibração da lente com uma câmera grande-angular corrigida](/screenshots/machine-settings-camera-fisheye-compensation.webp)
-
 Câmeras calibradas e alinhadas com uma versão anterior do Rayforge continuam funcionando sem repetir
 nenhuma das duas etapas: a calibração e os pontos de alinhamento salvos são reutilizados, e o
 alinhamento é mapeado automaticamente para o quadro corrigido.
