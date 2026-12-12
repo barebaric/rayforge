@@ -8,20 +8,27 @@ commands the document, workflow, step, and recipe APIs share.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Protocol, TypeVar, cast, overload
 
 from rayforge.core.api import ApiContext
+from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.import_spec import ImportSpec, LayerImportMode
+from rayforge.core.item import DocItem
+from rayforge.core.setup import Setup
+from rayforge.core.step import Step
 from rayforge.core.undo import Command
+from rayforge.core.undo.history import HistoryManager
 from rayforge.core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
     TraceSpec,
 )
+from rayforge.core.workflow import Workflow
 from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.editor import DocEditor
 from rayforge.doceditor.transform_cmd import TransformCmd
 
 from ...models import StepInfo, WorkflowInfo
@@ -35,16 +42,25 @@ from .results import (
 
 MULTIPASS = "MultiPassTransformer"
 
+T = TypeVar("T")
+ItemT = TypeVar("ItemT", bound=DocItem)
+
+
+class MainThreadRunner(Protocol):
+    """Runs a callable on the application's main thread."""
+
+    def __call__(self, func: Callable[..., T], *args: object) -> T: ...
+
 
 class RecipeValueCommand(Command):
     """Undoable change of one recipe-eligible step attribute."""
 
     def __init__(
         self,
-        step: Any,
+        step: Step,
         key: str,
-        new_value: Any,
-        old_value: Any,
+        new_value: object,
+        old_value: object,
         name: str,
     ):
         super().__init__(name)
@@ -59,7 +75,7 @@ class RecipeValueCommand(Command):
     def undo(self) -> None:
         self._apply(self._old)
 
-    def _apply(self, value: Any) -> None:
+    def _apply(self, value: object) -> None:
         has_setter = self._step.get_recipe_setter_name(self._key)
         self._step.set_recipe_value(self._key, value)
         if not has_setter:
@@ -71,10 +87,10 @@ class DictValueCommand(Command):
 
     def __init__(
         self,
-        step: Any,
-        target: dict[str, Any],
+        step: Step,
+        target: dict[str, object],
         key: str,
-        new_value: Any,
+        new_value: object,
         name: str,
     ):
         super().__init__(name)
@@ -90,9 +106,12 @@ class DictValueCommand(Command):
     def undo(self) -> None:
         self._apply(self._old)
 
-    def _apply(self, value: Any) -> None:
+    def _apply(self, value: object) -> None:
         self._target[self._key] = value
-        if self._target in self._step.per_step_transformers_dicts:
+        if any(
+            self._target is item
+            for item in self._step.per_step_transformers_dicts
+        ):
             self._step.per_step_transformer_changed.send(self._step)
         else:
             self._step.updated.send(self._step)
@@ -103,48 +122,60 @@ class DocumentView:
 
     def __init__(self, context: ApiContext):
         self.context = context
-        self.editor = context.require("editor")
-        self._run_on_main = context.require("run_on_main")
+        self.editor = cast(DocEditor, context.require("editor"))
+        self._run_on_main = cast(
+            MainThreadRunner, context.require("run_on_main")
+        )
 
     @property
-    def doc(self) -> Any:
+    def doc(self) -> Doc:
         return self.editor.doc
 
     @property
-    def history(self) -> Any:
+    def history(self) -> HistoryManager:
         return self.editor.history_manager
 
-    async def on_main(self, func: Callable[..., Any], *args: Any) -> Any:
+    async def on_main(self, func: Callable[..., T], *args: object) -> T:
         """Runs ``func`` on the main thread and returns its result."""
         return await asyncio.to_thread(self._run_on_main, func, *args)
 
-    def find(self, uid: str, kind: type | None = None) -> Any:
+    @overload
+    def find(self, uid: str) -> DocItem: ...
+
+    @overload
+    def find(self, uid: str, kind: type[ItemT]) -> ItemT: ...
+
+    def find(
+        self, uid: str, kind: type[ItemT] | None = None
+    ) -> DocItem | ItemT:
         item = self.doc.find_descendant_by_uid(uid)
         if item is None:
             raise ValueError(f"No item with uid '{uid}'")
-        if kind is not None and not isinstance(item, kind):
-            raise ValueError(f"Item '{uid}' is not a {kind.__name__}")
+        if kind is not None:
+            if not isinstance(item, kind):
+                raise ValueError(f"Item '{uid}' is not a {kind.__name__}")
+            return item
         return item
 
-    def find_many(self, uids: Any) -> list[Any]:
-        if not isinstance(uids, list) or not uids:
+    def find_many(self, uids: Sequence[str]) -> list[DocItem]:
+        if not uids:
             raise ValueError("No uids given")
         return [self.find(uid) for uid in uids]
 
-    def find_workflow(self, uid: str) -> Any:
+    def find_workflow(self, uid: str) -> Workflow:
         for workflow in self.doc.workflows:
             if workflow.uid == uid:
                 return workflow
         raise ValueError(f"No workflow with uid '{uid}'")
 
-    def find_step(self, uid: str) -> Any:
+    def find_step(self, uid: str) -> Step:
         for workflow in self.doc.workflows:
             for step in workflow.steps:
                 if step.uid == uid:
                     return step
         raise ValueError(f"No step with uid '{uid}'")
 
-    def active_setup(self) -> Any:
+    def active_setup(self) -> Setup:
         doc = self.doc
         for setup in doc.setups:
             if setup.uid == doc.active_setup_uid:
@@ -160,18 +191,18 @@ class DocumentView:
                 raise TypeError(f"Target '{uid}' is not a part or a group")
 
     def item_bounds(
-        self, item: Any
+        self, item: DocItem
     ) -> tuple[tuple[float, float], tuple[float, float]]:
         """Machine position and world size of an item's visible content."""
         if isinstance(item, Group) and item.all_workpieces:
-            targets: list[Any] = list(item.all_workpieces)
+            targets = [cast(DocItem, child) for child in item.all_workpieces]
         else:
             targets = [item]
         position = TransformCmd.get_position_group(targets) or (0.0, 0.0)
         size = TransformCmd.get_size_group(targets) or (0.0, 0.0)
         return position, size
 
-    def item_info(self, item: Any) -> ItemInfo:
+    def item_info(self, item: DocItem) -> ItemInfo:
         position, size = self.item_bounds(item)
         children: tuple[ItemInfo, ...] = ()
         if isinstance(item, Group):
@@ -205,7 +236,7 @@ class DocumentView:
             y_axis_down=machine.y_axis_down,
         )
 
-    def workflow_info(self, workflow: Any) -> WorkflowInfo:
+    def workflow_info(self, workflow: Workflow) -> WorkflowInfo:
         return WorkflowInfo(
             uid=workflow.uid,
             name=workflow.name,
@@ -218,8 +249,8 @@ class DocumentView:
             steps=tuple(self.step_info(step) for step in workflow.steps),
         )
 
-    def step_info(self, step: Any) -> StepInfo:
-        settings: dict[str, Any] = {}
+    def step_info(self, step: Step) -> StepInfo:
+        settings: dict[str, object] = {}
         for var in type(step).recipe_varset().vars:
             settings[var.key] = step.recipe_value(
                 var.key, getattr(step, var.key, None)
@@ -227,6 +258,7 @@ class DocumentView:
         passes = self.passes_dict(step)
         if passes is not None:
             settings["passes"] = passes.get("passes", 1)
+        passes_count = cast(int, passes.get("passes", 1)) if passes else None
         workflow = step.workflow
         return StepInfo(
             uid=step.uid,
@@ -237,18 +269,19 @@ class DocumentView:
             workflow_uid=workflow.uid if workflow else None,
             target_uids=tuple(step.target_uids),
             summary=step.get_summary(),
-            passes=passes.get("passes", 1) if passes else None,
+            passes=passes_count,
             settings=settings,
         )
 
     @staticmethod
-    def passes_dict(step: Any) -> dict[str, Any] | None:
-        dicts = list(step.per_step_transformers_dicts) + list(
-            step.per_workpiece_transformers_dicts
-        )
+    def passes_dict(step: Step) -> dict[str, object] | None:
+        dicts = [
+            *step.per_step_transformers_dicts,
+            *step.per_workpiece_transformers_dicts,
+        ]
         for target in dicts:
             if target.get("name") == MULTIPASS:
-                return target
+                return cast(dict[str, object], target)
         return None
 
     def snapshot(self) -> DocumentSnapshot:
@@ -285,7 +318,7 @@ class DocumentView:
         )
 
     def apply_settings(
-        self, step: Any, settings: dict[str, Any], name: str
+        self, step: Step, settings: Mapping[str, object], name: str
     ) -> None:
         commands = self.step_commands(step, settings)
         with self.history.transaction(name) as transaction:
@@ -293,7 +326,7 @@ class DocumentView:
                 transaction.execute(command)
 
     def step_commands(
-        self, step: Any, settings: dict[str, Any]
+        self, step: Step, settings: Mapping[str, object]
     ) -> list[Command]:
         allowed = set(type(step).recipe_keys()) | {"passes"}
         commands: list[Command] = []
@@ -304,7 +337,7 @@ class DocumentView:
                     raise ValueError(
                         f"Step '{step.name}' has no Multi-Pass transformer"
                     )
-                passes = int(value)
+                passes = int(cast(int | float | str, value))
                 if passes < 1:
                     raise ValueError("passes must be at least 1")
                 commands.append(
@@ -328,7 +361,7 @@ class DocumentView:
         return commands
 
     @staticmethod
-    def coerce(step: Any, key: str, value: Any) -> Any:
+    def coerce(step: Step, key: str, value: object) -> object:
         var = type(step).recipe_varset().get(key)
         if var is None:
             raise ValueError(

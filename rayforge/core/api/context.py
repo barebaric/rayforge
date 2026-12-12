@@ -3,7 +3,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any
 
 from .errors import ApiContextError
 
@@ -18,14 +17,14 @@ class ApiContext:
     application, a user interface, or a transport.
     """
 
-    services: Mapping[str, Any]
+    services: Mapping[str, object]
 
-    def __init__(self, services: Mapping[str, Any] | None = None):
+    def __init__(self, services: Mapping[str, object] | None = None):
         object.__setattr__(
             self, "services", MappingProxyType(dict(services or {}))
         )
 
-    def get(self, key: str, default: Any = None) -> Any:
+    def get(self, key: str, default: object = None) -> object:
         """Returns a service, or ``default`` when it is not provided."""
         return self.services.get(key, default)
 
@@ -33,7 +32,7 @@ class ApiContext:
         """Whether the caller provided the named service."""
         return key in self.services
 
-    def require(self, key: str) -> Any:
+    def require(self, key: str) -> object:
         """Returns a service, raising when the caller omitted it."""
         try:
             return self.services[key]

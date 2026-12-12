@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from typing import cast
+
+from rayforge.core.api import ApiContext
 
 from ...document.v1.helpers import DocumentView
 from .results import PreviewResult
@@ -15,9 +19,11 @@ SETTLE_TIMEOUT = 60.0
 class CanvasOperations:
     """Handlers for rendering the visible canvas."""
 
-    async def preview(self, context, _params: None) -> PreviewResult:
+    async def preview(
+        self, context: ApiContext, _params: object
+    ) -> PreviewResult:
         view = DocumentView(context)
-        snapshot = context.require("snapshot")
+        snapshot = cast(Callable[[], bytes], context.require("snapshot"))
         settled = False
         try:
             await view.editor.wait_until_settled(SETTLE_TIMEOUT)

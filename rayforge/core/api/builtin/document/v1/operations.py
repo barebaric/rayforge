@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import mimetypes
 
+from rayforge.core.api import ApiContext
+from rayforge.core.item import DocItem
+
 from .helpers import DocumentView
 from .params import (
     DeleteItemsParams,
@@ -16,12 +19,14 @@ from .results import DeletedItems, DocumentSnapshot, ItemInfo
 class DocumentOperations:
     """Handlers for reading and editing the open document."""
 
-    async def get(self, context, _params: None) -> DocumentSnapshot:
+    async def get(
+        self, context: ApiContext, _params: object
+    ) -> DocumentSnapshot:
         view = DocumentView(context)
         return await view.on_main(view.snapshot)
 
     async def import_file(
-        self, context, params: ImportFileParams
+        self, context: ApiContext, params: ImportFileParams
     ) -> tuple[ItemInfo, ...]:
         view = DocumentView(context)
         path = view.import_path(params.path)
@@ -31,19 +36,13 @@ class DocumentOperations:
 
         mime_type, _ = mimetypes.guess_type(path)
         mime_type = view.editor.file.resolve_import_mime_type(path, mime_type)
-        result = await view.editor.file._load_file_async(path, mime_type, spec)
-        if (
-            result is None
-            or result.payload is None
-            or not result.payload.items
-        ):
-            raise ValueError(f"The importer produced no items for {path.name}")
+        payload = await view.editor.file.load_import_payload(
+            path, mime_type, spec
+        )
 
         def finalize() -> list[str]:
             before = {item.uid for item in view.doc.content_items}
-            view.editor.file._finalize_import_on_main_thread(
-                result.payload, path, None, spec
-            )
+            view.editor.file.finalize_import(payload, path, None, spec)
             return [
                 item.uid
                 for item in view.doc.content_items
@@ -78,7 +77,7 @@ class DocumentOperations:
         return await view.on_main(items_info)
 
     async def transform_items(
-        self, context, params: TransformItemsParams
+        self, context: ApiContext, params: TransformItemsParams
     ) -> tuple[ItemInfo, ...]:
         view = DocumentView(context)
         return await view.on_main(self._transform_items, view, params)
@@ -86,7 +85,7 @@ class DocumentOperations:
     def _transform_items(
         self, view: DocumentView, params: TransformItemsParams
     ) -> tuple[ItemInfo, ...]:
-        items = view.find_many(list(params.uids))
+        items: list[DocItem] = view.find_many(params.uids)
         transform = view.editor.transform
         if params.width is not None or params.height is not None:
             transform.set_size_group(
@@ -110,7 +109,7 @@ class DocumentOperations:
         return tuple(view.item_info(item) for item in items)
 
     async def delete_items(
-        self, context, params: DeleteItemsParams
+        self, context: ApiContext, params: DeleteItemsParams
     ) -> DeletedItems:
         view = DocumentView(context)
         return await view.on_main(self._delete_items, view, params)
@@ -118,6 +117,6 @@ class DocumentOperations:
     def _delete_items(
         self, view: DocumentView, params: DeleteItemsParams
     ) -> DeletedItems:
-        items = view.find_many(list(params.uids))
+        items: list[DocItem] = view.find_many(params.uids)
         view.editor.edit.remove_items(items)
         return DeletedItems(deleted=tuple(item.uid for item in items))

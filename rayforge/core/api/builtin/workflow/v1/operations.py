@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from rayforge.core.workflow import default_workflow
+from rayforge.core.api import ApiContext
+from rayforge.core.setup import Setup
+from rayforge.core.workflow import Workflow, default_workflow
 from rayforge.core.workflow_registry import workflow_registry
 
 from ...document.v1.helpers import DocumentView
@@ -27,20 +29,22 @@ class WorkflowOperations:
     """Handlers for workflows on the active setup."""
 
     async def list_types(
-        self, context, _params: None
+        self, context: ApiContext, _params: object
     ) -> tuple[WorkflowTypeInfo, ...]:
         view = DocumentView(context)
         return await view.on_main(_workflow_types)
 
-    async def add(self, context, params: AddWorkflowParams) -> WorkflowInfo:
+    async def add(
+        self, context: ApiContext, params: AddWorkflowParams
+    ) -> WorkflowInfo:
         view = DocumentView(context)
         return await view.on_main(self._add, view, params)
 
     def _add(
         self, view: DocumentView, params: AddWorkflowParams
     ) -> WorkflowInfo:
+        setup: Setup | None = None
         if params.setup_uid is not None:
-            setup = None
             for candidate in view.doc.setups:
                 if candidate.uid == params.setup_uid:
                     setup = candidate
@@ -50,6 +54,7 @@ class WorkflowOperations:
         else:
             setup = view.active_setup()
         name = params.name or "Workflow"
+        workflow: Workflow
         if params.workflow_type is None:
             workflow = default_workflow(name)
         else:
@@ -62,7 +67,9 @@ class WorkflowOperations:
         view.editor.workflow.add_workflow(setup, workflow)
         return view.workflow_info(workflow)
 
-    async def set(self, context, params: SetWorkflowParams) -> WorkflowInfo:
+    async def set(
+        self, context: ApiContext, params: SetWorkflowParams
+    ) -> WorkflowInfo:
         view = DocumentView(context)
         return await view.on_main(self._set, view, params)
 

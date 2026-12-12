@@ -1,6 +1,6 @@
 """Tests for the API context service container."""
 
-from typing import Any, cast
+from typing import cast
 
 import pytest
 
@@ -30,4 +30,4 @@ def test_the_service_mapping_is_read_only():
 
     assert context.require("editor") == "the editor"
     with pytest.raises(TypeError):
-        cast(Any, context.services)["editor"] = "changed"
+        cast(dict[str, object], context.services)["editor"] = "changed"

@@ -1,7 +1,6 @@
 """The registry that holds every versioned API."""
 
 import logging
-from typing import Any
 
 from blinker import Signal
 
@@ -94,10 +93,14 @@ class ApiRegistry:
         name: str,
         version: int,
         operation: str,
-        params: Any,
+        params: object,
         context: ApiContext,
-    ) -> Any:
+    ) -> object:
         """Checks the parameter type and runs one operation.
+
+        The result is returned as ``object`` because the registry is a
+        dynamic dispatcher; the operation's ``result_type`` describes
+        the concrete value for callers that need to narrow it.
 
         Raises:
             ApiNotFound: when the API, version, or operation is missing.

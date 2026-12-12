@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from .operation import ApiOperation
+from .operation import ApiOperationLike
 
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -25,7 +25,7 @@ class Api:
     version: int
     title: str
     description: str
-    operations: Mapping[str, ApiOperation]
+    operations: Mapping[str, ApiOperationLike]
     deprecated: bool = False
     replaced_by: tuple[str, int] | None = None
 
@@ -57,6 +57,6 @@ class Api:
         """The name and version, for logs and documentation."""
         return f"{self.name}.v{self.version}"
 
-    def get_operation(self, name: str) -> ApiOperation | None:
+    def get_operation(self, name: str) -> ApiOperationLike | None:
         """Returns one operation by name, or ``None``."""
         return self.operations.get(name)

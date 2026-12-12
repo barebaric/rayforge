@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from rayforge.core.api import ApiContext
+
 from ...document.v1.helpers import DocumentView
 from .results import HistoryResult
 
@@ -9,11 +11,15 @@ from .results import HistoryResult
 class HistoryOperations:
     """Handlers for the document undo history."""
 
-    async def undo(self, context, _params: None) -> HistoryResult:
+    async def undo(
+        self, context: ApiContext, _params: object
+    ) -> HistoryResult:
         view = DocumentView(context)
         return await view.on_main(self._step, view, "undo")
 
-    async def redo(self, context, _params: None) -> HistoryResult:
+    async def redo(
+        self, context: ApiContext, _params: object
+    ) -> HistoryResult:
         view = DocumentView(context)
         return await view.on_main(self._step, view, "redo")
 

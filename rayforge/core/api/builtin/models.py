@@ -1,7 +1,6 @@
 """Result types shared by more than one built-in v1 API."""
 
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass(frozen=True)
@@ -17,7 +16,7 @@ class StepInfo:
     target_uids: tuple[str, ...]
     summary: str
     passes: int | None
-    settings: dict[str, Any]
+    settings: dict[str, object]
 
 
 @dataclass(frozen=True)

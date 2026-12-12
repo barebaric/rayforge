@@ -44,3 +44,20 @@ async def test_save_keeps_an_existing_suffix(
     )
 
     assert result.path == target
+
+
+@pytest.mark.asyncio
+async def test_save_appends_ryp_to_a_foreign_suffix(
+    api_registry, api_context, tmp_path
+):
+    target = tmp_path / "project.v2"
+
+    result = await api_registry.call(
+        "project",
+        1,
+        "save",
+        SaveProjectParams(path=str(target)),
+        api_context,
+    )
+
+    assert result.path == tmp_path / "project.v2.ryp"

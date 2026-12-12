@@ -1,6 +1,6 @@
 """Tests for one API operation definition."""
 
-from typing import Any, cast
+from typing import cast
 
 import pytest
 
@@ -55,5 +55,5 @@ def test_params_type_must_be_a_class_or_none():
             title="Run",
             description="",
             handler=_handler,
-            params_type=cast(Any, "not a class"),
+            params_type=cast(type, "not a class"),
         )

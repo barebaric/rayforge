@@ -1,12 +1,13 @@
 """Tests for the ``document`` v1 parameter objects."""
 
-from typing import Any, cast
+from typing import cast
 
 import pytest
 
 from rayforge.core.api.builtin.document.v1.params import (
     DeleteItemsParams,
     ImportFileParams,
+    ImportMode,
     TransformItemsParams,
 )
 
@@ -18,7 +19,7 @@ def test_import_params_require_a_path():
 
 def test_import_params_reject_an_unknown_mode():
     with pytest.raises(ValueError, match="mode"):
-        ImportFileParams(path="/tmp/a.svg", mode=cast(Any, "sideways"))
+        ImportFileParams(path="/tmp/a.svg", mode=cast(ImportMode, "sideways"))
 
 
 def test_import_params_require_positive_dimensions():

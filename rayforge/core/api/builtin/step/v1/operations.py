@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from rayforge.core.api import ApiContext
+from rayforge.core.step import Step
 from rayforge.core.step_registry import step_registry
 from rayforge.core.undo import ReorderListCommand
+from rayforge.core.workflow import Workflow
 
 from ...document.v1.helpers import DocumentView
 from .params import (
@@ -36,21 +39,23 @@ class StepOperations:
     """Handlers for operation steps inside a workflow."""
 
     async def list_types(
-        self, context, _params: None
+        self, context: ApiContext, _params: object
     ) -> tuple[StepTypeInfo, ...]:
         view = DocumentView(context)
         return await view.on_main(_step_types)
 
-    async def add(self, context, params: AddStepParams) -> StepInfo:
+    async def add(
+        self, context: ApiContext, params: AddStepParams
+    ) -> StepInfo:
         view = DocumentView(context)
         return await view.on_main(self._add, view, params)
 
     def _add(self, view: DocumentView, params: AddStepParams) -> StepInfo:
-        workflow = view.find_workflow(params.workflow_uid)
+        workflow: Workflow = view.find_workflow(params.workflow_uid)
         step_class = step_registry.get(params.type)
         if step_class is None:
             raise ValueError(f"Unknown step type '{params.type}'")
-        step = step_class.create(view.editor.context)
+        step: Step = step_class.create(view.editor.context)
         if params.name:
             step.set_name(params.name)
         if params.target_uids is not None:
@@ -72,7 +77,9 @@ class StepOperations:
         view.history.execute(command)
         return view.step_info(step)
 
-    async def remove(self, context, params: RemoveStepParams) -> RemovedStep:
+    async def remove(
+        self, context: ApiContext, params: RemoveStepParams
+    ) -> RemovedStep:
         view = DocumentView(context)
         return await view.on_main(self._remove, view, params)
 
@@ -85,7 +92,7 @@ class StepOperations:
         return RemovedStep(removed=info)
 
     async def describe(
-        self, context, params: DescribeStepParams
+        self, context: ApiContext, params: DescribeStepParams
     ) -> StepDescription:
         view = DocumentView(context)
         return await view.on_main(self._describe, view, params)
@@ -94,7 +101,7 @@ class StepOperations:
         self, view: DocumentView, params: DescribeStepParams
     ) -> StepDescription:
         step = view.find_step(params.step_uid)
-        settings = []
+        settings: list[dict[str, object]] = []
         for var in type(step).recipe_varset().vars:
             entry = var.to_dict(include_value=True)
             entry["value"] = step.recipe_value(
@@ -108,7 +115,9 @@ class StepOperations:
             passes_available=passes is not None,
         )
 
-    async def set(self, context, params: SetStepParams) -> StepInfo:
+    async def set(
+        self, context: ApiContext, params: SetStepParams
+    ) -> StepInfo:
         view = DocumentView(context)
         return await view.on_main(self._set, view, params)
 

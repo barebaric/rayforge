@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass(frozen=True)
@@ -54,7 +53,7 @@ class SetStepParams:
     enabled: bool | None = None
     visible: bool | None = None
     target_uids: tuple[str, ...] | None = None
-    settings: Mapping[str, Any] | None = None
+    settings: Mapping[str, object] | None = None
     passes: int | None = None
 
     def __post_init__(self) -> None:

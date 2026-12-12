@@ -1,7 +1,6 @@
 """Result values for the ``recipe`` v1 API."""
 
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass(frozen=True)
@@ -15,4 +14,4 @@ class RecipeInfo:
     material_uid: str | None
     min_thickness_mm: float | None
     max_thickness_mm: float | None
-    settings: dict[str, Any]
+    settings: dict[str, object]
