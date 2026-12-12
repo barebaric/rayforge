@@ -3,6 +3,16 @@
 from .node import NodeRow
 
 
+def _runs_in(step, uid: str) -> bool:
+    """Whether the step runs the part, directly or through a group.
+
+    Coverage is the step's own, not the workflow's: a part another step
+    of the same workflow runs can still be added to this one, which is
+    how one part gets several operations.
+    """
+    return uid in {part.uid for part in step.target_workpieces()}
+
+
 class WorkPieceNode(NodeRow):
     """The row for one part, optionally followed by its features."""
 
@@ -27,9 +37,7 @@ class WorkPieceNode(NodeRow):
                 return False
             if parent.assignment_target() is not None:
                 _workflow, step = parent.assignment_target()
-                return not (
-                    step is not None and self.spec.uid in step.target_uids
-                )
+                return not (step is not None and _runs_in(step, self.spec.uid))
             return _reparents(parent)
         if zone.before is None:
             if _step_target(parent) is not None:
@@ -101,8 +109,7 @@ class WorkPieceNode(NodeRow):
         if target is None:
             return False
         workflow, step = target
-        existing = step.target_uids if step is not None else None
-        if existing is not None and self.spec.uid in existing:
+        if step is not None and _runs_in(step, self.spec.uid):
             return False
         host.target_assignment_requested.send(
             host,

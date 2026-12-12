@@ -95,6 +95,11 @@ antes de a próxima começar (**Peça por peça**). Passo a passo combina com um
 são etapas de um mesmo trabalho, como cortar e gravar o mesmo desenho. Peça por peça combina com um
 arquivo cujos grupos reúnem as camadas de cada peça.
 
+Quando os grupos de um arquivo reúnem as camadas de uma peça, o passo de cada camada tem como alvo o
+grupo, com escopo limitado a essa camada. A linha do alvo sob o passo mostra qual camada ele
+executa, como **block1 · Inside**, de modo que um bloco pode ser o alvo de várias operações enquanto
+cada uma se limita à própria geometria.
+
 O diálogo é o mesmo para todos os formatos. O que muda é o que cada formato consegue expressar: um
 arquivo vetorial oferece suas camadas, um bitmap oferece as configurações de traçado, e um formato
 sem escolha própria esconde o grupo de configurações por completo.
@@ -392,8 +397,9 @@ chega como um grupo que você pode mover, redimensionar ou excluir como uma unid
 não faz parte de um bloco continua sendo uma peça de trabalho separada.
 
 Todas as peças de um bloco permanecem em um único grupo, mesmo quando o conteúdo do bloco está
-distribuído por várias camadas. Cada peça é atribuída ao fluxo de trabalho da camada de onde veio,
-então o bloco ainda pode ser movido, redimensionado ou excluído como uma unidade.
+distribuído por várias camadas: o passo de cada camada tem como alvo o grupo e executa apenas a
+geometria dessa camada, e o bloco ainda pode ser movido, redimensionado ou excluído como uma
+unidade.
 
 ### Dicas para importação DXF
 
@@ -545,9 +551,9 @@ configurações de laser ajustáveis.
 Os grupos do projeto chegam como grupos no Rayforge, de modo que uma unidade organizada no LightBurn
 pode ser movida, dimensionada ou excluída como um todo. Um grupo se torna um grupo no documento que
 contém uma peça para cada camada sobre a qual o grupo desenha; a camada em si permanece um objeto
-separado, e cada peça referencia a camada de onde veio. Cada peça é atribuída ao fluxo de trabalho
-dessa camada, então um grupo que abrange várias camadas continua cortando cada camada com suas
-próprias configurações.
+separado, e cada peça referencia a camada de onde veio. O passo de cada camada tem como alvo o grupo
+e executa apenas a geometria dessa camada, então um grupo que abrange várias camadas continua
+cortando cada camada com suas próprias configurações.
 
 Grupos aninhados dentro de outros grupos chegam aninhados da mesma forma, então a estrutura que você
 organizou no LightBurn é a estrutura que você edita no Rayforge. Formas fora de qualquer grupo

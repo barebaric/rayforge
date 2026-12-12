@@ -146,7 +146,8 @@ asks for one — the workflow with one step per source layer.
 - `source`: The `SourceAsset`
 - `items`: List of `DocItem` ready for insertion
 - `workflows`: The workflows the import built, with their steps
-- `source_layers`: One entry per source layer, naming the targets it covers
+- `source_layers`: One entry per source layer, naming the targets it covers; each target is scoped
+  to that layer, so a shared part runs only this layer's geometry
 - `assets`: Optional list of reusable assets, e.g. a `Sketch`
 
 **Coordinate System:** All DocItems in World Coordinates (mm, Y-Up)

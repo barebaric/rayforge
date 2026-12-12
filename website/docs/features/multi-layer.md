@@ -86,8 +86,11 @@ Settings chooses between two:
   it.
 
 Both types keep the targets on the steps: every step names its own parts, so one step can cover
-three parts and the next a single one. Choosing Part by Part only changes the order the steps run
-in; it does not move the parts to a shared list.
+three parts and the next a single one. A target may also be scoped to the source layer it came from.
+A block that draws on several layers is one target, and each layer step names the block while
+running only its own layer's geometry; the target row shows that scope. Choosing Part by Part only
+changes the order the steps run in: each part runs every step that names it, in step order, before
+the next part starts.
 
 Converting a workflow to another type keeps its steps, parts, color, setup and identity. The dialog
 warns you when the conversion changes the overall run order, and the conversion is undone in one

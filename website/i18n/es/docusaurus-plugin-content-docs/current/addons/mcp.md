@@ -58,7 +58,7 @@ RAYFORGE_MCP_PORT=9999 rayforge
 | `list_workflow_types`          | Lista los órdenes de ejecución que puede usar un flujo de trabajo: paso a paso o pieza por pieza                 |
 | `list_step_types`              | Lista los tipos de operación que puede usar un paso                                                              |
 | `add_step`, `remove_step`      | Añade y elimina operaciones en un flujo de trabajo                                                               |
-| `describe_step`, `set_step`    | Lee y cambia ajustes del paso como potencia, velocidad, destinos y pasadas                                       |
+| `describe_step`, `set_step`    | Lee y cambia ajustes del paso como potencia, velocidad, destinos (con alcance por capa de origen) y pasadas      |
 | `list_recipes`, `apply_recipe` | Lee las recetas de material guardadas y aplica una a un paso                                                     |
 | `preview`                      | Renderiza el lienzo visible como PNG                                                                             |
 | `save_project`                 | Guarda el documento como proyecto `.ryp`                                                                         |

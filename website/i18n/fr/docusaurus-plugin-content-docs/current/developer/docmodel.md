@@ -143,12 +143,22 @@ graph TD
 
 - **`Workflow`**
   - **Rôle :** Une séquence ordonnée d'instructions de traitement. Possédé par un `Layer`.
-  - **Propriétés clés :** `children` (une liste ordonnée de `Step`).
+  - **Propriétés clés :** `children` (une liste ordonnée de `Step`). Les cibles se trouvent sur les
+    étapes.
 
 - **`Step`**
   - **Rôle :** Une seule instruction de traitement dans un `Workflow` (par exemple, "Coupe Contour"
     ou "Gravure Raster"). C'est un objet de configuration contenant des dictionnaires qui
     définissent le producteur, les modificateurs et les transformateurs à utiliser.
+  - **Propriétés clés :** `targets` (une liste ordonnée d'objets `StepTarget`). Une cible nomme une
+    pièce ou un groupe et peut porter `source_layer_ids`, ce qui limite l'étape à la géométrie de
+    ces calques source au sein de la cible. `target_uids` est une projection de compatibilité des
+    uid.
+
+- **`StepTarget`**
+  - **Rôle :** Une entrée dans la liste de cibles d'une étape. `uid` nomme un `WorkPiece` ou un
+    `Group` ; `source_layer_ids` sélectionne les pièces dont la couverture source correspond, ou est
+    vide pour toutes.
 
 - **`StockItem`**
   - **Rôle :** Représente un morceau de matériel physique dans le document, défini par sa `geometry`

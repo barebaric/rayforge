@@ -25,6 +25,10 @@ class SourceAssetSegment:
     import_spec: ImportSpec
     image_modifier_chain: ImageModifierChain = field(default_factory=list)
     layer_id: str | None = None
+    #: Every source layer this segment's geometry came from. ``layer_id``
+    #: stays the placement layer for rendering and reload matching; this
+    #: is what lets a scoped target select the other layers too.
+    layer_ids: tuple[str, ...] = ()
 
     # --- Fields for cropped/traced bitmap rendering ---
     crop_window_px: Rect | None = None
@@ -37,7 +41,7 @@ class SourceAssetSegment:
 
     def to_dict(self) -> dict[str, Any]:
         """Serializes the configuration to a dictionary."""
-        return {
+        result: dict[str, Any] = {
             "source_asset_uid": self.source_asset_uid,
             "image_modifier_chain": self.image_modifier_chain,
             "import_spec": self.import_spec.to_dict(),
@@ -52,6 +56,16 @@ class SourceAssetSegment:
             if self.normalization_matrix
             else None,
         }
+        # A single covering layer is already carried by layer_id, so
+        # writing it again would churn every saved document.
+        if len(self.layer_ids) > 1:
+            result["layer_ids"] = list(self.layer_ids)
+        return result
+
+    @property
+    def all_layer_ids(self) -> tuple[str, ...]:
+        """Every source layer this segment's geometry came from."""
+        return self.layer_ids or ((self.layer_id,) if self.layer_id else ())
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> SourceAssetSegment:
@@ -81,6 +95,7 @@ class SourceAssetSegment:
             cropped_width_mm=data.get("cropped_width_mm"),
             cropped_height_mm=data.get("cropped_height_mm"),
             layer_id=data.get("layer_id"),
+            layer_ids=tuple(data.get("layer_ids") or ()),
             pristine_geometry=pristine_geometry,
             normalization_matrix=normalization_matrix,
         )

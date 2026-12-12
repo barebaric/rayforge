@@ -54,7 +54,7 @@ RAYFORGE_MCP_PORT=9999 rayforge
 | `list_workflow_types`          | 列出工作流可用的运行顺序：逐步或逐个零件                            |
 | `list_step_types`              | 列出步骤可用的操作类型                                              |
 | `add_step`, `remove_step`      | 在工作流中添加和移除操作                                            |
-| `describe_step`, `set_step`    | 读取和更改步骤设置，例如功率、速度、目标和遍数                      |
+| `describe_step`, `set_step`    | 读取和更改步骤设置，例如功率、速度、目标（带来源图层范围）和遍数    |
 | `list_recipes`, `apply_recipe` | 读取已保存的材料配方并将其应用到步骤                                |
 | `preview`                      | 将可见画布渲染为 PNG                                                |
 | `save_project`                 | 将文档保存为 `.ryp` 项目                                            |

@@ -11,7 +11,11 @@ import pytest
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec
+from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
+from rayforge.core.step_target import StepTarget
+from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workflow import (
     BUILTIN_WORKFLOWS,
     DEFAULT_WORKFLOW,
@@ -94,7 +98,7 @@ def test_by_step_runs_each_step_over_all_parts(doc):
 
 
 def test_by_part_runs_all_steps_over_each_part(doc):
-    """Part-major: one part is finished before the next starts."""
+    """Part by Part: one part is finished before the next starts."""
     workflow = _workflow(doc, WorkflowByPart, "A", "B")
     for name in ("S1", "S2"):
         workflow.add_step(Step(typelabel="Contour", name=name))
@@ -158,7 +162,7 @@ def test_a_step_can_be_scoped_to_one_of_the_workflows_parts(doc):
     assert _plan(workflow) == [("S", ["A"])]
 
 
-def test_a_geometry_less_step_runs_once_in_a_part_major_class(doc):
+def test_a_geometry_less_step_runs_once_in_a_part_by_part_workflow(doc):
     """A step with no parts has no place among the target runs."""
     workflow = _workflow(doc, WorkflowByPart, "A")
     command = CommandStep(name="Home")
@@ -246,10 +250,10 @@ def test_targets_are_kept_on_the_steps(cls):
     assert workflow.target_uids == [part.uid]
     data = workflow.to_dict()
     assert "target_uids" not in data
-    assert data["children"][0]["target_uids"] == [part.uid]
+    assert data["children"][0]["targets"] == [{"uid": part.uid}]
 
 
-def test_converting_to_a_part_major_class_keeps_the_work(doc):
+def test_converting_to_part_by_part_keeps_the_work(doc):
     """Conversion changes the order, not which steps exist."""
     source = _workflow(doc, WorkflowByStep, "A", "B")
     source.add_step(Step(typelabel="Contour", name="S1"))
@@ -314,7 +318,7 @@ def test_a_step_runs_only_the_current_targets_parts(doc):
 
 
 def test_a_step_that_names_no_target_of_its_own_runs_for_all(doc):
-    """A step added to an empty part-major workflow covers every target."""
+    """A step added to an empty Part by Part workflow covers every target."""
     workflow = _workflow(doc, WorkflowByPart, "A", "B")
     workflow.add_step(Step(typelabel="Contour", name="S"))
 
@@ -322,3 +326,62 @@ def test_a_step_that_names_no_target_of_its_own_runs_for_all(doc):
         ("S", ["A"]),
         ("S", ["B"]),
     ]
+
+
+def _layer_part(name: str, layer_id: str) -> WorkPiece:
+    part = WorkPiece(name)
+    part.source_segment = SourceAssetSegment(
+        source_asset_uid="asset",
+        import_spec=ImportSpec(PassthroughSpec()),
+        layer_id=layer_id,
+    )
+    return part
+
+
+def _block(doc: Doc, name: str) -> Group:
+    """A group holding one part per source layer, like an imported block."""
+    group = Group(name)
+    doc.add_child(group)
+    for layer in ("name", "inside", "outside"):
+        group.add_child(_layer_part(f"{name}-{layer}", layer))
+    return group
+
+
+def test_scoped_group_targets_run_each_layer_inside_its_part(doc):
+    """A block is one target; each step runs its own layer in that block."""
+    block1 = _block(doc, "block1")
+    block2 = _block(doc, "block2")
+    workflow = _workflow(doc, WorkflowByPart)
+    for layer, label in (
+        ("name", "Engrave"),
+        ("inside", "Contour Inside"),
+        ("outside", "Contour Outside"),
+    ):
+        step = Step(typelabel="Contour", name=label)
+        step.set_targets(
+            [
+                StepTarget(block1.uid, (layer,)),
+                StepTarget(block2.uid, (layer,)),
+            ]
+        )
+        workflow.add_step(step)
+
+    assert _plan(workflow) == [
+        ("Engrave", ["block1-name"]),
+        ("Contour Inside", ["block1-inside"]),
+        ("Contour Outside", ["block1-outside"]),
+        ("Engrave", ["block2-name"]),
+        ("Contour Inside", ["block2-inside"]),
+        ("Contour Outside", ["block2-outside"]),
+    ]
+
+
+def test_a_scope_with_no_matching_layer_runs_nothing(doc):
+    """A scoped target that selects no part contributes no run."""
+    group = _block(doc, "block")
+    workflow = _workflow(doc, WorkflowByPart)
+    step = Step(typelabel="Contour", name="Missing")
+    step.set_targets([StepTarget(group.uid, ("not-a-layer",))])
+    workflow.add_step(step)
+
+    assert _plan(workflow) == []

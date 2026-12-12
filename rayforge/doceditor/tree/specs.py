@@ -20,6 +20,7 @@ from ...core.group import Group
 from ...core.item import DocItem
 from ...core.setup import Setup
 from ...core.step import Step
+from ...core.step_target import StepTarget
 from ...core.stock import StockItem
 from ...core.workflow import Workflow
 from ...core.workpiece import (
@@ -100,6 +101,35 @@ def fold_key(spec: NodeSpec) -> str:
     return spec.section if spec.section is not None else spec.uid
 
 
+def targets_with_at(
+    targets: list[StepTarget],
+    target: StepTarget,
+    before_uid: str | None,
+) -> list[StepTarget]:
+    """*targets* with *target* placed in front of *before_uid*.
+
+    The target leaves its old position first, so moving it forward in
+    the list lands where the user pointed rather than one short. An
+    anchor that is not in the list appends, which is what a drop below
+    the last target means. Every entry keeps the source-layer scope it
+    already carries.
+    """
+    rest = [each for each in targets if each.uid != target.uid]
+    if before_uid is None:
+        rest.append(target)
+    else:
+        index = next(
+            (
+                position
+                for position, each in enumerate(rest)
+                if each.uid == before_uid
+            ),
+            len(rest),
+        )
+        rest.insert(index, target)
+    return rest
+
+
 def uids_with_target_at(
     uids: list[str],
     target_uid: str,
@@ -107,18 +137,15 @@ def uids_with_target_at(
 ) -> list[str]:
     """*uids* with *target_uid* placed in front of *before_uid*.
 
-    The target leaves its old position first, so moving a target
-    forward in the list lands where the user pointed rather than one
-    short. An anchor that is not in the list appends, which is what a
-    drop below the last target means.
+    Like :func:`targets_with_at`, but callers that only know uids get
+    unscoped targets back as uids again.
     """
-    rest = [uid for uid in uids if uid != target_uid]
-    if before_uid is None:
-        rest.append(target_uid)
-    else:
-        index = rest.index(before_uid) if before_uid in rest else len(rest)
-        rest.insert(index, target_uid)
-    return rest
+    ordered = targets_with_at(
+        [StepTarget(uid) for uid in uids],
+        StepTarget(target_uid),
+        before_uid,
+    )
+    return [target.uid for target in ordered]
 
 
 def is_expanded(
@@ -401,17 +428,16 @@ def step_children(
 def step_targets(step: Step, doc: Doc) -> list[Group | WorkPiece]:
     """The document items the step operates on, in its own order.
 
-    The uids select targets; a uid that names nothing, or a step that
-    operates on no parts, contributes nothing. A target is a part or a
-    group of parts, which is why this resolves against the document
-    rather than against the workflow's flat part list.
+    A target names a part or a group; a uid that names nothing, or a
+    step that operates on no parts, contributes nothing. Resolving against
+    the document rather than the workflow's flat part list is what keeps a
+    group target one assignment.
     """
     if not step.needs_workpieces:
         return []
-    uids = step.target_uids
     targets: list[Group | WorkPiece] = []
-    for uid in uids:
-        item = doc.find_descendant_by_uid(uid)
+    for target in step.targets:
+        item = doc.find_descendant_by_uid(target.uid)
         if isinstance(item, (Group, WorkPiece)):
             targets.append(item)
     return targets
@@ -430,9 +456,13 @@ def target_spec(
     """
     step, target = pair
     if isinstance(target, Group):
-        members = len(target.all_workpieces)
-        detail = ngettext("{n} part", "{n} parts", members).format(n=members)
         icon = _GROUP_ICON
+        detail = _scope_detail(step, target)
+        if not detail:
+            members = len(target.all_workpieces)
+            detail = ngettext("{n} part", "{n} parts", members).format(
+                n=members
+            )
     else:
         detail = _target_detail(target)
         icon = _WORKPIECE_ICON
@@ -451,6 +481,45 @@ def target_spec(
         multi_selectable=True,
         selected=state.selected_uid(target.uid),
     )
+
+
+def _scope_detail(step: Step, target: Group | WorkPiece) -> str:
+    """The parts a scoped target selects, or an empty string.
+
+    An imported step names the physical part and scopes its work to the
+    source layer it came from. Showing the selected part names makes that
+    visible: the row says which of the group's layers this step runs.
+    """
+    step_target = step.target_for(target.uid)
+    if step_target is None or not step_target.source_layer_ids:
+        return ""
+    workflow = step.workflow
+    if workflow is not None:
+        parts = workflow.expand_target(step_target)
+        if _selects_whole_group(target, parts):
+            return ""
+        names = [part.name for part in parts]
+    else:
+        names = list(step_target.source_layer_ids)
+    names = list(dict.fromkeys(names))
+    if not names:
+        return _("No geometry")
+    return " · ".join(names)
+
+
+def _selects_whole_group(
+    target: Group | WorkPiece, parts: list[WorkPiece]
+) -> bool:
+    """Whether a scope selects every part of its group.
+
+    Then the plain part count says more than listing every name would,
+    and the scope does not make the row mean anything different from an
+    unscoped target of the same group.
+    """
+    if not isinstance(target, Group):
+        return False
+    selected = {part.uid for part in parts}
+    return selected == {part.uid for part in target.all_workpieces}
 
 
 def _target_detail(target: WorkPiece) -> str:

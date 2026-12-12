@@ -7,6 +7,7 @@ from raygeo.geo import Arc, Bezier, Geometry, Matrix
 
 from rayforge.core.group import Group
 from rayforge.core.import_spec import ImportSpec, LayerImportMode
+from rayforge.core.step_target import StepTarget
 from rayforge.core.vectorization_spec import (
     LayerSource,
     PassthroughSpec,
@@ -98,6 +99,13 @@ def block_arc_dxf_importer():
 def nested_block_dxf_importer():
     """A DXF whose block inserts another block (mirrors raygeo #197)."""
     return _importer("nested_block.dxf")
+
+
+@pytest.fixture
+def block_per_part_dxf_importer():
+    """A block drawn on two layers and placed twice, like a row of parts
+    that each carry an inner and an outer contour."""
+    return _importer("block_per_part.dxf")
 
 
 def _setup_workpiece_with_context(
@@ -815,14 +823,14 @@ class TestDXFBlockGroups:
         assert len(groups) == 1
         assert groups[0].name == "TestBlock"
 
-    def test_a_block_on_two_layers_names_each_layers_own_parts(
+    def test_a_block_on_two_layers_is_one_scoped_target(
         self, block_layer_dxf_importer: DxfImporter
     ):
-        """A block no layer fully covers is named part by part.
+        """A block on two layers is one target per layer, not its parts.
 
-        The block draws on two layers, so neither layer covers the whole
-        block and neither may stand for it. Each layer names the parts it
-        draws, which is what keeps a layer's steps to its own parts.
+        The block draws on two layers, so each layer names the block and
+        carries its layer as the scope. The step then runs only the block's
+        geometry from that layer, while the block stays the unit of order.
         """
         spec = ImportSpec(
             PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
@@ -831,33 +839,25 @@ class TestDXFBlockGroups:
         assert result and result.payload
 
         (group,) = _groups_of(result.payload.items)
-        by_uid = {
-            item.uid: item
-            for top in result.payload.items
-            for item in [top] + top.get_descendants()
-        }
         by_layer = {
             info.layer_id: info for info in result.payload.source_layers
         }
         assert set(by_layer) == {"LAYER_A", "LAYER_B"}
         for layer_id, info in by_layer.items():
-            assert group.uid not in info.target_uids
-            assert info.target_uids
-            for uid in info.target_uids:
-                part = by_uid[uid]
-                assert isinstance(part, WorkPiece)
-                segment = part.source_segment
-                assert segment is not None
-                assert segment.layer_id == layer_id
+            for target in info.targets:
+                assert target.source_layer_ids == (layer_id,)
+            assert any(target.uid == group.uid for target in info.targets)
+        assert [target.uid for target in by_layer["LAYER_B"].targets] == [
+            group.uid
+        ]
 
-    def test_a_layers_step_runs_only_its_own_parts(
+    def test_a_layers_scope_selects_only_its_own_parts(
         self, block_layer_dxf_importer: DxfImporter
     ):
-        """A layer's targets must not pull in another layer's parts.
+        """A layer's scope must not pull in another layer's parts.
 
-        A block spanning two layers cannot be a target of either layer,
-        because a step that targets the group would run both parts and
-        both layers' operations would apply to all of them.
+        The block is one target for both layer steps, so the scope is what
+        keeps each step to its own geometry.
         """
         spec = ImportSpec(
             PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
@@ -872,19 +872,51 @@ class TestDXFBlockGroups:
         }
         for info in result.payload.source_layers:
             layers_run: set[str | None] = set()
-            for uid in info.target_uids:
-                item = by_uid[uid]
+            for target in info.targets:
+                item = by_uid[target.uid]
                 if isinstance(item, Group):
                     parts: list[WorkPiece] = item.all_workpieces
-                elif isinstance(item, WorkPiece):
-                    parts = [item]
                 else:
-                    parts = []
+                    assert isinstance(item, WorkPiece)
+                    parts = [item]
                 assert parts
                 for part in parts:
                     segment = part.source_segment
-                    layers_run.add(segment.layer_id if segment else None)
+                    assert segment is not None
+                    if target.covers(segment.all_layer_ids):
+                        layers_run.add(segment.layer_id)
             assert layers_run == {info.layer_id}
+
+    def test_each_placed_block_is_one_target_per_layer(
+        self, block_per_part_dxf_importer: DxfImporter
+    ):
+        """Every placed block is one target for each of its layers.
+
+        Both placements draw on the same two layers, and each layer names
+        both blocks, scoped to its own geometry. No layer descends to the
+        parts inside a block, so the block stays the unit of order.
+        """
+        spec = ImportSpec(
+            PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
+        )
+        result = block_per_part_dxf_importer.get_doc_items(spec)
+        assert result and result.payload
+
+        groups = _groups_of(result.payload.items)
+        assert len(groups) == 2
+        for group in groups:
+            assert [_source_layer(wp) for wp in _workpieces_of(group)] == [
+                "INSIDE",
+                "OUTSIDE",
+            ]
+        infos = result.payload.source_layers
+        assert [info.layer_id for info in infos] == ["INSIDE", "OUTSIDE"]
+        for info in infos:
+            layer_id = info.layer_id
+            assert layer_id is not None
+            assert info.targets == [
+                StepTarget(group.uid, (layer_id,)) for group in groups
+            ]
 
     def test_nested_block_stays_a_group_inside_its_outer_block(
         self, nested_block_dxf_importer: DxfImporter
@@ -930,7 +962,9 @@ class TestDXFBlockGroups:
         (inner,) = _groups_of(outer.children)
         assert _workpieces_of(inner)
         (info,) = result.payload.source_layers
-        assert info.target_uids == [outer.uid]
+        (target,) = info.targets
+        assert target.uid == outer.uid
+        assert target.source_layer_ids == (info.layer_id,)
 
     def test_block_with_curves_stays_analytic(
         self, block_arc_dxf_importer: DxfImporter

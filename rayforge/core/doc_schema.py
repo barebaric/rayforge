@@ -22,7 +22,7 @@ from raygeo.geo import Matrix
 
 logger = logging.getLogger(__name__)
 
-CURRENT_DOC_SCHEMA_VERSION = 7
+CURRENT_DOC_SCHEMA_VERSION = 8
 
 _IDENTITY = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
@@ -655,6 +655,31 @@ def _migrate_v6_to_v7(data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _migrate_v7_to_v8(data: dict[str, Any]) -> dict[str, Any]:
+    """Turns step target uids into explicit target objects.
+
+    A target used to be a bare uid list. It is now a list of
+    ``{"uid": ...}`` objects, so a target can also name the source layer
+    it is scoped to. Old targets have no scope.
+    """
+    result = copy.deepcopy(data)
+
+    def rewrite_steps(item: dict[str, Any]) -> None:
+        if item.get("type") == "step":
+            if "targets" not in item:
+                item["targets"] = [
+                    {"uid": uid} for uid in item.pop("target_uids", [])
+                ]
+            else:
+                item.pop("target_uids", None)
+        for child in item.get("children") or []:
+            rewrite_steps(child)
+
+    for child in result.get("children") or []:
+        rewrite_steps(child)
+    return result
+
+
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v0_to_v1,
     2: _migrate_v1_to_v2,
@@ -663,6 +688,7 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     5: _migrate_v4_to_v5,
     6: _migrate_v5_to_v6,
     7: _migrate_v6_to_v7,
+    8: _migrate_v7_to_v8,
 }
 
 

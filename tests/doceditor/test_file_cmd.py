@@ -13,6 +13,7 @@ from rayforge.core.import_spec import ImportSpec, LayerImportMode, RunOrder
 from rayforge.core.source_asset import SourceAsset
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
+from rayforge.core.step_target import StepTarget
 from rayforge.core.stock_asset import StockAsset
 from rayforge.core.vectorization_spec import (
     PassthroughSpec,
@@ -54,6 +55,15 @@ from rayforge.shared.tasker.manager import TaskManager
 
 def _step_uids(workflow) -> set[str]:
     return {uid for step in workflow.steps for uid in step.target_uids}
+
+
+def _part_on_layer(group: Group, layer_id: str) -> WorkPiece:
+    """The part of an imported block that came from the given layer."""
+    for part in group.all_workpieces:
+        segment = part.source_segment
+        if segment is not None and segment.layer_id == layer_id:
+            return part
+    raise AssertionError(f"{group.name} has no part on layer {layer_id}")
 
 
 @pytest.fixture
@@ -535,7 +545,7 @@ class TestCommitItemsToDocument:
         )
         wp.source_segment = segment
         return wp, SourceLayerInfo(
-            layer_id=layer_id, name=name, target_uids=[wp.uid]
+            layer_id=layer_id, name=name, targets=[StepTarget(wp.uid)]
         )
 
     @staticmethod
@@ -551,8 +561,8 @@ class TestCommitItemsToDocument:
         engrave, engrave_info = TestCommitItemsToDocument._imported_workpiece(
             "Engrave", "engrave"
         )
-        cut_info.target_uids = [cut.uid]
-        engrave_info.target_uids = [engrave.uid]
+        cut_info.targets = [StepTarget(cut.uid)]
+        engrave_info.targets = [StepTarget(engrave.uid)]
         source = SourceAsset(
             source_file=Path("two-layers.svg"),
             original_data=b"<svg></svg>",
@@ -799,8 +809,8 @@ class TestCommitItemsToDocument:
         group = Group(name="Block")
         group.set_children([first, second])
         # Each layer covers the group.
-        first_info.target_uids = [group.uid]
-        second_info.target_uids = [group.uid]
+        first_info.targets = [StepTarget(group.uid, ("one",))]
+        second_info.targets = [StepTarget(group.uid, ("two",))]
         spec = ImportSpec(
             PassthroughSpec(), layer_import_mode=LayerImportMode.NEW_WORKFLOWS
         )
@@ -825,6 +835,111 @@ class TestCommitItemsToDocument:
         assert len(workflow.steps) == 2
         for step in workflow.steps:
             assert group.uid in step.target_uids
+
+    @staticmethod
+    def _import_placed_blocks(file_cmd, run_order: RunOrder):
+        """Imports a block that draws on two layers and is placed twice.
+
+        The file goes through the importer and the commit path, so the
+        result is what the document holds after the user imports it.
+        """
+        path = (
+            Path(__file__).parent.parent
+            / "image"
+            / "dxf"
+            / "block_per_part.dxf"
+        )
+        spec = ImportSpec(
+            PassthroughSpec(),
+            layer_import_mode=LayerImportMode.NEW_WORKFLOWS,
+            run_order=run_order,
+        )
+        result = DxfImporter(path.read_bytes(), path).get_doc_items(spec)
+        assert result and result.payload
+        payload = result.payload
+        workflows = file_cmd._commit_items_to_document(
+            payload.items,
+            payload.source,
+            path,
+            payload.assets,
+            spec,
+            payload.source_layers,
+            payload.workflows,
+        )
+        file_cmd._editor.step.add_default_steps_for_workflows(workflows)
+
+        (workflow,) = workflows
+        first, second = [
+            item
+            for item in file_cmd._editor.doc.children
+            if isinstance(item, Group)
+        ]
+        (inside_step, outside_step) = workflow.steps
+        assert inside_step.targets == [
+            StepTarget(first.uid, ("INSIDE",)),
+            StepTarget(second.uid, ("INSIDE",)),
+        ]
+        assert outside_step.targets == [
+            StepTarget(first.uid, ("OUTSIDE",)),
+            StepTarget(second.uid, ("OUTSIDE",)),
+        ]
+        return workflow, first, second
+
+    def test_a_part_by_part_import_finishes_each_block_first(self, file_cmd):
+        """Each placed block runs all of its layers before the next one.
+
+        Both layer steps name both blocks, scoped to their own geometry.
+        The plan therefore cuts a block's inner and its outer contour and
+        only then starts on the next block. The document's empty workflow
+        is kept and takes the chosen run order.
+        """
+        doc = file_cmd._editor.doc
+        (blank,) = doc.workflows
+        workflow, first, second = self._import_placed_blocks(
+            file_cmd, RunOrder.PART_BY_PART
+        )
+
+        (inside_step, outside_step) = workflow.steps
+        assert workflow.execution_plan() == [
+            (inside_step, (_part_on_layer(first, "INSIDE"),)),
+            (outside_step, (_part_on_layer(first, "OUTSIDE"),)),
+            (inside_step, (_part_on_layer(second, "INSIDE"),)),
+            (outside_step, (_part_on_layer(second, "OUTSIDE"),)),
+        ]
+        assert workflow.RUN_ORDER is RunOrder.PART_BY_PART
+        assert (workflow.uid, workflow.name) == (blank.uid, blank.name)
+
+        file_cmd._editor.history_manager.undo()
+
+        (restored,) = doc.workflows
+        assert restored is blank
+        assert not restored.steps
+
+    def test_a_step_by_step_import_runs_each_layer_on_every_block(
+        self, file_cmd
+    ):
+        """Step by Step still runs one layer on every block first."""
+        workflow, first, second = self._import_placed_blocks(
+            file_cmd, RunOrder.LAYER_BY_LAYER
+        )
+
+        (inside_step, outside_step) = workflow.steps
+        assert workflow.execution_plan() == [
+            (
+                inside_step,
+                (
+                    _part_on_layer(first, "INSIDE"),
+                    _part_on_layer(second, "INSIDE"),
+                ),
+            ),
+            (
+                outside_step,
+                (
+                    _part_on_layer(first, "OUTSIDE"),
+                    _part_on_layer(second, "OUTSIDE"),
+                ),
+            ),
+        ]
 
     def test_commit_preserves_manually_named_workflow(self, file_cmd):
         """Map to Existing keeps the name of a manually renamed

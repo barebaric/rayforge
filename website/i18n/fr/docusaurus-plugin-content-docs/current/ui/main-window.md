@@ -116,9 +116,11 @@ sur une étape ou un flux de travail, le groupe est affecté comme une seule cib
 décomposé en ses pièces, si bien qu'une réorganisation ultérieure conserve l'affectation. Le groupe
 apparaît sous l'étape comme une seule ligne indiquant le nombre de pièces qu'il couvre ; ses pièces
 n'y sont pas listées séparément, car l'affectation est le groupe, et retirer la ligne retire tout le
-groupe de cette étape. Une pièce est considérée comme couverte lorsqu'une étape la nomme directement
-ou lorsqu'elle se trouve dans un groupe qu'une étape cible ; c'est ce qui détermine sur le canevas
-et dans l'aperçu 3D quel flux de travail colore une pièce.
+groupe de cette étape. Une cible peut aussi être limitée à un seul calque source ; la ligne montre
+alors quel calque du groupe l'étape exécute, par exemple **block1** avec **Inside**, de sorte qu'un
+bloc peut être une seule cible pour plusieurs opérations. Une pièce est considérée comme couverte
+lorsqu'une étape la nomme directement ou lorsqu'elle se trouve dans un groupe qu'une étape cible ;
+c'est ce qui détermine sur le canevas et dans l'aperçu 3D quel flux de travail colore une pièce.
 
 Les flux de travail et les étapes sont tous deux colorés, et la couleur apparaît sous forme de barre
 sur le bord droit de la ligne. Les nouvelles étapes reçoivent une couleur, les nouveaux flux de

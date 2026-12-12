@@ -50,21 +50,21 @@ RAYFORGE_MCP_PORT=9999 rayforge
 
 ## Werkzeuge
 
-| Werkzeug                       | Was es tut                                                                                                           |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `get_document`                 | Maschine und Arbeitsbereich, Setups, Teile und Gruppen mit Position und Größe, Workflows und ihre Schritte           |
-| `import_file`                  | SVG, DXF, PDF, PNG, JPG und andere unterstützte Dateien importieren, optional an einer Position oder in einer Größe  |
-| `transform_items`              | Teile und Gruppen verschieben, skalieren oder drehen                                                                 |
-| `delete_items`                 | Teile und Gruppen löschen                                                                                            |
-| `add_workflow`, `set_workflow` | Workflows erstellen, ihre Laufreihenfolge wählen, sie umbenennen, aktivieren oder deaktivieren, ihre Farbe festlegen |
-| `list_workflow_types`          | Die Laufreihenfolgen auflisten, die ein Workflow verwenden kann: Schritt für Schritt oder Teil für Teil              |
-| `list_step_types`              | Die Operationstypen auflisten, die ein Schritt verwenden kann                                                        |
-| `add_step`, `remove_step`      | Operationen in einem Workflow hinzufügen und entfernen                                                               |
-| `describe_step`, `set_step`    | Schritteinstellungen wie Leistung, Geschwindigkeit, Ziele und Durchgänge lesen und ändern                            |
-| `list_recipes`, `apply_recipe` | Die gespeicherten Materialrezepte lesen und eines auf einen Schritt anwenden                                         |
-| `preview`                      | Die sichtbare Zeichenfläche als PNG rendern                                                                          |
-| `save_project`                 | Das Dokument als `.ryp`-Projekt speichern                                                                            |
-| `undo`, `redo`                 | Durch die Dokumenthistorie gehen                                                                                     |
+| Werkzeug                       | Was es tut                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `get_document`                 | Maschine und Arbeitsbereich, Setups, Teile und Gruppen mit Position und Größe, Workflows und ihre Schritte                  |
+| `import_file`                  | SVG, DXF, PDF, PNG, JPG und andere unterstützte Dateien importieren, optional an einer Position oder in einer Größe         |
+| `transform_items`              | Teile und Gruppen verschieben, skalieren oder drehen                                                                        |
+| `delete_items`                 | Teile und Gruppen löschen                                                                                                   |
+| `add_workflow`, `set_workflow` | Workflows erstellen, ihre Laufreihenfolge wählen, sie umbenennen, aktivieren oder deaktivieren, ihre Farbe festlegen        |
+| `list_workflow_types`          | Die Laufreihenfolgen auflisten, die ein Workflow verwenden kann: Schritt für Schritt oder Teil für Teil                     |
+| `list_step_types`              | Die Operationstypen auflisten, die ein Schritt verwenden kann                                                               |
+| `add_step`, `remove_step`      | Operationen in einem Workflow hinzufügen und entfernen                                                                      |
+| `describe_step`, `set_step`    | Schritteinstellungen wie Leistung, Geschwindigkeit, Ziele (mit Begrenzung auf Quell-Ebenen) und Durchgänge lesen und ändern |
+| `list_recipes`, `apply_recipe` | Die gespeicherten Materialrezepte lesen und eines auf einen Schritt anwenden                                                |
+| `preview`                      | Die sichtbare Zeichenfläche als PNG rendern                                                                                 |
+| `save_project`                 | Das Dokument als `.ryp`-Projekt speichern                                                                                   |
+| `undo`, `redo`                 | Durch die Dokumenthistorie gehen                                                                                            |
 
 Positionen sind Maschinenkoordinaten in Millimetern, dieselben Werte, die das Eigenschaften-Panel
 anzeigt. Die Leistung ist ein Bruchteil von 0,0 bis 1,0 und Geschwindigkeiten werden in Millimetern

@@ -4,9 +4,13 @@ import pytest
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
+from rayforge.core.import_spec import ImportSpec
+from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
+from rayforge.core.step_target import StepTarget
 from rayforge.core.stock import StockItem
 from rayforge.core.stock_asset import StockAsset
+from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workflow import WorkflowByPart, WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.tree.nodes import build_rows, node_registry
@@ -369,6 +373,49 @@ def test_a_target_inside_a_group_names_its_group(doc):
 
     assert spec.label == part.name
     assert spec.detail == "Plate"
+
+
+def test_a_scoped_group_target_shows_which_layer_it_runs(doc):
+    """The row names the layer the step runs inside the group."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    group = Group("block1")
+    doc.add_child(group)
+    for name, layer in (("Name", "name"), ("Inside", "inside")):
+        part = WorkPiece(name)
+        part.source_segment = SourceAssetSegment(
+            source_asset_uid="asset",
+            import_spec=ImportSpec(PassthroughSpec()),
+            layer_id=layer,
+        )
+        group.add_child(part)
+    step.set_targets([StepTarget(group.uid, ("name",))])
+
+    spec = target_spec((step, group), 2, _state(doc, expanded=[step.uid]))
+
+    assert spec.label == "block1"
+    assert spec.detail == "Name"
+
+
+def test_a_scope_that_selects_the_whole_group_shows_the_part_count(doc):
+    """A scope that keeps every part reads like an unscoped group."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    group = Group("block1")
+    doc.add_child(group)
+    for name in ("Name", "Inside"):
+        part = WorkPiece(name)
+        part.source_segment = SourceAssetSegment(
+            source_asset_uid="asset",
+            import_spec=ImportSpec(PassthroughSpec()),
+            layer_id="cut",
+        )
+        group.add_child(part)
+    step.set_targets([StepTarget(group.uid, ("cut",))])
+
+    spec = target_spec((step, group), 2, _state(doc, expanded=[step.uid]))
+
+    assert spec.detail == "2 parts"
 
 
 def test_target_spec_selection(doc):
