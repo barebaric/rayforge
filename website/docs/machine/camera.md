@@ -235,10 +235,10 @@ First choose a **Pattern Type**:
 
 Straightening a wide-angle lens changes where image content lands. Rayforge fits the corrected image
 so the entire camera frame stays visible instead of cropping the outer edges. The corners of the
-frame can show black wedges where the camera has no coverage, but the bed edges and the origin stay
-in view while you align the camera.
+frame can show black wedges where the camera has no coverage, but objects near the frame border stay
+in view in the lens calibration preview.
 
-![Image alignment with a corrected wide-angle camera](/screenshots/machine-settings-camera-fisheye-compensation.webp)
+![Lens calibration dialog with a corrected wide-angle camera](/screenshots/machine-settings-camera-fisheye-compensation.webp)
 
 Cameras calibrated and aligned with an earlier Rayforge version keep working without repeating
 either step: the stored calibration and alignment points are reused, and the alignment is mapped to

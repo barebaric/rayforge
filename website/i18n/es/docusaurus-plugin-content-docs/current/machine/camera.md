@@ -159,9 +159,10 @@ Primero elige un **Pattern Type**:
 Enderezar un objetivo gran angular cambia dónde cae el contenido de la imagen. Rayforge ajusta la
 imagen corregida para que todo el encuadre de la cámara siga visible en lugar de recortar los bordes
 exteriores. Las esquinas del encuadre pueden mostrar cuñas negras donde la cámara no tiene
-cobertura, pero los bordes de la cama y el origen permanecen a la vista mientras alineas la cámara.
+cobertura, pero los objetos cerca del borde del encuadre permanecen a la vista en la vista previa de
+calibración de la lente.
 
-![Alineación de imagen con una cámara gran angular corregida](/screenshots/machine-settings-camera-fisheye-compensation.webp)
+![Calibración de la lente con una cámara gran angular corregida](/screenshots/machine-settings-camera-fisheye-compensation.webp)
 
 Las cámaras calibradas y alineadas con una versión anterior de Rayforge siguen funcionando sin
 repetir ninguno de los dos pasos: se reutilizan la calibración y los puntos de alineación guardados,

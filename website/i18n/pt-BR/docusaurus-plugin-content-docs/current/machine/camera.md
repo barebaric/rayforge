@@ -155,10 +155,10 @@ Primeiro escolha um **Pattern Type**:
 
 Corrigir uma lente grande-angular muda onde o conteúdo da imagem fica. O Rayforge ajusta a imagem
 corrigida para que todo o quadro da câmera permaneça visível, em vez de cortar as bordas externas.
-Os cantos do quadro podem mostrar áreas pretas onde a câmera não tem cobertura, mas as bordas da
-mesa e a origem continuam visíveis enquanto você alinha a câmera.
+Os cantos do quadro podem mostrar áreas pretas onde a câmera não tem cobertura, mas os objetos
+próximos à borda do quadro continuam visíveis na visualização da calibração da lente.
 
-![Alinhamento de imagem com uma câmera grande-angular corrigida](/screenshots/machine-settings-camera-fisheye-compensation.webp)
+![Calibração da lente com uma câmera grande-angular corrigida](/screenshots/machine-settings-camera-fisheye-compensation.webp)
 
 Câmeras calibradas e alinhadas com uma versão anterior do Rayforge continuam funcionando sem repetir
 nenhuma das duas etapas: a calibração e os pontos de alinhamento salvos são reutilizados, e o

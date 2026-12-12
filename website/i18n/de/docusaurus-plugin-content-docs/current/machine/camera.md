@@ -158,9 +158,9 @@ Wähle zuerst einen **Pattern Type**:
 Das Begradigen eines Weitwinkelobjektivs verändert, wo die Bildinhalte liegen. Rayforge passt das
 korrigierte Bild so an, dass der gesamte Kameraausschnitt sichtbar bleibt, statt die äußeren Ränder
 abzuschneiden. In den Ecken des Bildes können schwarze Keile auftreten, wo die Kamera nichts sieht;
-die Bettkanten und der Ursprung bleiben jedoch beim Ausrichten der Kamera sichtbar.
+Objekte am Bildrand bleiben jedoch in der Vorschau der Objektivkalibrierung sichtbar.
 
-![Bildausrichtung mit korrigierter Weitwinkelkamera](/screenshots/machine-settings-camera-fisheye-compensation.webp)
+![Objektivkalibrierung mit korrigierter Weitwinkelkamera](/screenshots/machine-settings-camera-fisheye-compensation.webp)
 
 Kameras, die mit einer früheren Rayforge-Version kalibriert und ausgerichtet wurden, funktionieren
 ohne Wiederholung beider Schritte weiter: Die gespeicherte Kalibrierung und die Ausrichtungspunkte

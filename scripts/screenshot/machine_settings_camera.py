@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from gi.repository import GLib, Gtk
 from utils import (
+    PROJECT_ROOT,
     align_mock_camera,
     get_target,
     inject_mock_image,
@@ -53,88 +54,42 @@ FISHEYE_CAMERA_MATRIX = np.array(
     dtype=np.float64,
 )
 FISHEYE_DISTORTION = np.array([-0.38, 0.14, 0.0, 0.0, -0.02], dtype=np.float64)
-FISHEYE_PADDING = 260
-FISHEYE_BACKGROUND = (44, 42, 38)
+FISHEYE_IMAGE_PATH = (
+    PROJECT_ROOT / "website" / "static" / "images" / "cnc-part.webp"
+)
+# The raw sensor frame sees a little more of the rectilinear scene
+# than the calibrated frame. The scene is sized and offset to cover
+# that extra area, so the old correction cropped the part's outer
+# edges while the content-preserving correction keeps them visible.
+FISHEYE_SCENE_SIZE = (1500, 1125)
+FISHEYE_SCENE_OFFSET = (-238, -178)
 
 
-def _build_fisheye_scene() -> np.ndarray:
-    """A rectilinear view of a bed that fills the camera frame.
+def _load_realistic_scene() -> np.ndarray:
+    """The real CNC part photo as a rectilinear camera scene.
 
-    The bed extends past the frame, so a correction that keeps the
-    calibrated focal length crops its edges and origin, while a
-    content-preserving correction keeps all of them visible.
+    The photo fills the area the raw sensor frame covers, so the
+    calibrated frame shows a crop of it. The part's outer edges are
+    what the old correction lost and the content-preserving
+    correction keeps.
     """
-    width, height = FISHEYE_SIZE
-    pad = FISHEYE_PADDING
-    scene = np.full(
-        (height + 2 * pad, width + 2 * pad, 3),
-        FISHEYE_BACKGROUND,
-        dtype=np.uint8,
+    image = cv2.imread(str(FISHEYE_IMAGE_PATH), cv2.IMREAD_COLOR)
+    if image is None:
+        raise RuntimeError(f"Could not load {FISHEYE_IMAGE_PATH}")
+    scene_width, scene_height = FISHEYE_SCENE_SIZE
+    target_aspect = scene_width / scene_height
+    height, width = image.shape[:2]
+    if width / height > target_aspect:
+        crop_width = round(height * target_aspect)
+        left = (width - crop_width) // 2
+        image = image[:, left : left + crop_width]
+    else:
+        crop_height = round(width / target_aspect)
+        top = (height - crop_height) // 2
+        image = image[top : top + crop_height, :]
+    return cv2.resize(
+        image, (scene_width, scene_height), interpolation=cv2.INTER_CUBIC
     )
-    noise = np.random.default_rng(7).integers(
-        -5, 6, scene.shape[:2] + (1,), dtype=np.int16
-    )
-    scene = np.clip(scene.astype(np.int16) + noise, 0, 255).astype(np.uint8)
-
-    x0, y0 = -45 + pad, -30 + pad
-    x1, y1 = width + 45 + pad, height + 30 + pad
-    bed_color = (198, 196, 188)
-    grid_color = (184, 182, 174)
-    cv2.rectangle(scene, (x0, y0), (x1, y1), bed_color, -1)
-    for x in range(x0 + 40, x1, 40):
-        cv2.line(scene, (x, y0), (x, y1), grid_color, 1)
-    for y in range(y0 + 40, y1, 40):
-        cv2.line(scene, (x0, y), (x1, y), grid_color, 1)
-    cv2.rectangle(scene, (x0, y0), (x1, y1), (32, 32, 32), 6)
-
-    sheet_x0, sheet_y0 = 384 + pad, 272 + pad
-    sheet_x1, sheet_y1 = 640 + pad, 480 + pad
-    cv2.rectangle(
-        scene, (sheet_x0, sheet_y0), (sheet_x1, sheet_y1), (150, 110, 68), -1
-    )
-    cv2.rectangle(
-        scene, (sheet_x0, sheet_y0), (sheet_x1, sheet_y1), (92, 64, 38), 4
-    )
-    center = (
-        (sheet_x0 + sheet_x1) // 2,
-        (sheet_y0 + sheet_y1) // 2,
-    )
-    cv2.circle(scene, center, 56, (70, 60, 190), 5)
-    cv2.circle(scene, center, 8, (70, 60, 190), -1)
-
-    corner_colors = [
-        (80, 200, 80),
-        (220, 140, 60),
-        (60, 160, 240),
-        (200, 80, 200),
-    ]
-    for (cx, cy), color, sx, sy in [
-        ((x0, y1), corner_colors[0], 1, -1),
-        ((x1, y1), corner_colors[1], -1, -1),
-        ((x1, y0), corner_colors[2], -1, 1),
-        ((x0, y0), corner_colors[3], 1, 1),
-    ]:
-        cv2.line(scene, (cx, cy), (cx + sx * 110, cy), color, 9)
-        cv2.line(scene, (cx, cy), (cx, cy + sy * 110), color, 9)
-
-    origin = (x0, y1)
-    origin_color = (40, 40, 230)
-    cv2.drawMarker(scene, origin, origin_color, cv2.MARKER_CROSS, 44, 4)
-    cv2.circle(scene, origin, 22, origin_color, 3)
-    cv2.putText(
-        scene,
-        "0,0",
-        (origin[0] - 12, origin[1] - 34),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.9,
-        origin_color,
-        2,
-        cv2.LINE_AA,
-    )
-    for index, x in enumerate(range(x0, x1 + 1, 40)):
-        length = 20 if index % 5 == 0 else 10
-        cv2.line(scene, (x, y0 + 6), (x, y0 + 6 + length), (235, 235, 235), 2)
-    return scene
 
 
 def _ideal_coordinates() -> tuple[np.ndarray, np.ndarray]:
@@ -167,8 +122,9 @@ def _ideal_coordinates() -> tuple[np.ndarray, np.ndarray]:
         )
     safe_radius = np.maximum(radius, 1e-12)
     scale = np.where(radius > 1e-12, ideal_radius / safe_radius, 1.0)
-    map_x = fx * x * scale + cx + FISHEYE_PADDING
-    map_y = fy * y * scale + cy + FISHEYE_PADDING
+    offset_x, offset_y = FISHEYE_SCENE_OFFSET
+    map_x = fx * x * scale + cx - offset_x
+    map_y = fy * y * scale + cy - offset_y
     return map_x, map_y
 
 
@@ -180,8 +136,7 @@ def _distort_scene(scene: np.ndarray) -> np.ndarray:
         map_x.astype(np.float32),
         map_y.astype(np.float32),
         cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_CONSTANT,
-        borderValue=FISHEYE_BACKGROUND,
+        borderMode=cv2.BORDER_REFLECT_101,
     )
 
 
@@ -209,12 +164,13 @@ def parse_target(target: str) -> dict | None:
 
 
 def take_fisheye_screenshot(parent_dialog):
-    """The alignment view of a wide-angle camera with lens correction.
+    """The lens calibration view of a wide-angle camera.
 
-    The mock frame is a bed that fills the sensor image. Before the
-    content-preserving correction, the live view cropped the bed edges
-    and origin; the screenshot is the manual regression check that they
-    stay visible.
+    The mock frame is a real photo of a CNC-milled part seen through a
+    simulated fisheye lens. Before the content-preserving correction,
+    the live view cropped the part's outer edges; the screenshot is
+    the manual regression check that the whole camera frame stays
+    visible next to the calibration coefficients.
     """
     camera, controller = add_mock_camera(parent_dialog)
     if not controller:
@@ -228,7 +184,7 @@ def take_fisheye_screenshot(parent_dialog):
         image_size=FISHEYE_SIZE,
         num_frames_used=12,
     )
-    scene = _build_fisheye_scene()
+    scene = _load_realistic_scene()
     raw = _distort_scene(scene)
 
     def _apply():
@@ -247,18 +203,12 @@ def take_fisheye_screenshot(parent_dialog):
 
     def _open():
         nonlocal dialog
-        dialog = CameraAlignmentDialog(parent_dialog, controller)
+        dialog = LensCalibrationDialog(parent_dialog, controller)
         dialog.present()
         return dialog
 
     dialog = run_on_main_thread(_open)
     time.sleep(1.0)
-
-    def _hide_info():
-        dialog._widget.info_box.hide()
-
-    run_on_main_thread(_hide_info)
-    time.sleep(0.25)
 
     try:
         subprocess.run(
@@ -266,7 +216,7 @@ def take_fisheye_screenshot(parent_dialog):
                 "xdotool",
                 "search",
                 "--name",
-                "Image Alignment",
+                "Lens Calibration",
                 "windowactivate",
             ],
             capture_output=True,
