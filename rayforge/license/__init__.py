@@ -6,6 +6,7 @@ from .provider import (
     LicenseStatus,
     LicenseType,
 )
+from .shop_provider import ShopProvider
 from .validator import LicenseValidator
 
 __all__ = [
@@ -16,4 +17,5 @@ __all__ = [
     "LicenseType",
     "LicenseValidator",
     "PatreonProvider",
+    "ShopProvider",
 ]

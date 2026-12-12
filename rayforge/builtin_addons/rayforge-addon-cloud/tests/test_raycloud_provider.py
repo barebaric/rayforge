@@ -59,7 +59,7 @@ class TestEnsureReady:
 
         async def claim():
             calls.append(1)
-            return "pro"
+            return "supporter"
 
         monkeypatch.setattr(provider, "claim_license", claim)
         await provider.ensure_ready()
@@ -74,7 +74,7 @@ class TestAccount:
         provider = _provider(api_key="k")
         report = {
             "key": {"plan": "free"},
-            "tier": {"name": "pro"},
+            "tier": {"name": "supporter"},
             "services": {"depth": {"requests": {"used": 2, "limit": 5}}},
         }
 
@@ -107,10 +107,10 @@ class TestClaimLicense:
         async def post_json(path, payload, *, timeout=30, authenticated=True):
             captured["path"] = path
             captured["payload"] = payload
-            return {"tier": "pro"}
+            return {"tier": "supporter"}
 
         monkeypatch.setattr(provider, "post_json", post_json)
-        assert await provider.claim_license() == "pro"
+        assert await provider.claim_license() == "supporter"
         assert captured["path"] == "/license/v1"
         assert captured["payload"]["license_key"] == "licence-key"
 

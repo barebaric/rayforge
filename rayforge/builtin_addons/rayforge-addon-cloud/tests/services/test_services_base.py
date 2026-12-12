@@ -26,7 +26,7 @@ async def test_quota_parses_the_services_resource_map():
     provider = _FakeProvider(
         {
             "key": {"plan": "free"},
-            "tier": {"name": "pro"},
+            "tier": {"name": "supporter"},
             "services": {
                 "depthmap": {
                     "requests": {
@@ -55,7 +55,7 @@ async def test_quota_parses_the_services_resource_map():
 
     requests = quota.resource("requests")
     megapixels = quota.resource("megapixels")
-    assert quota.plan == "pro"
+    assert quota.plan == "supporter"
     assert requests is not None
     assert megapixels is not None
     assert requests.used == 2

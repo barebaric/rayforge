@@ -76,6 +76,14 @@ ADDON_REGISTRY_URL = (
     "main/registry.yaml"
 )
 
+#: Store-issued subscription/license verification endpoint. The shop
+#: returns a Gumroad-shaped purchase record; the Gumroad endpoint stays
+#: as the fallback for existing addon licenses.
+SHOP_LICENSE_URL = os.environ.get(
+    "RAYFORGE_SHOP_LICENSE_URL",
+    "https://barebaric.com/api/subscriptions/licenses/verify",
+)
+
 PATREON_CLIENT_ID = (
     "nx7wTdFBp5Cc3NtMU4xYK7mkzlaqLg5hXgLlY6WAtAMq62je5WDE_x8ewrrCvJ34"
 )
