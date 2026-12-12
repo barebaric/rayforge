@@ -79,6 +79,7 @@ TARGETS = {
     "app-settings:machines:add": "add_machine_dialog",
     "app-settings:materials": "app_settings_materials",
     "app-settings:materials:add": "add_material_dialog",
+    "app-settings:mcp": "app_settings_mcp",
     "app-settings:recipes": "app_settings_recipes",
     "app-settings:tools": "app_settings_tools",
     "bottom-panel:console": "bottom_panel",

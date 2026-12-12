@@ -38,8 +38,15 @@ A maioria dos clientes aceita a mesma URL na sua configuração MCP:
 }
 ```
 
-O Rayforge precisa estar em execução antes de o cliente se conectar, e a conexão só funciona no
-mesmo computador. Para usar outra porta, defina `RAYFORGE_MCP_PORT` antes de iniciar o Rayforge:
+O Rayforge precisa estar em execução antes de o cliente se conectar. Por padrão, o servidor só
+aceita conexões do mesmo computador. Para escutar em outro endereço ou porta, abra **Configurações →
+Servidor MCP**, altere **Endereço de escuta** ou **Porta** e clique em **Salvar**. O endpoint
+reinicia imediatamente, então atualize a URL no seu cliente MCP.
+
+![A página de configurações do Servidor MCP](/screenshots/app-settings-mcp.webp)
+
+Para configurações com scripts ou empacotadas, `RAYFORGE_MCP_HOST` e `RAYFORGE_MCP_PORT` substituem
+os valores salvos:
 
 ```sh
 RAYFORGE_MCP_PORT=9999 rayforge
@@ -73,7 +80,9 @@ executa.
 
 ## Segurança
 
-O endpoint fica vinculado a `127.0.0.1`, portanto não é acessível pela rede. Qualquer processo local
-ainda pode se conectar e editar o documento aberto, então conecte apenas clientes confiáveis.
-Desative o complemento em **Configurações → Extensões** para parar o servidor; a porta também só é
-aberta enquanto o complemento está ativado.
+O endpoint fica vinculado a `127.0.0.1` por padrão, portanto não é acessível pela rede. Qualquer
+processo local ainda pode se conectar e editar o documento aberto, então conecte apenas clientes
+confiáveis. Alterar o endereço de escuta expõe o endpoint a todo computador que consiga alcançar
+esse endereço; faça isso apenas em uma rede que você controla. Desative o complemento em
+**Configurações → Extensões** para parar o servidor; a porta também só é aberta enquanto o
+complemento está ativado.

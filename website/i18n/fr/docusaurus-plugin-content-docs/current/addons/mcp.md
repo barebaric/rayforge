@@ -38,9 +38,16 @@ La plupart des clients acceptent la même URL dans leur configuration MCP :
 }
 ```
 
-Rayforge doit être en cours d'exécution avant que le client ne se connecte, et la connexion ne
-fonctionne que depuis le même ordinateur. Pour utiliser un autre port, définissez
-`RAYFORGE_MCP_PORT` avant de lancer Rayforge :
+Rayforge doit être en cours d'exécution avant que le client ne se connecte. Par défaut, le serveur
+n'accepte que les connexions depuis le même ordinateur. Pour écouter sur une autre adresse ou un
+autre port, ouvrez **Paramètres → Serveur MCP**, modifiez **Adresse d'écoute** ou **Port**, puis
+cliquez sur **Enregistrer**. L'endpoint redémarre immédiatement ; mettez donc à jour l'URL dans
+votre client MCP.
+
+![La page de paramètres du Serveur MCP](/screenshots/app-settings-mcp.webp)
+
+Pour les configurations scriptées ou empaquetées, `RAYFORGE_MCP_HOST` et `RAYFORGE_MCP_PORT`
+remplacent les valeurs enregistrées :
 
 ```sh
 RAYFORGE_MCP_PORT=9999 rayforge
@@ -75,7 +82,9 @@ document et vous l'exécutez.
 
 ## Sécurité
 
-L'endpoint est lié à `127.0.0.1`, il n'est donc pas accessible depuis le réseau. Tout processus
-local peut néanmoins s'y connecter et modifier le document ouvert ; ne connectez donc que des
-clients de confiance. Désactivez l'extension dans **Paramètres → Extensions** pour arrêter le
-serveur ; le port n'est également ouvert que tant que l'extension est activée.
+L'endpoint est lié à `127.0.0.1` par défaut, il n'est donc pas accessible depuis le réseau. Tout
+processus local peut néanmoins s'y connecter et modifier le document ouvert ; ne connectez donc que
+des clients de confiance. Changer l'adresse d'écoute expose l'endpoint à tout ordinateur pouvant
+atteindre cette adresse ; ne le faites que sur un réseau que vous contrôlez. Désactivez l'extension
+dans **Paramètres → Extensions** pour arrêter le serveur ; le port n'est également ouvert que tant
+que l'extension est activée.

@@ -42,6 +42,8 @@ from the same computer. To listen on another address or port, open **Settings - 
 **Bind Address** or **Port**, and click **Save**. The endpoint restarts immediately, so update the
 URL in your MCP client to match.
 
+![The MCP Server settings page](/screenshots/app-settings-mcp.webp)
+
 For scripted or packaged setups, `RAYFORGE_MCP_HOST` and `RAYFORGE_MCP_PORT` override the saved
 settings:
 
