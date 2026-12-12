@@ -2,6 +2,10 @@
 
 import pytest
 
+from rayforge.core.api.builtin.recipe.v1.params import ApplyRecipeParams
+from rayforge.core.api.builtin.recipe.v1.results import RecipeInfo
+from rayforge.core.api.builtin.step.v1.params import AddStepParams
+from rayforge.core.api.builtin.step.v1.results import StepInfo
 from rayforge.core.recipe import Recipe
 from rayforge.core.recipe_manager import RecipeManager
 
@@ -33,7 +37,7 @@ async def _add_command_step(api_registry, api_context, editor):
         "step",
         1,
         "add",
-        {"workflow_uid": workflow.uid, "type": "CommandStep"},
+        AddStepParams(workflow_uid=workflow.uid, type="CommandStep"),
         api_context,
     )
 
@@ -45,20 +49,15 @@ async def test_list_reports_the_saved_recipes(
     recipe = _recipe()
     recipe_manager.add_recipe(recipe)
 
-    listed = await api_registry.call("recipe", 1, "list", {}, api_context)
+    listed = await api_registry.call("recipe", 1, "list", None, api_context)
 
-    assert listed == [
-        {
-            "uid": recipe.uid,
-            "name": "Purge",
-            "description": "",
-            "step_types": ["CommandStep"],
-            "material_uid": None,
-            "min_thickness_mm": None,
-            "max_thickness_mm": None,
-            "settings": {"command_text": "G4 P1"},
-        }
-    ]
+    assert len(listed) == 1
+    info = listed[0]
+    assert isinstance(info, RecipeInfo)
+    assert info.uid == recipe.uid
+    assert info.name == "Purge"
+    assert info.step_types == ("CommandStep",)
+    assert info.settings == {"command_text": "G4 P1"}
 
 
 @pytest.mark.asyncio
@@ -66,7 +65,7 @@ async def test_apply_sets_the_recipe_and_is_undoable(
     api_registry, api_context, editor, recipe_manager
 ):
     step_info = await _add_command_step(api_registry, api_context, editor)
-    step = editor.doc.find_descendant_by_uid(step_info["uid"])
+    step = editor.doc.find_descendant_by_uid(step_info.uid)
     assert step.command_text == ""
     recipe = _recipe()
     recipe_manager.add_recipe(recipe)
@@ -75,15 +74,17 @@ async def test_apply_sets_the_recipe_and_is_undoable(
         "recipe",
         1,
         "apply",
-        {"step_uid": step.uid, "recipe_uid": recipe.uid},
+        ApplyRecipeParams(step_uid=step.uid, recipe_uid=recipe.uid),
         api_context,
     )
 
-    assert applied["settings"]["command_text"] == "G4 P1"
+    assert isinstance(applied, StepInfo)
+    assert applied.settings["command_text"] == "G4 P1"
     assert step.command_text == "G4 P1"
     assert step.applied_recipe_uid == recipe.uid
 
-    await api_registry.call("history", 1, "undo", {}, api_context)
+    history = await api_registry.call("history", 1, "undo", None, api_context)
+    assert history.done is True
     assert step.command_text == ""
     assert step.applied_recipe_uid is None
 
@@ -99,6 +100,6 @@ async def test_apply_rejects_an_unknown_recipe(
             "recipe",
             1,
             "apply",
-            {"step_uid": step_info["uid"], "recipe_uid": "missing"},
+            ApplyRecipeParams(step_uid=step_info.uid, recipe_uid="missing"),
             api_context,
         )

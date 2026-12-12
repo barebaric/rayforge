@@ -2,8 +2,10 @@
 
 from rayforge.core.api import Api, ApiOperation
 
-from ...document.v1.helpers import BASE_CONTEXT
+from ...context import BASE_CONTEXT
 from .operations import ProjectOperations
+from .params import SaveProjectParams
+from .results import SaveResult
 
 _OPERATIONS = ProjectOperations()
 
@@ -20,12 +22,9 @@ API = Api(
                 "Save the document as a .ryp project file. The path is "
                 "created if needed; a missing suffix becomes .ryp."
             ),
-            input_schema={
-                "type": "object",
-                "properties": {"path": {"type": "string"}},
-                "required": ["path"],
-            },
             handler=_OPERATIONS.save,
+            params_type=SaveProjectParams,
+            result_type=SaveResult,
             idempotent=True,
             required_context=BASE_CONTEXT,
         ),

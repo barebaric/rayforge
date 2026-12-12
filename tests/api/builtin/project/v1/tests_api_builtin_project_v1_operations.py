@@ -4,6 +4,9 @@ from pathlib import Path
 
 import pytest
 
+from rayforge.core.api.builtin.project.v1.params import SaveProjectParams
+from rayforge.core.api.builtin.project.v1.results import SaveResult
+
 
 @pytest.mark.asyncio
 async def test_save_writes_a_ryp_file(
@@ -12,11 +15,17 @@ async def test_save_writes_a_ryp_file(
     target = tmp_path / "project"
 
     result = await api_registry.call(
-        "project", 1, "save", {"path": str(target)}, api_context
+        "project",
+        1,
+        "save",
+        SaveProjectParams(path=str(target)),
+        api_context,
     )
 
-    assert result["path"].endswith(".ryp")
-    assert Path(result["path"]).is_file()
+    assert isinstance(result, SaveResult)
+    assert isinstance(result.path, Path)
+    assert result.path.suffix == ".ryp"
+    assert result.path.is_file()
     assert editor.is_saved
 
 
@@ -27,7 +36,11 @@ async def test_save_keeps_an_existing_suffix(
     target = tmp_path / "project.ryp"
 
     result = await api_registry.call(
-        "project", 1, "save", {"path": str(target)}, api_context
+        "project",
+        1,
+        "save",
+        SaveProjectParams(path=str(target)),
+        api_context,
     )
 
-    assert result["path"] == str(target)
+    assert result.path == target

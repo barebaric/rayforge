@@ -4,7 +4,6 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any
 
 from .operation import ApiOperation
 
@@ -17,6 +16,9 @@ class Api:
 
     Versions are independent per API: ``document`` v1 and ``document``
     v2 may both be registered, and consumers pin the version they use.
+    The operation metadata, parameter classes, and result types are
+    Python objects; a transport that needs JSON or another wire format
+    builds its own representation at its boundary.
     """
 
     name: str
@@ -33,7 +35,11 @@ class Api:
                 f"Invalid API name {self.name!r}; use lowercase letters, "
                 "digits and underscores"
             )
-        if not isinstance(self.version, int) or self.version < 1:
+        if (
+            isinstance(self.version, bool)
+            or not isinstance(self.version, int)
+            or self.version < 1
+        ):
             raise ValueError("An API version must be an integer >= 1")
         operations = dict(self.operations)
         for key, operation in operations.items():
@@ -54,20 +60,3 @@ class Api:
     def get_operation(self, name: str) -> ApiOperation | None:
         """Returns one operation by name, or ``None``."""
         return self.operations.get(name)
-
-    def describe(self) -> dict[str, Any]:
-        """Returns JSON-friendly metadata for discovery."""
-        replaced_by = (
-            list(self.replaced_by) if self.replaced_by is not None else None
-        )
-        return {
-            "name": self.name,
-            "version": self.version,
-            "title": self.title,
-            "description": self.description,
-            "deprecated": self.deprecated,
-            "replaced_by": replaced_by,
-            "operations": [
-                operation.describe() for operation in self.operations.values()
-            ],
-        }

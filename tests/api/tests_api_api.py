@@ -5,8 +5,8 @@ import pytest
 from rayforge.core.api import Api, ApiOperation
 
 
-async def _handler(context, arguments):
-    return arguments
+async def _handler(context, params):
+    return params
 
 
 def _operation(name="run"):
@@ -14,7 +14,6 @@ def _operation(name="run"):
         name=name,
         title="Run",
         description="Runs the operation.",
-        input_schema={"type": "object", "properties": {}},
         handler=_handler,
     )
 
@@ -57,6 +56,17 @@ def test_an_api_version_must_be_positive():
         )
 
 
+def test_an_api_version_cannot_be_a_boolean():
+    with pytest.raises(ValueError, match="version"):
+        Api(
+            name="example",
+            version=True,
+            title="Example",
+            description="",
+            operations={"run": _operation()},
+        )
+
+
 def test_an_api_needs_at_least_one_operation():
     with pytest.raises(ValueError, match="at least one operation"):
         Api(
@@ -79,7 +89,7 @@ def test_operation_keys_must_match_their_names():
         )
 
 
-def test_describe_is_json_friendly_and_omits_handlers():
+def test_replacement_metadata_is_python_native():
     api = Api(
         name="example",
         version=1,
@@ -89,10 +99,5 @@ def test_describe_is_json_friendly_and_omits_handlers():
         replaced_by=("example", 2),
     )
 
-    described = api.describe()
-
-    assert described["name"] == "example"
-    assert described["version"] == 1
-    assert described["replaced_by"] == ["example", 2]
-    assert described["operations"][0]["name"] == "run"
-    assert "handler" not in described["operations"][0]
+    assert api.replaced_by == ("example", 2)
+    assert api.deprecated is False

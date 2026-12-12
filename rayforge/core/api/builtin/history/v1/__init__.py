@@ -2,8 +2,9 @@
 
 from rayforge.core.api import Api, ApiOperation
 
-from ...document.v1.helpers import BASE_CONTEXT, EMPTY_SCHEMA
+from ...context import BASE_CONTEXT
 from .operations import HistoryOperations
+from .results import HistoryResult
 
 _OPERATIONS = HistoryOperations()
 
@@ -17,8 +18,8 @@ API = Api(
             name="undo",
             title="Undo",
             description="Undo the last document change.",
-            input_schema=EMPTY_SCHEMA,
             handler=_OPERATIONS.undo,
+            result_type=HistoryResult,
             idempotent=False,
             required_context=BASE_CONTEXT,
         ),
@@ -26,8 +27,8 @@ API = Api(
             name="redo",
             title="Redo",
             description="Redo the last undone document change.",
-            input_schema=EMPTY_SCHEMA,
             handler=_OPERATIONS.redo,
+            result_type=HistoryResult,
             idempotent=False,
             required_context=BASE_CONTEXT,
         ),

@@ -2,50 +2,53 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from rayforge.core.undo import ChangePropertyCommand
 
 from ...document.v1.helpers import DocumentView
+from ...step.v1.results import StepInfo
+from .params import ApplyRecipeParams
+from .results import RecipeInfo
 
 
 class RecipeOperations:
     """Handlers for saved material recipes."""
 
-    async def list(self, context, _args: dict[str, Any]) -> Any:
+    async def list(self, context, _params: None) -> tuple[RecipeInfo, ...]:
         view = DocumentView(context)
         return await view.on_main(self._list, view)
 
-    def _list(self, view: DocumentView) -> list[dict[str, Any]]:
+    def _list(self, view: DocumentView) -> tuple[RecipeInfo, ...]:
         manager = view.editor.context.recipe_mgr
         if manager is None:
-            return []
-        return [
-            {
-                "uid": recipe.uid,
-                "name": recipe.name,
-                "description": recipe.description,
-                "step_types": list(recipe.target_step_types),
-                "material_uid": recipe.material_uid,
-                "min_thickness_mm": recipe.min_thickness_mm,
-                "max_thickness_mm": recipe.max_thickness_mm,
-                "settings": recipe.get_applied_settings(),
-            }
+            return ()
+        return tuple(
+            RecipeInfo(
+                uid=recipe.uid,
+                name=recipe.name,
+                description=recipe.description,
+                step_types=tuple(recipe.target_step_types),
+                material_uid=recipe.material_uid,
+                min_thickness_mm=recipe.min_thickness_mm,
+                max_thickness_mm=recipe.max_thickness_mm,
+                settings=recipe.get_applied_settings(),
+            )
             for recipe in manager.get_all_recipes()
-        ]
+        )
 
-    async def apply(self, context, args: dict[str, Any]) -> Any:
+    async def apply(self, context, params: ApplyRecipeParams) -> StepInfo:
         view = DocumentView(context)
-        return await view.on_main(self._apply, view, args)
+        return await view.on_main(self._apply, view, params)
 
-    def _apply(self, view: DocumentView, args: dict[str, Any]) -> Any:
-        step = view.find_step(args["step_uid"])
+    def _apply(
+        self, view: DocumentView, params: ApplyRecipeParams
+    ) -> StepInfo:
+        step = view.find_step(params.step_uid)
         manager = view.editor.context.recipe_mgr
         recipe = None
         if manager is not None:
-            recipe = manager.get_recipe_by_id(args["recipe_uid"])
+            recipe = manager.get_recipe_by_id(params.recipe_uid)
         if recipe is None:
-            raise ValueError(f"No recipe '{args['recipe_uid']}'")
+            raise ValueError(f"No recipe '{params.recipe_uid}'")
         settings = recipe.get_settings_for_step(step)
         commands = view.step_commands(step, settings)
         commands.append(

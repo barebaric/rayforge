@@ -8,7 +8,7 @@ commands the document, workflow, step, and recipe APIs share.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -24,14 +24,16 @@ from rayforge.core.vectorization_spec import (
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.transform_cmd import TransformCmd
 
+from ...models import StepInfo, WorkflowInfo
+from .results import (
+    DocumentSnapshot,
+    ItemInfo,
+    MachineInfo,
+    SetupInfo,
+    StockInfo,
+)
+
 MULTIPASS = "MultiPassTransformer"
-BASE_CONTEXT = frozenset({"editor", "run_on_main"})
-EMPTY_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
-UIDS_SCHEMA: dict[str, Any] = {
-    "type": "array",
-    "items": {"type": "string"},
-    "minItems": 1,
-}
 
 
 class RecipeValueCommand(Command):
@@ -151,7 +153,7 @@ class DocumentView:
             raise ValueError("The document has no setup")
         return doc.setups[0]
 
-    def validate_targets(self, uids: list[str]) -> None:
+    def validate_targets(self, uids: Sequence[str]) -> None:
         for uid in uids:
             item = self.doc.find_descendant_by_uid(uid)
             if not isinstance(item, (WorkPiece, Group)):
@@ -169,53 +171,54 @@ class DocumentView:
         size = TransformCmd.get_size_group(targets) or (0.0, 0.0)
         return position, size
 
-    def item_info(self, item: Any) -> dict[str, Any]:
+    def item_info(self, item: Any) -> ItemInfo:
         position, size = self.item_bounds(item)
-        info: dict[str, Any] = {
-            "uid": item.uid,
-            "name": item.name,
-            "type": type(item).__name__,
-            "x": round(position[0], 3),
-            "y": round(position[1], 3),
-            "width": round(size[0], 3),
-            "height": round(size[1], 3),
-            "angle": round(item.angle, 3),
-            "visible": bool(getattr(item, "visible", True)),
-        }
-        if isinstance(item, WorkPiece) and item.source_file:
-            info["source_file"] = str(item.source_file)
+        children: tuple[ItemInfo, ...] = ()
         if isinstance(item, Group):
-            info["children"] = [
-                self.item_info(child) for child in item.children
-            ]
-        return info
+            children = tuple(self.item_info(child) for child in item.children)
+        source_file = None
+        if isinstance(item, WorkPiece) and item.source_file:
+            source_file = str(item.source_file)
+        return ItemInfo(
+            uid=item.uid,
+            name=item.name,
+            type=type(item).__name__,
+            x=round(position[0], 3),
+            y=round(position[1], 3),
+            width=round(size[0], 3),
+            height=round(size[1], 3),
+            angle=round(item.angle, 3),
+            visible=bool(getattr(item, "visible", True)),
+            source_file=source_file,
+            children=children,
+        )
 
-    def machine_info(self) -> dict[str, Any] | None:
+    def machine_info(self) -> MachineInfo | None:
         machine = self.editor.context.machine
         if machine is None:
             return None
         width, height = machine.axis_extents
-        return {
-            "name": machine.name,
-            "work_area_mm": [width, height],
-            "x_axis_right": machine.x_axis_right,
-            "y_axis_down": machine.y_axis_down,
-        }
+        return MachineInfo(
+            name=machine.name,
+            work_area_mm=(width, height),
+            x_axis_right=machine.x_axis_right,
+            y_axis_down=machine.y_axis_down,
+        )
 
-    def workflow_info(self, workflow: Any) -> dict[str, Any]:
-        return {
-            "uid": workflow.uid,
-            "name": workflow.name,
-            "type": type(workflow).__name__,
-            "type_label": workflow.TYPELABEL,
-            "enabled": workflow.enabled,
-            "setup_uid": workflow.setup_uid,
-            "color": workflow.color,
-            "target_uids": list(workflow.target_uids),
-            "steps": [self.step_info(step) for step in workflow.steps],
-        }
+    def workflow_info(self, workflow: Any) -> WorkflowInfo:
+        return WorkflowInfo(
+            uid=workflow.uid,
+            name=workflow.name,
+            type=type(workflow).__name__,
+            type_label=workflow.TYPELABEL,
+            enabled=workflow.enabled,
+            setup_uid=workflow.setup_uid,
+            color=workflow.color,
+            target_uids=tuple(workflow.target_uids),
+            steps=tuple(self.step_info(step) for step in workflow.steps),
+        )
 
-    def step_info(self, step: Any) -> dict[str, Any]:
+    def step_info(self, step: Any) -> StepInfo:
         settings: dict[str, Any] = {}
         for var in type(step).recipe_varset().vars:
             settings[var.key] = step.recipe_value(
@@ -225,18 +228,18 @@ class DocumentView:
         if passes is not None:
             settings["passes"] = passes.get("passes", 1)
         workflow = step.workflow
-        return {
-            "uid": step.uid,
-            "type": type(step).__name__,
-            "name": step.name,
-            "enabled": step.enabled,
-            "visible": step.visible,
-            "workflow_uid": workflow.uid if workflow else None,
-            "target_uids": list(step.target_uids),
-            "summary": step.get_summary(),
-            "passes": passes.get("passes", 1) if passes else None,
-            "settings": settings,
-        }
+        return StepInfo(
+            uid=step.uid,
+            type=type(step).__name__,
+            name=step.name,
+            enabled=step.enabled,
+            visible=step.visible,
+            workflow_uid=workflow.uid if workflow else None,
+            target_uids=tuple(step.target_uids),
+            summary=step.get_summary(),
+            passes=passes.get("passes", 1) if passes else None,
+            settings=settings,
+        )
 
     @staticmethod
     def passes_dict(step: Any) -> dict[str, Any] | None:
@@ -248,38 +251,38 @@ class DocumentView:
                 return target
         return None
 
-    def snapshot(self) -> dict[str, Any]:
+    def snapshot(self) -> DocumentSnapshot:
         editor = self.editor
         doc = self.doc
-        return {
-            "file": str(editor.file_path) if editor.file_path else "",
-            "saved": editor.is_saved,
-            "machine": self.machine_info(),
-            "setups": [
-                {
-                    "uid": setup.uid,
-                    "name": setup.name,
-                    "active": setup.uid == doc.active_setup_uid,
-                    "rotary_enabled": setup.rotary_enabled,
-                    "stock_uids": list(setup.stock_uids),
-                }
+        return DocumentSnapshot(
+            file=str(editor.file_path) if editor.file_path else "",
+            saved=editor.is_saved,
+            machine=self.machine_info(),
+            setups=tuple(
+                SetupInfo(
+                    uid=setup.uid,
+                    name=setup.name,
+                    active=setup.uid == doc.active_setup_uid,
+                    rotary_enabled=setup.rotary_enabled,
+                    stock_uids=tuple(setup.stock_uids),
+                )
                 for setup in doc.setups
-            ],
-            "items": [self.item_info(item) for item in doc.content_items],
-            "stock": [
-                {
-                    "uid": item.uid,
-                    "name": item.name,
-                    "enabled": item.enabled,
-                    "material_uid": item.material_uid,
-                    "thickness": item.thickness,
-                }
+            ),
+            items=tuple(self.item_info(item) for item in doc.content_items),
+            stock=tuple(
+                StockInfo(
+                    uid=item.uid,
+                    name=item.name,
+                    enabled=item.enabled,
+                    material_uid=item.material_uid,
+                    thickness=item.thickness,
+                )
                 for item in doc.stock_items
-            ],
-            "workflows": [
+            ),
+            workflows=tuple(
                 self.workflow_info(workflow) for workflow in doc.workflows
-            ],
-        }
+            ),
+        )
 
     def apply_settings(
         self, step: Any, settings: dict[str, Any], name: str

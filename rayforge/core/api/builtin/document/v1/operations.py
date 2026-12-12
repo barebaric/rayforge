@@ -3,26 +3,31 @@
 from __future__ import annotations
 
 import mimetypes
-from typing import Any
 
 from .helpers import DocumentView
+from .params import (
+    DeleteItemsParams,
+    ImportFileParams,
+    TransformItemsParams,
+)
+from .results import DeletedItems, DocumentSnapshot, ItemInfo
 
 
 class DocumentOperations:
     """Handlers for reading and editing the open document."""
 
-    async def get(self, context, _args: dict[str, Any]) -> Any:
+    async def get(self, context, _params: None) -> DocumentSnapshot:
         view = DocumentView(context)
         return await view.on_main(view.snapshot)
 
-    async def import_file(self, context, args: dict[str, Any]) -> Any:
+    async def import_file(
+        self, context, params: ImportFileParams
+    ) -> tuple[ItemInfo, ...]:
         view = DocumentView(context)
-        path = view.import_path(args["path"])
-        mode = args.get("mode", "auto")
-        workflow_uid = args.get("workflow_uid")
-        if workflow_uid is not None:
-            await view.on_main(view.find_workflow, workflow_uid)
-        spec = view.import_spec(mode, workflow_uid)
+        path = view.import_path(params.path)
+        if params.workflow_uid is not None:
+            await view.on_main(view.find_workflow, params.workflow_uid)
+        spec = view.import_spec(params.mode, params.workflow_uid)
 
         mime_type, _ = mimetypes.guess_type(path)
         mime_type = view.editor.file.resolve_import_mime_type(path, mime_type)
@@ -47,74 +52,72 @@ class DocumentOperations:
 
         uids = await view.on_main(finalize)
         if uids and any(
-            args.get(key) is not None for key in ("x", "y", "width", "height")
+            value is not None
+            for value in (
+                params.x,
+                params.y,
+                params.width,
+                params.height,
+            )
         ):
             await view.on_main(
                 self._transform_items,
                 view,
-                {
-                    "uids": uids,
-                    **{
-                        key: args[key]
-                        for key in ("x", "y", "width", "height")
-                        if args.get(key) is not None
-                    },
-                },
+                TransformItemsParams(
+                    uids=tuple(uids),
+                    x=params.x,
+                    y=params.y,
+                    width=params.width,
+                    height=params.height,
+                ),
             )
 
-        def items_info() -> list[dict[str, Any]]:
-            return [view.item_info(view.find(uid)) for uid in uids]
+        def items_info() -> tuple[ItemInfo, ...]:
+            return tuple(view.item_info(view.find(uid)) for uid in uids)
 
         return await view.on_main(items_info)
 
-    async def transform_items(self, context, args: dict[str, Any]) -> Any:
+    async def transform_items(
+        self, context, params: TransformItemsParams
+    ) -> tuple[ItemInfo, ...]:
         view = DocumentView(context)
-        return await view.on_main(self._transform_items, view, args)
+        return await view.on_main(self._transform_items, view, params)
 
     def _transform_items(
-        self, view: DocumentView, args: dict[str, Any]
-    ) -> Any:
-        items = view.find_many(args.get("uids"))
-        x = args.get("x")
-        y = args.get("y")
-        width = args.get("width")
-        height = args.get("height")
-        angle = args.get("angle")
-        if all(value is None for value in (x, y, width, height, angle)):
-            raise ValueError(
-                "Nothing to change; give a position, size or angle"
-            )
-        for name, value in (("width", width), ("height", height)):
-            if value is not None and value <= 0:
-                raise ValueError(f"{name} must be greater than zero")
-
+        self, view: DocumentView, params: TransformItemsParams
+    ) -> tuple[ItemInfo, ...]:
+        items = view.find_many(list(params.uids))
         transform = view.editor.transform
-        if width is not None or height is not None:
+        if params.width is not None or params.height is not None:
             transform.set_size_group(
                 items,
-                width,
-                height,
-                fixed_ratio=bool(args.get("keep_ratio", True)),
+                params.width,
+                params.height,
+                fixed_ratio=params.keep_ratio,
             )
-        if angle is not None:
-            transform.set_angle_group(items, float(angle))
-        if x is not None or y is not None:
+        if params.angle is not None:
+            transform.set_angle_group(items, params.angle)
+        if params.x is not None or params.y is not None:
             current_x, current_y = transform.get_position_group(items) or (
                 0.0,
                 0.0,
             )
             transform.set_position_group(
                 items,
-                current_x if x is None else float(x),
-                current_y if y is None else float(y),
+                current_x if params.x is None else params.x,
+                current_y if params.y is None else params.y,
             )
-        return [view.item_info(item) for item in items]
+        return tuple(view.item_info(item) for item in items)
 
-    async def delete_items(self, context, args: dict[str, Any]) -> Any:
+    async def delete_items(
+        self, context, params: DeleteItemsParams
+    ) -> DeletedItems:
         view = DocumentView(context)
-        return await view.on_main(self._delete_items, view, args.get("uids"))
+        return await view.on_main(self._delete_items, view, params)
 
-    def _delete_items(self, view: DocumentView, uids: Any) -> dict[str, Any]:
-        items = view.find_many(uids)
+    def _delete_items(
+        self, view: DocumentView, params: DeleteItemsParams
+    ) -> DeletedItems:
+        items = view.find_many(list(params.uids))
         view.editor.edit.remove_items(items)
-        return {"deleted": [item.uid for item in items]}
+        return DeletedItems(deleted=tuple(item.uid for item in items))

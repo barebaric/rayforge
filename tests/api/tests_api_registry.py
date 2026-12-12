@@ -1,5 +1,7 @@
 """Tests for the versioned API registry."""
 
+from dataclasses import dataclass
+
 import pytest
 
 from rayforge.core.api import (
@@ -12,18 +14,22 @@ from rayforge.core.api import (
     ApiRegistry,
 )
 
-SCHEMA = {
-    "type": "object",
-    "properties": {"value": {"type": "string"}},
-}
 CONTEXT = ApiContext({"service": "available"})
 
 
-async def _echo(context, arguments):
-    return {
-        "value": arguments.get("value"),
-        "service": context.get("service"),
-    }
+@dataclass(frozen=True)
+class EchoParams:
+    """A typed parameter object."""
+
+    value: str
+
+
+async def _echo(context, params: EchoParams) -> str:
+    return f"{params.value}:{context.get('service')}"
+
+
+async def _ping(context, params: None) -> str:
+    return "pong"
 
 
 def _operation(required_context=frozenset()):
@@ -31,9 +37,20 @@ def _operation(required_context=frozenset()):
         name="run",
         title="Run",
         description="Runs the operation.",
-        input_schema=SCHEMA,
         handler=_echo,
+        params_type=EchoParams,
+        result_type=str,
         required_context=required_context,
+    )
+
+
+def _ping_operation():
+    return ApiOperation(
+        name="ping",
+        title="Ping",
+        description="Takes no parameters.",
+        handler=_ping,
+        result_type=str,
     )
 
 
@@ -43,7 +60,10 @@ def _api(name="example", version=1):
         version=version,
         title="Example",
         description="An example API.",
-        operations={"run": _operation()},
+        operations={
+            "run": _operation(),
+            "ping": _ping_operation(),
+        },
     )
 
 
@@ -106,16 +126,6 @@ def test_an_addon_can_remove_only_its_own_apis():
     assert registry.unregister_all_from_addon("missing") == 0
 
 
-def test_describe_lists_every_registered_api():
-    registry = ApiRegistry()
-    registry.register(_api(name="zeta"))
-    registry.register(_api(name="alpha"))
-
-    described = registry.describe()
-
-    assert [entry["name"] for entry in described] == ["alpha", "zeta"]
-
-
 def test_changed_fires_for_registration_and_removal():
     registry = ApiRegistry()
     seen = []
@@ -128,15 +138,41 @@ def test_changed_fires_for_registration_and_removal():
 
 
 @pytest.mark.asyncio
-async def test_call_validates_and_runs_an_operation():
+async def test_call_passes_typed_params_to_the_handler():
     registry = ApiRegistry()
     registry.register(_api())
 
     result = await registry.call(
-        "example", 1, "run", {"value": "hello"}, CONTEXT
+        "example", 1, "run", EchoParams("hello"), CONTEXT
     )
 
-    assert result == {"value": "hello", "service": "available"}
+    assert result == "hello:available"
+
+
+@pytest.mark.asyncio
+async def test_call_passes_none_to_a_no_parameter_operation():
+    registry = ApiRegistry()
+    registry.register(_api())
+
+    assert await registry.call("example", 1, "ping", None, CONTEXT) == "pong"
+
+
+@pytest.mark.asyncio
+async def test_call_rejects_the_wrong_parameter_type():
+    registry = ApiRegistry()
+    registry.register(_api())
+
+    with pytest.raises(ApiInputError, match="expects EchoParams"):
+        await registry.call("example", 1, "run", {"value": "hello"}, CONTEXT)
+
+
+@pytest.mark.asyncio
+async def test_call_rejects_params_for_a_no_parameter_operation():
+    registry = ApiRegistry()
+    registry.register(_api())
+
+    with pytest.raises(ApiInputError, match="takes no parameters"):
+        await registry.call("example", 1, "ping", EchoParams("hello"), CONTEXT)
 
 
 @pytest.mark.asyncio
@@ -145,20 +181,11 @@ async def test_call_reports_an_unknown_api_or_operation():
     registry.register(_api())
 
     with pytest.raises(ApiNotFound, match="No API 'missing'"):
-        await registry.call("missing", 1, "run", {}, CONTEXT)
+        await registry.call("missing", 1, "run", EchoParams("x"), CONTEXT)
     with pytest.raises(ApiNotFound, match="No API 'example' v2"):
-        await registry.call("example", 2, "run", {}, CONTEXT)
+        await registry.call("example", 2, "run", EchoParams("x"), CONTEXT)
     with pytest.raises(ApiNotFound, match="No operation 'missing'"):
-        await registry.call("example", 1, "missing", {}, CONTEXT)
-
-
-@pytest.mark.asyncio
-async def test_call_validates_the_input_schema():
-    registry = ApiRegistry()
-    registry.register(_api())
-
-    with pytest.raises(ApiInputError, match="must be of type string"):
-        await registry.call("example", 1, "run", {"value": 2}, CONTEXT)
+        await registry.call("example", 1, "missing", EchoParams("x"), CONTEXT)
 
 
 @pytest.mark.asyncio
@@ -174,17 +201,17 @@ async def test_call_checks_required_context_services():
     registry.register(api)
 
     with pytest.raises(ApiContextError, match="editor"):
-        await registry.call("example", 1, "run", {}, CONTEXT)
+        await registry.call("example", 1, "run", EchoParams("x"), CONTEXT)
 
 
 @pytest.mark.asyncio
 async def test_a_pinned_version_does_not_change_when_a_new_one_arrives():
     registry = ApiRegistry()
 
-    async def v1_handler(context, arguments):
+    async def v1_handler(context, params):
         return "v1"
 
-    async def v2_handler(context, arguments):
+    async def v2_handler(context, params):
         return "v2"
 
     v1 = Api(
@@ -197,7 +224,6 @@ async def test_a_pinned_version_does_not_change_when_a_new_one_arrives():
                 name="run",
                 title="Run",
                 description="",
-                input_schema=SCHEMA,
                 handler=v1_handler,
             )
         },
@@ -212,7 +238,6 @@ async def test_a_pinned_version_does_not_change_when_a_new_one_arrives():
                 name="run",
                 title="Run",
                 description="",
-                input_schema=SCHEMA,
                 handler=v2_handler,
             )
         },
@@ -220,5 +245,5 @@ async def test_a_pinned_version_does_not_change_when_a_new_one_arrives():
     registry.register(v1)
     registry.register(v2)
 
-    assert await registry.call("example", 1, "run", {}, CONTEXT) == "v1"
-    assert await registry.call("example", 2, "run", {}, CONTEXT) == "v2"
+    assert await registry.call("example", 1, "run", None, CONTEXT) == "v1"
+    assert await registry.call("example", 2, "run", None, CONTEXT) == "v2"

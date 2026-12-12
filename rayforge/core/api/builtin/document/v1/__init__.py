@@ -2,8 +2,14 @@
 
 from rayforge.core.api import Api, ApiOperation
 
-from .helpers import BASE_CONTEXT, EMPTY_SCHEMA, UIDS_SCHEMA
+from ...context import BASE_CONTEXT
 from .operations import DocumentOperations
+from .params import (
+    DeleteItemsParams,
+    ImportFileParams,
+    TransformItemsParams,
+)
+from .results import DeletedItems, DocumentSnapshot, ItemInfo
 
 _OPERATIONS = DocumentOperations()
 
@@ -24,8 +30,8 @@ API = Api(
                 "setups, parts and groups with position and size, "
                 "workflows and their steps with settings."
             ),
-            input_schema=EMPTY_SCHEMA,
             handler=_OPERATIONS.get,
+            result_type=DocumentSnapshot,
             read_only=True,
             idempotent=True,
             required_context=BASE_CONTEXT,
@@ -39,54 +45,9 @@ API = Api(
                 "imported group at a machine position or give it a "
                 "size in millimeters."
             ),
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "path": {
-                        "type": "string",
-                        "description": "Path of the file to import",
-                    },
-                    "mode": {
-                        "type": "string",
-                        "enum": ["auto", "vector", "trace"],
-                        "description": (
-                            "auto lets the importer decide; vector "
-                            "parses paths; trace converts a bitmap"
-                        ),
-                    },
-                    "workflow_uid": {
-                        "type": "string",
-                        "description": (
-                            "Add the imported parts to this workflow "
-                            "instead of the first one (vector mode)"
-                        ),
-                    },
-                    "x": {
-                        "type": "number",
-                        "description": (
-                            "Machine x of the imported group's "
-                            "bounding-box origin corner, in mm"
-                        ),
-                    },
-                    "y": {
-                        "type": "number",
-                        "description": (
-                            "Machine y of the imported group's "
-                            "bounding-box origin corner, in mm"
-                        ),
-                    },
-                    "width": {
-                        "type": "number",
-                        "description": "Target width in mm",
-                    },
-                    "height": {
-                        "type": "number",
-                        "description": "Target height in mm",
-                    },
-                },
-                "required": ["path"],
-            },
             handler=_OPERATIONS.import_file,
+            params_type=ImportFileParams,
+            result_type=tuple[ItemInfo, ...],
             idempotent=False,
             required_context=BASE_CONTEXT,
         ),
@@ -99,47 +60,9 @@ API = Api(
                 "items the bounding box of the whole selection is "
                 "transformed."
             ),
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "uids": UIDS_SCHEMA,
-                    "x": {
-                        "type": "number",
-                        "description": (
-                            "Machine x of the bounding-box origin "
-                            "corner, in mm"
-                        ),
-                    },
-                    "y": {
-                        "type": "number",
-                        "description": (
-                            "Machine y of the bounding-box origin "
-                            "corner, in mm"
-                        ),
-                    },
-                    "width": {
-                        "type": "number",
-                        "description": "Target width in mm",
-                    },
-                    "height": {
-                        "type": "number",
-                        "description": "Target height in mm",
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "Rotation in degrees",
-                    },
-                    "keep_ratio": {
-                        "type": "boolean",
-                        "description": (
-                            "Keep the aspect ratio when only one of "
-                            "width or height is given (default true)"
-                        ),
-                    },
-                },
-                "required": ["uids"],
-            },
             handler=_OPERATIONS.transform_items,
+            params_type=TransformItemsParams,
+            result_type=tuple[ItemInfo, ...],
             idempotent=False,
             required_context=BASE_CONTEXT,
         ),
@@ -150,12 +73,9 @@ API = Api(
                 "Delete parts or groups from the document. Steps that "
                 "target them lose the target."
             ),
-            input_schema={
-                "type": "object",
-                "properties": {"uids": UIDS_SCHEMA},
-                "required": ["uids"],
-            },
             handler=_OPERATIONS.delete_items,
+            params_type=DeleteItemsParams,
+            result_type=DeletedItems,
             destructive=True,
             idempotent=False,
             required_context=BASE_CONTEXT,

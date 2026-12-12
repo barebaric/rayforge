@@ -7,8 +7,7 @@ from blinker import Signal
 
 from .api import Api
 from .context import ApiContext
-from .errors import ApiContextError, ApiNotFound
-from .schema import validate_arguments
+from .errors import ApiContextError, ApiInputError, ApiNotFound
 
 logger = logging.getLogger(__name__)
 
@@ -76,10 +75,6 @@ class ApiRegistry:
             for (_name, _version), (api, _addon) in sorted(self._apis.items())
         ]
 
-    def describe(self) -> list[dict[str, Any]]:
-        """Returns discovery metadata for every registered API."""
-        return [api.describe() for api in self.all()]
-
     def unregister_all_from_addon(self, addon_name: str) -> int:
         """Removes every API an addon registered. Returns the count."""
         doomed = [
@@ -99,14 +94,15 @@ class ApiRegistry:
         name: str,
         version: int,
         operation: str,
-        arguments: dict[str, Any],
+        params: Any,
         context: ApiContext,
     ) -> Any:
-        """Validates and runs one operation.
+        """Checks the parameter type and runs one operation.
 
         Raises:
             ApiNotFound: when the API, version, or operation is missing.
-            ApiInputError: when arguments do not match the schema.
+            ApiInputError: when the parameters do not match
+                ``params_type``.
             ApiContextError: when a required service is missing.
         """
         api = self.get(name, version)
@@ -117,13 +113,23 @@ class ApiRegistry:
             raise ApiNotFound(
                 f"No operation '{operation}' in API '{name}' v{version}"
             )
-        validate_arguments(entry.input_schema, arguments)
+        expected = entry.params_type
+        if expected is None:
+            if params is not None:
+                raise ApiInputError(
+                    f"Operation '{entry.name}' takes no parameters"
+                )
+        elif not isinstance(params, expected):
+            raise ApiInputError(
+                f"Operation '{entry.name}' expects {expected.__name__}, "
+                f"got {type(params).__name__}"
+            )
         missing = entry.required_context.difference(context.services)
         if missing:
             raise ApiContextError(
                 "The API context is missing: " + ", ".join(sorted(missing))
             )
-        return await entry.handler(context, arguments)
+        return await entry.handler(context, params)
 
 
 #: The single registry the application and addons share.

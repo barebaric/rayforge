@@ -7,26 +7,32 @@ from typing import Any
 
 from .context import ApiContext
 
-ApiHandler = Callable[[ApiContext, dict[str, Any]], Awaitable[Any]]
+ApiHandler = Callable[[ApiContext, Any], Awaitable[Any]]
 
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
 @dataclass(frozen=True)
 class ApiOperation:
-    """A protocol-neutral operation with a stable name and schema.
+    """A typed, protocol-neutral operation.
+
+    ``params_type`` is the dataclass the handler expects, or ``None``
+    when the operation takes no parameters. ``result_type`` describes
+    the value the handler returns; it is metadata for consumers, not a
+    serialization contract.
 
     ``required_context`` names the services the handler needs from the
     :class:`~rayforge.core.api.context.ApiContext`. The registry checks
-    them before calling the handler, so a transport fails with a clear
+    them before calling the handler, so a caller fails with a clear
     error instead of a missing-key exception.
     """
 
     name: str
     title: str
     description: str
-    input_schema: dict[str, Any]
     handler: ApiHandler
+    params_type: type | None = None
+    result_type: Any = None
     read_only: bool = False
     destructive: bool = False
     idempotent: bool = False
@@ -39,19 +45,7 @@ class ApiOperation:
                 f"Invalid API operation name {self.name!r}; use "
                 "lowercase letters, digits and underscores"
             )
-        if not isinstance(self.input_schema, dict):
-            raise TypeError("input_schema must be a dictionary")
-
-    def describe(self) -> dict[str, Any]:
-        """Returns the operation metadata without its handler."""
-        return {
-            "name": self.name,
-            "title": self.title,
-            "description": self.description,
-            "input_schema": self.input_schema,
-            "read_only": self.read_only,
-            "destructive": self.destructive,
-            "idempotent": self.idempotent,
-            "required_context": sorted(self.required_context),
-            "deprecated": self.deprecated,
-        }
+        if self.params_type is not None and not isinstance(
+            self.params_type, type
+        ):
+            raise TypeError("params_type must be a class or None")

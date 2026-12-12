@@ -2,8 +2,9 @@
 
 from rayforge.core.api import Api, ApiOperation
 
-from ...document.v1.helpers import BASE_CONTEXT, EMPTY_SCHEMA
+from ...context import BASE_CONTEXT
 from .operations import CanvasOperations
+from .results import PreviewResult
 
 _OPERATIONS = CanvasOperations()
 
@@ -17,11 +18,11 @@ API = Api(
             name="preview",
             title="Preview the canvas",
             description=(
-                "Render the visible canvas to a PNG and return it as "
-                "base64, so the result can be checked visually."
+                "Render the visible canvas to a PNG so the result can "
+                "be checked visually."
             ),
-            input_schema=EMPTY_SCHEMA,
             handler=_OPERATIONS.preview,
+            result_type=PreviewResult,
             read_only=True,
             idempotent=True,
             required_context=BASE_CONTEXT | {"snapshot"},

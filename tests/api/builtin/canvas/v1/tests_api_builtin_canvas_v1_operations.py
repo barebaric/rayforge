@@ -1,18 +1,18 @@
 """Tests for the ``canvas`` v1 operations."""
 
-import base64
-
 import pytest
 
 from rayforge.core.api import ApiContext, ApiContextError
+from rayforge.core.api.builtin.canvas.v1.results import PreviewResult
 
 
 @pytest.mark.asyncio
-async def test_preview_returns_base64_and_settled(api_registry, api_context):
-    result = await api_registry.call("canvas", 1, "preview", {}, api_context)
+async def test_preview_returns_the_png_and_settled(api_registry, api_context):
+    result = await api_registry.call("canvas", 1, "preview", None, api_context)
 
-    assert base64.b64decode(result["png_base64"]) == b"png"
-    assert result["settled"] is True
+    assert isinstance(result, PreviewResult)
+    assert result.png == b"png"
+    assert result.settled is True
 
 
 @pytest.mark.asyncio
@@ -25,4 +25,4 @@ async def test_preview_requires_a_snapshot_service(api_registry, editor):
     )
 
     with pytest.raises(ApiContextError, match="snapshot"):
-        await api_registry.call("canvas", 1, "preview", {}, context)
+        await api_registry.call("canvas", 1, "preview", None, context)

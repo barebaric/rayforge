@@ -2,8 +2,10 @@
 
 from rayforge.core.api import Api, ApiOperation
 
-from ...document.v1.helpers import BASE_CONTEXT, EMPTY_SCHEMA
+from ...context import BASE_CONTEXT
 from .operations import WorkflowOperations
+from .params import AddWorkflowParams, SetWorkflowParams
+from .results import WorkflowInfo, WorkflowTypeInfo
 
 _OPERATIONS = WorkflowOperations()
 
@@ -24,8 +26,8 @@ API = Api(
                 "part, with the label and description to use with "
                 "add and set."
             ),
-            input_schema=EMPTY_SCHEMA,
             handler=_OPERATIONS.list_types,
+            result_type=tuple[WorkflowTypeInfo, ...],
             read_only=True,
             idempotent=True,
             required_context=BASE_CONTEXT,
@@ -38,26 +40,9 @@ API = Api(
                 "has no steps yet. The workflow type picks the run "
                 "order; it defaults to step by step."
             ),
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string"},
-                    "setup_uid": {
-                        "type": "string",
-                        "description": (
-                            "Setup to use; defaults to the active one"
-                        ),
-                    },
-                    "workflow_type": {
-                        "type": "string",
-                        "description": (
-                            "Workflow class from list_types, for example "
-                            "WorkflowByStep"
-                        ),
-                    },
-                },
-            },
             handler=_OPERATIONS.add,
+            params_type=AddWorkflowParams,
+            result_type=WorkflowInfo,
             idempotent=False,
             required_context=BASE_CONTEXT,
         ),
@@ -68,27 +53,9 @@ API = Api(
                 "Rename a workflow, enable or disable it, set its "
                 "color, or convert it to another run order."
             ),
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "workflow_uid": {"type": "string"},
-                    "name": {"type": "string"},
-                    "enabled": {"type": "boolean"},
-                    "color": {
-                        "type": "string",
-                        "description": "Hex color, or empty to clear",
-                    },
-                    "workflow_type": {
-                        "type": "string",
-                        "description": (
-                            "Convert the workflow to this class from "
-                            "list_types"
-                        ),
-                    },
-                },
-                "required": ["workflow_uid"],
-            },
             handler=_OPERATIONS.set,
+            params_type=SetWorkflowParams,
+            result_type=WorkflowInfo,
             idempotent=False,
             required_context=BASE_CONTEXT,
         ),

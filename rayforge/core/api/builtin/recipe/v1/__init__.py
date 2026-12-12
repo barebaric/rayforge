@@ -2,8 +2,11 @@
 
 from rayforge.core.api import Api, ApiOperation
 
-from ...document.v1.helpers import BASE_CONTEXT, EMPTY_SCHEMA
+from ...context import BASE_CONTEXT
+from ...step.v1.results import StepInfo
 from .operations import RecipeOperations
+from .params import ApplyRecipeParams
+from .results import RecipeInfo
 
 _OPERATIONS = RecipeOperations()
 
@@ -20,8 +23,8 @@ API = Api(
                 "List the saved material recipes with their settings "
                 "and the step types they apply to."
             ),
-            input_schema=EMPTY_SCHEMA,
             handler=_OPERATIONS.list,
+            result_type=tuple[RecipeInfo, ...],
             read_only=True,
             idempotent=True,
             required_context=BASE_CONTEXT,
@@ -32,15 +35,9 @@ API = Api(
             description=(
                 "Apply a recipe's settings to a step as one undoable change."
             ),
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "step_uid": {"type": "string"},
-                    "recipe_uid": {"type": "string"},
-                },
-                "required": ["step_uid", "recipe_uid"],
-            },
             handler=_OPERATIONS.apply,
+            params_type=ApplyRecipeParams,
+            result_type=StepInfo,
             idempotent=False,
             required_context=BASE_CONTEXT,
         ),

@@ -7,8 +7,16 @@ import pytest
 from rayforge.core.api import ApiOperation
 
 
-async def _handler(context, arguments):
-    return arguments
+class Params:
+    """A stand-in parameter type."""
+
+
+class Result:
+    """A stand-in result type."""
+
+
+async def _handler(context, params):
+    return params
 
 
 def test_an_operation_describes_its_contract():
@@ -16,19 +24,18 @@ def test_an_operation_describes_its_contract():
         name="run",
         title="Run",
         description="Runs the operation.",
-        input_schema={"type": "object", "properties": {}},
         handler=_handler,
+        params_type=Params,
+        result_type=Result,
         read_only=True,
         idempotent=True,
         required_context=frozenset({"editor"}),
     )
 
-    described = operation.describe()
-
-    assert described["name"] == "run"
-    assert described["read_only"] is True
-    assert described["required_context"] == ["editor"]
-    assert "handler" not in described
+    assert operation.params_type is Params
+    assert operation.result_type is Result
+    assert operation.read_only is True
+    assert operation.required_context == frozenset({"editor"})
 
 
 def test_an_operation_name_is_lowercase():
@@ -37,17 +44,16 @@ def test_an_operation_name_is_lowercase():
             name="Run",
             title="Run",
             description="",
-            input_schema={},
             handler=_handler,
         )
 
 
-def test_an_operation_schema_must_be_a_dictionary():
-    with pytest.raises(TypeError, match="input_schema"):
+def test_params_type_must_be_a_class_or_none():
+    with pytest.raises(TypeError, match="params_type"):
         ApiOperation(
             name="run",
             title="Run",
             description="",
-            input_schema=cast(Any, []),
             handler=_handler,
+            params_type=cast(Any, "not a class"),
         )
