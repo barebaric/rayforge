@@ -74,12 +74,9 @@ class Settings:
         return asdict(self)
 
 
-def _store() -> AddonSettings:
-    return AddonSettings(ADDON_NAME, DEFAULTS, private=True)
-
-
 def load_settings() -> Settings:
-    settings = Settings.from_dict(_store().as_dict())
+    store = AddonSettings(ADDON_NAME, DEFAULTS, private=True)
+    settings = Settings.from_dict(store.as_dict())
 
     override = os.environ.get(SERVER_URL_ENV)
     if override:
@@ -88,4 +85,6 @@ def load_settings() -> Settings:
 
 
 def save_settings(settings: Settings) -> None:
-    _store().update(settings.to_dict())
+    AddonSettings(ADDON_NAME, DEFAULTS, private=True).update(
+        settings.to_dict()
+    )
