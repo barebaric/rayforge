@@ -471,14 +471,23 @@ Callbacks are removed automatically when the addon is unloaded, through the same
 ### Persisting Setup State
 
 The callback runs on every activation, so decide for yourself when setup is complete. Store a flag
-next to your other settings, under `get_addon_data_dir("my_addon")`, and skip the prompt when it is
-set:
+with the addon settings store, and skip the prompt when it is set:
 
 ```python
-from rayforge.config import get_addon_data_dir
+from rayforge.core.addon_settings import AddonSettings
 
-SETTINGS = get_addon_data_dir("my_addon") / "settings.yaml"
+SETTINGS = AddonSettings("my_addon", defaults={"setup_complete": False})
+
+
+def on_activate(context):
+    if SETTINGS.get("setup_complete"):
+        return
+    ...
 ```
+
+Rayforge owns the file, its location under the addon data directory, and the atomic write and backup
+behaviour. Pass the keys your addon uses and their defaults to `AddonSettings`; `update()` saves the
+file. Do not build a path or open the file yourself.
 
 ## Unload Registry
 

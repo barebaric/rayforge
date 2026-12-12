@@ -5,7 +5,8 @@ long_description: |
   A Model Context Protocol server for AI assistants and other MCP
   clients.
 
-  - **Local only**: listens on 127.0.0.1, never on the network
+  - **Local by default**: listens on 127.0.0.1; the bind address and
+    port are configurable under Settings
   - **Document editing**: read the document, import artwork, move,
     resize and rotate parts, and manage workflows, steps and recipes
   - **Undoable**: every change goes through Rayforge's undo history,
