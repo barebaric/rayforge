@@ -35,7 +35,6 @@ class ChatSource:
 class ChatResult:
     answer: str
     sources: list[ChatSource]
-    model: str
     usage: dict[str, Any]
     source_commit: str
     mode: str
@@ -134,7 +133,6 @@ def _chat_result(data: dict[str, Any]) -> ChatResult:
     return ChatResult(
         answer=str(data.get("answer") or ""),
         sources=sources,
-        model=str(data.get("model") or ""),
         usage=dict(data.get("usage") or {}),
         source_commit=str(data.get("source_commit") or ""),
         mode=str(data.get("mode") or "fast"),

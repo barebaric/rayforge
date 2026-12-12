@@ -59,7 +59,6 @@ async def test_chat_posts_the_conversation_and_parses_citations():
                     "url": "https://example.test/machines.md#L10-L20",
                 }
             ],
-            "model": "qwen",
             "usage": {"total_tokens": 7},
             "source_commit": "abc123",
             "mode": "deep",
@@ -75,7 +74,6 @@ async def test_chat_posts_the_conversation_and_parses_citations():
     assert result.answer == "Use the Machines page."
     assert result.sources[0].path == "website/docs/machines.md"
     assert result.sources[0].start_line == 10
-    assert result.model == "qwen"
     assert result.source_commit == "abc123"
     assert provider.captured["path"] == CHAT_ENDPOINT
     assert provider.captured["payload"]["mode"] == "deep"
