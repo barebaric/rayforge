@@ -29,15 +29,13 @@ from .protocol import (
     McpError,
     McpProtocol,
 )
+from .settings import DEFAULT_HOST, DEFAULT_PORT
 
 logger = logging.getLogger(__name__)
 
 MCP_PATH = "/mcp"
 HEALTH_PATH = "/health"
 SESSION_HEADER = "Mcp-Session-Id"
-
-DEFAULT_HOST = "127.0.0.1"
-DEFAULT_PORT = 9877
 
 START_TIMEOUT = 10.0
 STOP_TIMEOUT = 5.0

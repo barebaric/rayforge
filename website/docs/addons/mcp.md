@@ -37,8 +37,15 @@ Most clients accept the same URL in their MCP configuration:
 }
 ```
 
-Rayforge must be running before the client connects, and the connection only works from the same
-computer. To use another port, set `RAYFORGE_MCP_PORT` before starting Rayforge:
+Rayforge must be running before the client connects. By default the server only accepts connections
+from the same computer. To listen on another address or port, open **Settings - MCP Server**, change
+**Bind Address** or **Port**, and click **Save**. The endpoint restarts immediately, so update the
+URL in your MCP client to match.
+
+![The MCP Server settings page](/screenshots/app-settings-mcp.webp)
+
+For scripted or packaged setups, `RAYFORGE_MCP_HOST` and `RAYFORGE_MCP_PORT` override the saved
+settings:
 
 ```sh
 RAYFORGE_MCP_PORT=9999 rayforge
@@ -71,7 +78,8 @@ the assistant prepares the document, and you run it.
 
 ## Security
 
-The endpoint binds to `127.0.0.1`, so it is not reachable from the network. Any local process can
-still connect to it and edit the open document, so only connect clients you trust. Disable the addon
-in **Settings - Addons** to stop the server; the port is also only opened while the addon is
-enabled.
+The endpoint binds to `127.0.0.1` by default, so it is not reachable from the network. Any local
+process can still connect to it and edit the open document, so only connect clients you trust.
+Changing the bind address exposes the endpoint to every computer that can reach that address; only
+do that on a network you control. Disable the addon in **Settings - Addons** to stop the server; the
+port is also only opened while the addon is enabled.

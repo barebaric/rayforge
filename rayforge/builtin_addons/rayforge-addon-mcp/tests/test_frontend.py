@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mcp_server import frontend
+from mcp_server import frontend, service
 from mcp_server.frontend import (
     ADDON_NAME,
-    _configured_port,
     register_activations,
+    register_settings_pages,
     register_unloads,
 )
+from mcp_server.settings import Settings, save_settings
+from mcp_server.settings_page import McpSettingsPage
 
+from rayforge import config
 from rayforge.core.addon_mgr.activation import (
     ActivationReason,
     ActivationRegistry,
@@ -19,6 +22,13 @@ from rayforge.core.addon_mgr.activation import (
 from rayforge.core.addon_mgr.addon import Addon
 from rayforge.core.addon_mgr.unload import UnloadRegistry
 from rayforge.shared.util.versioning import UnknownVersion
+from rayforge.ui_gtk.settings.registry import SettingsPageRegistry
+
+
+def _isolate_settings(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "ADDON_DATA_DIR", tmp_path / "addon_data")
+    monkeypatch.delenv("RAYFORGE_MCP_HOST", raising=False)
+    monkeypatch.delenv("RAYFORGE_MCP_PORT", raising=False)
 
 
 def test_the_manifest_is_valid_and_points_at_the_entry_point():
@@ -33,20 +43,40 @@ def test_the_manifest_is_valid_and_points_at_the_entry_point():
     assert addon.metadata.provides.frontend == "mcp_server.frontend"
 
 
-def test_activation_starts_and_stops_the_server(unused_tcp_port, monkeypatch):
+def test_activation_starts_and_stops_the_server(
+    unused_tcp_port, monkeypatch, tmp_path
+):
+    _isolate_settings(monkeypatch, tmp_path)
     monkeypatch.setenv("RAYFORGE_MCP_PORT", str(unused_tcp_port))
-    window = object()
-    frontend.main_window_ready(window)
+    frontend.main_window_ready(object())
     try:
-        frontend._activate(
-            frontend.ActivationContext(ADDON_NAME, ActivationReason.STARTUP)
-        )
-        assert frontend._server is not None
-        assert frontend._server.port == unused_tcp_port
+        activations = ActivationRegistry()
+        register_activations(activations)
+        activations.run(ADDON_NAME, ActivationReason.STARTUP)
+
+        server = service.current_server()
+        assert server is not None
+        assert server.port == unused_tcp_port
     finally:
-        frontend._deactivate()
-        frontend._window = None
-    assert frontend._server is None
+        service.deactivate()
+        service.set_window(None)
+    assert service.current_server() is None
+
+
+def test_a_restart_uses_the_saved_settings(
+    unused_tcp_port, monkeypatch, tmp_path
+):
+    _isolate_settings(monkeypatch, tmp_path)
+    save_settings(Settings(port=unused_tcp_port))
+    service.set_window(object())
+    try:
+        assert service.restart() is None
+        server = service.current_server()
+        assert server is not None
+        assert server.port == unused_tcp_port
+    finally:
+        service.deactivate()
+        service.set_window(None)
 
 
 def test_the_addon_registers_activation_and_unload_callbacks():
@@ -60,19 +90,9 @@ def test_the_addon_registers_activation_and_unload_callbacks():
     assert unloads.has(ADDON_NAME)
 
 
-def test_an_invalid_port_falls_back_to_the_default(monkeypatch):
-    monkeypatch.setenv("RAYFORGE_MCP_PORT", "not-a-port")
+def test_the_addon_registers_its_settings_page():
+    registry = SettingsPageRegistry()
 
-    assert _configured_port() == 9877
+    register_settings_pages(registry)
 
-
-def test_an_out_of_range_port_falls_back_to_the_default(monkeypatch):
-    monkeypatch.setenv("RAYFORGE_MCP_PORT", "70000")
-
-    assert _configured_port() == 9877
-
-
-def test_a_valid_port_is_used(monkeypatch):
-    monkeypatch.setenv("RAYFORGE_MCP_PORT", "9999")
-
-    assert _configured_port() == 9999
+    assert registry.get_pages() == [McpSettingsPage]

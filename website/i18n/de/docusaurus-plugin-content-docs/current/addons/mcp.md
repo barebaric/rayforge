@@ -40,9 +40,15 @@ Die meisten Clients akzeptieren dieselbe URL in ihrer MCP-Konfiguration:
 }
 ```
 
-Rayforge muss laufen, bevor sich der Client verbindet, und die Verbindung funktioniert nur vom
-selben Computer aus. Um einen anderen Port zu verwenden, setze `RAYFORGE_MCP_PORT`, bevor du
-Rayforge startest:
+Rayforge muss laufen, bevor sich der Client verbindet. Standardmäßig akzeptiert der Server nur
+Verbindungen vom selben Computer. Um eine andere Adresse oder einen anderen Port zu verwenden, öffne
+**Einstellungen → MCP-Server**, ändere **Bind-Adresse** oder **Port** und klicke auf **Speichern**.
+Der Endpunkt startet sofort neu, passe die URL in deinem MCP-Client also entsprechend an.
+
+![Die Einstellungsseite des MCP-Servers](/screenshots/app-settings-mcp.webp)
+
+Für skriptgesteuerte oder paketierte Setups überschreiben `RAYFORGE_MCP_HOST` und
+`RAYFORGE_MCP_PORT` die gespeicherten Einstellungen:
 
 ```sh
 RAYFORGE_MCP_PORT=9999 rayforge
@@ -76,7 +82,9 @@ joggen oder einen Auftrag starten: Der Assistent bereitet das Dokument vor, und 
 
 ## Sicherheit
 
-Der Endpunkt bindet an `127.0.0.1`, ist also nicht aus dem Netzwerk erreichbar. Jeder lokale Prozess
-kann sich jedoch weiterhin verbinden und das geöffnete Dokument bearbeiten, verbinde also nur
-Clients, denen du vertraust. Deaktiviere das Addon unter **Einstellungen → Erweiterungen**, um den
-Server zu stoppen; der Port wird auch nur geöffnet, solange das Addon aktiviert ist.
+Der Endpunkt bindet standardmäßig an `127.0.0.1`, ist also nicht aus dem Netzwerk erreichbar. Jeder
+lokale Prozess kann sich jedoch weiterhin verbinden und das geöffnete Dokument bearbeiten, verbinde
+also nur Clients, denen du vertraust. Eine andere Bind-Adresse macht den Endpunkt für jeden
+erreichbar, der diese Adresse erreichen kann; ändere sie nur in einem Netzwerk, das du
+kontrollierst. Deaktiviere das Addon unter **Einstellungen → Erweiterungen**, um den Server zu
+stoppen; der Port wird auch nur geöffnet, solange das Addon aktiviert ist.
