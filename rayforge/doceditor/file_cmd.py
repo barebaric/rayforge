@@ -451,6 +451,40 @@ class FileCmd:
         importer = importer_cls(file_data, source_file=filename)
         return await asyncio.to_thread(importer.get_doc_items, spec)
 
+    async def load_import_payload(
+        self,
+        filename: Path,
+        mime_type: str | None,
+        spec: ImportSpec | None,
+    ) -> ImportPayload:
+        """Loads a file and returns the payload to finalize.
+
+        Raises:
+            ValueError: when no importer or no items are produced.
+        """
+        result = await self._load_file_async(filename, mime_type, spec)
+        if (
+            result is None
+            or result.payload is None
+            or not result.payload.items
+        ):
+            raise ValueError(
+                f"The importer produced no items for {filename.name}"
+            )
+        return result.payload
+
+    def finalize_import(
+        self,
+        payload: ImportPayload,
+        filename: Path,
+        position_mm: Point | None = None,
+        spec: ImportSpec | None = None,
+    ) -> None:
+        """Commits a loaded payload to the document on the main thread."""
+        self._finalize_import_on_main_thread(
+            payload, filename, position_mm, spec
+        )
+
     def resolve_import_mime_type(
         self, file_path: Path, mime_type: str | None
     ) -> str | None:

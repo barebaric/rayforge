@@ -178,6 +178,8 @@ class RayforgeContext:
         if self._addon_mgr is None:
             return
 
+        from .core.api import api_registry
+        from .core.api.builtin import register_builtin_apis
         from .core.registration import (
             call_registration_hooks,
             get_registries,
@@ -187,6 +189,7 @@ class RayforgeContext:
         )
 
         register_builtin_layout_strategies()
+        register_builtin_apis(api_registry)
 
         registries = get_registries(headless=self._headless)
         self._addon_mgr.set_registries(registries)
