@@ -231,6 +231,19 @@ First choose a **Pattern Type**:
    **Save Calibration** to apply it (only **Discard** throws the result away) — and the camera
    overlay now shows a corrected, straight image.
 
+#### Content-Preserving Correction
+
+Straightening a wide-angle lens changes where image content lands. Rayforge fits the corrected image
+so the entire camera frame stays visible instead of cropping the outer edges. The corners of the
+frame can show black wedges where the camera has no coverage, but the bed edges and the origin stay
+in view while you align the camera.
+
+![Image alignment with a corrected wide-angle camera](/screenshots/machine-settings-camera-fisheye-compensation.webp)
+
+Cameras calibrated and aligned with an earlier Rayforge version keep working without repeating
+either step: the stored calibration and alignment points are reused, and the alignment is mapped to
+the corrected frame automatically.
+
 #### Using a Pattern You Already Printed
 
 The **Pattern Geometry** fields describe the sheet in physical units — grid counts, feature sizes,

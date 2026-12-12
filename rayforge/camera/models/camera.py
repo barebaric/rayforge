@@ -18,6 +18,15 @@ PointList = Sequence[Pos]
 
 OUTSIDE_VIEW_MAX_MARGIN_MM = 100.0
 
+# Version of the processed-frame coordinate system that alignment
+# points refer to. Version 1 is the frame produced by undistorting with
+# the calibrated camera matrix. Version 2 is the content-preserving
+# frame produced with an optimal output camera matrix. Points from
+# older versions are mapped into the current frame when used, so an
+# existing alignment remains valid after upgrading.
+LEGACY_ALIGNMENT_FRAME_VERSION = 1
+ALIGNMENT_FRAME_VERSION = 2
+
 
 def _as_utc(dt: datetime | None) -> datetime | None:
     """Interpret a possibly naive datetime as UTC.
@@ -94,6 +103,7 @@ class Camera:
         # Properties for camera alignment points
         self._image_to_world: tuple[PointList, PointList] | None = None
         self._alignment_date: datetime | None = None
+        self._alignment_frame_version: int = LEGACY_ALIGNMENT_FRAME_VERSION
 
         # Signals
         self.changed = Signal()
@@ -699,6 +709,21 @@ class Camera:
         self.settings_changed.send(self)
 
     @property
+    def alignment_frame_version(self) -> int:
+        """The frame version the stored alignment points refer to.
+
+        New alignments record the version of the processed frame they
+        were measured in, so points from an older correction can be
+        mapped into the current one without asking the user to align
+        again.
+        """
+        return self._alignment_frame_version
+
+    @alignment_frame_version.setter
+    def alignment_frame_version(self, value: int):
+        self._alignment_frame_version = int(value)
+
+    @property
     def has_alignment(self) -> bool:
         return self._image_to_world is not None
 
@@ -757,6 +782,7 @@ class Camera:
             # a few months.
             data["device_id"] = self.device_id
         if self.image_to_world is not None:
+            data["alignment_frame_version"] = self._alignment_frame_version
             image_points, world_points = self.image_to_world
             data["image_to_world"] = [
                 {
@@ -829,6 +855,7 @@ class Camera:
             "calibration_image_size",
             "calibration_frames_used",
             "alignment_date",
+            "alignment_frame_version",
         }
         extra = {k: v for k, v in data.items() if k not in known_keys}
         source_config = dict(data.get("source_config") or {})
@@ -877,6 +904,9 @@ class Camera:
             camera._resolution = tuple(resolution_data)
 
         image_to_world_data = data.get("image_to_world")
+        alignment_frame_version = int(
+            data.get("alignment_frame_version", LEGACY_ALIGNMENT_FRAME_VERSION)
+        )
         if image_to_world_data is not None:
             image_points = []
             world_points = []
@@ -890,6 +920,7 @@ class Camera:
                     (float(world_str[0].strip()), float(world_str[1].strip()))
                 )
             camera.image_to_world = (image_points, world_points)
+            camera._alignment_frame_version = alignment_frame_version
         else:
             camera.image_to_world = None
 

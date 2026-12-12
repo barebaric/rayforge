@@ -14,7 +14,7 @@ import numpy as np
 from gi.repository import Gdk, GLib, Graphene, Gtk
 
 from ...camera.controller import CameraController
-from ...camera.models.camera import Pos
+from ...camera.models.camera import ALIGNMENT_FRAME_VERSION, Pos
 from ...shared.units.formatter import get_preferred_unit
 from ..canvas.worldsurface import WorldSurface
 from ..icons import get_icon
@@ -324,8 +324,9 @@ class CameraAlignment(Gtk.Box):
         self.camera_display.connect("realize", self._on_display_ready)
 
         if self.camera.image_to_world:
-            img_pts, wld_pts = self.camera.image_to_world
-            self.image_points, self.world_points = list(img_pts), list(wld_pts)
+            image_points = self.controller.get_alignment_image_points()
+            self.image_points = list(image_points or [])
+            self.world_points = list(self.camera.image_to_world[1])
         self.set_active_point(0)
         self.update_apply_button_sensitivity()
 
@@ -467,11 +468,9 @@ class CameraAlignment(Gtk.Box):
         self.image_points.clear()
         self.world_points.clear()
         if self.camera.image_to_world:
-            image_points_data, world_points_data = self.camera.image_to_world
-            self.image_points, self.world_points = (
-                list(image_points_data),
-                list(world_points_data),
-            )
+            image_points_data = self.controller.get_alignment_image_points()
+            self.image_points = list(image_points_data or [])
+            self.world_points = list(self.camera.image_to_world[1])
         else:
             self.image_points = [None] * 4
             self.world_points = [(0.0, 0.0)] * 4
@@ -542,6 +541,7 @@ class CameraAlignment(Gtk.Box):
             world_points.append((world_x, world_y))
         if len(image_points) < 4:
             raise ValueError("Less than 4 points for alignment.")
+        self.camera.alignment_frame_version = ALIGNMENT_FRAME_VERSION
         self.camera.image_to_world = (image_points, world_points)
         self.camera.alignment_date = datetime.now(tz=UTC)
         logger.info("Camera alignment applied.")

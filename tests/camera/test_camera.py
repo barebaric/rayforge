@@ -4,7 +4,12 @@ import numpy as np
 import pytest
 
 from rayforge.camera.calibration.result import CalibrationResult
-from rayforge.camera.models.camera import Camera, CameraSourceType
+from rayforge.camera.models.camera import (
+    ALIGNMENT_FRAME_VERSION,
+    LEGACY_ALIGNMENT_FRAME_VERSION,
+    Camera,
+    CameraSourceType,
+)
 
 
 def test_camera_initialization():
@@ -287,6 +292,42 @@ def test_set_image_to_world():
 
     with pytest.raises(ValueError):
         camera.image_to_world = ([(0, 0)], [(0, 0)])
+
+
+def test_alignment_frame_version_round_trip():
+    camera = Camera("Test Camera", "0")
+    camera.image_to_world = (
+        [(100, 100), (500, 100), (500, 400), (100, 400)],
+        [(0, 100), (100, 100), (100, 0), (0, 0)],
+    )
+    camera.alignment_frame_version = ALIGNMENT_FRAME_VERSION
+
+    restored = Camera.from_json(camera.to_json())
+
+    assert restored.alignment_frame_version == ALIGNMENT_FRAME_VERSION
+
+
+def test_legacy_alignment_data_loads_as_legacy_frame():
+    camera = Camera.from_dict(
+        {
+            "name": "Legacy Camera",
+            "device_id": "0",
+            "image_to_world": [
+                {"image": "100, 100", "world": "0, 100"},
+                {"image": "500, 100", "world": "100, 100"},
+                {"image": "500, 400", "world": "100, 0"},
+                {"image": "100, 400", "world": "0, 0"},
+            ],
+        }
+    )
+
+    assert camera.alignment_frame_version == LEGACY_ALIGNMENT_FRAME_VERSION
+
+
+def test_alignment_frame_version_is_not_saved_without_alignment():
+    camera = Camera("Test Camera", "0")
+
+    assert "alignment_frame_version" not in camera.to_dict()
 
 
 def test_settings_changed_signal():

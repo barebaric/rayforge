@@ -151,6 +151,19 @@ Primeiro escolha um **Pattern Type**:
    resultado — confirme com **Save Calibration** para aplicá-lo (apenas **Discard** descarta o
    resultado) — e a sobreposição da câmera agora mostra uma imagem corrigida e reta.
 
+#### Correção que preserva o conteúdo
+
+Corrigir uma lente grande-angular muda onde o conteúdo da imagem fica. O Rayforge ajusta a imagem
+corrigida para que todo o quadro da câmera permaneça visível, em vez de cortar as bordas externas.
+Os cantos do quadro podem mostrar áreas pretas onde a câmera não tem cobertura, mas as bordas da
+mesa e a origem continuam visíveis enquanto você alinha a câmera.
+
+![Alinhamento de imagem com uma câmera grande-angular corrigida](/screenshots/machine-settings-camera-fisheye-compensation.webp)
+
+Câmeras calibradas e alinhadas com uma versão anterior do Rayforge continuam funcionando sem repetir
+nenhuma das duas etapas: a calibração e os pontos de alinhamento salvos são reutilizados, e o
+alinhamento é mapeado automaticamente para o quadro corrigido.
+
 #### Usando um padrão já impresso
 
 Os campos de **Pattern Geometry** descrevem a folha em unidades físicas — contagens da grade,

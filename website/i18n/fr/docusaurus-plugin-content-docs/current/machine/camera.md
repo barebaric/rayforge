@@ -156,6 +156,19 @@ Choisis d'abord un **Pattern Type** :
    résultat — confirme avec **Save Calibration** pour l'appliquer (seul **Discard** jette le
    résultat) — et la superposition caméra affiche maintenant une image corrigée et droite.
 
+#### Correction préservant le contenu
+
+Redresser un objectif grand-angle modifie la position du contenu de l'image. Rayforge ajuste l'image
+corrigée pour que tout le cadre de la caméra reste visible au lieu de rogner les bords extérieurs.
+Les coins du cadre peuvent présenter des zones noires là où la caméra ne voit rien, mais les bords
+du plateau et l'origine restent visibles pendant l'alignement de la caméra.
+
+![Alignement d'image avec une caméra grand-angle corrigée](/screenshots/machine-settings-camera-fisheye-compensation.webp)
+
+Les caméras calibrées et alignées avec une version précédente de Rayforge continuent de fonctionner
+sans répéter l'une ou l'autre étape : la calibration et les points d'alignement enregistrés sont
+réutilisés, et l'alignement est automatiquement reporté sur le cadre corrigé.
+
 #### Utiliser un motif déjà imprimé
 
 Les champs **Pattern Geometry** décrivent la feuille en unités physiques — nombres d'éléments de la

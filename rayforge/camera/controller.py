@@ -9,7 +9,12 @@ from blinker import Signal
 
 from ..image.util.srgb import resize_linear_nd
 from ..shared.util.glib import idle_add
-from .models.camera import Camera
+from .correction import (
+    LensCorrection,
+    content_preserving_camera_matrix,
+    map_frame_points,
+)
+from .models.camera import ALIGNMENT_FRAME_VERSION, Camera
 from .outside_view import (
     LensModel,
     OutsideView,
@@ -86,6 +91,13 @@ class CameraController:
         # change with calibration, alignment, and display geometry.
         # Accessed from the GLib main loop only, like its callers.
         self._outside_cache: dict[str, tuple] = {}
+
+        # Cached content-preserving output matrix per calibration and
+        # frame size, so the live capture loop never recomputes it.
+        # Entries hold a LensCorrection keyed by the calibration
+        # parameters and frame size; the cache is tiny because only a
+        # handful of calibrations and resolutions are ever active.
+        self._lens_correction_cache: dict[tuple, LensCorrection] = {}
 
         # Stream lifecycle: _lifecycle_lock serializes start/stop so that
         # at most one capture thread can ever own the device at a time
@@ -309,12 +321,56 @@ class CameraController:
         self.config.changed.disconnect(self._on_config_changed)
         self.config.settings_changed.disconnect(self._on_config_changed)
 
-    def _compute_homography(self, image_height: int) -> np.ndarray:
+    def get_alignment_image_points(self) -> list[Pos] | None:
+        """The alignment image points in the displayed frame.
+
+        Points recorded with the previous lens correction are mapped
+        into the content-preserving frame, so they line up with the
+        camera image without redoing the alignment.
+        """
+        with self._frame_lock:
+            image = self._image_data
+        if image is not None:
+            image_size = (image.shape[1], image.shape[0])
+        elif self.config.resolution is not None:
+            image_size = self.config.resolution
+        elif self.config.calibration_image_size is not None:
+            image_size = self.config.calibration_image_size
+        else:
+            image_size = self.resolution
+        return self.alignment_image_points(image_size)
+
+    def alignment_image_points(
+        self, image_size: tuple[int, int]
+    ) -> list[Pos] | None:
+        """The configured alignment image points for a frame size."""
+        alignment = self.config.image_to_world
+        if alignment is None:
+            return None
+        image_points, _world_points = alignment
+        if self.config.alignment_frame_version >= ALIGNMENT_FRAME_VERSION:
+            return list(image_points)
+        if not self.config.alignment_valid:
+            # Stale points were not measured with the active correction,
+            # so there is no frame transform that would place them
+            # correctly. Leave them for the user to re-apply.
+            return list(image_points)
+        width, height = image_size
+        correction = self._get_lens_correction(width, height)
+        if correction is None:
+            return list(image_points)
+        return map_frame_points(
+            image_points,
+            correction.camera_matrix,
+            correction.output_camera_matrix,
+        )
+
+    def _compute_homography(self, image_shape: tuple[int, ...]) -> np.ndarray:
         """
         Compute the homography matrix from corresponding points.
 
         Args:
-            image_height: The height of the image in pixels.
+            image_shape: The shape of the processed image.
 
         Returns:
             3x3 homography matrix mapping world to image coordinates
@@ -322,13 +378,17 @@ class CameraController:
         if self.config.image_to_world is None:
             raise ValueError("Corresponding points are not set")
 
-        image_points_raw, world_points = self.config.image_to_world
+        image_height = image_shape[0]
+        image_points = self.alignment_image_points(
+            (image_shape[1], image_shape[0])
+        )
+        if image_points is None:
+            raise ValueError("Corresponding points are not set")
+        world_points = self.config.image_to_world[1]
 
         # Invert y-coordinates of image_points to align with world coordinates
         # (y-up)
-        image_points_y_up = [
-            (p[0], image_height - p[1]) for p in image_points_raw
-        ]
+        image_points_y_up = [(p[0], image_height - p[1]) for p in image_points]
 
         # Compute homography (world to image_y_up)
         H, _ = cv2.findHomography(
@@ -399,8 +459,10 @@ class CameraController:
         ``output_size``.
 
         With lens correction, the outside view is sampled from the raw
-        frame captured together with the processed one, since lens
-        correction crops the edges of the processed frame.
+        frame captured together with the processed one. Content-preserving
+        correction keeps the full camera image but leaves uncovered
+        corners in the processed frame; sampling the raw frame shows the
+        actual camera coverage there.
 
         Returns:
             A tuple (workspace image, outside view). The outside view is
@@ -471,7 +533,7 @@ class CameraController:
             return None
 
         try:
-            H = self._compute_homography(image.shape[0])
+            H = self._compute_homography(image.shape)
         except ValueError as e:
             logger.error(f"Cannot compute homography: {e}")
             return None
@@ -519,7 +581,7 @@ class CameraController:
     ) -> OutsideView | None:
         if self.config.image_to_world is None or margin_mm <= 0:
             return None
-        H = self._compute_homography(image.shape[0])
+        H = self._compute_homography(image.shape)
         lens = self._lens_model(image)
         if lens is not None and raw is not None:
             return self._outside_view_from_raw(
@@ -552,8 +614,9 @@ class CameraController:
         max_dimension: int,
     ) -> OutsideView | None:
         """
-        Render the outside view from the raw frame, so that content lens
-        correction pushed out of the corrected frame is still shown.
+        Render the outside view from the raw frame, so that the world
+        area the camera actually covers is shown without the uncovered
+        corners of the processed frame.
         """
         base_key = (H.tobytes(), lens.key(), raw.shape[:2], physical_area)
 
@@ -584,14 +647,13 @@ class CameraController:
 
     def _lens_model(self, image: np.ndarray) -> LensModel | None:
         """The lens correction applied to frames of this image's size."""
-        cam_mat, dist = self._get_effective_calibration(
-            image.shape[0], image.shape[1]
-        )
-        if cam_mat is None or dist is None:
+        correction = self._get_lens_correction(image.shape[1], image.shape[0])
+        if correction is None:
             return None
         return LensModel(
-            camera_matrix=np.asarray(cam_mat, dtype=np.float64),
-            distortion=np.asarray(dist, dtype=np.float64),
+            camera_matrix=correction.camera_matrix,
+            distortion=correction.distortion,
+            output_camera_matrix=correction.output_camera_matrix,
         )
 
     def _apply_settings(self, source) -> None:
@@ -604,7 +666,10 @@ class CameraController:
             # We log as a warning because the stream may still work
             logger.warning(f"Could not apply one or more camera settings: {e}")
 
-    def _get_effective_calibration(self, h, w):
+    def _get_effective_calibration(
+        self, width: int, height: int
+    ) -> tuple[np.ndarray | None, np.ndarray | None]:
+        """The calibration matrices for a frame of the given size."""
         if self.config.has_calibration:
             calib_size = self.config.calibration_image_size
             cam_mat = self.config.get_camera_matrix()
@@ -612,9 +677,9 @@ class CameraController:
 
             if calib_size is not None and cam_mat is not None:
                 calib_w, calib_h = calib_size
-                if calib_w != w or calib_h != h:
-                    scale_x = w / calib_w
-                    scale_y = h / calib_h
+                if calib_w != width or calib_h != height:
+                    scale_x = width / calib_w
+                    scale_y = height / calib_h
                     cam_mat = cam_mat.copy()
                     cam_mat[0, 0] *= scale_x
                     cam_mat[1, 1] *= scale_y
@@ -630,17 +695,56 @@ class CameraController:
         k3 = self.config.distortion_k3
 
         if k1 != 0.0 or k2 != 0.0 or p1 != 0.0 or p2 != 0.0 or k3 != 0.0:
-            f = max(h, w)
+            f = max(height, width)
             cam_mat = np.array(
-                [[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]], dtype=np.float32
+                [[f, 0, width / 2], [0, f, height / 2], [0, 0, 1]],
+                dtype=np.float32,
             )
             dist_coeffs = np.array([k1, k2, p1, p2, k3], dtype=np.float32)
             return cam_mat, dist_coeffs
 
         return None, None
 
+    def _get_lens_correction(
+        self, width: int, height: int
+    ) -> LensCorrection | None:
+        """The active lens correction for a frame of the given size.
+
+        The output camera matrix is cached per calibration and frame
+        size, because computing it iteratively on every captured frame
+        would waste CPU.
+        """
+        cam_mat, dist = self._get_effective_calibration(width, height)
+        if cam_mat is None or dist is None:
+            return None
+        cam_mat = np.asarray(cam_mat, dtype=np.float64)
+        dist = np.asarray(dist, dtype=np.float64)
+        key = (cam_mat.tobytes(), dist.tobytes(), width, height)
+        cached = self._lens_correction_cache.get(key)
+        if cached is not None:
+            return cached
+        try:
+            output = content_preserving_camera_matrix(
+                cam_mat, dist, (width, height)
+            )
+        except cv2.error as e:
+            logger.error(
+                f"Failed to compute content-preserving lens correction, "
+                f"falling back to the calibration frame: {e}"
+            )
+            output = cam_mat
+        correction = LensCorrection(
+            camera_matrix=cam_mat,
+            distortion=dist,
+            output_camera_matrix=output,
+        )
+        if len(self._lens_correction_cache) >= 8:
+            self._lens_correction_cache.clear()
+        self._lens_correction_cache[key] = correction
+        return correction
+
     def _process_frame(self, frame: np.ndarray) -> np.ndarray:
-        """Applies denoise, fisheye correction, and boundary stretching."""
+        """Applies denoise and content-preserving fisheye correction."""
 
         # 0. Temporal Denoising (Accumulate Weighted)
         denoise_strength = getattr(self.config, "denoise", 0.0)
@@ -663,14 +767,18 @@ class CameraController:
                 self._accumulator = None
             frame_to_process = frame
 
-        h, w = frame_to_process.shape[:2]
+        height, width = frame_to_process.shape[:2]
 
         # 1. Undistort (Fisheye Correction)
-        cam_mat, dist = self._get_effective_calibration(h, w)
-        if cam_mat is not None and dist is not None:
+        correction = self._get_lens_correction(width, height)
+        if correction is not None:
             try:
                 frame_to_process = cv2.undistort(
-                    frame_to_process, cam_mat, dist
+                    frame_to_process,
+                    correction.camera_matrix,
+                    correction.distortion,
+                    None,
+                    correction.output_camera_matrix,
                 )
             except cv2.error as e:
                 logger.error(f"Failed to undistort frame: {e}")

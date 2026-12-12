@@ -118,6 +118,9 @@ TARGETS = {
     ),
     "machine-settings:bed-mesh": "machine_settings_bed_mesh",
     "machine-settings:camera": "machine_settings_camera",
+    "machine-settings:camera:fisheye-compensation": (
+        "machine_settings_camera"
+    ),
     "machine-settings:camera:image-alignment": "machine_settings_camera",
     "machine-settings:camera:image-settings": "machine_settings_camera",
     "machine-settings:camera:lens-calibration": "machine_settings_camera",

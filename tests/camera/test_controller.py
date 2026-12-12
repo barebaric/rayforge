@@ -10,11 +10,18 @@ import cv2
 import numpy as np
 import pytest
 
+from rayforge.camera.calibration.result import CalibrationResult
 from rayforge.camera.controller import CameraController
-from rayforge.camera.models.camera import Camera, CameraSourceType
+from rayforge.camera.correction import map_frame_points
+from rayforge.camera.models.camera import (
+    ALIGNMENT_FRAME_VERSION,
+    LEGACY_ALIGNMENT_FRAME_VERSION,
+    Camera,
+    CameraSourceType,
+)
 from rayforge.camera.outside_view import (
     LensModel,
-    frame_coverage_extent,
+    lens_coverage_extent,
     lens_remap_maps,
     radial_limit,
     to_opaque_bgra,
@@ -1367,11 +1374,34 @@ def test_get_work_surface_images_uses_a_single_frame():
     assert (outside.image[:, :, :3][covered] == 200).all()
 
 
+def _barrel_calibration(width: int = 640, height: int = 480):
+    return CalibrationResult(
+        camera_matrix=np.array(
+            [
+                [500.0, 0.0, width / 2],
+                [0.0, 500.0, height / 2],
+                [0.0, 0.0, 1.0],
+            ]
+        ),
+        distortion_coeffs=np.array([-0.35, 0.12, 0.0, 0.0, 0.0]),
+        rms_error=0.5,
+        image_size=(width, height),
+        num_frames_used=10,
+    )
+
+
+def _calibrated_controller() -> CameraController:
+    camera = Camera("Test Camera", "0")
+    camera.set_calibration_result(_barrel_calibration())
+    return CameraController(camera)
+
+
 def _aligned_lens_controller(k1: float = -0.3) -> CameraController:
     """An aligned gradient controller with barrel lens correction.
 
-    The raw frame is the gradient; the processed frame is its lens
-    correction, which pushes the frame edges out of the image.
+    The raw frame is the gradient; the processed frame is its
+    content-preserving lens correction, which keeps the whole camera
+    image but shrinks it to leave uncovered corners.
     """
     controller = _aligned_gradient_controller()
     controller.config.distortion_k1 = k1
@@ -1382,19 +1412,87 @@ def _aligned_lens_controller(k1: float = -0.3) -> CameraController:
     return controller
 
 
-def test_outside_view_recovers_content_cropped_by_lens_correction():
+def test_lens_correction_keeps_content_at_frame_edges():
+    controller = _calibrated_controller()
+    width, height = 640, 480
+    raw = np.zeros((height, width, 3), dtype=np.uint8)
+    colors = [
+        (0, 0, 255),
+        (0, 255, 0),
+        (255, 0, 0),
+        (0, 255, 255),
+    ]
+    corners = [
+        (0, 0),
+        (width - 1, 0),
+        (width - 1, height - 1),
+        (0, height - 1),
+    ]
+    for corner, color in zip(corners, colors):
+        cv2.circle(raw, corner, 40, color, -1)
+
+    corrected = controller._process_frame(raw)
+
+    correction = controller._get_lens_correction(width, height)
+    assert correction is not None
+    assert (
+        correction.output_camera_matrix[0, 0] < correction.camera_matrix[0, 0]
+    )
+    for color in colors:
+        assert np.all(corrected == color, axis=2).sum() > 500
+
+
+def test_legacy_alignment_points_map_into_current_frame():
+    controller = _calibrated_controller()
+    image_points = [(100, 100), (500, 100), (500, 400), (100, 400)]
+    world_points = [(0, 100), (100, 100), (100, 0), (0, 0)]
+    controller.config.image_to_world = (image_points, world_points)
+    controller.config.alignment_frame_version = LEGACY_ALIGNMENT_FRAME_VERSION
+    correction = controller._get_lens_correction(640, 480)
+    assert correction is not None
+
+    mapped = controller.alignment_image_points((640, 480))
+
+    assert mapped is not None
+    expected = map_frame_points(
+        image_points,
+        correction.camera_matrix,
+        correction.output_camera_matrix,
+    )
+    np.testing.assert_allclose(mapped, expected)
+    assert mapped != list(image_points)
+
+    controller.config.alignment_frame_version = ALIGNMENT_FRAME_VERSION
+    assert controller.alignment_image_points((640, 480)) == list(image_points)
+
+
+def test_stale_alignment_points_are_left_untouched():
+    controller = _calibrated_controller()
+    image_points = [(100, 100), (500, 100), (500, 400), (100, 400)]
+    world_points = [(0, 100), (100, 100), (100, 0), (0, 0)]
+    controller.config.image_to_world = (image_points, world_points)
+    controller.config.alignment_frame_version = LEGACY_ALIGNMENT_FRAME_VERSION
+    controller.config.alignment_date = None
+
+    assert controller.alignment_image_points((640, 480)) == list(image_points)
+
+
+def test_outside_view_covers_raw_frame_beyond_workspace():
     controller = _aligned_lens_controller()
     image = controller._image_data
-    assert image is not None
-    H = controller._compute_homography(image.shape[0])
-    corrected_extent = frame_coverage_extent(H, image.shape, WORKSPACE)
+    raw = controller._raw_image_data
+    assert image is not None and raw is not None
+    H = controller._compute_homography(image.shape)
+    lens = controller._lens_model(image)
+    assert lens is not None
+    raw_extent = lens_coverage_extent(H, lens, raw.shape, WORKSPACE, 100)
 
     _, outside = controller.get_work_surface_images(
         (200, 200), WORKSPACE, 100, 2048
     )
 
     assert outside is not None
-    assert outside.margin_mm > corrected_extent + 5
+    assert outside.margin_mm == pytest.approx(raw_extent)
 
 
 def test_outside_view_from_raw_matches_corrected_frame():
@@ -1408,7 +1506,7 @@ def test_outside_view_from_raw_matches_corrected_frame():
 
     assert outside is not None
     size = outside.image.shape[1::-1]
-    H = controller._compute_homography(image.shape[0])
+    H = controller._compute_homography(image.shape)
     reference = warp_transparent(to_opaque_bgra(image), H, size, outside.area)
     both = (reference[:, :, 3] == 255) & (outside.image[:, :, 3] == 255)
     assert both.mean() > 0.3
@@ -1434,11 +1532,17 @@ def test_world_to_raw_inverts_lens_correction():
     )
 
     assert valid.all()
-    raw = np.stack([raw_x, raw_y], axis=1).reshape(-1, 1, 2)
-    back = cv2.undistortPoints(
-        raw, lens.camera_matrix, lens.distortion, P=lens.camera_matrix
-    ).reshape(-1, 2)
-    np.testing.assert_allclose(back, corrected, atol=0.05)
+    map_x, map_y = cv2.initUndistortRectifyMap(
+        lens.camera_matrix,
+        lens.distortion,
+        None,
+        lens.output_matrix(),
+        (image.shape[1], image.shape[0]),
+        cv2.CV_32FC1,
+    )
+    cols, rows = corrected[:, 0].astype(int), corrected[:, 1].astype(int)
+    np.testing.assert_allclose(raw_x, map_x[rows, cols], atol=0.01)
+    np.testing.assert_allclose(raw_y, map_y[rows, cols], atol=0.01)
 
 
 def test_radial_limit_excludes_folding_distortion():
