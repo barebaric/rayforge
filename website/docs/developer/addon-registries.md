@@ -486,12 +486,15 @@ def on_activate(context):
 ```
 
 Rayforge creates the addon's folder under the addon data directory and manages `addon_config.yaml`
-inside it, including the atomic write and backup behaviour. Pass the keys your addon uses and their
-defaults to `AddonSettings`; `update()` saves the file. Do not build a path or open the config file
-yourself.
+inside it, including the atomic write and backup behaviour. The folder is named after the addon id
+from the manifest's `name` attribute, so an addon declaring `name: my_addon` stores its data in
+`addon_data/my_addon/`. Pass the same name and the keys your addon uses, with their defaults, to
+`AddonSettings`; `update()` saves the file. Do not build a path or open the config file yourself.
 
-The same folder is available through `get_addon_data_dir("my_addon")` for any other artifacts your
-addon keeps. Those files are your addon's responsibility; keep them out of `addon_config.yaml`.
+Use `private=True` when the settings hold secrets such as API keys; Rayforge then makes the file
+owner-only. The same folder is available through `get_addon_data_dir("my_addon")` for any other
+artifacts your addon keeps. Those files are your addon's responsibility; keep them out of
+`addon_config.yaml`.
 
 ## Unload Registry
 
