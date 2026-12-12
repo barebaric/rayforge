@@ -49,17 +49,25 @@ class AddonSettings:
     Declared defaults are returned for keys that were never written, so
     a new key becomes visible to existing installations without a
     migration.
+
+    Args:
+        addon_name: The addon's canonical name from its manifest.
+        defaults: The keys the addon uses and their default values.
+        private: Write the file owner-only. Use it when the settings
+            hold secrets such as API keys.
     """
 
     def __init__(
         self,
         addon_name: str,
         defaults: Mapping[str, Any] | None = None,
+        private: bool = False,
     ) -> None:
         if not addon_name:
             raise ValueError("An addon settings store needs an addon name")
         self.addon_name = addon_name
         self._defaults = dict(defaults or {})
+        self._private = private
         self._values: dict[str, Any] = {}
         self.reload()
 
@@ -94,6 +102,13 @@ class AddonSettings:
         path = self.path
         path.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_yaml(path, self._values)
+        if self._private:
+            try:
+                path.chmod(0o600)
+            except OSError as error:
+                logger.warning(
+                    "Could not restrict permissions on %s: %s", path, error
+                )
 
     def reload(self) -> None:
         """Read the file again, replacing values held in memory."""

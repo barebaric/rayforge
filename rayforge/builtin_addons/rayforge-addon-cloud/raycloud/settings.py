@@ -1,8 +1,8 @@
 """Addon settings: server URL, API key, and licence key.
 
-Stored as YAML under the addon's own data directory rather than in the
-main app config, because the key is a secret that belongs to this addon.
-The file is created owner-only.
+The addon manager persists the values in the app-managed
+``addon_config.yaml`` with owner-only permissions, because the API key
+and licence key are secrets that belong to this addon.
 """
 
 from __future__ import annotations
@@ -10,16 +10,12 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
 
-import yaml
-
-from rayforge.config import get_addon_data_dir
+from rayforge.core.addon_settings import AddonSettings
 
 logger = logging.getLogger(__name__)
 
 ADDON_NAME = "raycloud"
-SETTINGS_FILENAME = "settings.yaml"
 
 #: Lets a self-hosted instance be pointed at a local server without
 #: editing the file.
@@ -34,6 +30,17 @@ DEFAULT_LICENSE_PRODUCT_ID = "raycloud-pro"
 #: The purchase URL deliberately lives in the manifest, not here. It
 #: describes the tier, Rayforge decides whether to offer an upgrade from
 #: it, and a copy in the addon is one more place that can disagree.
+
+#: The keys the addon stores, with the values used before anything was
+#: saved. Nested mutable defaults are left out on purpose: they belong
+#: to the ``Settings`` instance, not to the shared defaults mapping.
+DEFAULTS = {
+    "server_url": DEFAULT_SERVER_URL,
+    "api_key": "",
+    "license_key": "",
+    "license_product_id": DEFAULT_LICENSE_PRODUCT_ID,
+    "assistant_consent_date": "",
+}
 
 
 @dataclass
@@ -67,18 +74,12 @@ class Settings:
         return asdict(self)
 
 
-def _settings_path() -> Path:
-    return get_addon_data_dir(ADDON_NAME) / SETTINGS_FILENAME
+def _store() -> AddonSettings:
+    return AddonSettings(ADDON_NAME, DEFAULTS, private=True)
 
 
 def load_settings() -> Settings:
-    path = _settings_path()
-    settings = Settings()
-    if path.exists():
-        try:
-            settings = Settings.from_dict(yaml.safe_load(path.read_text()))
-        except (yaml.YAMLError, OSError, TypeError, ValueError):
-            logger.warning("Could not read %s; using defaults", path)
+    settings = Settings.from_dict(_store().as_dict())
 
     override = os.environ.get(SERVER_URL_ENV)
     if override:
@@ -87,10 +88,4 @@ def load_settings() -> Settings:
 
 
 def save_settings(settings: Settings) -> None:
-    path = _settings_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(settings.to_dict(), sort_keys=False))
-    try:
-        path.chmod(0o600)
-    except OSError:
-        logger.debug("Could not restrict permissions on %s", path)
+    _store().update(settings.to_dict())

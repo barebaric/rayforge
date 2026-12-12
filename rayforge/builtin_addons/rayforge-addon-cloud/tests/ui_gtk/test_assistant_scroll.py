@@ -22,10 +22,11 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Graphene", "1.0")
 from gi.repository import GLib, Graphene, Gtk
-from raycloud import settings as settings_module
 from raycloud.quota import QuotaReport, QuotaResource
 from raycloud.services.assistant.panel import AssistantPanel
 from raycloud.settings import load_settings
+
+from rayforge import config
 
 pytestmark = pytest.mark.ui
 
@@ -154,10 +155,7 @@ def test_footer_is_scrolled_into_view(panel):
 
 
 def test_first_send_asks_for_consent(panel, monkeypatch, tmp_path):
-    settings_path = tmp_path / "settings.yaml"
-    monkeypatch.setattr(
-        settings_module, "_settings_path", lambda: settings_path
-    )
+    monkeypatch.setattr(config, "ADDON_DATA_DIR", tmp_path / "addon_data")
     panel._entry.set_text("hello")
     panel._send_question = MagicMock()
     with patch(

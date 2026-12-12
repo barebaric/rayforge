@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 import yaml
 
@@ -83,3 +85,14 @@ def test_a_file_that_is_not_a_mapping_uses_the_defaults(monkeypatch, tmp_path):
 def test_the_store_rejects_an_empty_addon_name():
     with pytest.raises(ValueError):
         AddonSettings("")
+
+
+def test_a_private_store_writes_an_owner_only_file(monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    settings = AddonSettings("demo", private=True)
+
+    settings.update({"api_key": "secret"})
+
+    assert settings.path.exists()
+    if os.name == "posix":
+        assert settings.path.stat().st_mode & 0o777 == 0o600
