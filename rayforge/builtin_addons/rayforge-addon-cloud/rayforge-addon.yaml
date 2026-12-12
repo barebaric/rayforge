@@ -42,5 +42,5 @@ license:
       name: "Free"
     - id: supporter
       name: "Supporter"
-      purchase_url: "https://barebaric.com/subscriptions#supporter"
+      purchase_url: "https://barebaric.com/subscriptions/supporter"
       product_id: "supporter"
