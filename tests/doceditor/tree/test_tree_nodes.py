@@ -397,6 +397,27 @@ def test_a_scoped_group_target_shows_which_layer_it_runs(doc):
     assert spec.detail == "Name"
 
 
+def test_a_scope_that_selects_the_whole_group_shows_the_part_count(doc):
+    """A scope that keeps every part reads like an unscoped group."""
+    workflow = doc.workflows[0]
+    step = workflow.steps[0]
+    group = Group("block1")
+    doc.add_child(group)
+    for name in ("Name", "Inside"):
+        part = WorkPiece(name)
+        part.source_segment = SourceAssetSegment(
+            source_asset_uid="asset",
+            import_spec=ImportSpec(PassthroughSpec()),
+            layer_id="cut",
+        )
+        group.add_child(part)
+    step.set_targets([StepTarget(group.uid, ("cut",))])
+
+    spec = target_spec((step, group), 2, _state(doc, expanded=[step.uid]))
+
+    assert spec.detail == "2 parts"
+
+
 def test_target_spec_selection(doc):
     workflow = doc.workflows[0]
     rib_left = doc.all_workpieces[0]
