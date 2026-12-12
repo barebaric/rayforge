@@ -153,6 +153,17 @@ Wähle zuerst einen **Pattern Type**:
    Ergebnis — bestätige mit **Save Calibration**, um es anzuwenden (nur **Discard** verwirft das
    Ergebnis) — und das Kamera-Overlay zeigt nun ein korrigiertes, gerades Bild.
 
+#### Inhaltsbewahrende Korrektur
+
+Das Begradigen eines Weitwinkelobjektivs verändert, wo die Bildinhalte liegen. Rayforge passt das
+korrigierte Bild so an, dass der gesamte Kameraausschnitt sichtbar bleibt, statt die äußeren Ränder
+abzuschneiden. In den Ecken des Bildes können schwarze Keile auftreten, wo die Kamera nichts sieht;
+Objekte am Bildrand bleiben jedoch in der Vorschau der Objektivkalibrierung sichtbar.
+
+Kameras, die mit einer früheren Rayforge-Version kalibriert und ausgerichtet wurden, funktionieren
+ohne Wiederholung beider Schritte weiter: Die gespeicherte Kalibrierung und die Ausrichtungspunkte
+werden wiederverwendet, und die Ausrichtung wird automatisch auf das korrigierte Bild abgebildet.
+
 #### Ein bereits gedrucktes Muster verwenden
 
 Die Felder unter **Pattern Geometry** beschreiben den Bogen in physikalischen Einheiten —
