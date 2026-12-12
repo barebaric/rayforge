@@ -32,6 +32,9 @@ def ui_context(ui_task_mgr, monkeypatch, tmp_path):
     monkeypatch.setattr(config_module, "CONFIG_DIR", temp_config_dir)
     monkeypatch.setattr(config_module, "MACHINE_DIR", temp_machine_dir)
     monkeypatch.setattr(config_module, "ADDONS_DIR", temp_addons_dir)
+    monkeypatch.setattr(
+        config_module, "ADDON_DATA_DIR", temp_config_dir / "addon_data"
+    )
     monkeypatch.setattr(tasker.task_mgr, "_instance", ui_task_mgr)
 
     # Reset the tool_library singleton so each test gets a fresh manager

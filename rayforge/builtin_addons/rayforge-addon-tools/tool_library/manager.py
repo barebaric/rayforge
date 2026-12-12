@@ -7,6 +7,7 @@ signal (blinker) after any mutation so dependent UI can refresh.
 """
 
 import logging
+import shutil
 from pathlib import Path
 
 import yaml
@@ -15,6 +16,41 @@ from blinker import Signal
 from .tool import Tool
 
 logger = logging.getLogger(__name__)
+
+
+def migrate_legacy_tools(legacy_dir: Path, base_dir: Path) -> None:
+    """
+    Move tools from the pre-addon-folder location.
+
+    Before addons kept their data in their own folder, the library
+    lived in ``<config>/tools``. Every tool that is not already present
+    in the addon folder is moved there; the old folder is removed once
+    it is empty.
+
+    Args:
+        legacy_dir: The old library folder.
+        base_dir: The folder the addon uses now.
+    """
+    legacy_dir = Path(legacy_dir)
+    base_dir = Path(base_dir)
+    if not legacy_dir.is_dir():
+        return
+    if legacy_dir.resolve() == base_dir.resolve():
+        return
+
+    base_dir.mkdir(parents=True, exist_ok=True)
+    for path in legacy_dir.glob("*.yaml"):
+        target = base_dir / path.name
+        if target.exists():
+            continue
+        shutil.move(str(path), str(target))
+    try:
+        legacy_dir.rmdir()
+    except OSError:
+        logger.warning(
+            "Legacy tool folder %s is not empty; leaving it in place",
+            legacy_dir,
+        )
 
 
 class ToolManager:
