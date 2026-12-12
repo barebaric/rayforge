@@ -33,6 +33,10 @@ KEYS_ENDPOINT = "/keys/v1"
 #: Key, usage, and licence calls are small and should fail fast.
 DEFAULT_TIMEOUT_SECONDS = 30
 
+#: Streaming calls answer SSE unless NDJSON is requested, and only
+#: NDJSON is parsed here.
+NDJSON_MEDIA_TYPE = "application/x-ndjson"
+
 
 class CloudServiceError(Exception):
     """A failure whose message is suitable for showing to the user."""
@@ -236,7 +240,10 @@ class CloudProvider:
                 session.post(
                     self._url(path),
                     json=payload,
-                    headers=self._headers,
+                    headers={
+                        **self._headers,
+                        "Accept": NDJSON_MEDIA_TYPE,
+                    },
                 ) as response,
             ):
                 self._active_stream = response

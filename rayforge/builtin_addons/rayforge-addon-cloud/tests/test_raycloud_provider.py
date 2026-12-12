@@ -8,7 +8,13 @@ the services rely on.
 from __future__ import annotations
 
 import pytest
-from raycloud.provider import CloudProvider, CloudServiceError
+from aiohttp import web
+from aiohttp.test_utils import TestClient, TestServer
+from raycloud.provider import (
+    NDJSON_MEDIA_TYPE,
+    CloudProvider,
+    CloudServiceError,
+)
 from raycloud.settings import Settings
 
 
@@ -144,6 +150,43 @@ class TestRequestKey:
 
 
 class TestStreamParsing:
+    @pytest.mark.asyncio
+    async def test_the_stream_asks_for_ndjson(self):
+        received = {}
+
+        async def handler(request):
+            received["accept"] = request.headers.get("Accept", "")
+            return web.Response(
+                body=(
+                    b'{"event": "delta", "data": {"text": "hi"}}\n'
+                    b'{"event": "done", "data": {}}\n'
+                ),
+                content_type=NDJSON_MEDIA_TYPE,
+            )
+
+        app = web.Application()
+        app.router.add_post("/stream", handler)
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        try:
+            provider = CloudProvider(
+                Settings(
+                    server_url=str(client.make_url("/")).rstrip("/"),
+                    api_key="k",
+                )
+            )
+            events = [
+                event async for event in provider.post_stream("/stream", {})
+            ]
+        finally:
+            await client.close()
+
+        assert received["accept"] == NDJSON_MEDIA_TYPE
+        assert events == [
+            {"event": "delta", "data": {"text": "hi"}},
+            {"event": "done", "data": {}},
+        ]
+
     @pytest.mark.asyncio
     async def test_parse_events_reads_structured_json_lines(self):
         async def lines():
