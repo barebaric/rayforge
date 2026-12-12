@@ -2,13 +2,9 @@ name: Build AppImage
 
 on:
   push:
-    branches:
-      - "**"
     tags:
       - "*"
-  pull_request:
-    branches:
-      - "**"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
