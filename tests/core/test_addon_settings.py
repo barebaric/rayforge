@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from rayforge import config
-from rayforge.core.addon_settings import AddonSettings, addon_settings_path
+from rayforge.core.addon_settings import AddonSettings, addon_config_path
 
 
 def _isolate(monkeypatch, tmp_path) -> None:
@@ -35,7 +35,7 @@ def test_values_written_through_update_are_read_back(monkeypatch, tmp_path):
 
     assert restored.get("enabled") is False
     assert restored.get("port") == 5
-    assert addon_settings_path("demo").exists()
+    assert addon_config_path("demo").exists()
 
 
 def test_keys_without_a_declared_default_are_kept(monkeypatch, tmp_path):
@@ -53,13 +53,13 @@ def test_saving_keeps_the_previous_version_as_a_backup(monkeypatch, tmp_path):
     settings.update({"value": 1})
     settings.update({"value": 2})
 
-    backup = addon_settings_path("demo").with_name("settings.yaml.bak")
+    backup = addon_config_path("demo").with_name("addon_config.yaml.bak")
     assert yaml.safe_load(backup.read_text()) == {"value": 1}
 
 
 def test_a_corrupt_file_is_recovered_from_the_backup(monkeypatch, tmp_path):
     _isolate(monkeypatch, tmp_path)
-    path = addon_settings_path("demo")
+    path = addon_config_path("demo")
     AddonSettings("demo").update({"value": 1})
     AddonSettings("demo").update({"value": 2})
     path.write_text("{not: valid: yaml")
@@ -68,12 +68,12 @@ def test_a_corrupt_file_is_recovered_from_the_backup(monkeypatch, tmp_path):
 
     assert settings.get("value") == 1
     assert not path.exists()
-    assert path.with_name("settings.yaml.corrupt").exists()
+    assert path.with_name("addon_config.yaml.corrupt").exists()
 
 
 def test_a_file_that_is_not_a_mapping_uses_the_defaults(monkeypatch, tmp_path):
     _isolate(monkeypatch, tmp_path)
-    addon_settings_path("demo").write_text("- one\n- two\n")
+    addon_config_path("demo").write_text("- one\n- two\n")
 
     settings = AddonSettings("demo", {"enabled": True})
 

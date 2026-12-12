@@ -485,9 +485,13 @@ def on_activate(context):
     ...
 ```
 
-Rayforge owns the file, its location under the addon data directory, and the atomic write and backup
-behaviour. Pass the keys your addon uses and their defaults to `AddonSettings`; `update()` saves the
-file. Do not build a path or open the file yourself.
+Rayforge creates the addon's folder under the addon data directory and manages `addon_config.yaml`
+inside it, including the atomic write and backup behaviour. Pass the keys your addon uses and their
+defaults to `AddonSettings`; `update()` saves the file. Do not build a path or open the config file
+yourself.
+
+The same folder is available through `get_addon_data_dir("my_addon")` for any other artifacts your
+addon keeps. Those files are your addon's responsibility; keep them out of `addon_config.yaml`.
 
 ## Unload Registry
 

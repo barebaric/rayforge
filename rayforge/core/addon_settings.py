@@ -1,9 +1,12 @@
 """Persisted settings for individual addons, owned by the application.
 
-Storage is the application's responsibility, not the addon's: the
-location, file name, YAML format, atomic replacement and backup copy
-are decided here, so every addon gets the same durability and no addon
-has to carry its own file handling.
+Every addon has a folder under the application's addon data directory.
+Rayforge manages ``addon_config.yaml`` in that folder; the addon may
+keep any other artifacts there and obtains the folder with
+:func:`rayforge.config.get_addon_data_dir`. The location, file name,
+YAML format, atomic replacement and backup copy of the config file are
+the application's decision, so no addon has to carry its own file
+handling for its settings.
 
 An addon supplies the keys it uses and their defaults, reads them
 through :meth:`AddonSettings.get`, and writes them through
@@ -30,13 +33,13 @@ from ..shared.util.atomic import atomic_write_yaml, load_yaml_with_backup
 
 logger = logging.getLogger(__name__)
 
-#: The file name the application stores an addon's settings under.
-SETTINGS_FILENAME = "settings.yaml"
+#: The file name Rayforge stores an addon's settings under.
+ADDON_CONFIG_FILENAME = "addon_config.yaml"
 
 
-def addon_settings_path(addon_name: str) -> Path:
-    """The file the application stores an addon's settings in."""
-    return get_addon_data_dir(addon_name) / SETTINGS_FILENAME
+def addon_config_path(addon_name: str) -> Path:
+    """The core-managed config file in an addon's folder."""
+    return get_addon_data_dir(addon_name) / ADDON_CONFIG_FILENAME
 
 
 class AddonSettings:
@@ -62,8 +65,8 @@ class AddonSettings:
 
     @property
     def path(self) -> Path:
-        """Where the application stores this addon's settings."""
-        return addon_settings_path(self.addon_name)
+        """The core-managed config file of this addon."""
+        return addon_config_path(self.addon_name)
 
     def get(self, key: str, default: Any = None) -> Any:
         """The stored value, the declared default, or ``default``."""
