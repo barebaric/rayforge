@@ -22,8 +22,10 @@ from raygeo.geo import Geometry
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.step import Step
+from rayforge.core.step_target import StepTarget
 from rayforge.core.workflow import WorkflowByStep
 from rayforge.core.workpiece import WorkPiece
+from rayforge.doceditor.step_cmd import StepCmd
 from rayforge.doceditor.tree.document_tree import DocumentTree
 from rayforge.doceditor.tree.drag_drop import drag_payload
 from rayforge.doceditor.tree.sidebar import Sidebar
@@ -1899,3 +1901,97 @@ def test_a_dropped_group_lands_where_the_drop_named():
         assert item is not None, uid
         names.append(item.name)
     assert names == ["A", "G", "B", "C"]
+
+
+@pytest.mark.ui
+def test_a_part_run_by_another_step_still_joins_this_step():
+    """A part another step runs can still be added to a second step.
+
+    Coverage must be the step's own: a workflow that already runs a
+    part must not make the part look assigned to every step in it.
+    """
+    tree, doc, _source, target = _make_two_step_tree()
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.target_assignment_requested)
+        part_row = tree.find_row(doc.all_workpieces[0].uid)
+        step_row = tree.find_row(target.uid)
+        assert part_row is not None and step_row is not None
+
+        assert _drop(tree, part_row, step_row) is True
+
+        assert events == [
+            {
+                "workflow": doc.workflows[0],
+                "step": target,
+                "target_uid": part_row.spec.uid,
+            }
+        ]
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_a_part_inside_a_targeted_group_cannot_be_added_again():
+    """A part the step already runs through its group is refused."""
+    doc = Doc()
+    group = Group("G")
+    doc.add_child(group)
+    part = WorkPiece("A")
+    group.add_child(part)
+    step = Step(typelabel="Contour", name="S")
+    doc.workflows[0].add_step(step)
+    step.set_targets([StepTarget(group.uid)])
+    tree = DocumentTree()
+    tree.set_doc(doc)
+    window = _mapped_tree(tree)
+    try:
+        events = _captured(tree.target_assignment_requested)
+        tree.expand(group.uid)
+        part_row = tree.find_row(part.uid)
+        step_row = tree.find_row(step.uid)
+        assert part_row is not None and step_row is not None
+
+        assert _drop(tree, part_row, step_row) is False
+        assert events == []
+    finally:
+        window.destroy()
+
+
+@pytest.mark.ui
+def test_moving_a_scoped_target_to_another_step_keeps_its_scope():
+    """A scoped target keeps the source layer it runs when it moves."""
+    doc = Doc()
+    workflow = doc.workflows[0]
+    inside = Step(typelabel="Contour", name="Inside")
+    outside = Step(typelabel="Contour", name="Outside")
+    workflow.add_step(inside)
+    workflow.add_step(outside)
+    inside.set_targets([StepTarget("block", ("INSIDE",))])
+    outside.set_targets([StepTarget("other", ("OUTSIDE",))])
+
+    editor = MagicMock()
+    editor.doc = doc
+    editor.history_manager = doc.history_manager
+    editor.step = StepCmd(editor)
+    sidebar = Sidebar(editor)
+    sidebar.set_doc(doc)
+
+    sidebar._on_target_move_requested(
+        None,
+        target_uid="block",
+        source_step_uid=inside.uid,
+        target_step_uid=outside.uid,
+        before_target_uid="other",
+    )
+
+    assert outside.targets == [
+        StepTarget("block", ("INSIDE",)),
+        StepTarget("other", ("OUTSIDE",)),
+    ]
+    assert inside.targets == []
+
+    doc.history_manager.undo()
+
+    assert inside.targets == [StepTarget("block", ("INSIDE",))]
+    assert outside.targets == [StepTarget("other", ("OUTSIDE",))]

@@ -117,7 +117,7 @@ class ItemAssembler:
                 )
             )
         order = cls._resolve_run_order(run_order, items)
-        return WorkflowPlan(steps=cls._ordered(steps, order), run_order=order)
+        return WorkflowPlan(steps=cls._ordered(steps), run_order=order)
 
     @staticmethod
     def _resolve_run_order(
@@ -157,7 +157,7 @@ class ItemAssembler:
                 yield from ItemAssembler._walk_items(item.children)
 
     @staticmethod
-    def _ordered(steps: list[LayerStep], order: RunOrder) -> list[LayerStep]:
+    def _ordered(steps: list[LayerStep]) -> list[LayerStep]:
         """Engraving first, then the cutting layers, in import order.
 
         The order holds inside every part as well as across the whole
@@ -285,12 +285,12 @@ class ItemAssembler:
                          does not recolor the ones that stay visible.
 
         Returns:
-            A (items, source_layers) tuple. items is the list of
-            WorkPieces ready for insertion into the document; it holds
-            one Group instead when the spec asks to group the imported
-            layers. May be empty if layout_plan is empty.
-            source_layers carries the per-source-layer metadata in
-            import order.
+            A (items, source_layers) tuple. items holds the file's
+            top-level nodes ready for insertion into the document; a
+            group there is one the file states, because the importer
+            adds no group of its own. May be empty if layout_plan is
+            empty. source_layers carries the per-source-layer metadata
+            in import order.
 
         Frame of Reference:
         ------------------
@@ -488,7 +488,9 @@ class ItemAssembler:
         layer steps, and the scope keeps each step to its own geometry.
         Descending to the child parts would lose the block as the unit of
         ordering, which is what makes a part finish before the next one
-        starts.
+        starts. The importer adds no group of its own, so a top-level
+        group is a unit the file states and the one a part-by-part plan
+        should finish.
         """
         infos: list[SourceLayerInfo] = []
         for layer_id in layer_order:

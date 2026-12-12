@@ -4,9 +4,13 @@ from .node import NodeRow
 
 
 def _runs_in(step, uid: str) -> bool:
-    """Whether the step runs the part, directly or through a group."""
-    workflow = step.workflow
-    return workflow is not None and workflow.covers_workpiece(uid)
+    """Whether the step runs the part, directly or through a group.
+
+    Coverage is the step's own, not the workflow's: a part another step
+    of the same workflow runs can still be added to this one, which is
+    how one part gets several operations.
+    """
+    return uid in {part.uid for part in step.target_workpieces()}
 
 
 class WorkPieceNode(NodeRow):
