@@ -1,0 +1,55 @@
+api_version: 1
+device:
+  name: Atomstack A5 Pro+
+  vendor: Atomstack
+  model: A5 Pro+
+  description: 5.5 W diode laser engraver with 410 x 400 mm nominal work area and GRBL USB serial
+    controller
+  notes: |
+    Validated on one A5 Pro+ with firmware 1.1.2021122901 (MACHINE:X7 ZX).
+    Homing was disabled on the tested unit. Establish a safe work origin manually
+    and verify the complete beam-off path, including raster overscan, before
+    enabling the laser. Do not assume that machine coordinates remain accurate
+    after manual movement or reset. Full travel, homing, rotary and arc moves
+    were not validated. Cancellation recovery required manual intervention
+    in one test.
+machine:
+  driver: GrblSerialDriver
+  driver_args:
+    baudrate: '115200'
+    poll_status_while_running: false
+    deadlock_detection: false
+    rx_buffer_size_override: 0
+  gcode_precision: 3
+  supports_arcs: false
+  supports_curves: false
+  axis_extents:
+  - 410.0
+  - 400.0
+  soft_limits_enabled: false
+  origin: bottom_left
+  panel_orientation: native
+  has_z: false
+  max_travel_speed: 3000
+  max_cut_speed: 1000
+  acceleration: 1000
+  home_on_start: false
+  single_axis_homing_enabled: false
+  rotary_enabled_default: false
+  unit_system: metric
+  heads:
+  - name: Atomstack 5.5W Diode
+    tool_number: 0
+    laser_type: diode
+    max_power: 1000
+    wavelength_nm: 445
+    max_power_watts: 5.5
+    frame_power_percent: 0.0
+    focus_power_percent: 0.0
+    frame_speed: 600
+    frame_repeat_count: 1
+    frame_corner_pause: 0
+    spot_size_mm:
+    - 0.08
+    - 0.15
+    pointer_offset_enabled: false
