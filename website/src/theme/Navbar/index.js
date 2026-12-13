@@ -7,7 +7,7 @@ function FloatingSocialLinks() {
     <div className={styles.floatingLinks}>
       <a
         className={styles.floatingLink}
-        href="https://github.com/barebaric/rayforge"
+        href="https://github.com/rayforge-org/rayforge"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Rayforge on GitHub"

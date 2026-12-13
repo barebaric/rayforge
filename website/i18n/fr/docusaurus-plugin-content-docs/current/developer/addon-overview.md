@@ -7,7 +7,7 @@ logique personnalisée sans modifier le code source principal.
 ## Démarrage rapide
 
 La façon la plus rapide de commencer est d'utiliser le modèle officiel
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template). Forkez ou
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template). Forkez ou
 clonez-le, renommez le répertoire et mettez à jour les métadonnées pour correspondre à votre
 extension.
 

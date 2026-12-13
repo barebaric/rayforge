@@ -125,4 +125,4 @@ preajustes de operación de Rayforge para guardar tus configuraciones probadas p
 ---
 
 _¿Tienes tus propios consejos y trucos de Rayforge? ¡Compártelos con la comunidad en
-[GitHub Discussions](https://github.com/barebaric/rayforge/discussions)!_
+[GitHub Discussions](https://github.com/rayforge-org/rayforge/discussions)!_

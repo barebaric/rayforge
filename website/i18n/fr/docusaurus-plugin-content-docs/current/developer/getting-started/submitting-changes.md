@@ -113,7 +113,7 @@ changements devraient être divisés en morceaux plus petits et logiques.
 <!-- prettier-ignore-start -->
 :::tip[Discutez d'abord]
 Pour les changements majeurs, ouvrez d'abord un
-[ticket](https://github.com/barebaric/rayforge/issues) pour discuter de votre approche avant
+[ticket](https://github.com/rayforge-org/rayforge/issues) pour discuter de votre approche avant
 d'investir beaucoup de temps.
 :::
 <!-- prettier-ignore-end -->

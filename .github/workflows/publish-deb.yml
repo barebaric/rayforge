@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   lint-test:
-    if: github.repository == 'barebaric/rayforge'
+    if: github.repository == 'rayforge-org/rayforge'
     uses: ./.github/workflows/lint-test.yml
 
   publish-to-ppa:
@@ -35,7 +35,7 @@ jobs:
           - { name: "Ubuntu 24.04", codename: "noble", runner: "ubuntu-24.04" }
     runs-on: ${{ matrix.distro.runner }}
     container:
-      image: ghcr.io/barebaric/rayforge-ci:55cd9b91e4f01e2f372497c27f761dfd1df3eb24
+      image: ghcr.io/rayforge-org/rayforge-ci:55cd9b91e4f01e2f372497c27f761dfd1df3eb24
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -72,7 +72,7 @@ jobs:
 
       - name: Import GPG key
         # Run on tags OR main branch push
-        if: github.repository == 'barebaric/rayforge' && github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main')
+        if: github.repository == 'rayforge-org/rayforge' && github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main')
         env:
           GPG_PASSPHRASE: ${{ secrets.PPA_GPG_PASSPHRASE }}
           GPG_PRIVATE_KEY: ${{ secrets.PPA_GPG_PRIVATE_KEY }}
@@ -162,7 +162,7 @@ jobs:
       - name: Sign source package
         id: sign_source_package
         # Trigger on tags OR main branch push
-        if: github.repository == 'barebaric/rayforge' && github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main')
+        if: github.repository == 'rayforge-org/rayforge' && github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main')
         env:
           GPG_PASSPHRASE: ${{ secrets.PPA_GPG_PASSPHRASE }}
           KEY_ID: ${{ env.KEY_ID }}
@@ -187,7 +187,7 @@ jobs:
 
       - name: Upload to PPA
         # Trigger on tags OR main branch push
-        if: github.repository == 'barebaric/rayforge' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
+        if: github.repository == 'rayforge-org/rayforge' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
         run: |
           CHANGES_FILE=${{ steps.sign_source_package.outputs.changes_file_path }}
           echo "Uploading $CHANGES_FILE to PPA..."
@@ -197,7 +197,7 @@ jobs:
     name: Attach .deb to GitHub Release
     needs: [publish-to-ppa]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') && github.repository == 'barebaric/rayforge'
+    if: startsWith(github.ref, 'refs/tags/') && github.repository == 'rayforge-org/rayforge'
     permissions:
       contents: write
     steps:

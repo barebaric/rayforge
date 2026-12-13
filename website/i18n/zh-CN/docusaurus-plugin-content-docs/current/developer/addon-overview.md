@@ -6,7 +6,7 @@ Rayforge 使用基于 [pluggy](https://pluggy.readthedocs.io/)
 ## 快速入门
 
 最快的入门方式是使用官方的
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template)。复刻或克隆它，重命名目录，并更新元数据以匹配您的插件。
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template)。复刻或克隆它，重命名目录，并更新元数据以匹配您的插件。
 
 ## 插件的工作原理
 

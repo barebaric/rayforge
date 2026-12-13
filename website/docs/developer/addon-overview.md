@@ -13,7 +13,7 @@ codebase.
 ## Quick Start
 
 The fastest way to get started is with the official
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template). Fork or clone it,
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template). Fork or clone it,
 rename the directory, and update the metadata to match your addon.
 
 ## How Addons Work

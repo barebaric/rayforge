@@ -126,4 +126,4 @@ une utilisation future.
 ---
 
 _Vous avez vos propres astuces et conseils Rayforge ? Partagez-les avec la communauté sur
-[GitHub Discussions](https://github.com/barebaric/rayforge/discussions) !_
+[GitHub Discussions](https://github.com/rayforge-org/rayforge/discussions) !_

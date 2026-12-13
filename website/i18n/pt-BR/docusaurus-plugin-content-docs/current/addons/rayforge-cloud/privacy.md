@@ -47,7 +47,7 @@ atual; se você ativar **Incluir projeto atual**, o arquivo do projeto é adicio
 O arquivo de depuração é armazenado no servidor do Rayforge Cloud e vinculado na issue.
 
 Os relatórios são publicados como issues do GitHub no
-[repositório do Rayforge](https://github.com/barebaric/rayforge/issues), então tudo o que você
+[repositório do Rayforge](https://github.com/rayforge-org/rayforge/issues), então tudo o que você
 incluir na descrição ou no despejo se torna público.
 
 ## Como os dados são usados
@@ -67,7 +67,7 @@ não os usa para publicidade.
 
 Você pode parar de usar os serviços a qualquer momento e desativar o addon em **Configurações -
 Addons**. Um addon desativado deixa de enviar requisições. Você pode solicitar a exclusão de um
-relatório pelo [repositório do Rayforge](https://github.com/barebaric/rayforge/issues).
+relatório pelo [repositório do Rayforge](https://github.com/rayforge-org/rayforge/issues).
 
 ## Alterações
 

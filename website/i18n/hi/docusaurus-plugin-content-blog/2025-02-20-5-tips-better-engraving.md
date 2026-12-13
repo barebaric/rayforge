@@ -114,4 +114,4 @@ G0 Z{focus_height} ; Move to focus height
 ---
 
 _क्या आपके अपने Rayforge सुझाव और युक्तियाँ हैं? उन्हें
-[GitHub Discussions](https://github.com/barebaric/rayforge/discussions) पर समुदाय के साथ साझा करें!_
+[GitHub Discussions](https://github.com/rayforge-org/rayforge/discussions) पर समुदाय के साथ साझा करें!_

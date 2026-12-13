@@ -49,7 +49,7 @@ actuel**, le fichier du projet est ajouté au vidage.
 L'archive de débogage est stockée sur le serveur Rayforge Cloud et liée depuis le ticket.
 
 Les signalements sont publiés comme tickets GitHub dans le
-[dépôt Rayforge](https://github.com/barebaric/rayforge/issues) ; tout ce que vous incluez dans la
+[dépôt Rayforge](https://github.com/rayforge-org/rayforge/issues) ; tout ce que vous incluez dans la
 description ou le vidage devient donc public.
 
 ## Utilisation des données
@@ -70,7 +70,7 @@ données personnelles et ne les utilise pas à des fins publicitaires.
 Vous pouvez cesser d'utiliser les services à tout moment et désactiver l'extension dans
 **Paramètres - Extensions**. Une extension désactivée n'envoie plus de requêtes. Vous pouvez
 demander la suppression d'un signalement via le
-[dépôt Rayforge](https://github.com/barebaric/rayforge/issues).
+[dépôt Rayforge](https://github.com/rayforge-org/rayforge/issues).
 
 ## Modifications
 

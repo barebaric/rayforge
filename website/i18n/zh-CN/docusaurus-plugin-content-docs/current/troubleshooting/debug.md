@@ -19,7 +19,7 @@
 
 #### 2. 创建 GitHub Issue
 
-转到我们的 [GitHub Issues 页面](https://github.com/barebaric/rayforge/issues/new/choose)
+转到我们的 [GitHub Issues 页面](https://github.com/rayforge-org/rayforge/issues/new/choose)
 并创建新 issue。请提供清晰的标题和详细的问题描述：
 
 - **您做了什么？**（例如，"我在启动应用程序后尝试连接到我的激光。"）

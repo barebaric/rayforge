@@ -161,4 +161,4 @@ Rayforge SVG, DXF, CorelDRAW (.cdr), PDF, Ruida (.rd), और रास्टर
 ---
 
 **सहायता चाहिए?** [समस्या निवारण](../troubleshooting/connection.md) खंड देखें या
-[GitHub Issues](https://github.com/barebaric/rayforge/issues) पृष्ठ पर जाएँ.
+[GitHub Issues](https://github.com/rayforge-org/rayforge/issues) पृष्ठ पर जाएँ.

@@ -49,7 +49,7 @@ El archivo de depuración se almacena en el servidor de Rayforge Cloud y se enla
 incidencia.
 
 Los informes de errores se publican como incidencias de GitHub en el
-[repositorio de Rayforge](https://github.com/barebaric/rayforge/issues), por lo que todo lo que
+[repositorio de Rayforge](https://github.com/rayforge-org/rayforge/issues), por lo que todo lo que
 incluyas en la descripción o en el volcado de depuración se hace público.
 
 ## Cómo se utilizan los datos
@@ -70,7 +70,7 @@ personales ni los utiliza para publicidad.
 Puedes dejar de utilizar los servicios en cualquier momento y desactivar el complemento en
 **Ajustes - Complementos**. Un complemento desactivado deja de enviar solicitudes. Puedes solicitar
 la eliminación de un informe de error a través del
-[repositorio de Rayforge](https://github.com/barebaric/rayforge/issues).
+[repositorio de Rayforge](https://github.com/rayforge-org/rayforge/issues).
 
 ## Cambios
 

@@ -98,4 +98,4 @@ Confira a [documentação de Perfis de Máquina](/docs/machine/general) para mai
 ---
 
 _Tem uma configuração multi-laser? Adoraríamos ouvir sobre sua experiência! Compartilhe seus
-projetos e feedback no [GitHub](https://github.com/barebaric/rayforge)._
+projetos e feedback no [GitHub](https://github.com/rayforge-org/rayforge)._

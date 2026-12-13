@@ -97,4 +97,4 @@ Check out the [Machine Profiles documentation](/docs/machine/general) for more d
 ---
 
 _Have a multi-laser setup? We'd love to hear about your experience! Share your projects and feedback
-on [GitHub](https://github.com/barebaric/rayforge)._
+on [GitHub](https://github.com/rayforge-org/rayforge)._

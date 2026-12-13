@@ -121,4 +121,4 @@ tested settings for future use.
 ---
 
 _Have your own Rayforge tips and tricks? Share them with the community on
-[GitHub Discussions](https://github.com/barebaric/rayforge/discussions)!_
+[GitHub Discussions](https://github.com/rayforge-org/rayforge/discussions)!_

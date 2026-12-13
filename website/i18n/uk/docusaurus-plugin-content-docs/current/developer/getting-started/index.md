@@ -4,7 +4,7 @@
 
 ## Форкніть репозиторій
 
-Зробіть форк [репозиторію Rayforge](https://github.com/barebaric/rayforge) на GitHub, щоб створити
+Зробіть форк [репозиторію Rayforge](https://github.com/rayforge-org/rayforge) на GitHub, щоб створити
 власну копію, де ви можете вносити зміни.
 
 ## Клонуйте ваш форк
@@ -19,7 +19,7 @@ cd rayforge
 Додайте оригінальний репозиторій як upstream remote щоб відстежувати зміни:
 
 ```bash
-git remote add upstream https://github.com/barebaric/rayforge.git
+git remote add upstream https://github.com/rayforge-org/rayforge.git
 ```
 
 ## Перевірте репозиторій

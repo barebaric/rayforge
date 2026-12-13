@@ -99,4 +99,4 @@ Schau dir die [Maschinenprofile-Dokumentation](/docs/machine/general) für weite
 ---
 
 _Hast du ein Multi-Laser-Setup? Wir würden gerne von deiner Erfahrung hören! Teile deine Projekte
-und dein Feedback auf [GitHub](https://github.com/barebaric/rayforge)._
+und dein Feedback auf [GitHub](https://github.com/rayforge-org/rayforge)._

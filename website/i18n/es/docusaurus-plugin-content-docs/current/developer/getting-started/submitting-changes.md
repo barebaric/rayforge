@@ -112,7 +112,7 @@ en piezas más pequeñas y lógicas.
 <!-- prettier-ignore-start -->
 :::tip[Discute Primero]
 Para cambios importantes, abre un
-[issue](https://github.com/barebaric/rayforge/issues) primero para discutir tu enfoque antes de
+[issue](https://github.com/rayforge-org/rayforge/issues) primero para discutir tu enfoque antes de
 invertir tiempo significativo.
 :::
 <!-- prettier-ignore-end -->

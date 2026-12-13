@@ -144,10 +144,10 @@ froqstar, old-man-and-the-seam, pghpete, Derek McTavish, starlynx.dev, and six a
 ## Download Rayforge 1.13
 
 - [Website](https://rayforge.org/)
-- [GitHub Releases](https://github.com/barebaric/rayforge/releases)
+- [GitHub Releases](https://github.com/rayforge-org/rayforge/releases)
 
 ## Join the Community
 
 - [Discord](https://discord.gg/sTHNdTtpQJ)
-- [GitHub Discussions](https://github.com/barebaric/rayforge/discussions)
+- [GitHub Discussions](https://github.com/rayforge-org/rayforge/discussions)
 - [Patreon](https://www.patreon.com/c/knipknap)

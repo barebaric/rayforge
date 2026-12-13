@@ -47,8 +47,8 @@ Rayforge 包括高质量图像描摹、移动时间优化、路径平滑和光�
 
 Rayforge 是开源的，由社区驱动。我们欢迎各种形式的贡献：
 
-- 在 [GitHub Issues](https://github.com/barebaric/rayforge/issues) 上报告错误和请求功能
-- 通过 [pull requests](https://github.com/barebaric/rayforge/pulls) 贡献代码
+- 在 [GitHub Issues](https://github.com/rayforge-org/rayforge/issues) 上报告错误和请求功能
+- 通过 [pull requests](https://github.com/rayforge-org/rayforge/pulls) 贡献代码
 - 改进文档
 - 分享您的项目和经验
 

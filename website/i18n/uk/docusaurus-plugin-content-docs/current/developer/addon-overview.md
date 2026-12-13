@@ -7,7 +7,7 @@ Rayforge використовує систему аддонів на основ�
 ## Швидкий старт
 
 Найшвидший спосіб почати — використати офіційний
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template). Зробіть форк або
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template). Зробіть форк або
 клонуйте його, перейменуйте директорію та оновіть метадані відповідно до вашого аддону.
 
 ## Як працюють аддони

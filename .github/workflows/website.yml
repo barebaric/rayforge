@@ -155,17 +155,17 @@ jobs:
           retention-days: 7
 
       - name: Configure SSH
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'barebaric/rayforge'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'rayforge-org/rayforge'
         uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.WEBSITE_DEPLOY_KEY }}
 
       - name: Add github.com to known_hosts
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'barebaric/rayforge'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'rayforge-org/rayforge'
         run: ssh-keyscan github.com >> ~/.ssh/known_hosts
 
       - name: Deploy Website
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'barebaric/rayforge'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'rayforge-org/rayforge'
         env:
           DEPLOY_VERSION: ${{ needs.version.outputs.version }}
           DEPLOY_REPO_URL: git@github.com:barebaric/rayforge-website.git

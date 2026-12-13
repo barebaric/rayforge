@@ -39,7 +39,7 @@ Rayforge 版本以及对话框中显示的调试转储。调试转储包含应�
 调试归档存储在 Rayforge Cloud 服务器上，并在问题中提供链接。
 
 问题报告会作为 GitHub issue 发布在
-[Rayforge 仓库](https://github.com/barebaric/rayforge/issues)中，因此你在描述
+[Rayforge 仓库](https://github.com/rayforge-org/rayforge/issues)中，因此你在描述
 或调试转储中包含的任何内容都会公开。
 
 ## 数据的使用方式
@@ -57,7 +57,7 @@ Rayforge 版本以及对话框中显示的调试转储。调试转储包含应�
 
 你可以随时停止使用这些服务，并在 **设置 - 插件** 中禁用该插件。禁用后，插件
 不会再发送请求。你可以通过
-[Rayforge 仓库](https://github.com/barebaric/rayforge/issues)申请删除问题报告。
+[Rayforge 仓库](https://github.com/rayforge-org/rayforge/issues)申请删除问题报告。
 
 ## 变更
 

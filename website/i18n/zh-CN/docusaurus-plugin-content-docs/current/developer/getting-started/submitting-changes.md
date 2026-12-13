@@ -105,7 +105,7 @@ request 将被关闭，以尊重维护者的时间。
 
 <!-- prettier-ignore-start -->
 :::tip[先讨论]
-对于重大更改，请先开 [issue](https://github.com/barebaric/rayforge/issues)
+对于重大更改，请先开 [issue](https://github.com/rayforge-org/rayforge/issues)
 讨论您的方法，然后再投入大量时间。
 :::
 <!-- prettier-ignore-end -->

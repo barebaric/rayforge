@@ -23,7 +23,7 @@ da sessão em que o problema ocorreu.
 
 #### 2. Criar uma Issue no GitHub
 
-Vá para nossa [página de GitHub Issues](https://github.com/barebaric/rayforge/issues/new/choose) e
+Vá para nossa [página de GitHub Issues](https://github.com/rayforge-org/rayforge/issues/new/choose) e
 crie uma nova issue. Por favor forneça um título claro e uma descrição detalhada do problema:
 
 - **O que você fez?** (ex: "Tentei conectar ao meu laser após iniciar o app.")

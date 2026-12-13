@@ -48,7 +48,7 @@ Projektdatei hinzugefügt.
 Der Debug-Archiv wird auf dem Rayforge-Cloud-Server gespeichert und im Issue verlinkt.
 
 Fehlerberichte werden als GitHub-Issues im
-[Rayforge-Repository](https://github.com/barebaric/rayforge/issues) veröffentlicht. Alles, was du in
+[Rayforge-Repository](https://github.com/rayforge-org/rayforge/issues) veröffentlicht. Alles, was du in
 die Beschreibung oder den Debug-Dump aufnimmst, wird damit öffentlich.
 
 ## Wie die Daten verwendet werden
@@ -68,7 +68,7 @@ Cloud verkauft keine personenbezogenen Daten und verwendet sie nicht für Werbun
 
 Du kannst die Dienste jederzeit nicht mehr verwenden und das Addon unter **Einstellungen – Addons**
 deaktivieren. Ein deaktiviertes Addon stellt keine Anfragen mehr. Die Löschung eines Fehlerberichts
-kannst du über das [Rayforge-Repository](https://github.com/barebaric/rayforge/issues) anfragen.
+kannst du über das [Rayforge-Repository](https://github.com/rayforge-org/rayforge/issues) anfragen.
 
 ## Änderungen
 

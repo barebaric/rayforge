@@ -3,7 +3,7 @@
 Thank you for your interest in contributing!
 
 - **Bugs and feature ideas:** open a
-  [GitHub issue](https://github.com/barebaric/rayforge/issues/new/choose).
+  [GitHub issue](https://github.com/rayforge-org/rayforge/issues/new/choose).
 - **Code changes:** read the
   [developer documentation](https://rayforge.org/docs/developer/getting-started)
   to learn how to build, test, and lint your changes.

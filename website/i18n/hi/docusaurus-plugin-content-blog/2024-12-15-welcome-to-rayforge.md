@@ -58,8 +58,8 @@ Rayforge आज़माने के लिए तैयार? शुरुआ
 
 Rayforge ओपन-सोर्स और समुदाय-संचालित है. हम सभी प्रकार के योगदानों का स्वागत करते हैं:
 
-- [GitHub Issues](https://github.com/barebaric/rayforge/issues) पर बग रिपोर्ट करें और सुविधाएँ माँगें
-- [पुल अनुरोधों](https://github.com/barebaric/rayforge/pulls) द्वारा कोड योगदान दें
+- [GitHub Issues](https://github.com/rayforge-org/rayforge/issues) पर बग रिपोर्ट करें और सुविधाएँ माँगें
+- [पुल अनुरोधों](https://github.com/rayforge-org/rayforge/pulls) द्वारा कोड योगदान दें
 - दस्तावेज़ीकरण सुधारें
 - अपनी परियोजनाएँ और अनुभव साझा करें
 

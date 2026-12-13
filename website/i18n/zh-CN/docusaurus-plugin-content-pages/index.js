@@ -71,7 +71,7 @@ function HeroSection() {
               <span>免费下载</span>
             </Link>
             <a
-              href="https://github.com/barebaric/rayforge"
+              href="https://github.com/rayforge-org/rayforge"
               className={styles.buttonOutline}
               target="_blank"
               rel="noopener noreferrer"

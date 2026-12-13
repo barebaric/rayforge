@@ -62,8 +62,8 @@ eine andere Linux-Distribution über Snap oder Windows verwendest – wir haben 
 Rayforge ist Open-Source und Community-getrieben. Wir begrüßen Beiträge aller Art:
 
 - Melde Fehler und fordere Funktionen auf
-  [GitHub Issues](https://github.com/barebaric/rayforge/issues)
-- Trage Code über [Pull Requests](https://github.com/barebaric/rayforge/pulls) bei
+  [GitHub Issues](https://github.com/rayforge-org/rayforge/issues)
+- Trage Code über [Pull Requests](https://github.com/rayforge-org/rayforge/pulls) bei
 - Verbessere die Dokumentation
 - Teile deine Projekte und Erfahrungen
 

@@ -23,7 +23,7 @@ das Protokoll der Sitzung auswählen kannst, in der das Problem auftrat.
 
 #### 2. Ein GitHub-Issue erstellen
 
-Gehe zu unserer [GitHub-Issues-Seite](https://github.com/barebaric/rayforge/issues/new/choose) und
+Gehe zu unserer [GitHub-Issues-Seite](https://github.com/rayforge-org/rayforge/issues/new/choose) und
 erstelle ein neues Issue. Bitte gib einen klaren Titel und eine detaillierte Beschreibung des
 Problems:
 

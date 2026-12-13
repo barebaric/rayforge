@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   lint-test:
-    if: github.repository == 'barebaric/rayforge'
+    if: github.repository == 'rayforge-org/rayforge'
     uses: ./.github/workflows/lint-test.yml
 
   build-publish-snap:
@@ -102,7 +102,7 @@ jobs:
       - name: Determine release channel
         id: release_info
         if: |
-          github.repository == 'barebaric/rayforge' &&
+          github.repository == 'rayforge-org/rayforge' &&
           github.event_name == 'push' &&
           (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         shell: bash

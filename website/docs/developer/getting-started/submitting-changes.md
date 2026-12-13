@@ -117,7 +117,7 @@ logical pieces.
 <!-- prettier-ignore-start -->
 :::tip[Discuss First]
 For major changes, open an
-[issue](https://github.com/barebaric/rayforge/issues) first to discuss your approach before
+[issue](https://github.com/rayforge-org/rayforge/issues) first to discuss your approach before
 investing significant time.
 :::
 <!-- prettier-ignore-end -->

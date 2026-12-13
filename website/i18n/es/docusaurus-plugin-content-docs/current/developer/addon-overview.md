@@ -7,7 +7,7 @@ personalizada sin modificar el código base principal.
 ## Inicio Rápido
 
 La forma más rápida de comenzar es con la plantilla oficial
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template). Haz un fork o
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template). Haz un fork o
 clónala, renombra el directorio y actualiza los metadatos para que coincidan con tu addon.
 
 ## Cómo Funcionan los Addons

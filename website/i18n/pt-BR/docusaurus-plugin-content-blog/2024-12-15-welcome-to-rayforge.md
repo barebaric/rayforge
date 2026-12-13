@@ -61,8 +61,8 @@ outra distribuição Linux via Snap, ou Windows, nós cobrimos você.
 O Rayforge é de código aberto e impulsionado pela comunidade. Agradecemos contribuições de todos os
 tipos:
 
-- Reporte bugs e solicite recursos no [GitHub Issues](https://github.com/barebaric/rayforge/issues)
-- Contribua com código via [pull requests](https://github.com/barebaric/rayforge/pulls)
+- Reporte bugs e solicite recursos no [GitHub Issues](https://github.com/rayforge-org/rayforge/issues)
+- Contribua com código via [pull requests](https://github.com/rayforge-org/rayforge/pulls)
 - Melhore a documentação
 - Compartilhe seus projetos e experiências
 

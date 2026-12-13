@@ -115,7 +115,7 @@ git rebase upstream/main
 <!-- prettier-ignore-start -->
 :::tip[पहले चर्चा करें]
 बड़े बदलावों के लिए, महत्वपूर्ण समय लगाने से पहले अपना दृष्टिकोण चर्चा करने के लिए
-पहले एक [समस्या](https://github.com/barebaric/rayforge/issues) खोलें.
+पहले एक [समस्या](https://github.com/rayforge-org/rayforge/issues) खोलें.
 :::
 <!-- prettier-ignore-end -->
 

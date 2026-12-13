@@ -12,7 +12,7 @@ Rayforge [pluggy](https://pluggy.readthedocs.io/) पर आधारित ए�
 ## त्वरित प्रारंभ
 
 शुरुआत करने का सबसे तेज़ तरीका आधिकारिक
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template) है. उसे फ़ोर्क या क्लोन
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template) है. उसे फ़ोर्क या क्लोन
 करें, निर्देशिका का नाम बदलें, और मेटाडेटा को अपने ऐड-ऑन से मेल खाने के लिए अपडेट करें.
 
 ## ऐड-ऑन कैसे काम करते हैं

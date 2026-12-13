@@ -623,7 +623,7 @@ export default function Devices() {
                   ),
                   ghIssues: (
                     <a
-                      href="https://github.com/barebaric/rayforge/issues/new"
+                      href="https://github.com/rayforge-org/rayforge/issues/new"
                       target="_blank"
                       rel="noopener noreferrer"
                     >

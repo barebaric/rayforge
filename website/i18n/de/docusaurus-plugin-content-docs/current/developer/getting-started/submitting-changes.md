@@ -113,7 +113,7 @@ kleinere, logische Teile zerlegt werden.
 <!-- prettier-ignore-start -->
 :::tip[Erst besprechen]
 Für größere Änderungen öffne zuerst ein
-[Issue](https://github.com/barebaric/rayforge/issues), um deinen Ansatz zu besprechen, bevor du
+[Issue](https://github.com/rayforge-org/rayforge/issues), um deinen Ansatz zu besprechen, bevor du
 erhebliche Zeit investierst.
 :::
 <!-- prettier-ignore-end -->

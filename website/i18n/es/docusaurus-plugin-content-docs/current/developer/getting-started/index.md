@@ -4,7 +4,7 @@ Esta guía cubre cómo obtener el código fuente de Rayforge para desarrollo.
 
 ## Hacer Fork del Repositorio
 
-Haz fork del [repositorio Rayforge](https://github.com/barebaric/rayforge) en GitHub para crear tu
+Haz fork del [repositorio Rayforge](https://github.com/rayforge-org/rayforge) en GitHub para crear tu
 propia copia donde puedas hacer cambios.
 
 ## Clonar Tu Fork
@@ -19,7 +19,7 @@ cd rayforge
 Añade el repositorio original como un remote upstream para mantener seguimiento de cambios:
 
 ```bash
-git remote add upstream https://github.com/barebaric/rayforge.git
+git remote add upstream https://github.com/rayforge-org/rayforge.git
 ```
 
 ## Verificar el Repositorio

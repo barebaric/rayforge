@@ -44,7 +44,7 @@ jobs:
           context: .github/images/ci-ubuntu
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
-            ghcr.io/barebaric/rayforge-ci:latest
-            ghcr.io/barebaric/rayforge-ci:${{ github.sha }}
+            ghcr.io/rayforge-org/rayforge-ci:latest
+            ghcr.io/rayforge-org/rayforge-ci:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

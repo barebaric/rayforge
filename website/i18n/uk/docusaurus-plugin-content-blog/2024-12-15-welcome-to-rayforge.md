@@ -61,8 +61,8 @@ Rayforge - це відкрите програмне забезпечення, к
 роду:
 
 - Повідомляйте про помилки та запитуйте функції на
-  [GitHub Issues](https://github.com/barebaric/rayforge/issues)
-- Вносьте код через [pull requests](https://github.com/barebaric/rayforge/pulls)
+  [GitHub Issues](https://github.com/rayforge-org/rayforge/issues)
+- Вносьте код через [pull requests](https://github.com/rayforge-org/rayforge/pulls)
 - Покращуйте документацію
 - Діліться вашими проектами та досвідом
 

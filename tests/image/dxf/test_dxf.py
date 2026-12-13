@@ -1029,7 +1029,7 @@ class TestQCADBlockFixtures:
     """Regression coverage for a real 17-part QCAD drawing.
 
     The fixtures are MIT-licensed files shared by their author in
-    https://github.com/barebaric/rayforge/pull/839#issuecomment-7259756495.
+    https://github.com/rayforge-org/rayforge/pull/839#issuecomment-7259756495.
     Both are R15 exports with 17 blocks and one INSERT each. The "mtext"
     file names the parts with MTEXT inside the blocks; in the other file
     those names are exploded into polylines. Both encodings must produce

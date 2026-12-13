@@ -7,7 +7,7 @@ integrieren kannst, ohne den Kerncode zu ändern.
 ## Schnellstart
 
 Der schnellste Weg zum Einstieg ist das offizielle
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template). Forke oder klone
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template). Forke oder klone
 es, benenne das Verzeichnis um und aktualisiere die Metadaten entsprechend deinem Addon.
 
 ## Wie Addons funktionieren

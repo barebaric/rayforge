@@ -16,8 +16,8 @@ classifiers = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/barebaric/rayforge"
-"Bug Tracker" = "https://github.com/barebaric/rayforge/issues"
+"Homepage" = "https://github.com/rayforge-org/rayforge"
+"Bug Tracker" = "https://github.com/rayforge-org/rayforge/issues"
 
 [project.gui-scripts]
 rayforge = "rayforge.app:main"

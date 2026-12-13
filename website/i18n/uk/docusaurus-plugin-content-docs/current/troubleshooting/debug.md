@@ -22,7 +22,7 @@
 
 #### 2. Створіть GitHub Issue
 
-Перейдіть на нашу [сторінку GitHub Issues](https://github.com/barebaric/rayforge/issues/new/choose)
+Перейдіть на нашу [сторінку GitHub Issues](https://github.com/rayforge-org/rayforge/issues/new/choose)
 і створіть нове issue. Будь ласка, надайте чітку назву та детальний опис проблеми:
 
 - **Що ви робили?** (наприклад, "Я спробував підключитися до мого лазера після запуску програми.")

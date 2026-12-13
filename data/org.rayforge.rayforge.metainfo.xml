@@ -6,9 +6,9 @@
   </developer>
   <content_rating type="oars-1.1" />
   <url type="homepage">https://rayforge.org</url>
-  <url type="bugtracker">https://github.com/barebaric/rayforge/issues</url>
-  <url type="help">https://github.com/barebaric/rayforge/discussions</url>
-  <url type="vcs-browser">https://github.com/barebaric/rayforge</url>
+  <url type="bugtracker">https://github.com/rayforge-org/rayforge/issues</url>
+  <url type="help">https://github.com/rayforge-org/rayforge/discussions</url>
+  <url type="vcs-browser">https://github.com/rayforge-org/rayforge</url>
   
   <name>Rayforge</name>
   <summary>A desktop application for laser cutting and engraving</summary>
@@ -79,7 +79,7 @@
     <display_length compare="ge">768</display_length>
   </recommends>
 
-  <icon type="remote">https://raw.githubusercontent.com/barebaric/rayforge/refs/heads/main/rayforge/resources/icons/org.rayforge.rayforge.svg</icon>
+  <icon type="remote">https://raw.githubusercontent.com/rayforge-org/rayforge/refs/heads/main/rayforge/resources/icons/org.rayforge.rayforge.svg</icon>
 
   <branding>
     <color type="primary" scheme_preference="light">#efb0a1</color>
@@ -89,7 +89,7 @@
   <screenshots>
     <screenshot type="default">
       <caption>The main window of Rayforge.</caption>
-      <image type="source" width="2522" height="1772">https://raw.githubusercontent.com/barebaric/rayforge/main/website/static/screenshots/main-standard.webp</image>
+      <image type="source" width="2522" height="1772">https://raw.githubusercontent.com/rayforge-org/rayforge/main/website/static/screenshots/main-standard.webp</image>
     </screenshot>
   </screenshots>
 

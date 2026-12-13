@@ -123,4 +123,4 @@ G0 Z{focus_height} ; Переміститися на висоту фокусу
 ---
 
 _Маєте власні поради та хитрощі Rayforge? Поділіться ними зі спільнотою на
-[GitHub Discussions](https://github.com/barebaric/rayforge/discussions)!_
+[GitHub Discussions](https://github.com/rayforge-org/rayforge/discussions)!_

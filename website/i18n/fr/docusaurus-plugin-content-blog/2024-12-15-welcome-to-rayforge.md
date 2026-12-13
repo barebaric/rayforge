@@ -66,8 +66,8 @@ Rayforge est open-source et piloté par la communauté. Nous accueillons les con
 sortes :
 
 - Signalez des bugs et demandez des fonctionnalités sur
-  [GitHub Issues](https://github.com/barebaric/rayforge/issues)
-- Contribuez au code via les [pull requests](https://github.com/barebaric/rayforge/pulls)
+  [GitHub Issues](https://github.com/rayforge-org/rayforge/issues)
+- Contribuez au code via les [pull requests](https://github.com/rayforge-org/rayforge/pulls)
 - Améliorez la documentation
 - Partagez vos projets et expériences
 

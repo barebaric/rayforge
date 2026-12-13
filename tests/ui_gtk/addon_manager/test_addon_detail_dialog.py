@@ -230,11 +230,11 @@ def test_resolve_screenshots_builtin_uses_app_repo():
     ):
         url, fallback = resolve_screenshots(meta)[0]
     assert url == (
-        "https://raw.githubusercontent.com/barebaric/rayforge/1.2.3/"
+        "https://raw.githubusercontent.com/rayforge-org/rayforge/1.2.3/"
         "website/static/screenshots/x.webp"
     )
     assert fallback == (
-        "https://raw.githubusercontent.com/barebaric/rayforge/main/"
+        "https://raw.githubusercontent.com/rayforge-org/rayforge/main/"
         "website/static/screenshots/x.webp"
     )
 

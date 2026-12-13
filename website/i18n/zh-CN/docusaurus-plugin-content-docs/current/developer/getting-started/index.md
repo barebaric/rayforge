@@ -4,7 +4,7 @@
 
 ## Fork 仓库
 
-在 GitHub 上 fork [Rayforge 仓库](https://github.com/barebaric/rayforge)
+在 GitHub 上 fork [Rayforge 仓库](https://github.com/rayforge-org/rayforge)
 以创建您自己的副本，您可以在其中进行更改。
 
 ## 克隆您的 Fork
@@ -19,7 +19,7 @@ cd rayforge
 将原始仓库添加为上游远程，以便跟踪更改：
 
 ```bash
-git remote add upstream https://github.com/barebaric/rayforge.git
+git remote add upstream https://github.com/rayforge-org/rayforge.git
 ```
 
 ## 验证仓库
