@@ -8,8 +8,9 @@ Thank you for your interest in contributing!
   [developer documentation](https://rayforge.org/docs/developer/getting-started)
   to learn how to build, test, and lint your changes.
 - **Pull requests** must follow the
-  [pull request template](.github/PULL_REQUEST_TEMPLATE.md). PRs that do not
-  fill it out are rejected.
+  [pull request template](.github/PULL_REQUEST_TEMPLATE.md). A bot comments
+  on PRs that do not fill it out and closes them if the description is not
+  corrected within 30 minutes.
 
 ## AI-Assisted Code
 

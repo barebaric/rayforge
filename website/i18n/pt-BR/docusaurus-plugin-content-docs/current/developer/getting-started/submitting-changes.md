@@ -59,9 +59,9 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[O modelo é obrigatório]
-Pull requests que não preenchem o modelo são fechados automaticamente por um bot. Edite a descrição
-do pull request para responder cada seção e marcar cada caixa; o pull request é reaberto
-automaticamente.
+Pull requests que não preenchem o modelo recebem um comentário de um bot listando o que falta. Se a
+descrição não for corrigida em 30 minutos, o bot fecha o pull request. Quando a descrição estiver em
+conformidade, o pull request é reaberto automaticamente.
 :::
 <!-- prettier-ignore-end -->
 

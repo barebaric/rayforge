@@ -59,8 +59,8 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[模板强制执行]
-未填写模板的 pull request 会被机器人自动关闭。编辑 pull request 描述，回答每个部分并勾选每个
-复选框后，pull request 会自动重新打开。
+未填写模板的 pull request 会收到机器人列明缺失内容的评论。如果描述未在 30 分钟内更正，机器人会关闭
+pull request。描述符合模板后，pull request 会自动重新打开。
 :::
 <!-- prettier-ignore-end -->
 

@@ -60,9 +60,9 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[Application du modèle]
-Les pull requests qui ne remplissent pas le modèle sont fermées automatiquement par un bot.
-Modifiez la description de la pull request pour répondre à chaque section et cocher chaque case ;
-la pull request est ensuite rouverte automatiquement.
+Les pull requests qui ne remplissent pas le modèle reçoivent un commentaire d'un bot indiquant ce qui
+manque. Si la description n'est pas corrigée dans les 30 minutes, le bot ferme la pull request.
+Lorsque la description respecte le modèle, la pull request est rouverte automatiquement.
 :::
 <!-- prettier-ignore-end -->
 

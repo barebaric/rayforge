@@ -60,9 +60,10 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[Vorlage wird erzwungen]
-Pull-Requests, die die Vorlage nicht ausfüllen, werden automatisch von einem Bot geschlossen.
-Bearbeite die Beschreibung des Pull-Requests, sodass jeder Abschnitt beantwortet und jede Checkbox
-angekreuzt ist — der Pull-Request wird danach automatisch wieder geöffnet.
+Pull-Requests, die die Vorlage nicht ausfüllen, erhalten einen Kommentar von einem Bot mit den
+fehlenden Angaben. Wird die Beschreibung nicht innerhalb von 30 Minuten korrigiert, schließt der Bot
+den Pull-Request. Sobald die Beschreibung den Vorgaben entspricht, wird der Pull-Request automatisch
+wieder geöffnet.
 :::
 <!-- prettier-ignore-end -->
 
