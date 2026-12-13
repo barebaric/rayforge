@@ -2,13 +2,15 @@
 Geometry for the optional camera view outside the workspace.
 
 The workspace image is warped from the lens-corrected frame. Lens
-correction keeps the frame size, so a strong barrel correction pushes
-the frame edges out of the corrected image and drops them. The outside
-view therefore samples the raw frame instead: every output pixel is
-mapped from world coordinates through the alignment homography into the
-lens-corrected image, and from there through the lens distortion model
-into the raw frame. Without lens correction the corrected and raw frames
-coincide and a plain perspective warp is used.
+correction keeps the frame size, so a strong barrel correction leaves
+the corners of the corrected frame without a source pixel: the
+content is kept, but black wedges appear where the camera does not
+reach. The outside view therefore samples the raw frame instead: every
+output pixel is mapped from world coordinates through the alignment
+homography into the lens-corrected image, and from there through the
+lens distortion model into the raw frame. Without lens correction the
+corrected and raw frames coincide and a plain perspective warp is
+used.
 """
 
 import math
@@ -48,15 +50,32 @@ class OutsideView:
 
 @dataclass(frozen=True)
 class LensModel:
-    """The lens correction applied to a frame, in OpenCV conventions."""
+    """The lens correction applied to a frame, in OpenCV conventions.
+
+    Attributes:
+        camera_matrix: The calibrated matrix that projects normalized
+            rays onto the raw frame.
+        distortion: The distortion coefficients.
+        output_camera_matrix: The matrix that projects the same
+            normalized rays onto the corrected frame. Defaults to the
+            camera matrix, where corrected and raw frames coincide.
+    """
 
     camera_matrix: np.ndarray
     distortion: np.ndarray
+    output_camera_matrix: np.ndarray | None = None
+
+    def output_matrix(self) -> np.ndarray:
+        """The matrix that projects rays onto the corrected frame."""
+        if self.output_camera_matrix is None:
+            return self.camera_matrix
+        return self.output_camera_matrix
 
     def key(self) -> tuple:
         return (
             np.asarray(self.camera_matrix, dtype=np.float64).tobytes(),
             np.asarray(self.distortion, dtype=np.float64).tobytes(),
+            np.asarray(self.output_matrix(), dtype=np.float64).tobytes(),
         )
 
 
@@ -195,9 +214,10 @@ def world_to_raw(
     """
     Map world points to raw frame pixel coordinates.
 
-    The homography gives the position in the lens-corrected frame, which
-    is then distorted with the lens model, exactly inverting the
-    correction applied by ``cv2.undistort`` with the same camera matrix.
+    The homography gives the position in the lens-corrected frame,
+    which is then distorted with the lens model and projected into the
+    raw frame, exactly inverting the correction applied by
+    ``cv2.undistort`` with the same camera matrices.
 
     Returns:
         Raw x and y pixel coordinates, and a mask of points for which the
@@ -212,18 +232,23 @@ def world_to_raw(
     u = u / w
     v = v / w
 
-    K = lens.camera_matrix
-    fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
+    output = lens.output_matrix()
+    fx_out, fy_out = output[0, 0], output[1, 1]
+    cx_out, cy_out = output[0, 2], output[1, 2]
     k1, k2, p1, p2, k3 = (list(np.ravel(lens.distortion)) + [0.0] * 5)[:5]
-    x = (u - cx) / fx
-    y = (v - cy) / fy
+    x = (u - cx_out) / fx_out
+    y = (v - cy_out) / fy_out
     r2 = x * x + y * y
     limit = radial_limit(lens.distortion)
     valid &= r2 < limit * limit
     radial = 1 + k1 * r2 + k2 * r2 * r2 + k3 * r2 * r2 * r2
     xd = x * radial + 2 * p1 * x * y + p2 * (r2 + 2 * x * x)
     yd = y * radial + p1 * (r2 + 2 * y * y) + 2 * p2 * x * y
-    return fx * xd + cx, fy * yd + cy, valid
+
+    raw = lens.camera_matrix
+    fx_raw, fy_raw = raw[0, 0], raw[1, 1]
+    cx_raw, cy_raw = raw[0, 2], raw[1, 2]
+    return fx_raw * xd + cx_raw, fy_raw * yd + cy_raw, valid
 
 
 def lens_coverage_extent(

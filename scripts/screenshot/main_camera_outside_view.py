@@ -10,6 +10,7 @@ import time
 from gi.repository import GLib
 from utils import (
     align_mock_camera,
+    apply_mock_lens_distortion,
     clear_window_subtitle,
     inject_mock_image,
     restore_config,
@@ -35,9 +36,9 @@ def main():
     width_mm, height_mm = machine.axis_extents
 
     camera = Camera("Test Camera", "mock-device-0")
+    apply_mock_lens_distortion(camera)
     camera.enabled = True
     camera.transparency = 0.65
-    align_mock_camera(camera, width_mm, height_mm)
     camera.outside_view_margin_mm = 30
     camera.outside_view_enabled = True
 
@@ -62,6 +63,10 @@ def main():
 
     run_on_main_thread(_sync_elements)
     inject_mock_image(controller)
+
+    run_on_main_thread(
+        lambda: align_mock_camera(camera, width_mm, height_mm, controller)
+    )
 
     def _show_camera_overlay():
         action = win.action_manager.get_action("toggle_camera_view")
