@@ -12,7 +12,7 @@ work.
 
 > **Note on multiprocessing.** The subprocess pool is dormant by default — it starts lazily on the
 > first `run_process()` call. Production pipeline work uses
-> [raygeo](https://github.com/barebaric/raygeo)'s internal rayon thread pool instead. The
+> [raygeo](https://github.com/rayforge-org/raygeo)'s internal rayon thread pool instead. The
 > `run_process` examples below remain valid as a forward-looking reference for future use.
 
 ## Core Concepts

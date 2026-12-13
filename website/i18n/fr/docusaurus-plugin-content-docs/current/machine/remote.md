@@ -36,7 +36,7 @@ reconnexion resynchronise la progression exactement.
    sur une adresse autre que loopback refuse de démarrer sans jeton et TLS.
 
 Consultez le
-[guide du démon raydriver](https://github.com/barebaric/raygeo/blob/main/docs/raydriver-cli.md) pour
+[guide du démon raydriver](https://github.com/rayforge-org/raygeo/blob/main/docs/raydriver-cli.md) pour
 la référence complète.
 
 ### Obtenir le jeton

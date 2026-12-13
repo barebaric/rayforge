@@ -179,6 +179,6 @@ Rayforge पुनरारंभ करें और `Loaded addon: my_laser_dr
 
 अपना ऐड-ऑन साझा करने के लिए तैयार होने पर, उसे GitHub या GitLab पर एक सार्वजनिक Git रिपॉज़िटरी में पुश करें. फिर
 रिपॉज़िटरी फ़ोर्क करके, अपने ऐड-ऑन का मेटाडेटा जोड़कर, और पुल अनुरोध खोलकर उसे
-[rayforge-registry](https://github.com/barebaric/rayforge-registry) में सबमिट करें.
+[rayforge-registry](https://github.com/rayforge-org/rayforge-registry) में सबमिट करें.
 
 स्वीकृत होने के बाद, उपयोगकर्ता आपका ऐड-ऑन सीधे Rayforge के ऐड-ऑन मैनेजर के माध्यम से इंस्टॉल कर सकते हैं.

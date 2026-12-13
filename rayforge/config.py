@@ -72,7 +72,7 @@ USER_RECIPES_DIR = CONFIG_DIR / "recipes"
 USER_COLOR_PRESETS_DIR = CONFIG_DIR / "color_presets"
 
 ADDON_REGISTRY_URL = (
-    "https://raw.githubusercontent.com/barebaric/rayforge-registry/"
+    "https://raw.githubusercontent.com/rayforge-org/rayforge-registry/"
     "main/registry.yaml"
 )
 

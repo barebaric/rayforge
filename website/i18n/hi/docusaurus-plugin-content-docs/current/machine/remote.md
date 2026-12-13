@@ -31,7 +31,7 @@ description:
    होता।
 
 पूर्ण संदर्भ के लिए
-[raydriver डेमन गाइड](https://github.com/barebaric/raygeo/blob/main/docs/raydriver-cli.md) देखें।
+[raydriver डेमन गाइड](https://github.com/rayforge-org/raygeo/blob/main/docs/raydriver-cli.md) देखें।
 
 ### टोकन प्राप्त करें
 

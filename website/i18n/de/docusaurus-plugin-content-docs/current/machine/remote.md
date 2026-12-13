@@ -37,7 +37,7 @@ Wiederverbinden wird der Fortschritt exakt synchronisiert.
    Daemon auf einer Nicht-Loopback-Adresse startet nicht ohne Token und TLS.
 
 Die vollständige Referenz finden Sie im
-[raydriver-Daemon-Handbuch](https://github.com/barebaric/raygeo/blob/main/docs/raydriver-cli.md).
+[raydriver-Daemon-Handbuch](https://github.com/rayforge-org/raygeo/blob/main/docs/raydriver-cli.md).
 
 ### Token abrufen
 

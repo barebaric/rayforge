@@ -175,7 +175,7 @@ ln -s /path/to/my-rayforge-addon ~/.config/rayforge/addons/my-rayforge-addon
 ## Поширення вашого аддону
 
 Коли ви готові поширити свій аддон, завантажте його до публічного Git-репозиторію на GitHub або
-GitLab. Потім додайте його до [rayforge-registry](https://github.com/barebaric/rayforge-registry),
+GitLab. Потім додайте його до [rayforge-registry](https://github.com/rayforge-org/rayforge-registry),
 зробивши форк репозиторію, додавши метадані вашого аддону та відкривши pull request.
 
 Після прийняття користувачі зможуть встановити ваш аддон безпосередньо через менеджер аддонів

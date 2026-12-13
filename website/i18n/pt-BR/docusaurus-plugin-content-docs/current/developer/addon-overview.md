@@ -178,7 +178,7 @@ Reinicie o Rayforge e verifique o console por uma mensagem como `Loaded addon: m
 ## Compartilhando Seu Addon
 
 Quando estiver pronto para compartilhar seu addon, envie-o para um repositório Git público no GitHub
-ou GitLab. Então envie-o para o [rayforge-registry](https://github.com/barebaric/rayforge-registry)
+ou GitLab. Então envie-o para o [rayforge-registry](https://github.com/rayforge-org/rayforge-registry)
 fazendo fork do repositório, adicionando os metadados do seu addon e abrindo um pull request.
 
 Uma vez aceito, os usuários poderão instalar seu addon diretamente através do gerenciador de addons

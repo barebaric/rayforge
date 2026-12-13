@@ -32,7 +32,7 @@ Rayforge працює на вашому ноутбуці чи настільно
    не-loopback адресі не запускається без токена й TLS.
 
 Повний довідник дивіться в
-[посібнику демона raydriver](https://github.com/barebaric/raygeo/blob/main/docs/raydriver-cli.md).
+[посібнику демона raydriver](https://github.com/rayforge-org/raygeo/blob/main/docs/raydriver-cli.md).
 
 ### Отримати токен
 
