@@ -13,6 +13,7 @@ from .correction import (
     LensCorrection,
     content_preserving_camera_matrix,
     map_frame_points,
+    undistort_maps,
 )
 from .models.camera import ALIGNMENT_FRAME_VERSION, Camera
 from .outside_view import (
@@ -733,10 +734,16 @@ class CameraController:
                 f"falling back to the calibration frame: {e}"
             )
             output = cam_mat
+        try:
+            maps = undistort_maps(cam_mat, dist, output, (width, height))
+        except cv2.error as e:
+            logger.error(f"Failed to compute undistort maps: {e}")
+            maps = None
         correction = LensCorrection(
             camera_matrix=cam_mat,
             distortion=dist,
             output_camera_matrix=output,
+            maps=maps,
         )
         if len(self._lens_correction_cache) >= 8:
             self._lens_correction_cache.clear()
@@ -773,13 +780,21 @@ class CameraController:
         correction = self._get_lens_correction(width, height)
         if correction is not None:
             try:
-                frame_to_process = cv2.undistort(
-                    frame_to_process,
-                    correction.camera_matrix,
-                    correction.distortion,
-                    None,
-                    correction.output_camera_matrix,
-                )
+                if correction.maps is not None:
+                    frame_to_process = cv2.remap(
+                        frame_to_process,
+                        correction.maps[0],
+                        correction.maps[1],
+                        cv2.INTER_LINEAR,
+                    )
+                else:
+                    frame_to_process = cv2.undistort(
+                        frame_to_process,
+                        correction.camera_matrix,
+                        correction.distortion,
+                        None,
+                        correction.output_camera_matrix,
+                    )
             except cv2.error as e:
                 logger.error(f"Failed to undistort frame: {e}")
 

@@ -1390,6 +1390,22 @@ def _barrel_calibration(width: int = 640, height: int = 480):
     )
 
 
+def _wide_angle_calibration(width: int = 640, height: int = 480):
+    return CalibrationResult(
+        camera_matrix=np.array(
+            [
+                [400.0, 0.0, width / 2],
+                [0.0, 400.0, height / 2],
+                [0.0, 0.0, 1.0],
+            ]
+        ),
+        distortion_coeffs=np.array([-0.5, 0.2, 0.0, 0.0, -0.05]),
+        rms_error=0.5,
+        image_size=(width, height),
+        num_frames_used=10,
+    )
+
+
 def _calibrated_controller() -> CameraController:
     camera = Camera("Test Camera", "0")
     camera.set_calibration_result(_barrel_calibration())
@@ -1440,6 +1456,27 @@ def test_lens_correction_keeps_content_at_frame_edges():
     )
     for color in colors:
         assert np.all(corrected == color, axis=2).sum() > 500
+
+
+def test_wide_angle_correction_leaves_unreachable_corners_blank():
+    camera = Camera("Test Camera", "0")
+    camera.set_calibration_result(_wide_angle_calibration())
+    controller = CameraController(camera)
+    raw = np.full((480, 640, 3), 255, dtype=np.uint8)
+
+    corrected = controller._process_frame(raw)
+
+    correction = controller._get_lens_correction(640, 480)
+    assert correction is not None
+    assert correction.maps is not None
+    assert correction.output_camera_matrix[0, 0] == pytest.approx(
+        correction.output_camera_matrix[1, 1]
+    )
+    assert corrected[240, 320].tolist() == [255, 255, 255]
+    assert corrected[0, 0].tolist() == [0, 0, 0]
+    assert corrected[0, 639].tolist() == [0, 0, 0]
+    assert corrected[479, 0].tolist() == [0, 0, 0]
+    assert corrected[479, 639].tolist() == [0, 0, 0]
 
 
 def test_legacy_alignment_points_map_into_current_frame():
