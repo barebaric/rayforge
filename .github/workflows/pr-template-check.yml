@@ -7,9 +7,6 @@ on:
       - edited
       - reopened
       - ready_for_review
-  schedule:
-    - cron: "*/5 * * * *"
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,14 +14,12 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: >-
-    pr-template-check-${{ github.event.pull_request.number || 'sweep' }}
+  group: pr-template-check-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
   check:
     if: >-
-      github.event_name == 'pull_request_target' &&
       github.event.pull_request.author_association != 'OWNER' &&
       github.event.pull_request.author_association != 'MEMBER' &&
       github.event.pull_request.author_association != 'COLLABORATOR'
@@ -39,18 +34,3 @@ jobs:
         run: |
           python3 .github/scripts/check_pr_template.py \
             --pr-number "${{ github.event.pull_request.number }}"
-
-  close-expired:
-    if: >-
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Close pull requests that did not correct their description
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 .github/scripts/check_pr_template.py --sweep
