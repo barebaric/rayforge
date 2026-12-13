@@ -17,7 +17,7 @@ jog: $J=G91 G21 F{speed}
 clear_alarm: $X
 set_wcs_offset: G10 L2 P{p_num} X{x} Y{y} Z{z}
 probe_cycle: G38.2 {axis_letter}{max_travel} F{feed_rate}
-move_to_park: ''
+move_to_park: G53 G0 X{x} Y{y}
 dwell: G4 P{seconds:.3f}
 spindle_on_cw: M3 S{rpm}
 spindle_on_ccw: M4 S{rpm}
