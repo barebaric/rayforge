@@ -161,33 +161,30 @@ def github(monkeypatch):
     return install
 
 
-def test_new_violation_waits_for_grace_period(github):
+def test_new_violation_is_warned(github):
     fake = github(make_pr())
-    delay = check_pr_template.process_pull_request("o/r", 1, False)
-    assert 1790 <= delay <= 1810
+    check_pr_template.process_pull_request("o/r", 1, False)
     assert any(kind == "api" and data for kind, _, data in fake.calls)
     assert fake.ran("--add-label")
+    assert not fake.ran("close")
 
 
-def test_fresh_warning_waits_remaining_time(github):
+def test_fresh_warning_is_not_closed(github):
     fake = github(make_pr(labels=(LABEL,)), [make_warning(5)])
-    delay = check_pr_template.process_pull_request("o/r", 1, False)
-    assert 1490 <= delay <= 1510
+    check_pr_template.process_pull_request("o/r", 1, True)
     assert not fake.ran("close")
 
 
 def test_expired_warning_is_closed(github):
     fake = github(make_pr(labels=(LABEL,)), [make_warning(31)])
-    delay = check_pr_template.process_pull_request("o/r", 1, True)
-    assert delay == -1
+    check_pr_template.process_pull_request("o/r", 1, True)
     assert fake.ran("comment")
     assert fake.ran("close")
 
 
 def test_closed_violation_is_left_alone(github):
     fake = github(make_pr(state="closed"))
-    delay = check_pr_template.process_pull_request("o/r", 1, False)
-    assert delay == -1
+    check_pr_template.process_pull_request("o/r", 1, False)
     assert not fake.ran("close")
 
 
@@ -195,7 +192,6 @@ def test_compliant_description_reopens_closed_pr(github):
     fake = github(
         make_pr(body=COMPLIANT_BODY, state="closed", labels=(LABEL,))
     )
-    delay = check_pr_template.process_pull_request("o/r", 1, False)
-    assert delay == -1
+    check_pr_template.process_pull_request("o/r", 1, False)
     assert fake.ran("--remove-label")
     assert fake.ran("reopen")

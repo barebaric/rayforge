@@ -11,7 +11,6 @@ after the check was introduced are subject to it.
 
 import argparse
 import json
-import math
 import os
 import re
 import subprocess
@@ -157,13 +156,6 @@ def warning_deadline(comment):
     return parse_time(comment["created_at"]) + timedelta(minutes=GRACE_MINUTES)
 
 
-def seconds_until(deadline):
-    remaining = (deadline - now()).total_seconds()
-    if remaining <= 0:
-        return 0
-    return math.ceil(remaining) + 2
-
-
 def template_url(repo):
     return (
         f"https://github.com/{repo}/blob/main/.github/PULL_REQUEST_TEMPLATE.md"
@@ -299,7 +291,7 @@ def suspend(repo, number, pr):
 
 def warn(repo, number, problems):
     deadline = now() + timedelta(minutes=GRACE_MINUTES)
-    comment = gh_api(
+    gh_api(
         "--method",
         "POST",
         f"repos/{repo}/issues/{number}/comments",
@@ -308,7 +300,6 @@ def warn(repo, number, problems):
         data=json.dumps({"body": warning_comment(repo, problems, deadline)}),
     )
     ensure_label(repo, number)
-    return warning_deadline(comment)
 
 
 def update_warning(repo, warning, problems, deadline):
@@ -358,27 +349,27 @@ def process_pull_request(repo, number, close_expired):
     pr = gh_api(f"repos/{repo}/pulls/{number}")
     if is_exempt(repo, pr):
         suspend(repo, number, pr)
-        return -1
+        return
 
     problems = find_problems(pr.get("body") or "")
     if not problems:
         resolve(repo, number, pr)
-        return -1
+        return
     if pr.get("state") != "open" or not is_enforced(pr):
-        return -1
+        return
 
     warning = find_comment(fetch_comments(repo, number), WARNING_MARKER)
     if warning is None:
-        return seconds_until(warn(repo, number, problems))
+        warn(repo, number, problems)
+        return
     if not has_label(pr, LABEL):
         ensure_label(repo, number)
 
     deadline = warning_deadline(warning)
     if close_expired and now() >= deadline:
         close(repo, number, problems)
-        return -1
+        return
     update_warning(repo, warning, problems, deadline)
-    return seconds_until(deadline)
 
 
 def sweep(repo):
@@ -409,10 +400,9 @@ def main():
     if args.sweep:
         sweep(repo)
     else:
-        delay = process_pull_request(
+        process_pull_request(
             repo, args.pr_number, close_expired=args.close_expired
         )
-        print(delay)
 
 
 if __name__ == "__main__":
