@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pr-template-check-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -28,9 +28,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check the pull request template
+      - name: Check and enforce the pull request template
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          delay=$(python3 .github/scripts/check_pr_template.py \
+            --pr-number "${{ github.event.pull_request.number }}")
+          if [ "$delay" -lt 0 ]; then
+            exit 0
+          fi
+          if [ "$delay" -gt 0 ]; then
+            sleep "$delay"
+          fi
           python3 .github/scripts/check_pr_template.py \
-            --pr-number "${{ github.event.pull_request.number }}"
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --close-expired

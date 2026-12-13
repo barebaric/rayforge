@@ -1,5 +1,8 @@
 import importlib.util
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / ".github" / "scripts" / "check_pr_template.py"
@@ -11,6 +14,9 @@ check_pr_template = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_pr_template)
 
 find_problems = check_pr_template.find_problems
+
+WARNING_MARKER = check_pr_template.WARNING_MARKER
+LABEL = check_pr_template.LABEL
 
 COMPLIANT_BODY = """\
 **PRs that do not fill out this template are rejected without review.**
@@ -84,3 +90,112 @@ def test_unticked_checkbox_is_reported():
         'license." is not ticked'
     )
     assert problems == [expected]
+
+
+class FakeGitHub:
+    def __init__(self, pr, comments=()):
+        self.pr = pr
+        self.comments = list(comments)
+        self.calls = []
+
+    def api(self, *args, data=None):
+        self.calls.append(("api", args, data))
+        if "pulls/" in str(args):
+            return self.pr
+        if data is not None:
+            return {
+                "id": 7,
+                "created_at": datetime.now(UTC).isoformat(),
+            }
+        return {}
+
+    def run(self, *args, stdin=None):
+        self.calls.append(("run", args, stdin))
+
+    def ran(self, *args):
+        return any(
+            kind == "run" and all(arg in call_args for arg in args)
+            for kind, call_args, _ in self.calls
+        )
+
+
+BAD_BODY = "**What does this PR change?**\n\nx\n"
+
+
+def make_pr(body=BAD_BODY, state="open", labels=(), draft=False):
+    return {
+        "state": state,
+        "draft": draft,
+        "body": body,
+        "labels": [{"name": name} for name in labels],
+        "user": {"login": "contributor"},
+        "created_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def make_warning(age_minutes):
+    created = datetime.now(UTC) - timedelta(minutes=age_minutes)
+    return {
+        "id": 7,
+        "created_at": created.isoformat(),
+        "body": f"{WARNING_MARKER}\n\nold",
+    }
+
+
+@pytest.fixture
+def github(monkeypatch):
+    def install(pr, comments=()):
+        fake = FakeGitHub(pr, comments)
+        monkeypatch.setattr(check_pr_template, "gh_api", fake.api)
+        monkeypatch.setattr(check_pr_template, "gh_run", fake.run)
+        monkeypatch.setattr(
+            check_pr_template,
+            "fetch_comments",
+            lambda repo, number: fake.comments,
+        )
+        monkeypatch.setattr(
+            check_pr_template, "has_write_access", lambda repo, login: False
+        )
+        return fake
+
+    return install
+
+
+def test_new_violation_waits_for_grace_period(github):
+    fake = github(make_pr())
+    delay = check_pr_template.process_pull_request("o/r", 1, False)
+    assert 1790 <= delay <= 1810
+    assert any(kind == "api" and data for kind, _, data in fake.calls)
+    assert fake.ran("--add-label")
+
+
+def test_fresh_warning_waits_remaining_time(github):
+    fake = github(make_pr(labels=(LABEL,)), [make_warning(5)])
+    delay = check_pr_template.process_pull_request("o/r", 1, False)
+    assert 1490 <= delay <= 1510
+    assert not fake.ran("close")
+
+
+def test_expired_warning_is_closed(github):
+    fake = github(make_pr(labels=(LABEL,)), [make_warning(31)])
+    delay = check_pr_template.process_pull_request("o/r", 1, True)
+    assert delay == -1
+    assert fake.ran("comment")
+    assert fake.ran("close")
+
+
+def test_closed_violation_is_left_alone(github):
+    fake = github(make_pr(state="closed"))
+    delay = check_pr_template.process_pull_request("o/r", 1, False)
+    assert delay == -1
+    assert not fake.ran("close")
+
+
+def test_compliant_description_reopens_closed_pr(github):
+    fake = github(
+        make_pr(body=COMPLIANT_BODY, state="closed", labels=(LABEL,))
+    )
+    delay = check_pr_template.process_pull_request("o/r", 1, False)
+    assert delay == -1
+    assert fake.ran("--remove-label")
+    assert fake.ran("reopen")
