@@ -59,8 +59,8 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[模板强制执行]
-未填写模板的 pull request 会收到机器人列明缺失内容的评论。如果描述未在 30 分钟内更正，机器人会关闭
-pull request。描述符合模板后，pull request 会自动重新打开。
+未填写模板的 pull request 会收到机器人列明缺失内容的评论，并被添加 `invalid-template` 标签。
+描述符合模板后，标签会自动移除。pull request 不会被自动关闭。
 :::
 <!-- prettier-ignore-end -->
 

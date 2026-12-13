@@ -1,4 +1,4 @@
-**PRs that do not fill out this template get a warning comment and are closed automatically if not corrected within 30 minutes.**
+**PRs that do not fill out this template get a warning comment and an `invalid-template` label until the description is corrected.**
 
 **What does this PR change?**
 

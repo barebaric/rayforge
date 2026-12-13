@@ -2,11 +2,11 @@
 """Check that a pull request description follows the PR template.
 
 Pull requests that leave template sections empty or the checklist
-unticked are warned automatically and closed if the description is not
-corrected within the grace period. Editing the description into
-compliance reopens the pull request. Drafts, bots, and users with
-write access to the repository are exempt. Only pull requests opened
-after the check was introduced are subject to it.
+unticked get a warning comment listing what is missing and an
+invalid-template label. Editing the description into compliance
+removes the label and resolves the warning. Drafts, bots, and users
+with write access to the repository are exempt. Only pull requests
+opened after the check was introduced are subject to it.
 """
 
 import argparse
@@ -14,15 +14,12 @@ import json
 import os
 import re
 import subprocess
-from datetime import UTC, datetime, timedelta
 
 WARNING_MARKER = "<!-- pr-template-check-bot:warning -->"
-CLOSED_MARKER = "<!-- pr-template-check-bot:closed -->"
 RESOLVED_MARKER = "<!-- pr-template-check-bot:resolved -->"
 PAUSED_MARKER = "<!-- pr-template-check-bot:paused -->"
 LABEL = "invalid-template"
 MIN_ANSWER_CHARS = 20
-GRACE_MINUTES = 30
 ENFORCED_SINCE = "2026-10-15T11:12:21Z"
 
 BOT_LOGINS = ("dependabot[bot]", "github-actions[bot]")
@@ -144,18 +141,6 @@ def find_problems(body):
     return problems
 
 
-def parse_time(value):
-    return datetime.fromisoformat(value)
-
-
-def now():
-    return datetime.now(UTC)
-
-
-def warning_deadline(comment):
-    return parse_time(comment["created_at"]) + timedelta(minutes=GRACE_MINUTES)
-
-
 def template_url(repo):
     return (
         f"https://github.com/{repo}/blob/main/.github/PULL_REQUEST_TEMPLATE.md"
@@ -170,30 +155,15 @@ def problem_list(problems):
     return "\n".join(f"- {problem}" for problem in problems)
 
 
-def warning_comment(repo, problems, deadline):
-    when = deadline.strftime("%Y-%m-%d %H:%M UTC")
+def warning_comment(repo, problems):
     return (
         f"{WARNING_MARKER}\n\n"
         "This pull request's description does not follow the "
         f"[pull request template]({template_url(repo)}). Problems found:"
         f"\n\n{problem_list(problems)}\n\n"
         "Please edit the description to answer every section and to tick "
-        f"every checkbox. If it does not comply by **{when}**, this pull "
-        "request will be closed automatically. See "
-        f"[CONTRIBUTING.md]({contributing_url(repo)})."
-    )
-
-
-def closed_comment(repo, problems):
-    return (
-        f"{CLOSED_MARKER}\n\n"
-        "This pull request was closed automatically because its "
-        "description still does not follow the "
-        f"[pull request template]({template_url(repo)}). Problems found:"
-        f"\n\n{problem_list(problems)}\n\n"
-        "Please edit the description to answer every section and to tick "
-        "every checkbox; as soon as it complies, the pull request is "
-        "reopened automatically. See "
+        "every checkbox. The `invalid-template` label is removed "
+        "automatically once the description complies. See "
         f"[CONTRIBUTING.md]({contributing_url(repo)})."
     )
 
@@ -202,7 +172,8 @@ def resolved_comment(repo):
     return (
         f"{RESOLVED_MARKER}\n\n"
         "The description now follows the "
-        f"[pull request template]({template_url(repo)}). Thank you!"
+        f"[pull request template]({template_url(repo)}), so the "
+        "`invalid-template` label was removed. Thank you!"
     )
 
 
@@ -290,36 +261,21 @@ def suspend(repo, number, pr):
 
 
 def warn(repo, number, problems):
-    deadline = now() + timedelta(minutes=GRACE_MINUTES)
     gh_api(
         "--method",
         "POST",
         f"repos/{repo}/issues/{number}/comments",
         "--input",
         "-",
-        data=json.dumps({"body": warning_comment(repo, problems, deadline)}),
+        data=json.dumps({"body": warning_comment(repo, problems)}),
     )
     ensure_label(repo, number)
 
 
-def update_warning(repo, warning, problems, deadline):
-    body = warning_comment(repo, problems, deadline)
+def update_warning(repo, warning, problems):
+    body = warning_comment(repo, problems)
     if normalize(warning.get("body")) != normalize(body):
         update_comment(repo, warning["id"], body)
-
-
-def close(repo, number, problems):
-    gh_run(
-        "pr",
-        "comment",
-        str(number),
-        "--repo",
-        repo,
-        "--body-file",
-        "-",
-        stdin=closed_comment(repo, problems),
-    )
-    gh_run("pr", "close", str(number), "--repo", repo)
 
 
 def resolve(repo, number, pr):
@@ -329,23 +285,9 @@ def resolve(repo, number, pr):
     gh_run("pr", "edit", str(number), "--repo", repo, "--remove-label", LABEL)
     if warning:
         update_comment(repo, warning["id"], resolved_comment(repo))
-    if pr["state"] != "closed" or pr.get("merged_at"):
-        return
-    gh_run("pr", "reopen", str(number), "--repo", repo)
-    if warning is None:
-        gh_run(
-            "pr",
-            "comment",
-            str(number),
-            "--repo",
-            repo,
-            "--body-file",
-            "-",
-            stdin=resolved_comment(repo),
-        )
 
 
-def process_pull_request(repo, number, close_expired):
+def process_pull_request(repo, number):
     pr = gh_api(f"repos/{repo}/pulls/{number}")
     if is_exempt(repo, pr):
         suspend(repo, number, pr)
@@ -364,45 +306,15 @@ def process_pull_request(repo, number, close_expired):
         return
     if not has_label(pr, LABEL):
         ensure_label(repo, number)
-
-    deadline = warning_deadline(warning)
-    if close_expired and now() >= deadline:
-        close(repo, number, problems)
-        return
-    update_warning(repo, warning, problems, deadline)
-
-
-def sweep(repo):
-    pages = gh_api(
-        "--paginate",
-        "--slurp",
-        f"repos/{repo}/issues?labels={LABEL}&state=open&per_page=100",
-    )
-    for page in pages:
-        for item in page:
-            if "pull_request" in item:
-                process_pull_request(repo, item["number"], close_expired=True)
+    update_warning(repo, warning, problems)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--pr-number", type=int)
-    group.add_argument("--sweep", action="store_true")
-    parser.add_argument(
-        "--close-expired",
-        action="store_true",
-        help="close the pull request if the grace period has expired",
-    )
+    parser.add_argument("--pr-number", type=int, required=True)
     args = parser.parse_args()
 
-    repo = os.environ["GITHUB_REPOSITORY"]
-    if args.sweep:
-        sweep(repo)
-    else:
-        process_pull_request(
-            repo, args.pr_number, close_expired=args.close_expired
-        )
+    process_pull_request(os.environ["GITHUB_REPOSITORY"], args.pr_number)
 
 
 if __name__ == "__main__":

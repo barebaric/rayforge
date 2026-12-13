@@ -61,9 +61,8 @@ git rebase upstream/main
 <!-- prettier-ignore-start -->
 :::warning[Vorlage wird erzwungen]
 Pull-Requests, die die Vorlage nicht ausfüllen, erhalten einen Kommentar von einem Bot mit den
-fehlenden Angaben. Wird die Beschreibung nicht innerhalb von 30 Minuten korrigiert, schließt der Bot
-den Pull-Request. Sobald die Beschreibung den Vorgaben entspricht, wird der Pull-Request automatisch
-wieder geöffnet.
+fehlenden Angaben und das Label `invalid-template`. Das Label wird automatisch entfernt, sobald die
+Beschreibung den Vorgaben entspricht. Pull-Requests werden nicht automatisch geschlossen.
 :::
 <!-- prettier-ignore-end -->
 

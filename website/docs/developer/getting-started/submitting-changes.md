@@ -66,9 +66,9 @@ git rebase upstream/main
 <!-- prettier-ignore-start -->
 :::warning[Template Enforcement]
 Pull requests that do not fill out the template get a comment from a bot
-listing what is missing. If the description is not corrected within 30
-minutes, the bot closes the pull request. Once the description complies, the
-pull request is reopened automatically.
+listing what is missing and an `invalid-template` label. The label is removed
+automatically once the description complies. Pull requests are not closed
+automatically.
 :::
 <!-- prettier-ignore-end -->
 

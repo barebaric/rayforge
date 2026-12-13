@@ -59,9 +59,9 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[O modelo é obrigatório]
-Pull requests que não preenchem o modelo recebem um comentário de um bot listando o que falta. Se a
-descrição não for corrigida em 30 minutos, o bot fecha o pull request. Quando a descrição estiver em
-conformidade, o pull request é reaberto automaticamente.
+Pull requests que não preenchem o modelo recebem um comentário de um bot listando o que falta e o
+rótulo `invalid-template`. O rótulo é removido automaticamente quando a descrição estiver em
+conformidade. Os pull requests não são fechados automaticamente.
 :::
 <!-- prettier-ignore-end -->
 

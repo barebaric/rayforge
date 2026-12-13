@@ -61,8 +61,8 @@ git rebase upstream/main
 <!-- prettier-ignore-start -->
 :::warning[Application du modèle]
 Les pull requests qui ne remplissent pas le modèle reçoivent un commentaire d'un bot indiquant ce qui
-manque. Si la description n'est pas corrigée dans les 30 minutes, le bot ferme la pull request.
-Lorsque la description respecte le modèle, la pull request est rouverte automatiquement.
+manque et le libellé `invalid-template`. Le libellé est supprimé automatiquement lorsque la
+description respecte le modèle. Les pull requests ne sont pas fermées automatiquement.
 :::
 <!-- prettier-ignore-end -->
 

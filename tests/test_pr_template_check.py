@@ -1,5 +1,5 @@
 import importlib.util
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -102,11 +102,6 @@ class FakeGitHub:
         self.calls.append(("api", args, data))
         if "pulls/" in str(args):
             return self.pr
-        if data is not None:
-            return {
-                "id": 7,
-                "created_at": datetime.now(UTC).isoformat(),
-            }
         return {}
 
     def run(self, *args, stdin=None):
@@ -133,11 +128,10 @@ def make_pr(body=BAD_BODY, state="open", labels=(), draft=False):
     }
 
 
-def make_warning(age_minutes):
-    created = datetime.now(UTC) - timedelta(minutes=age_minutes)
+def make_warning():
     return {
         "id": 7,
-        "created_at": created.isoformat(),
+        "created_at": "2026-12-13T15:46:52Z",
         "body": f"{WARNING_MARKER}\n\nold",
     }
 
@@ -163,35 +157,55 @@ def github(monkeypatch):
 
 def test_new_violation_is_warned(github):
     fake = github(make_pr())
-    check_pr_template.process_pull_request("o/r", 1, False)
-    assert any(kind == "api" and data for kind, _, data in fake.calls)
+    check_pr_template.process_pull_request("o/r", 1)
+    assert any(
+        kind == "api" and "POST" in args for kind, args, _ in fake.calls
+    )
     assert fake.ran("--add-label")
-    assert not fake.ran("close")
 
 
-def test_fresh_warning_is_not_closed(github):
-    fake = github(make_pr(labels=(LABEL,)), [make_warning(5)])
-    check_pr_template.process_pull_request("o/r", 1, True)
-    assert not fake.ran("close")
+def test_existing_warning_is_updated(github):
+    fake = github(make_pr(labels=(LABEL,)), [make_warning()])
+    check_pr_template.process_pull_request("o/r", 1)
+    assert any(
+        kind == "api" and "PATCH" in args for kind, args, _ in fake.calls
+    )
+    assert not any(
+        kind == "api" and "POST" in args for kind, args, _ in fake.calls
+    )
 
 
-def test_expired_warning_is_closed(github):
-    fake = github(make_pr(labels=(LABEL,)), [make_warning(31)])
-    check_pr_template.process_pull_request("o/r", 1, True)
-    assert fake.ran("comment")
-    assert fake.ran("close")
+def test_compliant_open_pr_removes_label(github):
+    fake = github(
+        make_pr(body=COMPLIANT_BODY, labels=(LABEL,)), [make_warning()]
+    )
+    check_pr_template.process_pull_request("o/r", 1)
+    assert fake.ran("--remove-label")
+    assert not fake.ran("reopen")
 
 
 def test_closed_violation_is_left_alone(github):
     fake = github(make_pr(state="closed"))
-    check_pr_template.process_pull_request("o/r", 1, False)
-    assert not fake.ran("close")
+    check_pr_template.process_pull_request("o/r", 1)
+    assert not any(
+        kind == "api" and "POST" in args for kind, args, _ in fake.calls
+    )
+    assert not fake.ran("--add-label")
 
 
-def test_compliant_description_reopens_closed_pr(github):
+def test_draft_is_suspended(github):
+    fake = github(make_pr(draft=True, labels=(LABEL,)), [make_warning()])
+    check_pr_template.process_pull_request("o/r", 1)
+    assert fake.ran("--remove-label")
+    assert any(
+        kind == "api" and "PATCH" in args for kind, args, _ in fake.calls
+    )
+
+
+def test_compliant_closed_pr_is_not_reopened(github):
     fake = github(
         make_pr(body=COMPLIANT_BODY, state="closed", labels=(LABEL,))
     )
-    check_pr_template.process_pull_request("o/r", 1, False)
+    check_pr_template.process_pull_request("o/r", 1)
     assert fake.ran("--remove-label")
-    assert fake.ran("reopen")
+    assert not fake.ran("reopen")

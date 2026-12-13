@@ -59,9 +59,9 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[La plantilla se aplica]
-Los pull requests que no rellenan la plantilla reciben un comentario de un bot con lo que falta. Si
-la descripción no se corrige en 30 minutos, el bot cierra el pull request. Cuando la descripción
-cumple la plantilla, el pull request se reabre automáticamente.
+Los pull requests que no rellenan la plantilla reciben un comentario de un bot con lo que falta y la
+etiqueta `invalid-template`. La etiqueta se elimina automáticamente cuando la descripción cumple la
+plantilla. Los pull requests no se cierran automáticamente.
 :::
 <!-- prettier-ignore-end -->
 

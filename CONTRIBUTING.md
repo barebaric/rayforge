@@ -9,8 +9,8 @@ Thank you for your interest in contributing!
   to learn how to build, test, and lint your changes.
 - **Pull requests** must follow the
   [pull request template](.github/PULL_REQUEST_TEMPLATE.md). A bot comments
-  on PRs that do not fill it out and closes them if the description is not
-  corrected within 30 minutes.
+  on PRs that do not fill it out and adds an `invalid-template` label until
+  the description is corrected.
 
 ## AI-Assisted Code
 
