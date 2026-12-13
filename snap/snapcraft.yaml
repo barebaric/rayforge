@@ -16,6 +16,10 @@ apps:
       - network-bind
       - removable-media
       - x11
+      # The wayland plug is declared here, but snapd does not auto-connect it
+      # on install (default interface policy). An auto-connect grant must be
+      # requested from the Snap Store; until it is granted, Wayland users need
+      # `sudo snap connect rayforge:wayland` once.
       - wayland
       - opengl
       - camera

@@ -460,19 +460,6 @@ function LinuxDebianInstall() {
           </p>
         </div>
       </div>
-
-      <div className="install-step">
-        <div className="install-step-number">3</div>
-        <div className="install-step-content">
-          <h5><Translate id="install.launchRayforge">Launch Rayforge</Translate></h5>
-          <p>
-            <Translate id="install.launchFromMenu">
-              Launch Rayforge from your application menu or by running:
-            </Translate>
-          </p>
-          <CodeBlock language="bash">rayforge</CodeBlock>
-        </div>
-      </div>
     </div>
   );
 }
@@ -480,22 +467,18 @@ function LinuxDebianInstall() {
 function LinuxPpaInstall() {
   return (
     <div className="install-section">
-      <h4>Ubuntu 24.04 LTS</h4>
+      <h4><Translate id="install.ppa.title">Ubuntu PPA</Translate></h4>
       <p>
         <Translate id="install.ppa.description">
-          For Ubuntu 24.04 LTS, you can use our official PPA. This method
-          provides automatic updates through your system's package manager.
+          For Ubuntu users, a PPA is available with the latest release:
         </Translate>
       </p>
 
       <div className="install-step">
         <div className="install-step-number">1</div>
         <div className="install-step-content">
-          <h5><Translate id="install.addPpa">Add the Rayforge PPA</Translate></h5>
-          <CodeBlock language="bash">
-            {`sudo add-apt-repository ppa:knipknap/rayforge
-sudo apt update`}
-          </CodeBlock>
+          <h5><Translate id="install.ppa.addPpa">Add the PPA</Translate></h5>
+          <CodeBlock language="bash">sudo add-apt-repository ppa:rayforge/stable</CodeBlock>
         </div>
       </div>
 
@@ -506,19 +489,6 @@ sudo apt update`}
           <CodeBlock language="bash">sudo apt install rayforge</CodeBlock>
         </div>
       </div>
-
-      <div className="install-step">
-        <div className="install-step-number">3</div>
-        <div className="install-step-content">
-          <h5><Translate id="install.launchRayforge">Launch Rayforge</Translate></h5>
-          <p>
-            <Translate id="install.launchFromMenu">
-              Launch Rayforge from your application menu or by running:
-            </Translate>
-          </p>
-          <CodeBlock language="bash">rayforge</CodeBlock>
-        </div>
-      </div>
     </div>
   );
 }
@@ -526,82 +496,26 @@ sudo apt update`}
 function LinuxGentooInstall() {
   return (
     <div className="install-section">
-      <h4><Translate id="install.gentoo.title">Gentoo Package</Translate></h4>
+      <h4><Translate id="install.gentoo.title">Gentoo (Portage)</Translate></h4>
       <p>
         <Translate id="install.gentoo.description">
-          Rayforge is available on Gentoo through the community-maintained
-          "snakebyte" overlay. The package is built from source, so the
-          installation may take a while.
+          Rayforge is available in the GURU repository for Gentoo users.
         </Translate>
       </p>
-
-      <Admonition type="note">
-        <Translate id="install.gentoo.community">
-          This package is maintained by the community and is not officially
-          supported by the Rayforge project.
-        </Translate>{' '}
-        <a
-          href="https://github.com/switch87/snakebyte-overlay"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Translate id="install.gentoo.overlayLink">
-            View the overlay on GitHub.
-          </Translate>
-        </a>
-      </Admonition>
 
       <div className="install-step">
         <div className="install-step-number">1</div>
         <div className="install-step-content">
-          <h5><Translate id="install.gentoo.addOverlay">Add the snakebyte Overlay</Translate></h5>
-          <CodeBlock language="bash">
-            eselect repository add snakebyte git https://github.com/switch87/snakebyte-overlay.git
-          </CodeBlock>
+          <h5><Translate id="install.gentoo.enableGuru">Enable the GURU Repository</Translate></h5>
+          <CodeBlock language="bash">sudo emerge --ask app-eselect/eselect-repository</CodeBlock>
         </div>
       </div>
 
       <div className="install-step">
         <div className="install-step-number">2</div>
         <div className="install-step-content">
-          <h5><Translate id="install.gentoo.syncOverlay">Sync the Overlay</Translate></h5>
-          <CodeBlock language="bash">emaint sync -r snakebyte</CodeBlock>
-        </div>
-      </div>
-
-      <div className="install-step">
-        <div className="install-step-number">3</div>
-        <div className="install-step-content">
           <h5><Translate id="install.installRayforge">Install Rayforge</Translate></h5>
-          <CodeBlock language="bash">emerge --ask media-gfx/rayforge</CodeBlock>
-        </div>
-      </div>
-
-      <div className="install-step">
-        <div className="install-step-number">4</div>
-        <div className="install-step-content">
-          <h5><Translate id="install.addDialoutGroup">Add User to dialout Group</Translate></h5>
-          <p><Translate id="install.requiredSerialAccess">Required for serial port access:</Translate></p>
-          <CodeBlock language="bash">
-            sudo usermod -a -G dialout $USER
-          </CodeBlock>
-          <p>
-            <strong><Translate id="install.important">Important:</Translate></strong>{' '}
-            <Translate id="install.logoutLogin">Log out and log back in for this change to take effect.</Translate>
-          </p>
-        </div>
-      </div>
-
-      <div className="install-step">
-        <div className="install-step-number">5</div>
-        <div className="install-step-content">
-          <h5><Translate id="install.launchRayforge">Launch Rayforge</Translate></h5>
-          <p>
-            <Translate id="install.launchFromMenu">
-              Launch Rayforge from your application menu or by running:
-            </Translate>
-          </p>
-          <CodeBlock language="bash">rayforge</CodeBlock>
+          <CodeBlock language="bash">sudo emerge --ask media-gfx/rayforge</CodeBlock>
         </div>
       </div>
     </div>
@@ -611,11 +525,10 @@ function LinuxGentooInstall() {
 function LinuxFlatpakInstall() {
   return (
     <div className="install-section">
-      <h4><Translate id="install.flathub.title">Flathub Package</Translate></h4>
+      <h4><Translate id="install.flatpak.title">Flathub</Translate></h4>
       <p>
-        <Translate id="install.flathub.description">
-          The Flathub package is the easiest way to get started with Rayforge
-          on Linux.
+        <Translate id="install.flatpak.description">
+          Rayforge is available on Flathub, the central Flatpak repository.
         </Translate>
       </p>
 
@@ -715,6 +628,22 @@ sudo snap connect rayforge:serial-port`}
           </p>
           <CodeBlock language="bash">
             sudo snap connect rayforge:camera
+          </CodeBlock>
+
+          <p>
+            <strong><Translate id="install.waylandAccess">For Wayland Display Access:</Translate></strong>
+          </p>
+          <p>
+            <Translate id="install.snap.waylandNote">
+              On Wayland sessions (the default on current Ubuntu, Fedora, and
+              other desktops), the Wayland permission is not connected
+              automatically after install. If Rayforge exits at startup with
+              an "assertion 'GDK_IS_DISPLAY (display)' failed" message, grant
+              it once:
+            </Translate>
+          </p>
+          <CodeBlock language="bash">
+            sudo snap connect rayforge:wayland
           </CodeBlock>
         </div>
       </div>

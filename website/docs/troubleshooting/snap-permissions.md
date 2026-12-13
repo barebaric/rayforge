@@ -22,6 +22,7 @@ Rayforge needs these Snap interfaces connected for full functionality:
 | Interface         | Purpose                                          | Required?                     |
 | ----------------- | ------------------------------------------------ | ----------------------------- |
 | `serial-port`     | Access to USB serial devices (laser controllers) | **Yes** (for machine control) |
+| `wayland`         | Display server access (Wayland sessions)         | **Yes** (Wayland sessions)    |
 | `home`            | Read/write files in your home directory          | Auto-connected                |
 | `removable-media` | Access external drives and USB storage           | Optional                      |
 | `network`         | Network connectivity (for updates, etc.)         | Auto-connected                |
@@ -90,6 +91,29 @@ sudo snap connect rayforge:removable-media
 ```
 
 Now you can access files in `/media` and `/mnt`.
+
+---
+
+## Granting Wayland Display Access
+
+On Wayland sessions (the default on current Ubuntu, Fedora, and other desktops), the `wayland`
+interface is not connected automatically after install. GTK then finds no display server at
+startup and aborts with:
+
+```text
+assertion 'GDK_IS_DISPLAY (display)' failed
+```
+
+Connect the interface once:
+
+```bash
+# Grant access to the Wayland display server
+sudo snap connect rayforge:wayland
+```
+
+**You only need to do this once.** The permission persists across app updates and reboots. On
+X11 sessions no action is needed. An auto-connect grant has been requested from the Snap Store,
+so future releases will not require this manual step.
 
 ---
 
@@ -274,7 +298,8 @@ Look for:
 
 - Files in your home directory
 - Network connections
-- Display/audio
+- Display/audio via X11 (on Wayland sessions, see
+  [Granting Wayland Display Access](#granting-wayland-display-access))
 
 **Not allowed without explicit permission:**
 
