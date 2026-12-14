@@ -7,6 +7,7 @@ import time
 from gi.repository import GLib, Gtk
 from utils import (
     align_mock_camera,
+    apply_mock_lens_distortion,
     get_target,
     inject_mock_image,
     open_machine_settings,
@@ -70,6 +71,7 @@ def add_mock_camera(dialog):
         camera = Camera(
             "Test Camera", "mock-device-0", camera_id="mock-device-0"
         )
+        apply_mock_lens_distortion(camera)
         camera.enabled = True
         machine.add_camera(camera)
         return camera
@@ -106,6 +108,7 @@ def setup_camera_page(dialog):
 
     controller = get_context().camera_mgr.get_controller("mock-device-0")
     if controller:
+        apply_mock_lens_distortion(controller.config)
         inject_mock_image(controller)
     return None, controller
 
@@ -223,7 +226,7 @@ def main():
         camera = camera or (controller.config if controller else None)
         if camera is not None:
             width_mm, height_mm = dialog.machine.axis_extents
-            align_mock_camera(camera, width_mm, height_mm)
+            align_mock_camera(camera, width_mm, height_mm, controller)
             # Show the outside-workspace settings in their enabled state.
             camera.outside_view_enabled = True
         _scroll_camera_page_to_bottom(dialog)

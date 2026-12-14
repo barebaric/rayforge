@@ -60,9 +60,9 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[Application du modèle]
-Les pull requests qui ne remplissent pas le modèle sont fermées automatiquement par un bot.
-Modifiez la description de la pull request pour répondre à chaque section et cocher chaque case ;
-la pull request est ensuite rouverte automatiquement.
+Les pull requests qui ne remplissent pas le modèle reçoivent un commentaire d'un bot indiquant ce qui
+manque et le libellé `invalid-template`. Le libellé est supprimé automatiquement lorsque la
+description respecte le modèle. Les pull requests ne sont pas fermées automatiquement.
 :::
 <!-- prettier-ignore-end -->
 
@@ -113,7 +113,7 @@ changements devraient être divisés en morceaux plus petits et logiques.
 <!-- prettier-ignore-start -->
 :::tip[Discutez d'abord]
 Pour les changements majeurs, ouvrez d'abord un
-[ticket](https://github.com/barebaric/rayforge/issues) pour discuter de votre approche avant
+[ticket](https://github.com/rayforge-org/rayforge/issues) pour discuter de votre approche avant
 d'investir beaucoup de temps.
 :::
 <!-- prettier-ignore-end -->

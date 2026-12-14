@@ -132,25 +132,23 @@ class TestAddonMetadata:
         meta = AddonMetadata.from_registry_entry("my_addon", data)
         assert meta.screenshots == []
 
-    def test_from_registry_entry_official_flag(self):
-        """The registry can mark an addon as official."""
+    def test_registry_official_flag_is_ignored(self):
+        """Registry data cannot grant official status."""
         data = {
             "depends": [],
             "author": {"name": "Test User", "email": "test@example.com"},
             "official": True,
         }
         meta = AddonMetadata.from_registry_entry("my_addon", data)
-        assert meta.official is True
-        assert meta.is_official is True
+        assert meta.is_official is False
 
-    def test_from_registry_entry_official_defaults_to_false(self):
-        """Addons are community addons unless marked official."""
+    def test_from_registry_entry_defaults_to_non_official(self):
+        """Addons without a Rayforge repository are community addons."""
         data = {
             "depends": [],
             "author": {"name": "Test User", "email": "test@example.com"},
         }
         meta = AddonMetadata.from_registry_entry("my_addon", data)
-        assert meta.official is False
         assert meta.is_official is False
 
     def test_is_official_via_repository_url(self):
@@ -158,10 +156,9 @@ class TestAddonMetadata:
         data = {
             "depends": [],
             "author": {"name": "Test User", "email": "test@example.com"},
-            "repository": "https://github.com/barebaric/rayforge-addon-x",
+            "repository": "https://github.com/rayforge-org/rayforge-addon-x",
         }
         meta = AddonMetadata.from_registry_entry("my_addon", data)
-        assert meta.official is False
         assert meta.is_official is True
 
     def test_is_not_official_via_community_repository_url(self):
@@ -178,17 +175,17 @@ class TestAddonMetadata:
 class TestIsOfficialAddonUrl:
     def test_team_repository_is_official(self):
         assert is_official_addon_url(
-            "https://github.com/barebaric/rayforge-addon-deepnest"
+            "https://github.com/rayforge-org/rayforge-addon-deepnest"
         )
 
     def test_team_repository_with_git_suffix(self):
         assert is_official_addon_url(
-            "https://github.com/barebaric/rayforge-addon-deepnest.git"
+            "https://github.com/rayforge-org/rayforge-addon-deepnest.git"
         )
 
     def test_team_repository_with_trailing_slash(self):
         assert is_official_addon_url(
-            "https://github.com/barebaric/rayforge-addon-deepnest/"
+            "https://github.com/rayforge-org/rayforge-addon-deepnest/"
         )
 
     def test_other_owner_is_not_official(self):

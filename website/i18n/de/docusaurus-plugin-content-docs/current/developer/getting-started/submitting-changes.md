@@ -60,9 +60,9 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[Vorlage wird erzwungen]
-Pull-Requests, die die Vorlage nicht ausfüllen, werden automatisch von einem Bot geschlossen.
-Bearbeite die Beschreibung des Pull-Requests, sodass jeder Abschnitt beantwortet und jede Checkbox
-angekreuzt ist — der Pull-Request wird danach automatisch wieder geöffnet.
+Pull-Requests, die die Vorlage nicht ausfüllen, erhalten einen Kommentar von einem Bot mit den
+fehlenden Angaben und das Label `invalid-template`. Das Label wird automatisch entfernt, sobald die
+Beschreibung den Vorgaben entspricht. Pull-Requests werden nicht automatisch geschlossen.
 :::
 <!-- prettier-ignore-end -->
 
@@ -113,7 +113,7 @@ kleinere, logische Teile zerlegt werden.
 <!-- prettier-ignore-start -->
 :::tip[Erst besprechen]
 Für größere Änderungen öffne zuerst ein
-[Issue](https://github.com/barebaric/rayforge/issues), um deinen Ansatz zu besprechen, bevor du
+[Issue](https://github.com/rayforge-org/rayforge/issues), um deinen Ansatz zu besprechen, bevor du
 erhebliche Zeit investierst.
 :::
 <!-- prettier-ignore-end -->

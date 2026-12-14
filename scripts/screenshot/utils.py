@@ -32,6 +32,7 @@ import pyvips
 from gi.repository import Adw, GdkX11, GLib, Gtk
 from PIL import Image, ImageDraw, ImageFilter
 
+from rayforge.camera.models.camera import ALIGNMENT_FRAME_VERSION
 from rayforge.config import CONFIG_DIR
 from rayforge.context import get_context
 from rayforge.core.recipe import Recipe
@@ -1223,6 +1224,20 @@ MOCK_IMAGE_PATH = (
 # workspace.
 MOCK_BED_REGION = (120, 60, 520, 420)
 
+# Mild wide-angle distortion, so the camera screenshots exercise the
+# content-preserving lens correction instead of the identity path.
+MOCK_LENS_DISTORTION = (-0.2, 0.05, 0.0, 0.0, 0.0)
+
+
+def apply_mock_lens_distortion(camera) -> None:
+    """Give the mock camera a wide-angle lens for the screenshots."""
+    k1, k2, p1, p2, k3 = MOCK_LENS_DISTORTION
+    camera.distortion_k1 = k1
+    camera.distortion_k2 = k2
+    camera.distortion_p1 = p1
+    camera.distortion_p2 = p2
+    camera.distortion_k3 = k3
+
 
 def load_mock_image() -> "np.ndarray | None":
     """Load the mock camera image as a BGR numpy array."""
@@ -1240,7 +1255,7 @@ def inject_mock_image(controller) -> bool:
     if img is None:
         return False
     controller._raw_image_data = img.copy()
-    controller._image_data = img.copy()
+    controller._image_data = controller._process_frame(img)
     GLib.idle_add(controller.image_captured.send, controller)
     # Prevent the real capture loop from starting (mock device can't open)
     controller._running = True
@@ -1248,15 +1263,52 @@ def inject_mock_image(controller) -> bool:
     return True
 
 
-def align_mock_camera(camera, bed_width_mm: float, bed_height_mm: float):
+def map_points_to_processed_frame(
+    controller, points: list[tuple[float, float]]
+) -> list[tuple[float, float]]:
+    """Map raw mock-image points into the lens-corrected frame."""
+    raw = controller._raw_image_data
+    if raw is None:
+        return list(points)
+    height, width = raw.shape[:2]
+    correction = controller._get_lens_correction(width, height)
+    if correction is None:
+        return list(points)
+    src = np.array(points, dtype=np.float64).reshape(-1, 1, 2)
+    rays = cv2.undistortPoints(
+        src,
+        correction.camera_matrix,
+        correction.distortion,
+    ).reshape(-1, 2)
+    output = correction.output_camera_matrix
+    return [
+        (
+            float(output[0, 0] * x + output[0, 2]),
+            float(output[1, 1] * y + output[1, 2]),
+        )
+        for x, y in rays
+    ]
+
+
+def align_mock_camera(
+    camera,
+    bed_width_mm: float,
+    bed_height_mm: float,
+    controller=None,
+):
     """Align a mock camera so the mock image covers the whole bed.
 
     Maps an inset region of the mock image onto the bed rectangle, so
-    the remaining image content shows up outside the workspace.
+    the remaining image content shows up outside the workspace. With a
+    controller, the points are mapped into the lens-corrected frame.
     """
     x0, y0, x1, y1 = MOCK_BED_REGION
+    image_points = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    if controller is not None:
+        image_points = map_points_to_processed_frame(controller, image_points)
+        camera.alignment_frame_version = ALIGNMENT_FRAME_VERSION
     camera.image_to_world = (
-        [(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
+        image_points,
         [
             (0, bed_height_mm),
             (bed_width_mm, bed_height_mm),

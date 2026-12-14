@@ -36,7 +36,7 @@ sincroniza exactamente.
    una dirección que no sea loopback no arranca sin token y TLS.
 
 Consulte la
-[guía del demonio de raydriver](https://github.com/barebaric/raygeo/blob/main/docs/raydriver-cli.md)
+[guía del demonio de raydriver](https://github.com/rayforge-org/raygeo/blob/main/docs/raydriver-cli.md)
 para la referencia completa.
 
 ### Obtener el token

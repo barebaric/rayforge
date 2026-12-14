@@ -146,4 +146,4 @@ Rayforge 支持多种文件格式，包括 SVG、DXF、CorelDRAW (.cdr)、PDF、
 ---
 
 **需要帮助？** 查看[故障排除](../troubleshooting/connection.md)部分或访问
-[GitHub Issues](https://github.com/barebaric/rayforge/issues) 页面。
+[GitHub Issues](https://github.com/rayforge-org/rayforge/issues) 页面。

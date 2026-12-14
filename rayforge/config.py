@@ -72,8 +72,16 @@ USER_RECIPES_DIR = CONFIG_DIR / "recipes"
 USER_COLOR_PRESETS_DIR = CONFIG_DIR / "color_presets"
 
 ADDON_REGISTRY_URL = (
-    "https://raw.githubusercontent.com/barebaric/rayforge-registry/"
+    "https://raw.githubusercontent.com/rayforge-org/rayforge-registry/"
     "main/registry.yaml"
+)
+
+#: Store-issued subscription/license verification endpoint. The shop
+#: returns a Gumroad-shaped purchase record; the Gumroad endpoint stays
+#: as the fallback for existing addon licenses.
+SHOP_LICENSE_URL = os.environ.get(
+    "RAYFORGE_SHOP_LICENSE_URL",
+    "https://barebaric.com/api/subscriptions/licenses/verify",
 )
 
 PATREON_CLIENT_ID = (

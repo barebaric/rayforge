@@ -5,12 +5,12 @@ PackageVersion: @VERSION@
 PackageLocale: en-US
 Publisher: Samuel Abels
 PublisherUrl: https://rayforge.org
-PublisherSupportUrl: https://github.com/barebaric/rayforge/issues
+PublisherSupportUrl: https://github.com/rayforge-org/rayforge/issues
 Author: Samuel Abels
 PackageName: Rayforge
 PackageUrl: https://rayforge.org
 License: MIT
-LicenseUrl: https://github.com/barebaric/rayforge/blob/main/LICENSE
+LicenseUrl: https://github.com/rayforge-org/rayforge/blob/main/LICENSE
 Copyright: Copyright (c) Samuel Abels
 ShortDescription: A desktop application for laser cutting and engraving
 Moniker: rayforge

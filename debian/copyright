@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Rayforge
 Upstream-Contact: Samuel Abels <knipknap@gmail.com>
-Source: https://github.com/barebaric/rayforge
+Source: https://github.com/rayforge-org/rayforge
 
 Files: *
 Copyright: 2023-2024 Samuel Abels <knipknap@gmail.com>

@@ -28,7 +28,7 @@ description:
    设置 `tls_cert` 和 `tls_key`。非回环地址上的守护进程在没有令牌和 TLS 时拒绝启动。
 
 完整参考请参阅
-[raydriver 守护进程指南](https://github.com/barebaric/raygeo/blob/main/docs/raydriver-cli.md)。
+[raydriver 守护进程指南](https://github.com/rayforge-org/raygeo/blob/main/docs/raydriver-cli.md)。
 
 ### 获取令牌
 

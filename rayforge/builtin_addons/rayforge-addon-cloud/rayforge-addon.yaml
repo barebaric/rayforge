@@ -40,9 +40,7 @@ license:
   tiers:
     - id: free
       name: "Free"
-    - id: pro
-      name: "Pro"
-      # Empty on purpose: there is no store listing yet. Rayforge
-      # offers a purchase only when this is set, so leaving it blank
-      # hides the Buy affordance instead of linking nowhere.
-      purchase_url: ""
+    - id: supporter
+      name: "Supporter"
+      purchase_url: "https://barebaric.com/subscriptions/supporter"
+      product_id: "supporter"

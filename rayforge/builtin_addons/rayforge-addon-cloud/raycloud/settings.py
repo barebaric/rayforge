@@ -25,7 +25,7 @@ DEFAULT_SERVER_URL = "https://ai.barebaric.com"
 
 #: The store product a licence key is bought for. The server maps this
 #: to a tier, so it must match the server's configuration.
-DEFAULT_LICENSE_PRODUCT_ID = "raycloud-pro"
+DEFAULT_LICENSE_PRODUCT_ID = "supporter"
 
 #: The purchase URL deliberately lives in the manifest, not here. It
 #: describes the tier, Rayforge decides whether to offer an upgrade from
@@ -68,6 +68,14 @@ class Settings:
         settings = cls(**values)
         if not isinstance(settings.service_settings, dict):
             settings.service_settings = {}
+        # Older installs saved the previous product identifiers.
+        if settings.license_product_id in {
+            "pro",
+            "raycloud-pro",
+            "plus",
+            "raycloud-plus",
+        }:
+            settings.license_product_id = DEFAULT_LICENSE_PRODUCT_ID
         return settings
 
     def to_dict(self) -> dict:

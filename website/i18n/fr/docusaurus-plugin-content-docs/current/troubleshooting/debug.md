@@ -25,7 +25,7 @@ problème s'est produit.
 
 #### 2. Créer un ticket GitHub
 
-Allez sur notre [page des tickets GitHub](https://github.com/barebaric/rayforge/issues/new/choose)
+Allez sur notre [page des tickets GitHub](https://github.com/rayforge-org/rayforge/issues/new/choose)
 et créez un nouveau ticket. Veuillez fournir un titre clair et une description détaillée du problème
 :
 

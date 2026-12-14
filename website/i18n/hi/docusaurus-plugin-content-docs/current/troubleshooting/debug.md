@@ -27,7 +27,7 @@ description:
 
 #### 2. GitHub समस्या बनाएँ
 
-हमारे [GitHub Issues पृष्ठ](https://github.com/barebaric/rayforge/issues/new/choose) पर जाएँ और एक नई
+हमारे [GitHub Issues पृष्ठ](https://github.com/rayforge-org/rayforge/issues/new/choose) पर जाएँ और एक नई
 समस्या बनाएँ. कृपया एक स्पष्ट शीर्षक और समस्या का विस्तृत विवरण दें:
 
 - **आपने क्या किया?** (जैसे, "ऐप शुरू करने के बाद मैंने अपने लेज़र से कनेक्ट होने की कोशिश की.")

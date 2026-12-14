@@ -5,7 +5,7 @@ import CodeBlock from '@theme/CodeBlock';
 import Admonition from '@theme/Admonition';
 import './InstallGuide.css';
 
-const GITHUB_REPO = 'barebaric/rayforge';
+const GITHUB_REPO = 'rayforge-org/rayforge';
 
 function stripLeadingV(tag) {
   if (typeof tag !== 'string') {
@@ -777,7 +777,7 @@ function LinuxPixiInstall() {
         <div className="install-step-content">
           <h5><Translate id="install.cloneRepo">Clone the Repository</Translate></h5>
           <CodeBlock language="bash">
-            {`git clone https://github.com/barebaric/rayforge.git
+            {`git clone https://github.com/rayforge-org/rayforge.git
 cd rayforge`}
           </CodeBlock>
         </div>
@@ -941,7 +941,7 @@ function WindowsInstallerInstall({ version, latestRelease }) {
   });
   const downloadUrl =
     latestAsset?.browser_download_url ||
-    `https://github.com/barebaric/rayforge/releases/download/${version}/rayforge-v${version}-installer.exe`;
+    `https://github.com/rayforge-org/rayforge/releases/download/${version}/rayforge-v${version}-installer.exe`;
   const versionLabel = stripLeadingV(latestRelease?.tag_name) || version;
   return (
     <div className="install-section">
@@ -1103,7 +1103,7 @@ function WindowsDeveloperInstall() {
         <div className="install-step-content">
           <h5><Translate id="install.cloneRepo">Clone the Repository</Translate></h5>
           <CodeBlock language="bash">
-            {`git clone https://github.com/barebaric/rayforge.git
+            {`git clone https://github.com/rayforge-org/rayforge.git
 cd rayforge`}
           </CodeBlock>
         </div>
@@ -1193,7 +1193,7 @@ cd rayforge`}
 
 function MacosInstall({ version, method, onMethodChange, latestRelease }) {
   const latestTag = stripLeadingV(latestRelease?.tag_name) || version;
-  const fallbackBaseUrl = `https://github.com/barebaric/rayforge/releases/download/${version}/rayforge-${version}-macos`;
+  const fallbackBaseUrl = `https://github.com/rayforge-org/rayforge/releases/download/${version}/rayforge-${version}-macos`;
   return (
     <div className="install-section">
       <div className="install-method-selector">
@@ -1284,7 +1284,7 @@ function MacosInstall({ version, method, onMethodChange, latestRelease }) {
             <div className="install-step-content">
               <h5><Translate id="install.macOS.cloneRepo">Clone the Repository</Translate></h5>
               <CodeBlock language="bash">
-                {`git clone https://github.com/barebaric/rayforge.git
+                {`git clone https://github.com/rayforge-org/rayforge.git
 cd rayforge`}
               </CodeBlock>
             </div>
@@ -1582,9 +1582,9 @@ function NeedHelp() {
           For additional help, report an issue on GitHub or join our Discord.
         </Translate>
         {' '}
-        <a href="https://github.com/barebaric/rayforge/issues">GitHub</a>
+        <a href="https://github.com/rayforge-org/rayforge/issues">GitHub</a>
         {' | '}
-        <a href="https://github.com/barebaric/rayforge/discussions">
+        <a href="https://github.com/rayforge-org/rayforge/discussions">
           Discussions
         </a>
         {' | '}

@@ -34,7 +34,7 @@ exatamente.
    endereço que não seja loopback não inicia sem token e TLS.
 
 Consulte o
-[guia do daemon do raydriver](https://github.com/barebaric/raygeo/blob/main/docs/raydriver-cli.md)
+[guia do daemon do raydriver](https://github.com/rayforge-org/raygeo/blob/main/docs/raydriver-cli.md)
 para a referência completa.
 
 ### Obter o token

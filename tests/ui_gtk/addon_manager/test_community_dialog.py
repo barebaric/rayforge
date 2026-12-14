@@ -128,7 +128,8 @@ def test_community_addon_row_uses_community_icon():
 def test_official_addon_row_uses_default_icon():
     """Addons from the Rayforge team keep the default addon icon."""
     addon = _addon(
-        "official_addon", url="https://github.com/barebaric/rayforge-addon-x"
+        "official_addon",
+        url="https://github.com/rayforge-org/rayforge-addon-x",
     )
     row = AddonRow(addon, AddonState.ENABLED.value, lambda a: None)
     assert _row_icon_file(row) == "addon-symbolic.svg"

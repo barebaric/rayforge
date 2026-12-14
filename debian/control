@@ -18,7 +18,7 @@ Build-Depends: cargo,
                python3-wheel,
                rustc,
 Standards-Version: 4.6.2
-Homepage: https://github.com/barebaric/rayforge
+Homepage: https://github.com/rayforge-org/rayforge
 
 Package: rayforge
 Architecture: any

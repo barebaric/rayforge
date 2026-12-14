@@ -7,7 +7,7 @@ logique personnalisée sans modifier le code source principal.
 ## Démarrage rapide
 
 La façon la plus rapide de commencer est d'utiliser le modèle officiel
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template). Forkez ou
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template). Forkez ou
 clonez-le, renommez le répertoire et mettez à jour les métadonnées pour correspondre à votre
 extension.
 
@@ -184,7 +184,7 @@ Redémarrez Rayforge et vérifiez la console pour un message comme `Loaded addon
 ## Partager votre extension
 
 Quand vous êtes prêt à partager votre extension, poussez-la vers un dépôt Git public sur GitHub ou
-GitLab. Ensuite soumettez-la au [rayforge-registry](https://github.com/barebaric/rayforge-registry)
+GitLab. Ensuite soumettez-la au [rayforge-registry](https://github.com/rayforge-org/rayforge-registry)
 en forkant le dépôt, en ajoutant les métadonnées de votre extension, et en ouvrant une pull request.
 
 Une fois acceptée, les utilisateurs pourront installer votre extension directement via le

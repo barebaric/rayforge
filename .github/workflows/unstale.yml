@@ -5,7 +5,7 @@ on:
 
 jobs:
   remove-stale-label:
-    if: github.repository == 'barebaric/rayforge'
+    if: github.repository == 'rayforge-org/rayforge'
     runs-on: ubuntu-latest
     permissions:
       issues: write

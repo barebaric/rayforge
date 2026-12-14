@@ -346,7 +346,6 @@ class AddonMetadata:
     version_entries: list[dict[str, Any]] = field(default_factory=list)
     default_state: str = "enabled"
     maturity: AddonMaturity = AddonMaturity.STABLE
-    official: bool = False
     long_description: str = ""
     screenshots: list[str] = field(default_factory=list)
 
@@ -360,12 +359,11 @@ class AddonMetadata:
         """
         Whether the addon is provided by the Rayforge team.
 
-        True when the curated registry marks the addon as official, or
-        when the addon is hosted under the Rayforge team's GitHub
-        account. The registry flag is only trusted from the registry
-        itself, never from an addon's own manifest.
+        Official addons are identified solely by their repository
+        owner. Registry data is third-party editable, so it cannot
+        grant official status.
         """
-        return self.official or is_official_addon_url(self.url)
+        return is_official_addon_url(self.url)
 
     def to_dict(self) -> dict[str, Any]:
         """Converts metadata back to a dictionary for YAML serialization."""
@@ -435,7 +433,6 @@ class AddonMetadata:
             version_entries=version_entries,
             default_state=data.get("default_state", "enabled"),
             maturity=parse_maturity(data.get("maturity")),
-            official=bool(data.get("official", False)),
             long_description=data.get("long_description", ""),
             screenshots=_parse_screenshots(data.get("screenshots")),
         )

@@ -9,8 +9,13 @@ on:
       - ready_for_review
 
 permissions:
+  contents: read
   issues: write
   pull-requests: write
+
+concurrency:
+  group: pr-template-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   check:

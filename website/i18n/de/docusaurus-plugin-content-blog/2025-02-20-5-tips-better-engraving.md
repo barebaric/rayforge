@@ -124,4 +124,4 @@ Verwendung zu speichern.
 ---
 
 _Hast du deine eigenen Rayforge-Tipps und Tricks? Teile sie mit der Community auf
-[GitHub Discussions](https://github.com/barebaric/rayforge/discussions)!_
+[GitHub Discussions](https://github.com/rayforge-org/rayforge/discussions)!_

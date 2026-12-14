@@ -17,7 +17,7 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 RELEASE_DATE="$(date +%Y-%m-%d)"
-RELEASE_NOTES_URL="https://github.com/barebaric/rayforge/releases/tag/${VERSION}"
+RELEASE_NOTES_URL="https://github.com/rayforge-org/rayforge/releases/tag/${VERSION}"
 
 # Prerelease versions like "1.13.0-beta1" need no dedicated manifest field:
 # winget derives the prerelease marker from the dash in the version string,

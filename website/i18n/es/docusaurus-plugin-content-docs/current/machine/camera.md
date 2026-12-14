@@ -154,6 +154,18 @@ Primero elige un **Pattern Type**:
    el resultado — confírmalo con **Save Calibration** para aplicarlo (solo **Discard** descarta el
    resultado) — y la superposición de la cámara ahora muestra una imagen corregida y recta.
 
+#### Corrección que conserva el contenido
+
+Enderezar un objetivo gran angular cambia dónde cae el contenido de la imagen. Rayforge ajusta la
+imagen corregida para que todo el encuadre de la cámara siga visible en lugar de recortar los bordes
+exteriores. Las esquinas del encuadre pueden mostrar cuñas negras donde la cámara no tiene
+cobertura, pero los objetos cerca del borde del encuadre permanecen a la vista en la vista previa de
+calibración de la lente.
+
+Las cámaras calibradas y alineadas con una versión anterior de Rayforge siguen funcionando sin
+repetir ninguno de los dos pasos: se reutilizan la calibración y los puntos de alineación guardados,
+y la alineación se asigna automáticamente al encuadre corregido.
+
 #### Uso de un patrón ya impreso
 
 Los campos de **Pattern Geometry** describen la hoja en unidades físicas — recuentos de cuadrícula,

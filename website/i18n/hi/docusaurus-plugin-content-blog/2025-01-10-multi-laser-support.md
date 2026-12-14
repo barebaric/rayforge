@@ -95,4 +95,4 @@ Rayforge के साथ, आप बस प्रत्येक ऑपरे�
 ---
 
 _क्या आपके पास मल्टी-लेज़र सेटअप है? हम आपके अनुभव के बारे में सुनना चाहेंगे! अपनी परियोजनाएँ और प्रतिक्रिया
-[GitHub](https://github.com/barebaric/rayforge) पर साझा करें._
+[GitHub](https://github.com/rayforge-org/rayforge) पर साझा करें._

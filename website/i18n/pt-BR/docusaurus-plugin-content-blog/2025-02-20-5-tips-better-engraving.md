@@ -123,4 +123,4 @@ Rayforge para salvar suas configurações testadas para uso futuro.
 ---
 
 _Tem suas próprias dicas e truques do Rayforge? Compartilhe com a comunidade nas
-[Discussões do GitHub](https://github.com/barebaric/rayforge/discussions)!_
+[Discussões do GitHub](https://github.com/rayforge-org/rayforge/discussions)!_

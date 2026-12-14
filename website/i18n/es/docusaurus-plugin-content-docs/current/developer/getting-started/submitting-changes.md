@@ -59,9 +59,9 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[La plantilla se aplica]
-Los pull requests que no rellenan la plantilla se cierran automáticamente por un bot. Edita la
-descripción del pull request para responder cada sección y marcar cada casilla; el pull request se
-reabre automáticamente.
+Los pull requests que no rellenan la plantilla reciben un comentario de un bot con lo que falta y la
+etiqueta `invalid-template`. La etiqueta se elimina automáticamente cuando la descripción cumple la
+plantilla. Los pull requests no se cierran automáticamente.
 :::
 <!-- prettier-ignore-end -->
 
@@ -112,7 +112,7 @@ en piezas más pequeñas y lógicas.
 <!-- prettier-ignore-start -->
 :::tip[Discute Primero]
 Para cambios importantes, abre un
-[issue](https://github.com/barebaric/rayforge/issues) primero para discutir tu enfoque antes de
+[issue](https://github.com/rayforge-org/rayforge/issues) primero para discutir tu enfoque antes de
 invertir tiempo significativo.
 :::
 <!-- prettier-ignore-end -->

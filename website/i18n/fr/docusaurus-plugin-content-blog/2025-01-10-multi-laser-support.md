@@ -102,4 +102,4 @@ Consultez la [documentation des profils de machine](/docs/machine/general) pour 
 ---
 
 _Vous avez une configuration multi-laser ? Nous serions ravis d'entendre parler de votre expérience
-! Partagez vos projets et vos commentaires sur [GitHub](https://github.com/barebaric/rayforge)._
+! Partagez vos projets et vos commentaires sur [GitHub](https://github.com/rayforge-org/rayforge)._

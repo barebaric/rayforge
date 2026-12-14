@@ -120,7 +120,11 @@ class RayforgeContext:
     def license_validator(self) -> "LicenseValidator":
         """Returns the license validator."""
         if self._license_validator is None:
-            from .config import LICENSES_DIR, PATREON_CLIENT_ID
+            from .config import (
+                LICENSES_DIR,
+                PATREON_CLIENT_ID,
+                SHOP_LICENSE_URL,
+            )
             from .license import LicenseValidator
 
             self._license_validator = LicenseValidator(
@@ -129,6 +133,7 @@ class RayforgeContext:
                 external_services_enabled=lambda: (
                     self.config.external_addon_services_enabled
                 ),
+                shop_url=SHOP_LICENSE_URL,
             )
         return self._license_validator
 

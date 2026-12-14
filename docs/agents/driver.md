@@ -3,7 +3,7 @@
 The device drivers consumed by Rayforge live in Raygeo. We also own
 Raygeo; fix root causes there instead of building workarounds.
 
-Source repository: https://github.com/barebaric/raygeo
+Source repository: https://github.com/rayforge-org/raygeo
 
 - Rust transports and protocol sessions: `src/driver/`
 - Python bindings: `src/python/driver/`, exposed as `raygeo.driver.*`

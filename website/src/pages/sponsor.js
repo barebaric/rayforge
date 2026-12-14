@@ -195,7 +195,7 @@ export default function Sponsor() {
   const [downloads30d, setDownloads30d] = useState(null);
 
   useEffect(() => {
-    fetch('https://api.github.com/repos/barebaric/rayforge')
+    fetch('https://api.github.com/repos/rayforge-org/rayforge')
       .then((res) => res.json())
       .then((data) => {
         if (data.stargazers_count) {

@@ -45,7 +45,7 @@ module.exports = {
           path: 'docs',
           routeBasePath: 'docs',
           sidebarPath: require.resolve('./sidebars.js'),
-          editUrl: 'https://github.com/barebaric/rayforge/tree/main/website/',
+          editUrl: 'https://github.com/rayforge-org/rayforge/tree/main/website/',
         },
         blog: {
           path: 'blog',
@@ -166,7 +166,7 @@ module.exports = {
           'Multi-step workflows and setups',
           'Camera calibration',
         ].join(', '),
-        license: 'https://github.com/barebaric/rayforge/blob/main/LICENSE',
+        license: 'https://github.com/rayforge-org/rayforge/blob/main/LICENSE',
         programmingLanguage: 'Python',
         installUrl: 'https://rayforge.org/docs/getting-started/installation',
       }),
@@ -184,7 +184,7 @@ module.exports = {
         url: 'https://rayforge.org',
         logo: 'https://rayforge.org/images/icon.svg',
         sameAs: [
-          'https://github.com/barebaric/rayforge',
+          'https://github.com/rayforge-org/rayforge',
           'https://discord.gg/sTHNdTtpQJ',
         ],
       }),
@@ -269,7 +269,7 @@ module.exports = {
           position: 'left',
         },
         {
-          href: 'https://github.com/barebaric/rayforge/discussions',
+          href: 'https://github.com/rayforge-org/rayforge/discussions',
           label: 'Discussions',
           position: 'right',
           className: 'navbar__discussions',

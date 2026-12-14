@@ -146,4 +146,4 @@ Rayforge підтримує різні формати файлів, включа
 ---
 
 **Потрібна допомога?** Перевірте розділ [Виправлення проблем](../troubleshooting/connection.md) або
-відвідайте сторінку [GitHub Issues](https://github.com/barebaric/rayforge/issues).
+відвідайте сторінку [GitHub Issues](https://github.com/rayforge-org/rayforge/issues).

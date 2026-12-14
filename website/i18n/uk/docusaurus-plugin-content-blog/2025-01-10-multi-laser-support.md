@@ -98,4 +98,4 @@ tags: [multi-laser, operations, workflow]
 ---
 
 _Маєте налаштування з кількома лазерами? Ми б хотіли почути про ваш досвід! Поділіться вашими
-проектами та відгуками на [GitHub](https://github.com/barebaric/rayforge)._
+проектами та відгуками на [GitHub](https://github.com/rayforge-org/rayforge)._

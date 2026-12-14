@@ -28,14 +28,14 @@ const quickActions = [
   {
     title: 'Signaler un Bug',
     description: 'Ouvrez un issue avec les étapes pour reproduire et ce que vous attendiez.',
-    href: 'https://github.com/barebaric/rayforge/issues/new',
+    href: 'https://github.com/rayforge-org/rayforge/issues/new',
     icon: mdiBugOutline,
     iconClass: styles.iconCyan,
   },
   {
     title: 'Suggérer une Fonctionnalité',
     description: 'Partagez un cas d\'utilisation et ce à quoi ressemble le succès pour vous.',
-    href: 'https://github.com/barebaric/rayforge/issues/new?labels=enhancement',
+    href: 'https://github.com/rayforge-org/rayforge/issues/new?labels=enhancement',
     icon: mdiLightbulbOnOutline,
     iconClass: styles.iconOrange,
   },
@@ -85,7 +85,7 @@ export default function Contributing() {
                   <span>Soutenir sur Patreon</span>
                 </a>
                 <a
-                  href="https://github.com/barebaric/rayforge/issues/new"
+                  href="https://github.com/rayforge-org/rayforge/issues/new"
                   className={`rfButton rfButtonDownload ${styles.heroCtaButton}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -113,7 +113,7 @@ export default function Contributing() {
               </div>
               <div className={styles.panelLinks}>
                 <a
-                  href="https://github.com/barebaric/rayforge/issues"
+                  href="https://github.com/rayforge-org/rayforge/issues"
                   className={styles.panelLink}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -122,7 +122,7 @@ export default function Contributing() {
                   <span className={styles.panelLinkMeta}>Issues GitHub</span>
                 </a>
                 <a
-                  href="https://github.com/barebaric/rayforge"
+                  href="https://github.com/rayforge-org/rayforge"
                   className={styles.panelLink}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -131,7 +131,7 @@ export default function Contributing() {
                   <span className={styles.panelLinkMeta}>Dépôt GitHub</span>
                 </a>
                 <a
-                  href="https://github.com/barebaric/rayforge/blob/main/CONTRIBUTING.md"
+                  href="https://github.com/rayforge-org/rayforge/blob/main/CONTRIBUTING.md"
                   className={styles.panelLink}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -201,7 +201,7 @@ export default function Contributing() {
                     </a>{' '}
                     ou dans les{' '}
                     <a
-                      href="https://github.com/barebaric/rayforge/discussions"
+                      href="https://github.com/rayforge-org/rayforge/discussions"
                       target="_blank"
                       rel="noopener noreferrer"
                     >

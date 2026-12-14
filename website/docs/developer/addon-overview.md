@@ -13,7 +13,7 @@ codebase.
 ## Quick Start
 
 The fastest way to get started is with the official
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template). Fork or clone it,
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template). Fork or clone it,
 rename the directory, and update the metadata to match your addon.
 
 ## How Addons Work
@@ -179,7 +179,7 @@ Restart Rayforge and check the console for a message like `Loaded addon: my_lase
 ## Sharing Your Addon
 
 When you're ready to share your addon, push it to a public Git repository on GitHub or GitLab. Then
-submit it to the [rayforge-registry](https://github.com/barebaric/rayforge-registry) by forking the
+submit it to the [rayforge-registry](https://github.com/rayforge-org/rayforge-registry) by forking the
 repository, adding your addon's metadata, and opening a pull request.
 
 Once accepted, users can install your addon directly through Rayforge's addon manager.

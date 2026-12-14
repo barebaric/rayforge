@@ -6,7 +6,7 @@ Rayforge 使用基于 [pluggy](https://pluggy.readthedocs.io/)
 ## 快速入门
 
 最快的入门方式是使用官方的
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template)。复刻或克隆它，重命名目录，并更新元数据以匹配您的插件。
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template)。复刻或克隆它，重命名目录，并更新元数据以匹配您的插件。
 
 ## 插件的工作原理
 
@@ -166,6 +166,6 @@ ln -s /path/to/my-rayforge-addon ~/.config/rayforge/addons/my-rayforge-addon
 ## 分享您的插件
 
 当您准备好分享您的插件时，将其推送到 GitHub 或 GitLab 上的公共 Git 仓库。然后通过复刻仓库、添加插件元数据并打开拉取请求，将其提交到
-[rayforge-registry](https://github.com/barebaric/rayforge-registry)。
+[rayforge-registry](https://github.com/rayforge-org/rayforge-registry)。
 
 一旦被接受，用户可以直接通过 Rayforge 的插件管理器安装您的插件。

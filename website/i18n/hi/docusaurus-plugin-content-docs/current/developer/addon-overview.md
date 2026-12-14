@@ -12,7 +12,7 @@ Rayforge [pluggy](https://pluggy.readthedocs.io/) पर आधारित ए�
 ## त्वरित प्रारंभ
 
 शुरुआत करने का सबसे तेज़ तरीका आधिकारिक
-[rayforge-addon-template](https://github.com/barebaric/rayforge-addon-template) है. उसे फ़ोर्क या क्लोन
+[rayforge-addon-template](https://github.com/rayforge-org/rayforge-addon-template) है. उसे फ़ोर्क या क्लोन
 करें, निर्देशिका का नाम बदलें, और मेटाडेटा को अपने ऐड-ऑन से मेल खाने के लिए अपडेट करें.
 
 ## ऐड-ऑन कैसे काम करते हैं
@@ -179,6 +179,6 @@ Rayforge पुनरारंभ करें और `Loaded addon: my_laser_dr
 
 अपना ऐड-ऑन साझा करने के लिए तैयार होने पर, उसे GitHub या GitLab पर एक सार्वजनिक Git रिपॉज़िटरी में पुश करें. फिर
 रिपॉज़िटरी फ़ोर्क करके, अपने ऐड-ऑन का मेटाडेटा जोड़कर, और पुल अनुरोध खोलकर उसे
-[rayforge-registry](https://github.com/barebaric/rayforge-registry) में सबमिट करें.
+[rayforge-registry](https://github.com/rayforge-org/rayforge-registry) में सबमिट करें.
 
 स्वीकृत होने के बाद, उपयोगकर्ता आपका ऐड-ऑन सीधे Rayforge के ऐड-ऑन मैनेजर के माध्यम से इंस्टॉल कर सकते हैं.

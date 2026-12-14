@@ -65,9 +65,10 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[Template Enforcement]
-Pull requests that do not fill out the template are closed automatically by a
-bot. Edit the pull request description to answer every section and to tick
-every checkbox — the pull request is then reopened automatically.
+Pull requests that do not fill out the template get a comment from a bot
+listing what is missing and an `invalid-template` label. The label is removed
+automatically once the description complies. Pull requests are not closed
+automatically.
 :::
 <!-- prettier-ignore-end -->
 
@@ -117,7 +118,7 @@ logical pieces.
 <!-- prettier-ignore-start -->
 :::tip[Discuss First]
 For major changes, open an
-[issue](https://github.com/barebaric/rayforge/issues) first to discuss your approach before
+[issue](https://github.com/rayforge-org/rayforge/issues) first to discuss your approach before
 investing significant time.
 :::
 <!-- prettier-ignore-end -->

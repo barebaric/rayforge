@@ -7,7 +7,7 @@ from rayforge.const import DOWNLOAD_URL
 from rayforge.updater import AppUpdateChecker
 
 INSTALLER_URL = (
-    "https://github.com/barebaric/rayforge/releases/download/"
+    "https://github.com/rayforge-org/rayforge/releases/download/"
     "99.0.0/rayforge-v99.0.0-installer.exe"
 )
 

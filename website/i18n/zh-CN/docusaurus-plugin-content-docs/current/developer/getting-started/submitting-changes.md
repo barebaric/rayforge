@@ -59,8 +59,8 @@ git rebase upstream/main
 
 <!-- prettier-ignore-start -->
 :::warning[模板强制执行]
-未填写模板的 pull request 会被机器人自动关闭。编辑 pull request 描述，回答每个部分并勾选每个
-复选框后，pull request 会自动重新打开。
+未填写模板的 pull request 会收到机器人列明缺失内容的评论，并被添加 `invalid-template` 标签。
+描述符合模板后，标签会自动移除。pull request 不会被自动关闭。
 :::
 <!-- prettier-ignore-end -->
 
@@ -105,7 +105,7 @@ request 将被关闭，以尊重维护者的时间。
 
 <!-- prettier-ignore-start -->
 :::tip[先讨论]
-对于重大更改，请先开 [issue](https://github.com/barebaric/rayforge/issues)
+对于重大更改，请先开 [issue](https://github.com/rayforge-org/rayforge/issues)
 讨论您的方法，然后再投入大量时间。
 :::
 <!-- prettier-ignore-end -->

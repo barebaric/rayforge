@@ -1,4 +1,4 @@
-**PRs that do not fill out this template are rejected without review.**
+**PRs that do not fill out this template get a warning comment and an `invalid-template` label until the description is corrected.**
 
 **What does this PR change?**
 

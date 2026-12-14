@@ -9,7 +9,7 @@ description: "Rayforge विकास के साथ शुरुआत क�
 ## रिपॉज़िटरी फ़ोर्क करें
 
 बदलाव करने के लिए अपनी स्वयं की प्रतिलिपि बनाने के लिए GitHub पर
-[Rayforge रिपॉज़िटरी](https://github.com/barebaric/rayforge) फ़ोर्क करें.
+[Rayforge रिपॉज़िटरी](https://github.com/rayforge-org/rayforge) फ़ोर्क करें.
 
 ## अपना फ़ोर्क क्लोन करें
 
@@ -23,7 +23,7 @@ cd rayforge
 बदलावों का ट्रैक रखने के लिए मूल रिपॉज़िटरी को अपस्ट्रीम रिमोट के रूप में जोड़ें:
 
 ```bash
-git remote add upstream https://github.com/barebaric/rayforge.git
+git remote add upstream https://github.com/rayforge-org/rayforge.git
 ```
 
 ## रिपॉज़िटरी सत्यापित करें

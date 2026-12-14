@@ -28,7 +28,7 @@ class ApiDocsPackage:
 PACKAGES = (
     ApiDocsPackage(
         name="raygeo",
-        repo_url="https://github.com/barebaric/raygeo",
+        repo_url="https://github.com/rayforge-org/raygeo",
         output_dir=Path("website/docs/developer/raygeo-api"),
     ),
 )

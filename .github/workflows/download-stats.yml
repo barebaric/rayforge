@@ -7,7 +7,7 @@ on:
 
 jobs:
   update-stats:
-    if: github.repository == 'barebaric/rayforge'
+    if: github.repository == 'rayforge-org/rayforge'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

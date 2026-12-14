@@ -6,13 +6,17 @@ another provider: depth maps are a cloud service.
 
 from __future__ import annotations
 
+import logging
 from gettext import gettext as _
 
 from gi.repository import Adw, Gtk
 
+from rayforge.context import get_context
 from rayforge.ui_gtk.shared.preferences_page import TrackedPreferencesPage
 
 from .settings import DEFAULT_SERVER_URL, load_settings, save_settings
+
+logger = logging.getLogger(__name__)
 
 
 class RayforgeCloudSettingsPage(TrackedPreferencesPage):
@@ -71,4 +75,23 @@ class RayforgeCloudSettingsPage(TrackedPreferencesPage):
         settings.license_key = self._license_row.get_text().strip()
         save_settings(settings)
         self._settings = settings
+
+        # Keep the local tier in sync with the key. The server remains
+        # the authority for Cloud work; this only drives the addon
+        # manager's tier label and Buy affordance.
+        try:
+            validator = get_context().license_validator
+            if settings.license_key:
+                validator.add_shop_license(
+                    settings.license_product_id,
+                    settings.license_key,
+                )
+            else:
+                validator.remove_shop_license(settings.license_product_id)
+        except Exception:
+            logger.warning(
+                "Could not sync the Rayforge Cloud licence locally",
+                exc_info=True,
+            )
+
         self._status_row.set_subtitle(_("Settings saved."))

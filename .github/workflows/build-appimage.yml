@@ -100,7 +100,7 @@ jobs:
     name: Attach AppImage to GitHub Release
     needs: [build]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') && github.repository == 'barebaric/rayforge'
+    if: startsWith(github.ref, 'refs/tags/') && github.repository == 'rayforge-org/rayforge'
     permissions:
       contents: write
     steps:

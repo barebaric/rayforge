@@ -164,4 +164,4 @@ Ahora que has completado tu primer trabajo, explora estas funciones:
 ---
 
 **¿Necesitas Ayuda?** Revisa la sección de [Solución de Problemas](../troubleshooting/connection.md)
-o visita la página de [GitHub Issues](https://github.com/barebaric/rayforge/issues).
+o visita la página de [GitHub Issues](https://github.com/rayforge-org/rayforge/issues).
