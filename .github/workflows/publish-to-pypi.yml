@@ -2,13 +2,9 @@ name: Build and Publish Wheel
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "*"
-  pull_request:
-    branches:
-      - "**"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
@@ -16,11 +12,13 @@ concurrency:
 
 jobs:
   lint-test:
+    if: startsWith(github.ref, 'refs/tags/')
     uses: ./.github/workflows/lint-test.yml
 
   build-publish-wheel:
     name: Build and Publish Wheel
-    needs: [lint-test]  # Run only if tests pass
+    needs: [lint-test]  # Gate on tests for tag builds
+    if: ${{ !cancelled() && (needs.lint-test.result == 'success' || needs.lint-test.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

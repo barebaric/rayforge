@@ -49,14 +49,11 @@ function findReleaseAsset({ release, os, linuxMethod, windowsMethod, macosMethod
   }
 
   if (os === 'macos') {
-    if (macosMethod === 'universal') {
-      return assets.find((a) => a?.name?.endsWith('-universal.dmg'));
-    }
     if (macosMethod === 'arm') {
-      return assets.find((a) => a?.name?.endsWith('-arm-app.zip'));
-    }
-    if (macosMethod === 'intel') {
-      return assets.find((a) => a?.name?.endsWith('-intel-app.zip'));
+      return (
+        assets.find((a) => a?.name?.endsWith('-macos.dmg')) ||
+        assets.find((a) => a?.name?.endsWith('-arm-app.zip'))
+      );
     }
     return null;
   }
@@ -259,9 +256,7 @@ const windowsMethods = [
 ];
 
 const macosMethods = [
-  { id: 'universal', label: translate({ id: 'install.macOS.universal', message: 'Universal (Recommended)' }) },
   { id: 'arm', label: translate({ id: 'install.macOS.arm', message: 'Apple Silicon (M1/M2/M3)' }) },
-  { id: 'intel', label: translate({ id: 'install.macOS.intel', message: 'Intel Mac' }) },
   { id: 'source', label: translate({ id: 'install.macOS.source', message: 'Source (Developer)' }) },
 ];
 
@@ -1225,7 +1220,7 @@ function MacosInstall({ version, method, onMethodChange, latestRelease }) {
             <div className="install-step-number">1</div>
             <div className="install-step-content">
               <h5><Translate id="install.downloadInstaller">Download the Installer</Translate></h5>
-              {method === 'universal' && (
+              {method === 'arm' && (
                 <>
                   <p>
                     <a
@@ -1233,8 +1228,8 @@ function MacosInstall({ version, method, onMethodChange, latestRelease }) {
                         findReleaseAsset({
                           release: latestRelease,
                           os: 'macos',
-                          macosMethod: 'universal',
-                        })?.browser_download_url || `${fallbackBaseUrl}-universal.dmg`
+                          macosMethod: 'arm',
+                        })?.browser_download_url || `${fallbackBaseUrl}.dmg`
                       }
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1245,54 +1240,6 @@ function MacosInstall({ version, method, onMethodChange, latestRelease }) {
                   <p>
                     <Translate id="install.macOS.universalInstructions">
                       Open the DMG and drag Rayforge.app to your Applications folder.
-                    </Translate>
-                  </p>
-                </>
-              )}
-              {method === 'arm' && (
-                <>
-                  <p>
-                    <a
-                      href={
-                        findReleaseAsset({
-                          release: latestRelease,
-                          os: 'macos',
-                          macosMethod: 'arm',
-                        })?.browser_download_url || `${fallbackBaseUrl}-arm-app.zip`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <strong>{translate({ id: 'install.downloadRayforge', message: 'Download Rayforge' }, { version: latestTag })}</strong>
-                    </a>
-                  </p>
-                  <p>
-                    <Translate id="install.macOS.zipInstructions">
-                      Extract the ZIP and move Rayforge.app to Applications.
-                    </Translate>
-                  </p>
-                </>
-              )}
-              {method === 'intel' && (
-                <>
-                  <p>
-                    <a
-                      href={
-                        findReleaseAsset({
-                          release: latestRelease,
-                          os: 'macos',
-                          macosMethod: 'intel',
-                        })?.browser_download_url || `${fallbackBaseUrl}-intel-app.zip`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <strong>{translate({ id: 'install.downloadRayforge', message: 'Download Rayforge' }, { version: latestTag })}</strong>
-                    </a>
-                  </p>
-                  <p>
-                    <Translate id="install.macOS.zipInstructions">
-                      Extract the ZIP and move Rayforge.app to Applications.
                     </Translate>
                   </p>
                 </>
@@ -1654,7 +1601,7 @@ export default function InstallGuide() {
   const [selectedOs, setSelectedOs] = useState(() => hashState.os || detectOs());
   const [linuxMethod, setLinuxMethod] = useState(() => hashState.method || 'snap');
   const [windowsMethod, setWindowsMethod] = useState(() => hashState.method || 'installer');
-  const [macosMethod, setMacosMethod] = useState(() => hashState.method || 'universal');
+  const [macosMethod, setMacosMethod] = useState(() => hashState.method === 'source' ? 'source' : 'arm');
   const latestReleaseState = useLatestGithubRelease(GITHUB_REPO);
 
   useEffect(() => {
@@ -1670,7 +1617,7 @@ export default function InstallGuide() {
           setWindowsMethod(hashState.method);
         }
         if (hashState.os === 'macos') {
-          setMacosMethod(hashState.method);
+          setMacosMethod(hashState.method === 'source' ? 'source' : 'arm');
         }
       }
     } else {

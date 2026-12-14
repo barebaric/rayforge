@@ -2,13 +2,9 @@ name: Build Windows Executable
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "*"
-  pull_request:
-    branches:
-      - "**"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}

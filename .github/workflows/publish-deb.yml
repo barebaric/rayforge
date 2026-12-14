@@ -2,13 +2,9 @@ name: Publish .deb to PPA
 
 on:
   push:
-    branches:
-      - "main"
     tags:
       - "*"
-  pull_request:
-    branches:
-      - "*"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
@@ -20,12 +16,13 @@ permissions:
 
 jobs:
   lint-test:
-    if: github.repository == 'rayforge-org/rayforge'
+    if: github.repository == 'rayforge-org/rayforge' && startsWith(github.ref, 'refs/tags/')
     uses: ./.github/workflows/lint-test.yml
 
   publish-to-ppa:
     name: Build and Publish to PPA for ${{ matrix.distro.name }}
     needs: [lint-test]
+    if: ${{ !cancelled() && github.repository == 'rayforge-org/rayforge' && (needs.lint-test.result == 'success' || needs.lint-test.result == 'skipped') }}
     outputs:
       deb_filename: ${{ steps.build_test_packages.outputs.deb_filename }}
     # Define a build matrix for different Ubuntu versions
