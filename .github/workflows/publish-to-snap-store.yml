@@ -95,8 +95,19 @@ jobs:
         run: exit 1
 
       - name: Test built snap
+        shell: bash
         run: |
-          sudo snap install ${{ steps.build.outputs.snap }} --dangerous
+          for attempt in 1 2 3; do
+            if sudo snap install ${{ steps.build.outputs.snap }} --dangerous; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "snap install failed after $attempt attempts" >&2
+              exit 1
+            fi
+            echo "snap install failed (attempt $attempt), retrying..."
+            sleep 15
+          done
           rayforge --help
 
       - name: Determine release channel
