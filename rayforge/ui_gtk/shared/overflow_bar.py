@@ -218,7 +218,7 @@ class OverflowBar(Gtk.Widget):
                 )
                 selected.pop(drop_index)
 
-        selected_set = set(id(item) for item in selected)
+        selected_set = {id(item) for item in selected}
         overflow_items = [
             item
             for item in items
@@ -235,9 +235,7 @@ class OverflowBar(Gtk.Widget):
                 transform = Gsk.Transform().translate(
                     Graphene.Point().init(x, 0)
                 )
-                child.allocate(
-                    child_width, height, baseline, transform
-                )
+                child.allocate(child_width, height, baseline, transform)
                 x += child_width + self._spacing
             else:
                 child.set_child_visible(False)
@@ -262,7 +260,7 @@ class OverflowBar(Gtk.Widget):
         ]:
             return
         self._overflowed = list(items)
-        overflow_set = set(id(item) for item in self._overflowed)
+        overflow_set = {id(item) for item in self._overflowed}
         for item in self._items:
             if item.row is not None:
                 item.row.set_visible(id(item) in overflow_set)
