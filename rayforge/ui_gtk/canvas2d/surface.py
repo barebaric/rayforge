@@ -997,6 +997,15 @@ class WorkSurface(WorldSurface):
         super().on_scroll(controller, dx, dy)
         self._defer_restore_ops()
 
+    def on_pinch_begin(self, gesture, sequence=None) -> None:
+        self._suppress_ops()
+        super().on_pinch_begin(gesture, sequence)
+
+    def on_pinch_scale_changed(self, gesture, scale: float) -> None:
+        self._suppress_ops()
+        super().on_pinch_scale_changed(gesture, scale)
+        self._defer_restore_ops()
+
     def set_show_travel_moves(self, show: bool):
         """Sets whether to display travel moves and triggers re-rendering."""
         if self._show_travel_moves != show:

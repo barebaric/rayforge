@@ -5,6 +5,7 @@ import pytest
 from gi.repository import Gdk
 
 from rayforge.ui_gtk.canvas.worldsurface import WorldSurface
+from rayforge.ui_gtk.canvas2d.surface import WorkSurface
 
 pytestmark = pytest.mark.ui
 
@@ -45,6 +46,16 @@ def test_wheel_scroll_zooms_around_pointer():
     assert (x, y) == (50.0, 50.0)
 
 
+def test_horizontal_wheel_scroll_is_ignored():
+    surface, calls = _scroll_surface()
+    controller = cast(Any, _FakeScrollController(Gdk.ScrollUnit.WHEEL))
+
+    WorldSurface.on_scroll(surface, controller, 2.0, 0.0)
+
+    assert calls["pan"] == []
+    assert calls["zoom"] == []
+
+
 def test_surface_scroll_pans_instead_of_zooming():
     surface, calls = _scroll_surface()
     controller = cast(Any, _FakeScrollController(Gdk.ScrollUnit.SURFACE))
@@ -64,6 +75,29 @@ def test_pinch_zooms_from_start_zoom_at_focus():
     WorldSurface.on_pinch_scale_changed(surface, None, 1.5)
 
     assert calls["zoom"] == [(3.0, 20.0, 30.0)]
+
+
+def test_work_surface_pinch_suppresses_ops():
+    events: list[str] = []
+    surface = cast(
+        Any,
+        SimpleNamespace(
+            zoom_level=2.0,
+            _mouse_pos=(20.0, 30.0),
+            _pinch_start_zoom=None,
+            _pinch_focus_px=(0.0, 0.0),
+            _suppress_ops=lambda: events.append("suppress"),
+            _defer_restore_ops=lambda: events.append("restore"),
+            _zoom_around_pixel=lambda desired, x, y: events.append(
+                f"zoom:{desired}"
+            ),
+        ),
+    )
+
+    WorkSurface.on_pinch_begin(surface, None, None)
+    WorkSurface.on_pinch_scale_changed(surface, None, 1.5)
+
+    assert events == ["suppress", "suppress", "zoom:3.0", "restore"]
 
 
 def test_pan_by_scroll_converts_pixels_to_world_units():

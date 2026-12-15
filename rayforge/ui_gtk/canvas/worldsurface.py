@@ -280,6 +280,8 @@ class WorldSurface(Canvas):
         if controller.get_unit() == Gdk.ScrollUnit.SURFACE:
             self._pan_by_scroll(dx, dy)
             return
+        if dy == 0:
+            return
         zoom_speed = 0.1
         desired_zoom = self.zoom_level * (
             (1 - zoom_speed) if dy > 0 else (1 + zoom_speed)
