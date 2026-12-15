@@ -175,6 +175,14 @@ This is rare but can happen if:
    - The built-in file chooser has broader access
    - Open files through File Open rather than command-line arguments
 
+### Rayforge Exits With "assertion 'GDK_IS_DISPLAY (display)' failed"
+
+If using Wayland as the display server, you may need to allow snap access to Wayland.
+
+```bash
+sudo snap connect rayforge:wayland
+```
+
 ---
 
 ## Manual Interface Management
