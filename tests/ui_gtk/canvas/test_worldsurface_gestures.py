@@ -34,9 +34,7 @@ def _scroll_surface() -> tuple[Any, dict[str, list]]:
 
 def test_wheel_scroll_zooms_around_pointer():
     surface, calls = _scroll_surface()
-    controller = cast(
-        Any, _FakeScrollController(Gdk.ScrollUnit.WHEEL)
-    )
+    controller = cast(Any, _FakeScrollController(Gdk.ScrollUnit.WHEEL))
 
     WorldSurface.on_scroll(surface, controller, 0.0, -1.0)
 
@@ -49,9 +47,7 @@ def test_wheel_scroll_zooms_around_pointer():
 
 def test_surface_scroll_pans_instead_of_zooming():
     surface, calls = _scroll_surface()
-    controller = cast(
-        Any, _FakeScrollController(Gdk.ScrollUnit.SURFACE)
-    )
+    controller = cast(Any, _FakeScrollController(Gdk.ScrollUnit.SURFACE))
 
     WorldSurface.on_scroll(surface, controller, 3.0, -4.0)
 
