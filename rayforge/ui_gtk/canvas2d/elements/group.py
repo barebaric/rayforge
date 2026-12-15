@@ -5,6 +5,7 @@ from gi.repository import GLib
 from raygeo.geo import Matrix
 
 from ....core.group import Group
+from ....core.item import is_item_keep_on_top
 from ....core.workpiece import WorkPiece
 from ...canvas import ShrinkWrapGroup
 from .workpiece import WorkPieceElement
@@ -31,6 +32,7 @@ class GroupElement(ShrinkWrapGroup):
         self.data.transform_changed.connect(self._on_transform_changed)
         self.data.descendant_added.connect(self.sync_with_model)
         self.data.descendant_removed.connect(self.sync_with_model)
+        self.data.descendant_updated.connect(self.sync_with_model)
 
         # Set the initial transform from the model. This is critical.
         self._on_transform_changed(self.data)
@@ -66,6 +68,7 @@ class GroupElement(ShrinkWrapGroup):
         self.data.transform_changed.disconnect(self._on_transform_changed)
         self.data.descendant_added.disconnect(self.sync_with_model)
         self.data.descendant_removed.disconnect(self.sync_with_model)
+        self.data.descendant_updated.disconnect(self.sync_with_model)
         super().remove()
 
     def set_ops_visibility(self, step_uid: str, visible: bool):
@@ -154,6 +157,17 @@ class GroupElement(ShrinkWrapGroup):
 
             if child_elem:
                 self.add(child_elem)
+
+        model_order = {
+            id(child): index
+            for index, child in enumerate(self.data.children)
+        }
+        self.children.sort(
+            key=lambda elem: (
+                1 if is_item_keep_on_top(elem.data) else 0,
+                model_order.get(id(elem.data), len(model_order)),
+            )
+        )
 
         # Do NOT call update_bounds here. It's handled by the activation
         # callback or the on_child_transform_changed logic.

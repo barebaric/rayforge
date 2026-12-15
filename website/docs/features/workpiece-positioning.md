@@ -30,6 +30,20 @@ Rayforge provides several complementary tools for positioning:
 
 ---
 
+## Locking Parts and Keeping a Reference Layer on Top
+
+When a layout is nearly finished, you can protect the parts that are already in place. Select a
+part or group row in the sidebar and click its lock toggle (or right-click and choose **Lock**).
+A locked part stays visible and selectable in the sidebar, but the canvas ignores move, resize, and
+rotate gestures on it, and the arrow keys no longer nudge it. Click the lock again to unlock it.
+
+To line up a part against a jig or reference drawing underneath, enable **Keep on Top** on the
+reference part or group, from its row or its right-click menu. The part is then drawn above the
+other parts regardless of its position in the Parts list, so it stays visible while you place and
+adjust a part above it. Turning it off returns the part to its normal stacking order.
+
+---
+
 ## Focus Mode (Laser Pointer)
 
 Focus mode turns on the laser at a low power level, acting as a "laser pointer" to help you see

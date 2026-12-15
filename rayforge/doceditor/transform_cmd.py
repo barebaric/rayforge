@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from raygeo.geo import Matrix
 
 from ..context import get_context
-from ..core.item import DocItem
+from ..core.item import DocItem, is_item_locked
 from ..core.undo import ChangePropertyCommand
 from ..core.workpiece import WorkPiece
 from ..machine.models.machine_panel import PanelOrientation
@@ -16,6 +16,13 @@ if TYPE_CHECKING:
     from .editor import DocEditor
 
 logger = logging.getLogger(__name__)
+
+
+def _is_locked(item: DocItem) -> bool:
+    """Whether *item*, an ancestor or a descendant is locked."""
+    if is_item_locked(item):
+        return True
+    return any(is_item_locked(desc) for desc in item.get_descendants())
 
 
 class TransformCmd:
@@ -117,9 +124,12 @@ class TransformCmd:
         history_manager = self._editor.history_manager
         if not items or (dx_mm == 0.0 and dy_mm == 0.0):
             return
+        movable = [item for item in items if not _is_locked(item)]
+        if not movable:
+            return
 
         with history_manager.transaction(_("Move item(s)")) as t:
-            for item in items:
+            for item in movable:
                 old_matrix = item.matrix.copy()
                 # Nudge must be pre-multiplied to apply the translation in
                 # world space, not local space.

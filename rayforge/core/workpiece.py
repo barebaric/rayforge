@@ -33,7 +33,13 @@ from .asset_registry import asset_type_registry
 from .geometry_provider import IGeometryProvider
 from .image_cache import new_image_cache
 from .image_edit import ImageEditStep, apply_image_edits
-from .item import DocItem, IContentItem, VisibleMixin
+from .item import (
+    DocItem,
+    IContentItem,
+    KeepOnTopMixin,
+    LockableMixin,
+    VisibleMixin,
+)
 from .source_asset_segment import SourceAssetSegment
 from .tab import Tab
 from .vectorization_spec import LayerSource, PassthroughSpec, TraceSpec
@@ -120,7 +126,9 @@ class WorkpieceFeature:
     count: int
 
 
-class WorkPiece(DocItem, VisibleMixin, IContentItem):
+class WorkPiece(
+    DocItem, VisibleMixin, LockableMixin, KeepOnTopMixin, IContentItem
+):
     """
     Represents a real-world workpiece. It is a lightweight data container,
     holding its transformation matrix and a link to its source and shape
@@ -1215,6 +1223,8 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
             "width_mm": self.natural_width_mm,
             "height_mm": self.natural_height_mm,
             "visible": self.visible,
+            "locked": self.locked,
+            "keep_on_top": self.keep_on_top,
             "anchor_mode": self._anchor_mode.name,
             "tabs": [asdict(t) for t in self._tabs],
             "tabs_enabled": self._tabs_enabled,
@@ -1270,6 +1280,8 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
             "width_mm",
             "height_mm",
             "visible",
+            "locked",
+            "keep_on_top",
             "anchor_mode",
             "tabs",
             "tabs_enabled",
@@ -1309,6 +1321,8 @@ class WorkPiece(DocItem, VisibleMixin, IContentItem):
         wp.natural_width_mm = data.get("width_mm", 0.0)
         wp.natural_height_mm = data.get("height_mm", 0.0)
         wp.visible = data.get("visible", True)
+        wp.locked = data.get("locked", False)
+        wp.keep_on_top = data.get("keep_on_top", False)
         try:
             wp._anchor_mode = AnchorMode[data.get("anchor_mode", "CORNER")]
         except KeyError:

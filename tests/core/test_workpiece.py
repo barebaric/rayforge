@@ -949,3 +949,23 @@ class TestWorkPieceAnchorModes:
         restored = WorkPiece.from_dict(data)
 
         assert restored.anchor_mode is AnchorMode.CORNER
+
+
+def test_workpiece_lock_and_keep_on_top_round_trip():
+    workpiece = WorkPiece("Locked")
+    workpiece.set_locked(True)
+    workpiece.set_keep_on_top(True)
+
+    restored = WorkPiece.from_dict(workpiece.to_dict())
+
+    assert restored.locked is True
+    assert restored.keep_on_top is True
+
+
+def test_workpiece_lock_and_keep_on_top_default_false():
+    workpiece = WorkPiece("Plain")
+
+    restored = WorkPiece.from_dict(workpiece.to_dict())
+
+    assert restored.locked is False
+    assert restored.keep_on_top is False

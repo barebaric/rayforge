@@ -38,6 +38,13 @@ workflow can engrave one set of parts and cut another:
 A step with no parts does not run. The canvas always shows all parts and stock of the document,
 regardless of which workflow is selected.
 
+Each part and group row has three trailing toggles: visibility, lock, and keep on top. Locking a
+part prevents moving, resizing, or rotating it on the canvas while keeping it visible; click the
+open lock to allow editing again. **Keep on Top** draws the part or group above the other parts
+regardless of its position in the Parts list, which makes it easy to keep a jig or reference layer
+visible while placing another part over it. Both are also available from the part's right-click
+menu.
+
 ## Setups
 
 A setup is a physical configuration of the machine. Each setup stores:

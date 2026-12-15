@@ -9,7 +9,13 @@ import cairo
 from raygeo.geo import Matrix
 from raygeo.geo.types import Rect
 
-from .item import DocItem, IContentItem, VisibleMixin
+from .item import (
+    DocItem,
+    IContentItem,
+    KeepOnTopMixin,
+    LockableMixin,
+    VisibleMixin,
+)
 from .workpiece import WorkPiece
 
 logger = logging.getLogger(__name__)
@@ -23,7 +29,9 @@ class GroupingResult:
     child_matrices: dict[str, Matrix]
 
 
-class Group(DocItem, VisibleMixin, IContentItem):
+class Group(
+    DocItem, VisibleMixin, LockableMixin, KeepOnTopMixin, IContentItem
+):
     """
     A DocItem that acts as a container for other DocItems (WorkPieces or
     other Groups), allowing them to be treated as a single unit for
@@ -140,6 +148,8 @@ class Group(DocItem, VisibleMixin, IContentItem):
             "name": self.name,
             "matrix": self.matrix.to_list(),
             "visible": self.visible,
+            "locked": self.locked,
+            "keep_on_top": self.keep_on_top,
             "children": [child.to_dict() for child in self.children],
         }
         if self.import_group_id:
@@ -156,6 +166,8 @@ class Group(DocItem, VisibleMixin, IContentItem):
             "name",
             "matrix",
             "visible",
+            "locked",
+            "keep_on_top",
             "children",
             "import_group_id",
         }
@@ -165,6 +177,8 @@ class Group(DocItem, VisibleMixin, IContentItem):
         new_group.uid = data["uid"]
         new_group.matrix = Matrix.from_list(data["matrix"])
         new_group.visible = data.get("visible", True)
+        new_group.locked = data.get("locked", False)
+        new_group.keep_on_top = data.get("keep_on_top", False)
         new_group.import_group_id = data.get("import_group_id")
         new_group.extra = extra
 

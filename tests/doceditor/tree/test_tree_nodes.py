@@ -536,3 +536,23 @@ def test_a_step_color_falls_back_to_the_workflow():
 
     step.set_color("#ff6600")
     assert step.effective_color("#00ccff") == "#ff6600"
+
+
+def test_parts_specs_carry_lock_and_keep_on_top(doc):
+    group = doc.content_items[0]
+    part = doc.all_workpieces[0]
+    group.set_locked(True)
+    part.set_keep_on_top(True)
+
+    group_row = group_spec(group, 2, _state(doc))
+    part_row = workpiece_spec(part, 3, _state(doc))
+    target_row = target_spec(
+        (doc.workflows[0].steps[0], part), 2, _state(doc)
+    )
+
+    assert group_row.lock is True and group_row.locked is True
+    assert group_row.pin is True and group_row.pinned is False
+    assert part_row.lock is True and part_row.locked is False
+    assert part_row.pin is True and part_row.pinned is True
+    assert target_row.lock is True and target_row.locked is False
+    assert target_row.pin is True and target_row.pinned is True
