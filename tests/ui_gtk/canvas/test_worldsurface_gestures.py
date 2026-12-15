@@ -1,12 +1,12 @@
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
-
-pytestmark = pytest.mark.ui
-
 from gi.repository import Gdk
 
 from rayforge.ui_gtk.canvas.worldsurface import WorldSurface
+
+pytestmark = pytest.mark.ui
 
 
 class _FakeScrollController:
@@ -17,8 +17,8 @@ class _FakeScrollController:
         return self._unit
 
 
-def _scroll_surface():
-    calls = {"pan": [], "zoom": []}
+def _scroll_surface() -> tuple[Any, dict[str, list]]:
+    calls: dict[str, list] = {"pan": [], "zoom": []}
     surface = SimpleNamespace(
         zoom_level=1.0,
         _mouse_pos=(50.0, 50.0),
@@ -29,12 +29,14 @@ def _scroll_surface():
             (desired, x, y)
         ),
     )
-    return surface, calls
+    return cast(Any, surface), calls
 
 
 def test_wheel_scroll_zooms_around_pointer():
     surface, calls = _scroll_surface()
-    controller = _FakeScrollController(Gdk.ScrollUnit.WHEEL)
+    controller = cast(
+        Any, _FakeScrollController(Gdk.ScrollUnit.WHEEL)
+    )
 
     WorldSurface.on_scroll(surface, controller, 0.0, -1.0)
 
@@ -47,7 +49,9 @@ def test_wheel_scroll_zooms_around_pointer():
 
 def test_surface_scroll_pans_instead_of_zooming():
     surface, calls = _scroll_surface()
-    controller = _FakeScrollController(Gdk.ScrollUnit.SURFACE)
+    controller = cast(
+        Any, _FakeScrollController(Gdk.ScrollUnit.SURFACE)
+    )
 
     WorldSurface.on_scroll(surface, controller, 3.0, -4.0)
 
@@ -68,11 +72,14 @@ def test_pinch_zooms_from_start_zoom_at_focus():
 
 def test_pan_by_scroll_converts_pixels_to_world_units():
     pans = []
-    surface = SimpleNamespace(
-        pan_x_mm=2.0,
-        pan_y_mm=3.0,
-        get_view_scale=lambda: (2.0, 4.0),
-        set_pan=lambda x, y: pans.append((x, y)),
+    surface = cast(
+        Any,
+        SimpleNamespace(
+            pan_x_mm=2.0,
+            pan_y_mm=3.0,
+            get_view_scale=lambda: (2.0, 4.0),
+            set_pan=lambda x, y: pans.append((x, y)),
+        ),
     )
 
     WorldSurface._pan_by_scroll(surface, 10.0, -20.0)
@@ -84,13 +91,16 @@ def test_clamp_zoom_respects_limits():
     renderer = SimpleNamespace(
         get_base_pixels_per_mm=lambda width, height: 10.0
     )
-    surface = SimpleNamespace(
-        zoom_level=1.0,
-        MIN_ZOOM_FACTOR=0.1,
-        MAX_PIXELS_PER_MM=100.0,
-        get_width=lambda: 100,
-        get_height=lambda: 100,
-        _axis_renderer=renderer,
+    surface = cast(
+        Any,
+        SimpleNamespace(
+            zoom_level=1.0,
+            MIN_ZOOM_FACTOR=0.1,
+            MAX_PIXELS_PER_MM=100.0,
+            get_width=lambda: 100,
+            get_height=lambda: 100,
+            _axis_renderer=renderer,
+        ),
     )
 
     assert WorldSurface._clamp_zoom(surface, 0.01) == pytest.approx(0.1)
