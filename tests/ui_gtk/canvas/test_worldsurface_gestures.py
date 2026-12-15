@@ -79,19 +79,15 @@ def test_pinch_zooms_from_start_zoom_at_focus():
 
 def test_work_surface_pinch_suppresses_ops():
     events: list[str] = []
-    surface = cast(
-        Any,
-        SimpleNamespace(
-            zoom_level=2.0,
-            _mouse_pos=(20.0, 30.0),
-            _pinch_start_zoom=None,
-            _pinch_focus_px=(0.0, 0.0),
-            _suppress_ops=lambda: events.append("suppress"),
-            _defer_restore_ops=lambda: events.append("restore"),
-            _zoom_around_pixel=lambda desired, x, y: events.append(
-                f"zoom:{desired}"
-            ),
-        ),
+    surface = cast(Any, WorkSurface.__new__(WorkSurface))
+    surface.zoom_level = 2.0
+    surface._mouse_pos = (20.0, 30.0)
+    surface._pinch_start_zoom = None
+    surface._pinch_focus_px = (0.0, 0.0)
+    surface._suppress_ops = lambda: events.append("suppress")
+    surface._defer_restore_ops = lambda: events.append("restore")
+    surface._zoom_around_pixel = lambda desired, x, y: events.append(
+        f"zoom:{desired}"
     )
 
     WorkSurface.on_pinch_begin(surface, None, None)
