@@ -174,7 +174,8 @@ sei denn, du gewährst `removable-media`.
 
 ### Rayforge beendet sich mit „assertion 'GDK_IS_DISPLAY (display)' failed“
 
-Wenn du Wayland als Display-Server verwendest, musst du dem Snap möglicherweise Zugriff auf Wayland gewähren.
+Auf klassischen Ubuntu-Systemen verbindet sich der Snap automatisch mit Wayland. Auf anderen
+Systemen (z. B. Ubuntu Core) musst du den Wayland-Zugriff manuell gewähren:
 
 ```bash
 sudo snap connect rayforge:wayland

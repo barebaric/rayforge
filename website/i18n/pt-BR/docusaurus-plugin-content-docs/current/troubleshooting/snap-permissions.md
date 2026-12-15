@@ -173,7 +173,8 @@ Isso é raro mas pode acontecer se:
 
 ### Rayforge sai com "assertion 'GDK_IS_DISPLAY (display)' failed"
 
-Se você estiver usando Wayland como servidor de exibição, talvez seja necessário permitir que o Snap acesse o Wayland.
+Em sistemas Ubuntu clássicos, o Snap se conecta ao Wayland automaticamente. Em outros sistemas
+(como o Ubuntu Core), conceda acesso ao Wayland manualmente:
 
 ```bash
 sudo snap connect rayforge:wayland
