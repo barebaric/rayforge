@@ -15,10 +15,12 @@ class WorkPieceNode(NodeRow):
     def menu_items(self):
         host = self._host
         item = host.find_item(self.spec.uid)
-        items = [(_("Rename"), self.start_rename)]
-        if item is not None:
-            items.extend(lock_and_pin_menu_items(host, item))
-        return items
+        if item is None:
+            return [(_("Rename"), self.start_rename)]
+        return [
+            (_("Rename"), self.start_rename),
+            *lock_and_pin_menu_items(host, item),
+        ]
 
     #: A part holds no rows, so it never takes a drop. Dropping one part
     #: on another is a reorder, which the zone alone expresses.

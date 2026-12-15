@@ -152,7 +152,7 @@ class DocumentElement(CanvasElement):
                 # overlay. Hiding a group works the same way through
                 # the ancestor chain of its parts. Locked items stay
                 # visible but are skipped by canvas transforms.
-                locked = self._is_locked(element.data)
+                locked = self._is_locked(cast(DocItem, element.data))
                 element.selectable = visible and not locked
                 if locked and element.selected:
                     element.selected = False

@@ -16,10 +16,12 @@ class GroupNode(NodeRow):
     def menu_items(self):
         host = self._host
         item = host.find_item(self.spec.uid)
-        items = [(_("Rename"), self.start_rename)]
-        if item is not None:
-            items.extend(lock_and_pin_menu_items(host, item))
-        return items
+        if item is None:
+            return [(_("Rename"), self.start_rename)]
+        return [
+            (_("Rename"), self.start_rename),
+            *lock_and_pin_menu_items(host, item),
+        ]
 
     def can_land(self, zone) -> bool:
         """A group moves within its list, into a group, or onto a step.
