@@ -1054,7 +1054,7 @@ class KeepOnTopMixin:
         self.updated.send(self)
 
 
-def is_item_locked(item: "DocItem") -> bool:
+def is_item_locked(item: DocItem) -> bool:
     """Whether *item* or any ancestor is locked."""
     node: DocItem | None = item
     while node is not None:
@@ -1064,7 +1064,7 @@ def is_item_locked(item: "DocItem") -> bool:
     return False
 
 
-def is_item_keep_on_top(item: "DocItem") -> bool:
+def is_item_keep_on_top(item: DocItem) -> bool:
     """Whether *item* or any ancestor is kept on top."""
     node: DocItem | None = item
     while node is not None:

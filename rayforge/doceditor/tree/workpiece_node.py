@@ -1,5 +1,7 @@
 """The row for one workpiece, with the features detected in it."""
 
+from gettext import gettext as _
+
 from .node import NodeRow, lock_and_pin_menu_items
 
 
