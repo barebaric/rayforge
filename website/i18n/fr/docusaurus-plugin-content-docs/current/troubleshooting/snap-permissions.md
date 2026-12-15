@@ -173,6 +173,14 @@ personnel à moins que vous n'accordiez `removable-media`.
    - Le sélecteur de fichiers intégré a un accès plus large
    - Ouvrez les fichiers via Fichier → Ouvrir plutôt que par arguments de ligne de commande
 
+### Rayforge se ferme avec « assertion 'GDK_IS_DISPLAY (display)' failed »
+
+Si vous utilisez Wayland comme serveur d'affichage, vous devrez peut-être autoriser l'accès du Snap à Wayland.
+
+```bash
+sudo snap connect rayforge:wayland
+```
+
 ---
 
 ## Gestion manuelle des interfaces

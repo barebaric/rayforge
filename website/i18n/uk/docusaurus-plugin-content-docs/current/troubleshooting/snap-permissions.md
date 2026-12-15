@@ -172,6 +172,14 @@ sudo snap connect rayforge:removable-media
    - Вбудований вибірник файлів має ширший доступ
    - Відкривайте файли через Файл Відкрити замість аргументів командного рядка
 
+### Rayforge завершується з помилкою "assertion 'GDK_IS_DISPLAY (display)' failed"
+
+Якщо ви використовуєте Wayland як сервер дисплея, можливо, потрібно надати Snap доступ до Wayland.
+
+```bash
+sudo snap connect rayforge:wayland
+```
+
 ---
 
 ## Ручне керування інтерфейсами

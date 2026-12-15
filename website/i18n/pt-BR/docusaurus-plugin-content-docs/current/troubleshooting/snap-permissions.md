@@ -171,6 +171,14 @@ Isso é raro mas pode acontecer se:
    - O seletor de arquivos embutido tem acesso mais amplo
    - Abra arquivos através de Arquivo Abrir em vez de argumentos de linha de comando
 
+### Rayforge sai com "assertion 'GDK_IS_DISPLAY (display)' failed"
+
+Se você estiver usando Wayland como servidor de exibição, talvez seja necessário permitir que o Snap acesse o Wayland.
+
+```bash
+sudo snap connect rayforge:wayland
+```
+
 ---
 
 ## Gerenciamento Manual de Interfaces
