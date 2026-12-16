@@ -59,7 +59,8 @@ UninstPage instfiles
 
 !macro CheckAppNotRunningBody LABEL
 ${LABEL}:
-  ExecWait `"$SYSDIR\cmd.exe" /C tasklist /FI "IMAGENAME eq ${PRODUCT_NAME}*" /FI "PID ne $PID" /FO CSV /NH | "$SYSDIR\find.exe" /I "${PRODUCT_NAME}" > nul` $0
+  System::Call 'kernel32::GetCurrentProcessId() i .r1'
+  ExecWait `"$SYSDIR\cmd.exe" /C tasklist /FI "IMAGENAME eq ${PRODUCT_NAME}*" /FI "PID ne $1" /FO CSV /NH | "$SYSDIR\find.exe" /I "${PRODUCT_NAME}" > nul` $0
   ${If} $0 = 0
     ${If} ${Silent}
       StrCpy $LaunchAfterInstall "1"
