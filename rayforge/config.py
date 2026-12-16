@@ -81,7 +81,7 @@ ADDON_REGISTRY_URL = (
 #: as the fallback for existing addon licenses.
 SHOP_LICENSE_URL = os.environ.get(
     "RAYFORGE_SHOP_LICENSE_URL",
-    "https://barebaric.com/api/subscriptions/licenses/verify",
+    "https://shop.rayforge.org/api/subscriptions/licenses/verify",
 )
 
 PATREON_CLIENT_ID = (
