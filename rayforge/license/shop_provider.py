@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 class ShopProvider(LicenseProvider):
-    """Validates a Barebaric shop subscription key.
+    """Validates a Rayforge shop subscription key.
 
     The shop returns a Gumroad-shaped purchase object, so the result
     mapping is the same as Gumroad's; only the endpoint differs. There

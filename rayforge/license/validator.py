@@ -106,12 +106,12 @@ class LicenseValidator:
 
         if has_gumroad and has_patreon:
             message = (
-                "License required. Purchase on the Barebaric shop, "
+                "License required. Purchase on the Rayforge shop, "
                 "Gumroad, or link Patreon account."
             )
         elif has_gumroad and self._shop:
             message = (
-                "License required. Purchase on the Barebaric shop or Gumroad."
+                "License required. Purchase on the Rayforge shop or Gumroad."
             )
         elif has_gumroad:
             message = "License required. Purchase on Gumroad."
