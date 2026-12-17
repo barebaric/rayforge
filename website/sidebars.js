@@ -214,6 +214,7 @@ module.exports = {
         'developer/addon-manifest',
         'developer/addon-hooks',
         'developer/addon-registries',
+        'developer/api-layer',
       ],
     },
     {

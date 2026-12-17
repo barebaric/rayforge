@@ -200,6 +200,17 @@ REGISTRY_TABLE = [
         worker_ok=True,
         needs_window=False,
     ),
+    # Addon APIs have no registration hook: addons register versions
+    # directly with the shared registry from their frontend module.
+    # The entry exists so disabling an addon removes its APIs.
+    RegistryEntry(
+        None,
+        "api_registry",
+        "rayforge.core.api",
+        "api_registry",
+        worker_ok=False,
+        needs_window=False,
+    ),
 ]
 
 LAZY_MANAGERS = {
