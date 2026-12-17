@@ -52,13 +52,15 @@ UninstPage instfiles
 ; The bundled executable name contains the version, so processes are
 ; matched on the product name instead of a fixed file name. The
 ; installer process itself shares that name prefix, so it is excluded
-; from the match. A silent install is started by the running app when
-; it installs an update, so closing that app is expected; it is started
-; again once the new version is in place.
+; by its process ID, regardless of the downloaded file name. A silent
+; install is started by the running app when it installs an update, so
+; closing that app is expected; it is started again once the new
+; version is in place.
 
 !macro CheckAppNotRunningBody LABEL
 ${LABEL}:
-  ExecWait `"$SYSDIR\cmd.exe" /C tasklist /FI "IMAGENAME eq ${PRODUCT_NAME}*" /FO CSV /NH | "$SYSDIR\find.exe" /I "${PRODUCT_NAME}" | "$SYSDIR\find.exe" /V /I "installer.exe" > nul` $0
+  System::Call 'kernel32::GetCurrentProcessId() i .r1'
+  ExecWait `"$SYSDIR\cmd.exe" /C tasklist /FI "IMAGENAME eq ${PRODUCT_NAME}*" /FI "PID ne $1" /FO CSV /NH | "$SYSDIR\find.exe" /I "${PRODUCT_NAME}" > nul` $0
   ${If} $0 = 0
     ${If} ${Silent}
       StrCpy $LaunchAfterInstall "1"
