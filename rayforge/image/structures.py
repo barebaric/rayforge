@@ -7,6 +7,7 @@ from raygeo.sketch.document import FillStyle
 
 from ..core.color import ColorRGBA
 from ..core.import_spec import RunOrder
+from ..core.step_target import StepTarget
 
 if TYPE_CHECKING:
     from ..core.asset import IAsset
@@ -461,10 +462,11 @@ class SourceLayerInfo:
         name: Human-readable layer name.
         color: The layer color, if the source defines one.
         settings: Importer settings dict for the layer, if any.
-        target_uids: The imported targets this layer covers. A target is a
-                     WorkPiece or a Group, so a layer can cover a whole
-                     group and the document stage targets that group
-                     rather than every part inside it.
+        targets: The imported targets this layer covers. A target is a
+                 WorkPiece or a Group, so a layer can cover a whole
+                 group and the document stage targets that group rather
+                 than every part inside it. The target's scope names the
+                 layer, so a shared part runs only this layer's geometry.
         name_is_color: True when the layer was split by colour, so its
                        name is the generated "Color #rrggbb" and the
                        step carries the layer's color instead.
@@ -474,8 +476,20 @@ class SourceLayerInfo:
     name: str
     color: str | None = None
     settings: dict[str, Any] | None = None
-    target_uids: list[str] = field(default_factory=list)
+    targets: list[StepTarget] = field(default_factory=list)
     name_is_color: bool = False
+
+    @property
+    def target_scope(self) -> tuple[str, ...]:
+        """The scope a target of this layer carries.
+
+        A named source layer limits a target to the layer's own geometry
+        inside the part. The default layer of an import that reports no
+        layers selects nothing, so its targets stay unscoped.
+        """
+        if self.layer_id and self.layer_id != DEFAULT_LAYER_ID:
+            return (self.layer_id,)
+        return ()
 
 
 @dataclass
@@ -491,9 +505,9 @@ class LayerStep:
         layer_id: The source layer this step comes from.
         name: The layer's name, which the step's name is built from
               unless the layer is a color split, which uses the color.
-        target_uids: The targets the step runs for, as the layer named
-                     them: a group stands for its parts whenever the
-                     layer covers all of them.
+        targets: The targets the step runs for, each scoped to the layer
+                 it comes from. A group target stands for the parts of
+                 that layer inside the group.
         engraving: True when the layer is engraving work, which makes it
                    run before the cutting layers.
         settings: The settings the source file gives the layer. Empty
@@ -510,7 +524,7 @@ class LayerStep:
 
     layer_id: str
     name: str
-    target_uids: list[str] = field(default_factory=list)
+    targets: list[StepTarget] = field(default_factory=list)
     engraving: bool = False
     settings: dict[str, Any] | None = None
     step_type: str | None = None

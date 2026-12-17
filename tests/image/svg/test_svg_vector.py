@@ -497,7 +497,9 @@ class TestSvgNestedGroups:
         payload = self._import()
         (group,) = payload.items
         (info,) = payload.source_layers
-        assert info.target_uids == [group.uid]
+        (target,) = info.targets
+        assert target.uid == group.uid
+        assert target.source_layer_ids == (info.layer_id,)
 
 
 SVG_TWO_GROUPS_AND_EMPTY = b"""

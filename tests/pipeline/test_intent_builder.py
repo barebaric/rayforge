@@ -99,7 +99,7 @@ def test_keys_are_stable_across_rebuilds(isolated_machine):
 
 
 def test_part_by_part_runs_a_step_once_per_target(isolated_machine):
-    """A part-major workflow runs each step once per target, in order."""
+    """A Part by Part workflow runs each step once per target, in order."""
     doc = Doc()
     workflow = WorkflowByPart("Partwise")
     workflow.setup_uid = doc.setups[0].uid

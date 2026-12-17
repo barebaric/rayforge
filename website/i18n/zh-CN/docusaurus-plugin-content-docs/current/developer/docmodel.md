@@ -121,11 +121,18 @@ graph TD
 
 - **`Workflow`**
   - **角色：** 有序的处理指令序列。由 `Layer` 拥有。
-  - **关键属性：** `children`（有序的 `Step` 列表）。
+  - **关键属性：** `children`（有序的 `Step` 列表）。目标位于各个步骤上。
 
 - **`Step`**
   - **角色：** `Workflow`
     中的单个处理指令（例如"轮廓切割"或"光栅雕刻"）。它是一个配置对象，保存定义要使用的生产者、修改器和转换器的字典。
+  - **关键属性：** `targets`（有序的 `StepTarget` 对象列表）。目标指定一个零件或组，并可以带有
+    `source_layer_ids`，用于把该步骤限制为目标中来自这些来源图层的几何图形。`target_uids`
+    是各 uid 的兼容投影。
+
+- **`StepTarget`**
+  - **角色：** 步骤目标列表中的一个条目。`uid` 指定一个 `WorkPiece` 或 `Group`；`source_layer_ids`
+    选择来源覆盖与之匹配的零件，为空则表示全部零件。
 
 - **`StockItem`**
   - **角色：** 表示文档中的一块物理材料，由其矢量 `geometry` 定义。StockItems 是文档级项目（`Doc`

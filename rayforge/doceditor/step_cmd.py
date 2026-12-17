@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Any
 
 from ..core.color_preset import get_color_preset_mgr
 from ..core.item import IContentItem
 from ..core.step_registry import step_registry
+from ..core.step_target import StepTarget, merge_targets
 from ..core.undo import (
     ChangePropertyCommand,
     DictItemCommand,
@@ -251,20 +253,30 @@ class StepCmd:
         )
         self._editor.history_manager.execute(cmd)
 
-    def set_step_targets(self, step: Step, target_uids: list[str]) -> None:
+    def set_step_targets(
+        self, step: Step, targets: Iterable[StepTarget | str]
+    ) -> None:
         """Sets the targets this step operates on, undoably.
 
         A target is a part or a group of parts. An empty list means the
-        step operates on no targets.
+        step operates on no targets. A uid keeps the scope its target
+        already has; a target object carries its own scope.
         """
-        uids = list(dict.fromkeys(target_uids))
-        if step.target_uids == uids:
+
+        def normalized_target(each: StepTarget | str) -> StepTarget:
+            if isinstance(each, StepTarget):
+                return each
+            return step.target_for(each) or StepTarget(each)
+
+        normalized = merge_targets(normalized_target(each) for each in targets)
+        if step.targets == normalized:
             return
         cmd = ChangePropertyCommand(
             target=step,
-            property_name="target_uids",
-            new_value=uids,
-            setter_method_name="set_target_uids",
+            property_name="targets",
+            new_value=normalized,
+            old_value=list(step.targets),
+            setter_method_name="set_targets",
             name=_("Change step targets"),
             coalesce=False,
         )

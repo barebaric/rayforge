@@ -6,6 +6,7 @@ from raygeo.geo import Geometry, Matrix
 from rayforge.core.import_spec import ImportSpec
 from rayforge.core.source_asset_segment import SourceAssetSegment
 from rayforge.core.step import Step
+from rayforge.core.step_target import StepTarget
 from rayforge.core.vectorization_spec import PassthroughSpec
 from rayforge.core.workpiece import WorkPiece
 from rayforge.doceditor.split_cmd import SplitCmd, SplitStrategy
@@ -152,6 +153,30 @@ def test_split_reassigns_workflow_and_step_part_filters(
     doc_editor.history_manager.undo()
 
     assert step.target_uids == [other_wp.uid, original_wp.uid]
+
+
+def test_split_fragments_inherit_the_targets_scope(
+    split_cmd, workpiece_on_layer
+):
+    """A fragment keeps running the source layer the original target ran."""
+    original_wp = workpiece_on_layer
+    layer = original_wp.parent
+    workflow = layer.workflows[0]
+    step = Step(typelabel="Contour")
+    step.set_targets([StepTarget(original_wp.uid, ("name",))])
+    workflow.add_step(step)
+
+    new_items = split_cmd.split_items(
+        [original_wp], strategy=MockSplitStrategy()
+    )
+
+    assert [target.uid for target in step.targets] == [
+        item.uid for item in new_items
+    ]
+    assert [target.source_layer_ids for target in step.targets] == [
+        ("name",),
+        ("name",),
+    ]
 
 
 def test_split_ignores_non_workpiece(split_cmd, doc_editor):

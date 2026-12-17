@@ -11,6 +11,7 @@ from rayforge.core.doc import Doc
 from rayforge.core.group import Group
 from rayforge.core.import_spec import ImportSpec, LayerImportMode
 from rayforge.core.source_asset import SourceAsset
+from rayforge.core.step_target import StepTarget
 from rayforge.core.tab import Tab
 from rayforge.core.vectorization_spec import (
     LayerSource,
@@ -584,8 +585,87 @@ def _inner_piece(doc: Doc, asset: SourceAsset) -> WorkPiece:
     return piece
 
 
+def _write_block_dxf(path: Path, extra_layer: bool) -> Path:
+    """A block placed inside another block, on one layer or two.
+
+    The inner block PART draws the geometry and the outer block OUTER
+    only places it, so an import nests the groups the same way.
+    """
+    origin = "10\n0.0\n20\n0.0\n30\n0.0\n"
+
+    def line(layer: str, y: float) -> str:
+        return (
+            f"0\nLINE\n8\n{layer}\n10\n0.0\n20\n{y}\n30\n0.0\n"
+            f"11\n10.0\n21\n{y}\n31\n0.0\n"
+        )
+
+    content = line("CUT", 0.0)
+    if extra_layer:
+        content += line("ENGRAVE", 5.0)
+    placed = f"0\nINSERT\n8\n0\n2\nPART\n{origin}"
+    path.write_text(
+        f"0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n"
+        f"9\n$INSUNITS\n70\n4\n0\nENDSEC\n"
+        f"0\nSECTION\n2\nBLOCKS\n"
+        f"0\nBLOCK\n8\n0\n2\nPART\n{origin}"
+        f"{content}"
+        f"0\nENDBLK\n"
+        f"0\nBLOCK\n8\n0\n2\nOUTER\n{origin}"
+        f"{placed}"
+        f"0\nENDBLK\n0\nENDSEC\n"
+        f"0\nSECTION\n2\nENTITIES\n"
+        f"0\nINSERT\n8\n0\n2\nOUTER\n{origin}"
+        f"0\nENDSEC\n0\nEOF\n"
+    )
+    return path
+
+
 class TestReloadGroups:
     """Reloading keeps a part's identity inside the groups it sits in."""
+
+    def test_a_layer_gained_inside_a_block_targets_the_block(
+        self, editor, tmp_path
+    ):
+        """A layer the file gains inside a block runs as part of the block.
+
+        The new step names the block's outer group and carries the layer
+        as its scope, as an import does, so the block stays one part.
+        """
+        path = _write_block_dxf(tmp_path / "a.dxf", extra_layer=False)
+        asset = _import(editor, path, _new_workflows_spec())
+        (block,) = [
+            item for item in editor.doc.children if isinstance(item, Group)
+        ]
+        steps_before = {
+            step.uid
+            for workflow in editor.doc.workflows
+            for step in workflow.steps
+        }
+
+        _write_block_dxf(path, extra_layer=True)
+        report = editor.reload.reload_source(asset)
+
+        assert report.error is None
+        new_steps = [
+            step
+            for workflow in editor.doc.workflows
+            for step in workflow.steps
+            if step.uid not in steps_before
+        ]
+        assert new_steps
+        assert all(
+            step.targets == [StepTarget(block.uid, ("ENGRAVE",))]
+            for step in new_steps
+        )
+        (engraved,) = [
+            part
+            for part in block.all_workpieces
+            if part.source_segment is not None
+            and part.source_segment.layer_id == "ENGRAVE"
+        ]
+        assert all(
+            step.target_workpieces() == [engraved] for step in new_steps
+        )
 
     def test_a_part_in_a_group_is_matched_by_its_group(self, editor, tmp_path):
         path = tmp_path / "a.dxf"

@@ -91,8 +91,11 @@ ejecución** en los ajustes del flujo de trabajo elige entre dos:
   que la nombran.
 
 Ambos tipos mantienen los objetivos en los pasos: cada paso nombra sus propias piezas, de modo que
-un paso puede cubrir tres piezas y el siguiente una sola. Elegir Pieza a pieza solo cambia el orden
-en que se ejecutan los pasos; no mueve las piezas a una lista compartida.
+un paso puede cubrir tres piezas y el siguiente una sola. Un objetivo también puede limitarse a la
+capa de origen de la que procede. Un bloque que dibuja en varias capas es un solo objetivo, y el
+paso de cada capa nombra el bloque ejecutando solo la geometría de esa capa; la fila del objetivo
+muestra ese alcance. Elegir Pieza a pieza solo cambia el orden en que se ejecutan los pasos: cada
+pieza ejecuta todos los pasos que la nombran, en orden de pasos, antes de empezar la siguiente.
 
 Convertir un flujo de trabajo a otro tipo conserva sus pasos, piezas, color, configuración e
 identidad. El diálogo avisa cuando la conversión cambia el orden de ejecución general, y la

@@ -143,12 +143,19 @@ graph TD
 
 - **`Workflow`**
   - **Role:** An ordered sequence of processing instructions. Owned by a `Layer`.
-  - **Key Properties:** `children` (an ordered list of `Step`s).
+  - **Key Properties:** `children` (an ordered list of `Step`s). The targets live on the steps.
 
 - **`Step`**
   - **Role:** A single processing instruction within a `Workflow` (e.g., "Contour Cut" or "Raster
     Engrave"). It is a configuration object holding dictionaries that define the producer,
     modifiers, and transformers to be used.
+  - **Key Properties:** `targets` (an ordered list of `StepTarget` objects). A target names a part
+    or group and may carry `source_layer_ids`, which limits the step to the geometry from those
+    source layers inside the target. `target_uids` is a compatibility projection of the uids.
+
+- **`StepTarget`**
+  - **Role:** One entry in a step's target list. `uid` names a `WorkPiece` or `Group`;
+    `source_layer_ids` selects the parts whose source coverage matches, or is empty for all of them.
 
 - **`StockItem`**
   - **Role:** Represents a piece of physical material in the document, defined by its vector

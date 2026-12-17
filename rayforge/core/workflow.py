@@ -22,6 +22,7 @@ from .group import Group
 from .import_spec import RunOrder
 from .item import DocItem, VisibleMixin
 from .step import Step
+from .step_target import StepTarget, merge_targets
 from .workflow_registry import workflow_registry
 from .workpiece import WorkPiece
 
@@ -32,6 +33,12 @@ logger = logging.getLogger(__name__)
 
 # For generic type hinting in add_child
 T = TypeVar("T", bound="DocItem")
+
+
+def _source_layers(part: WorkPiece) -> tuple[str, ...]:
+    """Every source layer a part's geometry came from."""
+    segment = part.source_segment
+    return segment.all_layer_ids if segment is not None else ()
 
 
 class Workflow(DocItem, VisibleMixin, ABC):
@@ -214,32 +221,55 @@ class Workflow(DocItem, VisibleMixin, ABC):
     def workpieces(self) -> list[WorkPiece]:
         """The parts this workflow's steps cover, in step order.
 
-        A group target contributes every part inside it, so the list is
-        the same whether the user assigned the group or its parts.
+        A group target contributes the parts inside it that the target's
+        scope selects, so the list follows what the steps actually run.
         """
-        uids = dict.fromkeys(
-            uid for step in self.steps for uid in step.target_uids
-        )
-        return self.expand_targets(uids)
+        workpieces: list[WorkPiece] = []
+        for step in self.steps:
+            workpieces.extend(self.step_workpieces(step))
+        return list(dict.fromkeys(workpieces))
 
-    def expand_targets(self, uids: Iterable[str]) -> list[WorkPiece]:
-        """The parts the given target uids cover, in uid order.
+    def expand_target(self, target: StepTarget) -> list[WorkPiece]:
+        """The parts one target covers, a group included.
 
-        A uid that names nothing is skipped, which is what a target
-        that a delete left behind looks like. A group standing for the
-        same parts as an individual uid yields each part once.
+        A target without a scope covers every part inside it. A scoped
+        target keeps only the parts whose source coverage matches one of
+        its layer ids. A uid that names nothing is skipped, which is what
+        a target that a delete left behind looks like.
         """
         doc = self.doc
         if doc is None:
             return []
+        item = doc.find_descendant_by_uid(target.uid)
+        if isinstance(item, Group):
+            parts = item.all_workpieces
+        elif isinstance(item, WorkPiece):
+            parts = [item]
+        else:
+            return []
+        if target.source_layer_ids:
+            parts = [
+                part for part in parts if target.covers(_source_layers(part))
+            ]
+        return list(parts)
+
+    def expand_targets(self, uids: Iterable[str]) -> list[WorkPiece]:
+        """The parts the given target uids cover, in uid order.
+
+        Kept for callers that only know uids. A scoped target must use
+        :meth:`expand_target` so its scope is applied.
+        """
         workpieces: list[WorkPiece] = []
         for uid in uids:
-            item = doc.find_descendant_by_uid(uid)
-            if isinstance(item, Group):
-                workpieces.extend(item.all_workpieces)
-            elif isinstance(item, WorkPiece):
-                workpieces.append(item)
+            workpieces.extend(self.expand_target(StepTarget(uid)))
         return list(dict.fromkeys(workpieces))
+
+    @property
+    def targets(self) -> list[StepTarget]:
+        """Every target the steps name, merged by uid and in step order."""
+        return merge_targets(
+            target for step in self.steps for target in step.targets
+        )
 
     @property
     def target_uids(self) -> list[str]:
@@ -260,20 +290,19 @@ class Workflow(DocItem, VisibleMixin, ABC):
             if step.needs_workpieces:
                 step.set_target_uids(uids)
 
-    def add_target(self, uid: str):
+    def add_target(self, target: StepTarget | str):
         """Adds a target to every step that needs parts."""
+        if isinstance(target, str):
+            target = StepTarget(target)
         for step in self.steps:
-            if not step.needs_workpieces or uid in step.target_uids:
-                continue
-            step.set_target_uids([*step.target_uids, uid])
+            if step.needs_workpieces:
+                step.add_target(target)
 
     def remove_target(self, uid: str):
         """Removes a target from every step that names it."""
         for step in self.steps:
             if uid in step.target_uids:
-                step.set_target_uids(
-                    [each for each in step.target_uids if each != uid]
-                )
+                step.remove_target(uid)
 
     def resolve_target(self, uid: str) -> DocItem | None:
         """The document item a target uid names, if it still exists."""
@@ -282,13 +311,18 @@ class Workflow(DocItem, VisibleMixin, ABC):
             return None
         return doc.find_descendant_by_uid(uid)
 
-    def target_workpieces(self, uid: str) -> list[WorkPiece]:
+    def target_workpieces(self, target: StepTarget | str) -> list[WorkPiece]:
         """The parts one target covers, a group included."""
-        return self.expand_targets([uid])
+        if isinstance(target, str):
+            return self.expand_target(StepTarget(target))
+        return self.expand_target(target)
 
     def step_workpieces(self, step: Step) -> list[WorkPiece]:
-        """The parts *step* covers, its group targets expanded."""
-        return self.expand_targets(step.target_uids)
+        """The parts *step* covers, its targets and scopes expanded."""
+        workpieces: list[WorkPiece] = []
+        for target in step.targets:
+            workpieces.extend(self.expand_target(target))
+        return list(dict.fromkeys(workpieces))
 
     def covers_workpiece(self, uid: str) -> bool:
         """Whether any step of this workflow runs the given part.
@@ -455,11 +489,11 @@ class Workflow(DocItem, VisibleMixin, ABC):
         that has no targets yet adopts every part in the document, so a
         first step is never born with nothing to do.
         """
-        if step.needs_workpieces and not step.target_uids:
+        if step.needs_workpieces and not step.targets:
             uids = self.target_uids
             if not uids and self.doc is not None:
                 uids = [wp.uid for wp in self.doc.all_workpieces]
-            step.set_target_uids(uids)
+            step.set_targets(StepTarget(uid) for uid in uids)
         self._color_step(step)
         self.add_child(step)
 
@@ -559,7 +593,7 @@ class WorkflowByPart(Workflow):
     """
 
     TYPELABEL = _("Part by Part")
-    DESCRIPTION = _("Parts run in order; each runs the steps that name it")
+    DESCRIPTION = _("Each part runs its steps before the next part starts")
     TYPE_ICON = "batch-symbolic"
     RUN_ORDER = RunOrder.PART_BY_PART
 
@@ -583,9 +617,9 @@ class WorkflowByPart(Workflow):
         if (
             target_uid is not None
             and step.needs_workpieces
-            and not step.target_uids
+            and not step.targets
         ):
-            step.set_target_uids([target_uid])
+            step.set_targets([StepTarget(target_uid)])
         super().add_step(step)
 
     def steps_for_target(self, uid: str) -> list[Step]:
@@ -599,8 +633,9 @@ class WorkflowByPart(Workflow):
     def _geometry_less_steps(self) -> list[Step]:
         """Enabled steps that need no parts, in child order.
 
-        These run once, before the target runs: they are bound to no
-        target, so target-major execution has no other place for them.
+        These run once, before the parts: they are bound to no part, so
+        a workflow that finishes each part in turn has no other place for
+        them.
         """
         return [
             step
@@ -609,7 +644,7 @@ class WorkflowByPart(Workflow):
         ]
 
     def execution_plan(self) -> list[tuple[Step, tuple[WorkPiece, ...]]]:
-        """Target-major, each step limited to the target's parts it covers.
+        """Each target in turn; each step limited to the parts it covers.
 
         Targets enter the run in the order the steps first name them. A
         step naming a group runs for the parts of that group the current
@@ -640,12 +675,13 @@ class WorkflowByPart(Workflow):
         """Copies every step, keeping the targets it names.
 
         A step that names no targets adopts the source's, so a
-        conversion leaves no step without work.
+        conversion leaves no step without work. The target objects are
+        copied so their source-layer scopes survive the conversion.
         """
         for step in source.steps:
             clone = step.clone()
-            if clone.needs_workpieces and not clone.target_uids:
-                clone.set_target_uids(source.target_uids)
+            if clone.needs_workpieces and not clone.targets:
+                clone.set_targets(source.targets)
             self.add_step(clone)
 
 

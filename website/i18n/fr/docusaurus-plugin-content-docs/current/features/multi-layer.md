@@ -89,9 +89,12 @@ d’exécution** dans les paramètres du workflow en propose deux :
   les étapes qui la nomment.
 
 Les deux types gardent les cibles sur les étapes : chaque étape nomme ses propres pièces, de sorte
-qu’une étape peut couvrir trois pièces et la suivante une seule. Choisir Pièce par pièce change
-uniquement l’ordre dans lequel les étapes s’exécutent ; cela ne déplace pas les pièces vers une
-liste partagée.
+qu’une étape peut couvrir trois pièces et la suivante une seule. Une cible peut aussi être limitée
+au calque source dont elle provient. Un bloc qui dessine sur plusieurs calques forme une seule
+cible, et l’étape de chaque calque nomme le bloc en n’exécutant que la géométrie de ce calque ; la
+ligne de la cible montre cette portée. Choisir Pièce par pièce change uniquement l’ordre dans lequel
+les étapes s’exécutent : chaque pièce exécute toutes les étapes qui la nomment, dans l’ordre des
+étapes, avant que la suivante ne commence.
 
 Convertir un workflow vers un autre type conserve ses étapes, ses pièces, sa couleur, sa
 configuration et son identité. La boîte de dialogue avertit lorsque la conversion change l’ordre

@@ -114,9 +114,11 @@ grupo sobre un paso o un flujo de trabajo, el grupo se asigna como un solo objet
 descomponerse en sus piezas, así que reorganizarlo más tarde mantiene la asignación. El grupo
 aparece bajo el paso como una sola fila con el número de piezas que abarca; sus piezas no se listan
 allí por separado, porque la asignación es el grupo, y quitar la fila quita el grupo completo de ese
-paso. Una pieza cuenta como cubierta cuando un paso la nombra directamente o cuando está dentro de
-un grupo que un paso tiene como objetivo; eso decide en el lienzo y en la vista previa 3D qué flujo
-de trabajo colorea una pieza.
+paso. Un objetivo también puede limitarse a una capa de origen; la fila muestra entonces qué capa
+del grupo ejecuta el paso, por ejemplo **block1** con **Inside**, de modo que un bloque puede ser un
+solo objetivo para varias operaciones. Una pieza cuenta como cubierta cuando un paso la nombra
+directamente o cuando está dentro de un grupo que un paso tiene como objetivo; eso decide en el
+lienzo y en la vista previa 3D qué flujo de trabajo colorea una pieza.
 
 Los flujos de trabajo y los pasos se colorean, y el color se dibuja como una barra en el borde
 derecho de la fila. Los pasos nuevos reciben un color y los flujos de trabajo nuevos no: los pasos

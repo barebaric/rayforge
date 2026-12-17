@@ -136,7 +136,8 @@ Instanziiert Rayforge-Domänenobjekte (`WorkPiece`, `Layer`) basierend auf dem L
 - `source`: Das `SourceAsset`
 - `items`: Liste von `DocItem`, bereit zum Einfügen
 - `workflows`: Die vom Import erzeugten Workflows mit ihren Schritten
-- `source_layers`: Ein Eintrag je Quell-Ebene mit den abgedeckten Zielen
+- `source_layers`: Ein Eintrag je Quell-Ebene mit den abgedeckten Zielen; jedes Ziel ist auf diese
+  Ebene begrenzt, sodass ein gemeinsam genutztes Teil nur die Geometrie dieser Ebene ausführt
 - `assets`: Optionale Liste wiederverwendbarer Assets, z. B. eines `Sketch`
 
 **Koordinatensystem:** Alle DocItems in Weltkoordinaten (mm, Y-hoch)

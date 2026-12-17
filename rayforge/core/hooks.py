@@ -4,12 +4,28 @@ hookspec = pluggy.HookspecMarker("rayforge")
 hookimpl = pluggy.HookimplMarker("rayforge")
 
 MINIMUM_API_VERSION = 27
-PLUGIN_API_VERSION = 27
+PLUGIN_API_VERSION = 28
 
 
 """
 API Changelog
 =============
+
+Version 28
+----------
+A step's targets are explicit ``StepTarget`` objects
+(``rayforge.core.step_target``). A target names a part or group and may
+carry ``source_layer_ids``, which limits the step to the geometry from
+those source layers inside the target. ``Step.targets`` is the list;
+``Step.target_uids`` remains a compatibility projection whose setter
+keeps the scope of any uid that stays, so existing addons keep working.
+Imported multi-layer blocks now target the block once per layer with the
+layer as the scope, which lets a Part by Part workflow finish each part
+through all its layers.
+
+This is additive: ``MINIMUM_API_VERSION`` stays at 27, so addons
+declaring ``api_version: 27`` keep loading. Set 28 to use
+``StepTarget``.
 
 Version 27
 ----------

@@ -92,9 +92,12 @@ Der Typ eines Workflows bestimmt, in welcher Reihenfolge die Maschine ihre Arbei
   laufen, die es nennen.
 
 Beide Typen halten die Ziele an den Schritten: jeder Schritt nennt seine eigenen Teile, sodass ein
-Schritt drei Teile und der nächste ein einziges abdecken kann. Die Wahl von „Teil für Teil“ ändert
-nur die Reihenfolge, in der die Schritte laufen; sie verschiebt die Teile nicht in eine gemeinsame
-Liste.
+Schritt drei Teile und der nächste ein einziges abdecken kann. Ein Ziel kann außerdem auf die
+Quell-Ebene begrenzt sein, aus der es stammt. Ein Block, der auf mehreren Ebenen zeichnet, ist ein
+einziges Ziel, und der Schritt jeder Ebene nennt den Block, führt dabei aber nur die Geometrie
+dieser Ebene aus; die Zielzeile zeigt diese Begrenzung an. Die Wahl von „Teil für Teil“ ändert nur
+die Reihenfolge, in der die Schritte laufen: Jedes Teil durchläuft jeden Schritt, der es nennt, in
+Schrittreihenfolge, bevor das nächste Teil beginnt.
 
 Das Umwandeln eines Workflows in einen anderen Typ behält seine Schritte, Teile, Farbe, Setup und
 Identität. Der Dialog warnt, wenn die Umwandlung die Gesamtausführungsreihenfolge ändert, und die

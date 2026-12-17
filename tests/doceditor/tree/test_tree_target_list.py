@@ -1,6 +1,10 @@
 """Tests for placing a target at a position in a step's list."""
 
-from rayforge.doceditor.tree.specs import uids_with_target_at
+from rayforge.core.step_target import StepTarget
+from rayforge.doceditor.tree.specs import (
+    targets_with_at,
+    uids_with_target_at,
+)
 
 
 def test_a_target_lands_in_front_of_the_named_anchor():
@@ -50,3 +54,23 @@ def test_inserting_at_a_position_in_a_steps_target_list():
     assert uids_with_target_at(order, "g", "b") == ["a", "g", "b", "c"]
     assert uids_with_target_at(order, "g", "a") == ["g", "a", "b", "c"]
     assert uids_with_target_at(order, "g", None) == ["a", "b", "c", "g"]
+
+
+def test_targets_with_at_keeps_every_entries_scope():
+    """Moving a target between steps must not drop its source layer."""
+    name = StepTarget("a", ("name",))
+    cut = StepTarget("b", ("cut",))
+    inside = StepTarget("c", ("inside",))
+
+    assert targets_with_at([name, cut], inside, "b") == [
+        name,
+        inside,
+        cut,
+    ]
+
+
+def test_reordering_keeps_the_scopes_of_every_target():
+    name = StepTarget("a", ("name",))
+    cut = StepTarget("b", ("cut",))
+
+    assert targets_with_at([name, cut], cut, "a") == [cut, name]

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from raygeo.geo import Geometry
 
 from ..core.item import DocItem
+from ..core.step_target import StepTarget
 from ..core.undo import ChangePropertyCommand, ListItemCommand
 from ..core.workpiece import WorkPiece
 
@@ -182,22 +183,28 @@ class SplitCmd:
         transaction: Any,
         name: str,
     ) -> None:
-        """Replaces one part uid in a step's filter."""
+        """Replaces one part uid in a step's filter.
+
+        A fragment inherits the scope of the target it came from, so a
+        scoped imported step keeps running the same source layer.
+        """
         if old_uid not in target.target_uids:
             return
-        updated: list[str] = []
-        for uid in target.target_uids:
-            if uid == old_uid:
-                updated.extend(new_uids)
+        original = target.target_for(old_uid)
+        scope = original.source_layer_ids if original is not None else ()
+        updated: list[StepTarget] = []
+        for each in target.targets:
+            if each.uid == old_uid:
+                updated.extend(StepTarget(uid, scope) for uid in new_uids)
             else:
-                updated.append(uid)
+                updated.append(each)
         transaction.execute(
             ChangePropertyCommand(
                 target=target,
-                property_name="target_uids",
+                property_name="targets",
                 new_value=updated,
-                old_value=list(target.target_uids),
-                setter_method_name="set_target_uids",
+                old_value=list(target.targets),
+                setter_method_name="set_targets",
                 name=name,
             )
         )

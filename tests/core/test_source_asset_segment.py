@@ -53,3 +53,32 @@ class TestSourceAssetSegment:
 
         clone.image_modifier_chain.append({"type": "invert"})
         assert len(segment.image_modifier_chain) == 1
+
+    def test_layer_ids_round_trip(self):
+        segment = SourceAssetSegment(
+            source_asset_uid="uid-123",
+            import_spec=ImportSpec(TraceSpec()),
+            layer_id="name",
+            layer_ids=("name", "inside"),
+        )
+
+        data = segment.to_dict()
+        assert data["layer_ids"] == ["name", "inside"]
+
+        restored = SourceAssetSegment.from_dict(data)
+        assert restored.layer_ids == ("name", "inside")
+        assert restored.all_layer_ids == ("name", "inside")
+
+    def test_a_single_layer_falls_back_to_the_placement_layer(self):
+        segment = SourceAssetSegment(
+            source_asset_uid="uid-123",
+            import_spec=ImportSpec(TraceSpec()),
+            layer_id="name",
+        )
+
+        data = segment.to_dict()
+        assert "layer_ids" not in data
+
+        restored = SourceAssetSegment.from_dict(data)
+        assert restored.layer_ids == ()
+        assert restored.all_layer_ids == ("name",)

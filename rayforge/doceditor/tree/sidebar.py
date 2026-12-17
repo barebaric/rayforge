@@ -12,6 +12,7 @@ from ...core.doc import Doc
 from ...core.item import DocItem
 from ...core.setup import Setup
 from ...core.step import Step
+from ...core.step_target import StepTarget
 from ...core.stock import StockItem
 from ...core.workflow import Workflow, default_workflow
 from ...ui_gtk.doceditor.setup_settings_dialog import (
@@ -25,7 +26,7 @@ from ...ui_gtk.doceditor.workflow_settings_dialog import (
     WorkflowSettingsDialog,
 )
 from .document_tree import DocumentTree
-from .specs import uids_with_target_at
+from .specs import targets_with_at, uids_with_target_at
 
 if TYPE_CHECKING:
     from ...doceditor.editor import DocEditor
@@ -389,7 +390,9 @@ class Sidebar(Gtk.Box):
         because dropping it is one gesture: either both happen or
         neither does. A request without a source step places a target
         that ran in no step into one, which only adds to the target
-        list.
+        list. The moved target keeps the source-layer scope it carries,
+        so a scoped imported assignment keeps running its own geometry
+        in the step it joins.
         """
         if self._doc is None:
             return
@@ -413,14 +416,17 @@ class Sidebar(Gtk.Box):
         )
         if target is None:
             return
-        uids = uids_with_target_at(
-            target.target_uids, target_uid, before_target_uid
-        )
+        moved = None
+        if source is not None and source is not target:
+            moved = source.target_for(target_uid)
+        if moved is None:
+            moved = target.target_for(target_uid) or StepTarget(target_uid)
+        targets = targets_with_at(target.targets, moved, before_target_uid)
         if source is None or source is target:
             label = _("Move target")
         else:
             label = _("Move target to step")
-        if uids == target.target_uids:
+        if targets == target.targets:
             return
         with self._doc.history_manager.transaction(label):
             if source is not None and source is not target:
@@ -428,7 +434,7 @@ class Sidebar(Gtk.Box):
                     source,
                     [uid for uid in source.target_uids if uid != target_uid],
                 )
-            self.editor.step.set_step_targets(target, uids)
+            self.editor.step.set_step_targets(target, targets)
 
     def _on_target_delete_requested(self, sender, target: DocItem):
         self._selected_ops_target = None

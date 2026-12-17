@@ -1,6 +1,6 @@
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from gettext import gettext as _
 from typing import (
     TYPE_CHECKING,
@@ -29,6 +29,7 @@ from .group import Group
 from .image_edit import ImageEditStep
 from .item import DocItem, VisibleMixin
 from .step_registry import step_registry
+from .step_target import StepTarget, merge_targets
 from .varset import SpeedVar, VarSet
 from .workpiece import WorkPiece
 
@@ -99,8 +100,10 @@ class Step(DocItem, VisibleMixin):
         #: workflow's. A step-level color exists so one operation can be
         #: told apart from its siblings in the same workflow.
         self.color: str | None = None
-        #: The targets this step operates on, in its own order.
-        self.target_uids: list[str] = []
+        #: The targets this step operates on, in its own order. Each
+        #: entry names a part or group and may limit the work to the
+        #: geometry from certain source layers.
+        self.targets: list[StepTarget] = []
         self.applied_recipe_uid: str | None = None
 
         per_wp_defaults, per_sp_defaults = (
@@ -622,7 +625,7 @@ class Step(DocItem, VisibleMixin):
             "enabled": self.enabled,
             "selected_head_uid": self.selected_head_uid,
             "color": self.color,
-            "target_uids": self.target_uids,
+            "targets": [target.to_dict() for target in self.targets],
             "applied_recipe_uid": self.applied_recipe_uid,
             "per_workpiece_transformers_dicts": (
                 self.per_workpiece_transformers_dicts
@@ -661,6 +664,7 @@ class Step(DocItem, VisibleMixin):
                 "selected_laser_uid",
                 "selected_head_uid",
                 "color",
+                "targets",
                 "target_uids",
                 "applied_recipe_uid",
                 "modifiers_dicts",
@@ -737,7 +741,12 @@ class Step(DocItem, VisibleMixin):
             "selected_head_uid", data.get("selected_laser_uid")
         )
         step.color = data.get("color")
-        step.target_uids = list(data.get("target_uids") or [])
+        raw_targets = data.get("targets")
+        if raw_targets is None:
+            raw_targets = data.get("target_uids") or []
+        step.targets = merge_targets(
+            StepTarget.from_dict(each) for each in raw_targets
+        )
         step.applied_recipe_uid = data.get("applied_recipe_uid")
 
         default_per_wp, default_per_step = (
@@ -899,20 +908,67 @@ class Step(DocItem, VisibleMixin):
     def target_workpieces(self) -> list["WorkPiece"]:
         """Every workpiece this step's targets cover, in target order.
 
-        A group contributes the parts inside it, so a group target and
-        the same parts listed individually run identical work.
+        A group contributes the parts inside it, and a target's scope
+        keeps only the parts from the source layers it names. A group
+        target and the same parts listed individually run identical work.
         """
+        workflow = self.workflow
+        if workflow is not None:
+            return workflow.step_workpieces(self)
         doc = self.doc
         if doc is None:
             return []
         workpieces: list[WorkPiece] = []
-        for uid in self.target_uids:
-            item = doc.find_descendant_by_uid(uid)
+        for target in self.targets:
+            item = doc.find_descendant_by_uid(target.uid)
             if isinstance(item, Group):
-                workpieces.extend(item.all_workpieces)
+                parts = item.all_workpieces
             elif isinstance(item, WorkPiece):
-                workpieces.append(item)
+                parts = [item]
+            else:
+                continue
+            for part in parts:
+                segment = part.source_segment
+                layer_ids = (
+                    segment.all_layer_ids if segment is not None else ()
+                )
+                if target.source_layer_ids and not target.covers(layer_ids):
+                    continue
+                workpieces.append(part)
         return list(dict.fromkeys(workpieces))
+
+    def target_for(self, uid: str) -> StepTarget | None:
+        """The target with the given uid, if this step has one."""
+        return next(
+            (target for target in self.targets if target.uid == uid), None
+        )
+
+    def set_targets(self, targets: Iterable[StepTarget]):
+        """Sets the targets this step applies to, in order.
+
+        Duplicate uids are merged so a step keeps one target per item;
+        the first position wins and the scopes are combined. An empty
+        list means the step applies to no parts.
+        """
+        normalized = merge_targets(targets)
+        if self.targets == normalized:
+            return
+        self.targets = normalized
+        self.updated.send(self)
+
+    def add_target(self, target: StepTarget | str):
+        """Adds a target, or merges its scope when the uid is present."""
+        if isinstance(target, str):
+            target = StepTarget(target)
+        self.set_targets([*self.targets, target])
+
+    def remove_target(self, uid: str):
+        """Removes the target with the given uid."""
+        if uid not in self.target_uids:
+            return
+        self.set_targets(
+            target for target in self.targets if target.uid != uid
+        )
 
     def clone(self, uid: str | None = None) -> "Step":
         """An unparented copy of this step, its configuration included.
@@ -951,16 +1007,30 @@ class Step(DocItem, VisibleMixin):
         self.color = normalized
         self.updated.send(self)
 
+    @property
+    def target_uids(self) -> list[str]:
+        """The uids this step's targets name, in target order."""
+        return [target.uid for target in self.targets]
+
+    @target_uids.setter
+    def target_uids(self, uids: Sequence[str]):
+        """Rebuilds the targets from uids, keeping each kept scope."""
+        self.set_target_uids(list(uids))
+
     def set_target_uids(self, uids: list[str]):
-        """
-        Sets the targets this step applies to (empty means none) and
-        notifies listeners of the change.
+        """Sets the targets from uids, keeping each kept target's scope.
+
+        A uid that is already targeted keeps its scope, a new uid gets an
+        unscoped target, and a uid that is left out is removed. Import and
+        other scope-changing callers use :meth:`set_targets` instead.
         """
         normalized = list(dict.fromkeys(uids))
         if self.target_uids == normalized:
             return
-        self.target_uids = normalized
-        self.updated.send(self)
+        existing = {target.uid: target for target in self.targets}
+        self.set_targets(
+            existing.get(uid, StepTarget(uid)) for uid in normalized
+        )
 
     def set_name(self, name: str):
         """Sets the step name.

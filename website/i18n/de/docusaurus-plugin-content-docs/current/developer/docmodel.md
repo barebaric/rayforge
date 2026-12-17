@@ -141,12 +141,22 @@ graph TD
 
 - **`Workflow`**
   - **Rolle:** Eine geordnete Sequenz von Verarbeitungsanweisungen. Besessen von einer `Layer`.
-  - **Wichtige Eigenschaften:** `children` (eine geordnete Liste von `Step`s).
+  - **Wichtige Eigenschaften:** `children` (eine geordnete Liste von `Step`s). Die Ziele liegen auf
+    den Schritten.
 
 - **`Step`**
   - **Rolle:** Eine einzelne Verarbeitungsanweisung innerhalb eines `Workflow` (z.B.,
     "Konturschnitt" oder "Rastergravur"). Es ist ein Konfigurationsobjekt, das Wörterbücher hält,
     die den zu verwendenden Produzenten, Modifizierer und Transformatoren definieren.
+  - **Wichtige Eigenschaften:** `targets` (eine geordnete Liste von `StepTarget`-Objekten). Ein Ziel
+    nennt ein Teil oder eine Gruppe und kann `source_layer_ids` tragen, was den Schritt auf die
+    Geometrie dieser Quell-Ebenen innerhalb des Ziels begrenzt. `target_uids` ist eine
+    Kompatibilitätsprojektion der UIDs.
+
+- **`StepTarget`**
+  - **Rolle:** Ein Eintrag in der Zielliste eines Schritts. `uid` benennt ein `WorkPiece` oder eine
+    `Group`; `source_layer_ids` wählt die Teile aus, deren Quell-Abdeckung passt, oder ist leer für
+    alle.
 
 - **`StockItem`**
   - **Rolle:** Repräsentiert ein Stück physisches Material im Dokument, definiert durch seine

@@ -98,6 +98,11 @@ fichier dont les calques sont des étapes d'un même travail, comme découper pu
 dessin. Pièce par pièce convient à un fichier dont les groupes réunissent les calques de chaque
 pièce.
 
+Lorsque les groupes d'un fichier réunissent les calques d'une pièce, l'étape de chaque calque cible
+le groupe, avec une portée limitée à ce calque. La ligne de la cible sous l'étape indique quel
+calque elle exécute, par exemple **block1 · Inside**, de sorte qu'un bloc peut être la cible de
+plusieurs opérations tandis que chacune s'en tient à sa propre géométrie.
+
 La boîte de dialogue est la même pour tous les formats. Ce qui change, c'est ce qu'un format peut
 exprimer : un fichier vectoriel propose ses calques, un bitmap propose les réglages de tracé, et un
 format sans choix propre masque entièrement le groupe de réglages.
@@ -405,8 +410,8 @@ plusieurs fois arrive sous forme de groupe que tu peux déplacer, redimensionner
 qu'unité. Le contenu qui ne fait pas partie d'un bloc reste une pièce de travail distincte.
 
 Toutes les pièces d'un bloc restent dans un seul groupe, même lorsque le contenu du bloc est réparti
-sur plusieurs calques. Chaque pièce est affectée au workflow du calque dont elle provient, de sorte
-que le bloc peut toujours être déplacé, redimensionné ou supprimé en tant qu'unité.
+sur plusieurs calques : l'étape de chaque calque cible le groupe et n'exécute que la géométrie de ce
+calque, et le bloc peut toujours être déplacé, redimensionné ou supprimé en tant qu'unité.
 
 ### Conseils pour l'importation DXF
 
@@ -561,8 +566,9 @@ Les groupes du projet arrivent sous forme de groupes dans Rayforge, de sorte qu'
 avez organisée dans LightBurn peut être déplacée, mise à l'échelle ou supprimée comme un tout. Un
 groupe devient un groupe dans le document qui contient une pièce pour chaque calque sur lequel le
 groupe dessine ; le calque lui-même reste un objet distinct, et chaque pièce référence le calque
-dont elle provient. Chaque pièce est affectée au flux de travail de ce calque, de sorte qu'un groupe
-couvrant plusieurs calques découpe toujours chaque calque avec ses propres réglages.
+dont elle provient. L'étape de chaque calque cible le groupe et n'exécute que la géométrie de ce
+calque, de sorte qu'un groupe couvrant plusieurs calques découpe toujours chaque calque avec ses
+propres réglages.
 
 Les groupes imbriqués dans d'autres groupes arrivent imbriqués de la même manière, de sorte que la
 structure que vous avez organisée dans LightBurn est celle que vous modifiez dans Rayforge. Les

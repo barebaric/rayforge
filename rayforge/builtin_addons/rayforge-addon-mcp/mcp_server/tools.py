@@ -683,6 +683,7 @@ class ToolContext:
             "setup_uid": workflow.setup_uid,
             "color": workflow.color,
             "target_uids": list(workflow.target_uids),
+            "targets": [target.to_dict() for target in workflow.targets],
             "steps": [self._step_info(step) for step in workflow.steps],
         }
 
@@ -704,6 +705,7 @@ class ToolContext:
             "visible": step.visible,
             "workflow_uid": workflow.uid if workflow else None,
             "target_uids": list(step.target_uids),
+            "targets": [target.to_dict() for target in step.targets],
             "summary": step.get_summary(),
             "passes": passes.get("passes", 1) if passes else None,
             "settings": settings,
