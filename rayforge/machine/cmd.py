@@ -57,6 +57,7 @@ class MachineCmd:
         self.job_finished = Signal()
         self._current_monitor: JobMonitor | None = None
         self._on_progress_callback: Callable[[dict], None] | None = None
+        self._stop_requested = False
 
     @property
     def is_job_running(self) -> bool:
@@ -143,6 +144,7 @@ class MachineCmd:
                     # Ensure the flag is cleared even if disconnect fails.
                     self._current_monitor = None
             self._on_progress_callback = None
+            self._stop_requested = False
 
         try:
             estimated_seconds = ops.estimate_time(
@@ -204,16 +206,26 @@ class MachineCmd:
                     on_command_done=None,
                 )
 
-            self._end_monitor(JobOutcome.COMPLETED)
-            if report_completion:
-                self._emit_job_finished(kind, JobOutcome.COMPLETED, machine)
+            if self._stop_requested:
+                self._end_monitor(JobOutcome.CANCELLED)
+                if report_completion:
+                    self._emit_job_finished(
+                        kind, JobOutcome.CANCELLED, machine
+                    )
+                logger.info("Job stopped by user.")
+            else:
+                self._end_monitor(JobOutcome.COMPLETED)
+                if report_completion:
+                    self._emit_job_finished(
+                        kind, JobOutcome.COMPLETED, machine
+                    )
 
-            estimated_hours = estimated_seconds / 3600.0
-            machine.add_machine_hours(estimated_hours)
-            logger.info(
-                f"Job completed. Estimated time: {estimated_hours:.3f}h "
-                f"added to machine hours."
-            )
+                estimated_hours = estimated_seconds / 3600.0
+                machine.add_machine_hours(estimated_hours)
+                logger.info(
+                    f"Job completed. Estimated time: "
+                    f"{estimated_hours:.3f}h added to machine hours."
+                )
         except asyncio.CancelledError:
             self._end_monitor(JobOutcome.CANCELLED)
             self._emit_job_finished(kind, JobOutcome.CANCELLED, machine)
@@ -585,7 +597,15 @@ class MachineCmd:
         )
 
     def cancel_job(self, machine: Machine):
-        """Adds a task to cancel the currently running job on the machine."""
+        """Adds a task to cancel the currently running job on the machine.
+
+        Records the stop intent for the active monitored job. Drivers
+        that stop gracefully resolve ``run()`` normally after
+        ``cancel()`` instead of raising ``CancelledError``; the monitor
+        reports such a run as cancelled rather than completed.
+        """
+        if self._current_monitor is not None:
+            self._stop_requested = True
         driver = machine.driver
         self._editor.task_manager.add_coroutine(
             lambda ctx: driver.cancel(), key="cancel-job"

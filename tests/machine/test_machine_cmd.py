@@ -452,6 +452,52 @@ class TestMachineCmdJobEventHooks:
         assert machine.current_job is None
 
     @pytest.mark.asyncio
+    async def test_graceful_stop_reports_cancelled_without_hours(
+        self,
+        machine_cmd,
+        doc_editor,
+        machine,
+        job_artifact,
+        recorder,
+        mocker,
+        task_mgr,
+    ):
+        """The Stop button cancels through driver.cancel(); a driver
+        that stops gracefully lets run() return normally. The job is
+        still reported CANCELLED, books no machine hours, and cleans up
+        its monitor."""
+        hours_mock = mocker.patch.object(machine, "add_machine_hours")
+        cancel_mock = mocker.patch.object(
+            machine.driver, "cancel", new_callable=mocker.AsyncMock
+        )
+
+        async def run_until_stopped(*args, **kwargs):
+            # The user presses Stop while the job is running.
+            machine_cmd.cancel_job(machine)
+            await asyncio.sleep(0)
+            # Graceful drivers resolve run() after stopping the machine
+            # instead of raising CancelledError.
+
+        mocker.patch.object(
+            machine.driver, "run", side_effect=run_until_stopped
+        )
+
+        await machine_cmd._run_send_action(
+            job_artifact, machine, on_progress=None
+        )
+        await wait_for_tasks_to_finish(task_mgr)
+        await asyncio.sleep(0)
+        await doc_editor.wait_until_settled()
+
+        cancel_mock.assert_awaited_once()
+        hours_mock.assert_not_called()
+        assert machine_cmd._current_monitor is None
+        _, final_status, outcome, _message = recorder.events[-1]
+        assert outcome == JobOutcome.CANCELLED
+        assert final_status.progress_fraction < 1.0
+        assert machine.current_job is None
+
+    @pytest.mark.asyncio
     async def test_failed_job_reports_error_message(
         self,
         machine_cmd,
