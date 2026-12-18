@@ -21,6 +21,7 @@ Marlin, Smoothieware und andere Firmware-Typen.
 | **Marlin**       | 2.0+    | Kompatibel              | Marlin Serial                            | Laser-Modus erforderlich        |
 | **ESP3D**        | Alle    | Kompatibel              | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API         |
 | **OctoPrint**    | Alle    | Kompatibel              | OctoPrint                                | Siehe Hinweise unten            |
+| **ForgeFIRM**    | Alle    | Experimentell           | ForgeFIRM (Job-Upload)                   | Glowforge; HTTPS-API            |
 | **Epilog**       | Alle    | Kompatibel              | Epilog Zing / Epilog Helix               | Ethernet-Druckwarteschlange     |
 | **Andere**       | -       | Nicht unterstützt       | -                                        | Support anfordern               |
 
@@ -637,6 +638,33 @@ Rechner mit OctoPrint verbunden ist.
 - Firmware-Einstellungen können nicht über OctoPrint gelesen oder geschrieben werden
 - Messergebnisse werden von OctoPrint nicht gemeldet
 - WCS-Versatz-Lesezugriff wird nicht unterstützt
+
+---
+
+## ForgeFIRM (Glowforge)
+
+[ForgeFIRM](https://docs.forgefirm.org/) ist eine offene Firmware für Glowforge-Laser. Der Treiber
+**ForgeFIRM (Job-Upload)** lädt jeden Auftrag vollständig über HTTPS in den Job-Runner der Maschine,
+statt G-Code Zeile für Zeile zu streamen, sodass ein langsames Netzwerk einen Schnitt nicht
+unterbrechen kann. Der Fortschritt wird gemeldet, sobald die Steuerung jede Zeile bestätigt.
+
+**ForgeFIRM-Treiber verwenden:**
+
+1. Am Bedienfeld der Maschine unter **System → API tokens** ein API-Token mit Lesen, Ereignissen,
+   Aufträgen und Verfahren anlegen
+2. Eine Maschine aus dem Profil **Glowforge (ForgeFIRM)** hinzufügen oder in den
+   Maschineneinstellungen den Treiber „ForgeFIRM (Job-Upload)" wählen
+3. Hostnamen oder IP-Adresse der Maschine und das Token eingeben
+4. Optional den Zertifikats-Fingerabdruck von der Setup-Karte eintragen. Leer gelassen, wird er beim
+   ersten Verbinden von der Maschine gelesen und gespeichert
+5. Jeden Auftrag mit der Taste an der Maschine starten
+
+**Einschränkungen:**
+
+- Referenzfahrt, Alarme quittieren sowie Pause und Fortsetzen erfolgen an der Maschine (Bedienfeld
+  und Taste); die API bietet sie nicht an
+- Programme sind auf 16 MiB begrenzt; `$`-Befehle werden nicht angenommen, auch nicht in der Konsole
+- Firmware-Einstellungen können nicht gelesen oder geschrieben werden
 
 ---
 

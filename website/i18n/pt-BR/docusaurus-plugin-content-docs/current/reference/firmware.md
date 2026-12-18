@@ -21,6 +21,7 @@ Marlin, Smoothieware e outros tipos de firmware.
 | **Marlin**       | 2.0+   | Compatível           | Marlin Serial                            | Modo laser necessário               |
 | **ESP3D**        | Todos  | Compatível           | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API             |
 | **OctoPrint**    | Todos  | Compatível           | OctoPrint                                | Veja notas abaixo                   |
+| **ForgeFIRM**    | Todos  | Experimental         | ForgeFIRM (envio de trabalho)            | Glowforge; API HTTPS                |
 | **Epilog**       | Todos  | Compatível           | Epilog Zing / Epilog Helix               | Fila de impressão Ethernet          |
 | **Outro**        | -      | Não suportado        | -                                        | Solicite suporte                    |
 
@@ -636,6 +637,33 @@ OctoPrint.
 - Não é possível ler ou gravar configurações de firmware através do OctoPrint
 - Resultados de sondagem não são relatados pelo OctoPrint
 - Leitura de deslocamentos WCS não é suportada
+
+---
+
+## ForgeFIRM (Glowforge)
+
+[ForgeFIRM](https://docs.forgefirm.org/) é um firmware aberto para lasers Glowforge. O driver
+**ForgeFIRM (envio de trabalho)** envia cada trabalho inteiro ao executor de trabalhos da máquina
+por HTTPS, em vez de transmitir o G-code linha por linha, para que uma rede lenta não interrompa um
+corte. O progresso é informado à medida que o controlador confirma cada linha.
+
+**Usando o driver ForgeFIRM:**
+
+1. No painel de controle da máquina, crie um token de API em **System → API tokens** com leitura,
+   eventos, executar trabalhos e movimentação
+2. Adicione uma máquina a partir do perfil **Glowforge (ForgeFIRM)** ou selecione o driver
+   "ForgeFIRM (envio de trabalho)" nas configurações da máquina
+3. Informe o nome do host ou o endereço IP da máquina e o token
+4. Opcionalmente, informe a impressão digital do certificado do cartão Setup do painel. Se ficar
+   vazia, ela é lida da máquina na primeira conexão e lembrada
+5. Inicie cada trabalho com o botão da máquina
+
+**Limitações:**
+
+- Homing, limpar alarmes e pausar ou retomar são feitos na máquina (painel de controle e botão); a
+  API não os oferece
+- Os programas são limitados a 16 MiB; comandos `$` não são aceitos, nem no console
+- As configurações do firmware não podem ser lidas nem gravadas
 
 ---
 

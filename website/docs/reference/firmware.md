@@ -26,6 +26,7 @@ Smoothieware, and other firmware types, as well as Epilog lasers over Ethernet.
 | **Marlin**       | 2.0+    | Compatible    | Marlin Serial                            | Laser mode required     |
 | **ESP3D**        | All     | Compatible    | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API |
 | **OctoPrint**    | All     | Compatible    | OctoPrint                                | See notes below         |
+| **ForgeFIRM**    | All     | Experimental  | ForgeFIRM (job upload)                   | Glowforge; HTTPS API    |
 | **Epilog**       | All     | Compatible    | Epilog Zing / Epilog Helix               | Ethernet print queue    |
 | **Other**        | -       | Not supported | -                                        | Request support         |
 
@@ -605,6 +606,33 @@ OctoPrint.
 - Cannot read or write firmware settings through OctoPrint
 - Probe results are not reported by OctoPrint
 - WCS offset reads are not supported
+
+---
+
+## ForgeFIRM (Glowforge)
+
+[ForgeFIRM](https://docs.forgefirm.org/) is open firmware for Glowforge lasers. The **ForgeFIRM (job
+upload)** driver uploads each job whole to the machine's job runner over HTTPS, instead of streaming
+G-code line by line, so a slow or busy network cannot starve a cut. Progress is reported as the
+controller acknowledges each line.
+
+**Using the ForgeFIRM driver:**
+
+1. On the machine's control panel, create an API token under **System → API tokens** with read,
+   events, run jobs and jog
+2. Add a machine from the **Glowforge (ForgeFIRM)** profile, or select the "ForgeFIRM (job upload)"
+   driver in machine settings
+3. Enter the machine's hostname or IP address and the token
+4. Optionally enter the certificate fingerprint from the panel's Setup card. Left empty, it is read
+   from the machine on the first connect and remembered
+5. Start each job with the button on the machine
+
+**Limitations:**
+
+- Home, clear alarms and pause or resume from the machine (its control panel and button); the API
+  does not offer them
+- Programs are limited to 16 MiB; `$` commands are not accepted, also not in the console
+- Firmware settings cannot be read or written
 
 ---
 

@@ -17,6 +17,7 @@ from .driver import (
 )
 from .dummy import NoDeviceDriver
 from .epilog import EpilogHelixDriver, EpilogZingDriver
+from .forgefirm import ForgeFirmDriver
 from .grbl import (
     GrblBluetoothDriver,
     GrblNetworkDriver,
@@ -77,6 +78,7 @@ __all__ = [
     "DriverMaturity",
     "EpilogHelixDriver",
     "EpilogZingDriver",
+    "ForgeFirmDriver",
     "GrblBluetoothDriver",
     "GrblNetworkDriver",
     "GrblSerialDriver",

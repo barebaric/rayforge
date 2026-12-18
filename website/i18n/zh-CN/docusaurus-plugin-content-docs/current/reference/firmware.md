@@ -19,6 +19,7 @@ Rayforge 主要为**基于 GRBL 的控制器**设计，但也支持 Marlin、Smo
 | **Marlin**       | 2.0+  | 兼容     | Marlin 串口                              | 需要激光模式            |
 | **ESP3D**        | 全部  | 兼容     | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API |
 | **OctoPrint**    | 全部  | 兼容     | OctoPrint                                | 见下方说明              |
+| **ForgeFIRM**    | 全部  | 实验性   | ForgeFIRM（任务上传）                    | Glowforge；HTTPS API    |
 | **Epilog**       | 全部  | 兼容     | Epilog Zing / Epilog Helix               | 以太网打印队列          |
 | **其他**         | -     | 不支持   | -                                        | 请求支持                |
 
@@ -611,6 +612,28 @@ Pi 或其他计算机上，这将非常有用。
 - 无法通过 OctoPrint 读取或写入固件设置
 - OctoPrint 不报告探针结果
 - 不支持读取 WCS 偏移
+
+---
+
+## ForgeFIRM（Glowforge）
+
+[ForgeFIRM](https://docs.forgefirm.org/) 是 Glowforge 激光机的开源固件。**ForgeFIRM（任务上传）**
+驱动通过 HTTPS 将每个任务完整上传到机器的任务执行器，而不是逐行发送 G 代码，因此网络缓慢不会中断切割。
+控制器每确认一行，进度就会更新。
+
+**使用 ForgeFIRM 驱动：**
+
+1. 在机器控制面板的 **System → API tokens** 中创建 API 令牌，勾选读取、事件、运行任务和点动
+2. 从 **Glowforge (ForgeFIRM)** 配置文件添加机器，或在机器设置中选择“ForgeFIRM（任务上传）”驱动
+3. 输入机器的主机名或 IP 地址以及令牌
+4. 可选：输入面板 Setup 卡片上的证书指纹。留空时会在首次连接时从机器读取并记住
+5. 用机器上的按钮启动每个任务
+
+**限制：**
+
+- 回原点、清除报警以及暂停或继续需在机器上完成（控制面板和按钮）；API 不提供这些功能
+- 程序大小限制为 16 MiB；不接受 `$` 命令，控制台中也不接受
+- 无法读取或写入固件设置
 
 ---
 

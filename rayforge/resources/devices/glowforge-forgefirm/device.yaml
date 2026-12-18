@@ -1,0 +1,31 @@
+api_version: 1
+device:
+  name: Glowforge (ForgeFIRM)
+  vendor: Glowforge
+  model: Pro / Plus / Basic on ForgeFIRM
+  description: Glowforge running ForgeFIRM open firmware; jobs are uploaded whole
+    over HTTPS
+machine:
+  driver: ForgeFirmDriver
+  gcode_precision: 3
+  axis_extents:
+  - 495.0
+  - 279.0
+  work_margins:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  origin: top_left
+  home_on_start: false
+  has_z: false
+  heads:
+  - max_power: 1000
+    wavelength_nm: 10600
+    max_power_watts: 40
+    frame_power_percent: 0.0
+    focus_power_percent: 0.0
+    spot_size_mm:
+    - 0.15
+    - 0.15
+    laser_type: co2

@@ -21,6 +21,7 @@ charge Marlin, Smoothieware et d'autres types de firmware.
 | **Marlin**       | 2.0+    | Compatible                 | Marlin Serial                            | Mode laser requis                |
 | **ESP3D**        | Tous    | Compatible                 | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API          |
 | **OctoPrint**    | Tous    | Compatible                 | OctoPrint                                | Voir notes ci-dessous            |
+| **ForgeFIRM**    | Tous    | Expérimental               | ForgeFIRM (envoi de tâche)               | Glowforge ; API HTTPS            |
 | **Epilog**       | Tous    | Compatible                 | Epilog Zing / Epilog Helix               | File d'impression Ethernet       |
 | **Autre**        | -       | Non pris en charge         | -                                        | Demander le support              |
 
@@ -637,6 +638,34 @@ OctoPrint.
 - Impossible de lire ou écrire les paramètres du firmware via OctoPrint
 - Les résultats de palpage ne sont pas rapportés par OctoPrint
 - La lecture des décalages WCS n'est pas prise en charge
+
+---
+
+## ForgeFIRM (Glowforge)
+
+[ForgeFIRM](https://docs.forgefirm.org/) est un firmware ouvert pour les lasers Glowforge. Le pilote
+**ForgeFIRM (envoi de tâche)** envoie chaque tâche entière à l'exécuteur de tâches de la machine en
+HTTPS, au lieu de transmettre le G-code ligne par ligne, afin qu'un réseau lent ne puisse pas
+interrompre une découpe. La progression est signalée à mesure que le contrôleur valide chaque ligne.
+
+**Utiliser le pilote ForgeFIRM :**
+
+1. Sur le panneau de commande de la machine, créez un jeton d'API sous **System → API tokens** avec
+   lecture, événements, exécution de tâches et déplacement
+2. Ajoutez une machine à partir du profil **Glowforge (ForgeFIRM)**, ou sélectionnez le pilote «
+   ForgeFIRM (envoi de tâche) » dans les paramètres de la machine
+3. Saisissez le nom d'hôte ou l'adresse IP de la machine et le jeton
+4. Saisissez éventuellement l'empreinte du certificat indiquée sur la carte Setup du panneau.
+   Laissée vide, elle est lue sur la machine à la première connexion puis mémorisée
+5. Lancez chaque tâche avec le bouton de la machine
+
+**Limitations :**
+
+- La prise d'origine, l'effacement des alarmes et la pause ou reprise se font sur la machine
+  (panneau et bouton) ; l'API ne les propose pas
+- Les programmes sont limités à 16 Mio ; les commandes `$` ne sont pas acceptées, y compris dans la
+  console
+- Les paramètres du firmware ne peuvent être ni lus ni écrits
 
 ---
 

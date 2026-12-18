@@ -20,6 +20,7 @@ compatible con Marlin, Smoothieware y otros tipos de firmware.
 | **Marlin**       | 2.0+    | Compatible              | Marlin Serial                            | Requiere modo láser                    |
 | **ESP3D**        | Todos   | Compatible              | grblHAL (Telnet) / Web API               | v2: Telnet, v3: Web API                |
 | **OctoPrint**    | Todos   | Compatible              | OctoPrint                                | Ver notas abajo                        |
+| **ForgeFIRM**    | Todos   | Experimental            | ForgeFIRM (carga de trabajos)            | Glowforge; API HTTPS                   |
 | **Epilog**       | Todos   | Compatible              | Epilog Zing / Epilog Helix               | Cola de impresión Ethernet             |
 | **Otros**        | -       | No soportado            | -                                        | Solicitar soporte                      |
 
@@ -639,6 +640,33 @@ ejecutando OctoPrint.
 - No es posible leer o escribir ajustes del firmware a través de OctoPrint
 - Los resultados de sondeo no son reportados por OctoPrint
 - La lectura de desplazamientos WCS no es compatible
+
+---
+
+## ForgeFIRM (Glowforge)
+
+[ForgeFIRM](https://docs.forgefirm.org/) es un firmware abierto para láseres Glowforge. El
+controlador **ForgeFIRM (carga de trabajos)** sube cada trabajo completo al ejecutor de trabajos de
+la máquina por HTTPS, en lugar de enviar el G-code línea a línea, de modo que una red lenta no puede
+interrumpir un corte. El progreso se informa a medida que el controlador confirma cada línea.
+
+**Uso del controlador ForgeFIRM:**
+
+1. En el panel de control de la máquina, cree un token de API en **System → API tokens** con
+   lectura, eventos, ejecutar trabajos y desplazamiento
+2. Añada una máquina desde el perfil **Glowforge (ForgeFIRM)** o seleccione el controlador
+   "ForgeFIRM (carga de trabajos)" en la configuración de la máquina
+3. Introduzca el nombre de host o la dirección IP de la máquina y el token
+4. Opcionalmente, introduzca la huella del certificado de la tarjeta Setup del panel. Si se deja
+   vacía, se lee de la máquina en la primera conexión y se recuerda
+5. Inicie cada trabajo con el botón de la máquina
+
+**Limitaciones:**
+
+- El homing, borrar alarmas y pausar o reanudar se hacen en la máquina (panel de control y botón);
+  la API no los ofrece
+- Los programas están limitados a 16 MiB; no se aceptan comandos `$`, tampoco en la consola
+- No se pueden leer ni escribir los ajustes del firmware
 
 ---
 
