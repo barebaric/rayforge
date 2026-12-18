@@ -36,6 +36,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Progress fraction within which an acknowledged job is treated as fully
+# complete, absorbing float accumulation (see JobMonitor.update_progress).
+_COMPLETION_PROGRESS_EPSILON = 1e-6
+
 
 class JobAlreadyRunningError(RuntimeError):
     """
@@ -206,13 +210,37 @@ class MachineCmd:
                     on_command_done=None,
                 )
 
-            if self._stop_requested:
+            monitor = self._current_monitor
+            elapsed_seconds = (
+                monitor.status.elapsed_seconds if monitor is not None else 0.0
+            )
+            stopped_early = self._stop_requested or self._run_ended_early(
+                machine, monitor
+            )
+
+            if stopped_early:
                 self._end_monitor(JobOutcome.CANCELLED)
                 if report_completion:
                     self._emit_job_finished(
                         kind, JobOutcome.CANCELLED, machine
                     )
-                logger.info("Job stopped by user.")
+
+                # Graceful drivers resolve run()/execute() normally after
+                # a stop instead of raising CancelledError. Bill the time
+                # the job actually ran rather than the full estimate: an
+                # instant or pre-start stop books ~0, while a long job
+                # stopped mid-run counts its elapsed machine time.
+                billable_hours = (
+                    min(elapsed_seconds, estimated_seconds) / 3600.0
+                )
+                machine.add_machine_hours(billable_hours)
+                if self._stop_requested:
+                    logger.info("Job stopped by user.")
+                else:
+                    logger.info(
+                        "Job ended before all commands completed; "
+                        "reported as cancelled."
+                    )
             else:
                 self._end_monitor(JobOutcome.COMPLETED)
                 if report_completion:
@@ -253,6 +281,30 @@ class MachineCmd:
         """Finalizes the active job monitor with the given outcome."""
         if self._current_monitor is not None:
             self._current_monitor.end(outcome, message)
+
+    def _run_ended_early(
+        self, machine: Machine, monitor: JobMonitor | None
+    ) -> bool:
+        """Whether a normal run()/execute() return left work undone.
+
+        This catches a driver or controller that ends a job on its own
+        (a stop/flush, start timeout or swallowed abort) and resolves
+        ``run()`` normally instead of raising: without an explicit user
+        stop flag, such a return must not be assumed to be a completion.
+
+        Granular drivers acknowledge every command through
+        ``on_command_done``, so a monitor still short of full progress
+        when the call returns is positive evidence of an early end.
+        Non-granular drivers send no progress, so their normal return is
+        indistinguishable from completion here; the stop intent recorded
+        by ``cancel_job()`` is the only stop signal for those.
+        """
+        if monitor is None or not machine.reports_granular_progress:
+            return False
+        status = monitor.status
+        if status.total_distance <= 0.0:
+            return False
+        return status.progress_fraction < 1.0 - _COMPLETION_PROGRESS_EPSILON
 
     async def _run_frame_action(
         self,
