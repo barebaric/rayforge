@@ -50,6 +50,7 @@ Navigate the canvas using your mouse and keyboard:
 
 - Middle-click and drag
 - Hold <kbd>space</kbd> with any tool active and drag
+- Two-finger drag on a trackpad
 
 **Zoom:**
 
@@ -57,6 +58,7 @@ Navigate the canvas using your mouse and keyboard:
 - <kbd>ctrl+"-"</kbd>: Zoom out
 - <kbd>ctrl+0</kbd>: Reset zoom (fit to window)
 - Mouse wheel: Zoom in/out at cursor position
+- Pinch gesture on a trackpad
 
 ## Alignment Tools
 

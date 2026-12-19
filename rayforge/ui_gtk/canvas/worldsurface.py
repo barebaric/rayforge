@@ -78,12 +78,20 @@ class WorldSurface(Canvas):
             end=self.on_pan_end,
         )
 
-        # Add scroll event controller for zoom
+        # Add scroll event controller for zoom and trackpad panning
         self._scroll_controller = Gtk.EventControllerScroll.new(
-            Gtk.EventControllerScrollFlags.VERTICAL
+            Gtk.EventControllerScrollFlags.BOTH_AXES
         )
         self._scroll_controller.connect("scroll", self.on_scroll)
         self.add_controller(self._scroll_controller)
+
+        # Add pinch gesture for trackpad zooming
+        self._zoom_gesture = Gtk.GestureZoom.new()
+        self._zoom_gesture.connect("begin", self.on_pinch_begin)
+        self._zoom_gesture.connect(
+            "scale-changed", self.on_pinch_scale_changed
+        )
+        self.add_controller(self._zoom_gesture)
 
         # Add right-click gesture for context menu. The menu opens on
         # button release, so that dragging the same button (e.g. for a
@@ -99,6 +107,8 @@ class WorldSurface(Canvas):
         self.add_controller(self._context_menu_gesture)
 
         self._pan_start = (0.0, 0.0)
+        self._pinch_start_zoom: float | None = None
+        self._pinch_focus_px = (0.0, 0.0)
         self._context_menu_press_pos: tuple[float, float] | None = None
 
         # Track Space key for Space+drag panning
@@ -230,43 +240,66 @@ class WorldSurface(Canvas):
         # Let the base canvas handle hover updates and cursor changes.
         super().on_motion(gesture, x, y)
 
-    def on_scroll(
-        self, controller: Gtk.EventControllerScroll, dx: float, dy: float
-    ) -> None:
-        """Handles the scroll event for zoom."""
-        logger.debug(f"Scroll event: dx={dx:.2f}, dy={dy:.2f}")
-        zoom_speed = 0.1
-        # 1. Calculate a desired new zoom level based on scroll direction
-        desired_zoom = self.zoom_level * (
-            (1 - zoom_speed) if dy > 0 else (1 + zoom_speed)
-        )
-        # 2. Get the base "fit-to-view" pixel density (for zoom = 1.0)
+    def _clamp_zoom(self, desired_zoom: float) -> float:
         base_ppm = self._axis_renderer.get_base_pixels_per_mm(
             self.get_width(), self.get_height()
         )
         if base_ppm <= 0:
-            return
-        # 3. Calculate the pixel density limits
+            return self.zoom_level
         min_ppm = base_ppm * self.MIN_ZOOM_FACTOR
         max_ppm = self.MAX_PIXELS_PER_MM
-
-        # 4. Calculate the target density and clamp it within our limits
         clamped_ppm = max(min_ppm, min(base_ppm * desired_zoom, max_ppm))
-        # 5. Convert the valid, clamped density back into a final zoom level
-        final_zoom = clamped_ppm / base_ppm
+        return clamped_ppm / base_ppm
+
+    def _zoom_around_pixel(
+        self, desired_zoom: float, x_px: float, y_px: float
+    ) -> None:
+        final_zoom = self._clamp_zoom(desired_zoom)
         if abs(final_zoom - self.zoom_level) < 1e-9:
             return
-
-        # 6. Calculate pan adjustment to zoom around the mouse cursor
-        mouse_x_px, mouse_y_px = self._mouse_pos
-        focus_x_mm, focus_y_mm = self._get_world_coords(mouse_x_px, mouse_y_px)
+        focus_x_mm, focus_y_mm = self._get_world_coords(x_px, y_px)
         self.set_zoom(final_zoom)
-        new_mouse_x_mm, new_mouse_y_mm = self._get_world_coords(
-            mouse_x_px, mouse_y_px
-        )
+        new_mouse_x_mm, new_mouse_y_mm = self._get_world_coords(x_px, y_px)
         new_pan_x_mm = self.pan_x_mm + (focus_x_mm - new_mouse_x_mm)
         new_pan_y_mm = self.pan_y_mm + (focus_y_mm - new_mouse_y_mm)
         self.set_pan(new_pan_x_mm, new_pan_y_mm)
+
+    def _pan_by_scroll(self, dx: float, dy: float) -> None:
+        scale_x, scale_y = self.get_view_scale()
+        if scale_x <= 0 or scale_y <= 0:
+            return
+        new_pan_x_mm = self.pan_x_mm + dx / scale_x
+        new_pan_y_mm = self.pan_y_mm - dy / scale_y
+        self.set_pan(new_pan_x_mm, new_pan_y_mm)
+
+    def on_scroll(
+        self, controller: Gtk.EventControllerScroll, dx: float, dy: float
+    ) -> None:
+        """Handles mouse wheel zoom and trackpad panning."""
+        logger.debug(f"Scroll event: dx={dx:.2f}, dy={dy:.2f}")
+        if controller.get_unit() == Gdk.ScrollUnit.SURFACE:
+            self._pan_by_scroll(dx, dy)
+            return
+        if dy == 0:
+            return
+        zoom_speed = 0.1
+        desired_zoom = self.zoom_level * (
+            (1 - zoom_speed) if dy > 0 else (1 + zoom_speed)
+        )
+        self._zoom_around_pixel(desired_zoom, *self._mouse_pos)
+
+    def on_pinch_begin(self, gesture, sequence=None) -> None:
+        """Records the starting zoom and focus of a pinch gesture."""
+        self._pinch_start_zoom = self.zoom_level
+        self._pinch_focus_px = self._mouse_pos
+
+    def on_pinch_scale_changed(self, gesture, scale: float) -> None:
+        """Zooms around the pinch focus as the gesture scale changes."""
+        if self._pinch_start_zoom is None:
+            self._pinch_start_zoom = self.zoom_level
+            self._pinch_focus_px = self._mouse_pos
+        desired_zoom = self._pinch_start_zoom * scale
+        self._zoom_around_pixel(desired_zoom, *self._pinch_focus_px)
 
     def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
         # Let the parent Canvas/Gtk.DrawingArea do its work first. This will
