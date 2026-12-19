@@ -452,6 +452,110 @@ class TestMachineCmdJobEventHooks:
         assert machine.current_job is None
 
     @pytest.mark.asyncio
+    async def test_graceful_stop_reports_cancelled_with_partial_hours(
+        self,
+        machine_cmd,
+        doc_editor,
+        machine,
+        job_artifact,
+        recorder,
+        mocker,
+        task_mgr,
+    ):
+        """The Stop button cancels through driver.cancel(); a driver
+        that stops gracefully lets run() return normally. The job is
+        reported CANCELLED, cleans up its monitor, and books the elapsed
+        run time rather than the full estimate or zero hours."""
+        hours_mock = mocker.patch.object(machine, "add_machine_hours")
+        cancel_mock = mocker.patch.object(
+            machine.driver, "cancel", new_callable=mocker.AsyncMock
+        )
+        timing: dict[str, float] = {}
+
+        async def run_until_stopped(*args, **kwargs):
+            monitor = machine_cmd._current_monitor
+            # Simulate the job running most of its modeled duration
+            # before the user presses Stop.
+            if monitor is not None and monitor.estimated_seconds:
+                timing["estimated_seconds"] = monitor.estimated_seconds
+                monitor.start_time -= monitor.estimated_seconds * 0.8
+            machine_cmd.cancel_job(machine)
+            await asyncio.sleep(0)
+            # Graceful drivers resolve run() after stopping the machine
+            # instead of raising CancelledError.
+
+        mocker.patch.object(
+            machine.driver, "run", side_effect=run_until_stopped
+        )
+
+        await machine_cmd._run_send_action(
+            job_artifact, machine, on_progress=None
+        )
+        await wait_for_tasks_to_finish(task_mgr)
+        await asyncio.sleep(0)
+        await doc_editor.wait_until_settled()
+
+        cancel_mock.assert_awaited_once()
+        hours_mock.assert_called_once()
+        booked_hours = hours_mock.call_args.args[0]
+        estimated_hours = timing["estimated_seconds"] / 3600.0
+        assert 0 < booked_hours < estimated_hours
+        assert booked_hours == pytest.approx(
+            0.8 * timing["estimated_seconds"] / 3600.0, rel=0.05
+        )
+        assert machine_cmd._current_monitor is None
+        _, final_status, outcome, _message = recorder.events[-1]
+        assert outcome == JobOutcome.CANCELLED
+        assert final_status.progress_fraction < 1.0
+        assert machine.current_job is None
+
+    @pytest.mark.asyncio
+    async def test_early_normal_return_without_stop_is_cancelled(
+        self,
+        machine_cmd,
+        doc_editor,
+        machine,
+        job_artifact,
+        recorder,
+        mocker,
+        task_mgr,
+    ):
+        """A granular driver or controller can end a job early (a
+        stop/flush, start timeout or swallowed abort) and let run()
+        return normally without the user pressing Stop. With the monitor
+        short of full progress, the run is CANCELLED, not COMPLETED, and
+        does not book the full estimated hours."""
+        assert machine.reports_granular_progress is True
+        hours_mock = mocker.patch.object(machine, "add_machine_hours")
+
+        async def run_returns_early(*args, **kwargs):
+            # The driver/controller stopped on its own and resolved
+            # run() normally; no cancel_job() and no progress callbacks.
+            await asyncio.sleep(0)
+
+        mocker.patch.object(
+            machine.driver, "run", side_effect=run_returns_early
+        )
+
+        await machine_cmd._run_send_action(
+            job_artifact, machine, on_progress=None
+        )
+        await wait_for_tasks_to_finish(task_mgr)
+        await asyncio.sleep(0)
+        await doc_editor.wait_until_settled()
+
+        hours_mock.assert_called_once()
+        booked_hours = hours_mock.call_args.args[0]
+        # The mocked run returns almost immediately, so essentially no
+        # machine time elapsed; certainly never the full estimate.
+        assert booked_hours == pytest.approx(0.0, abs=1e-6)
+        assert machine_cmd._current_monitor is None
+        _, final_status, outcome, _message = recorder.events[-1]
+        assert outcome == JobOutcome.CANCELLED
+        assert final_status.progress_fraction < 1.0
+        assert machine.current_job is None
+
+    @pytest.mark.asyncio
     async def test_failed_job_reports_error_message(
         self,
         machine_cmd,
