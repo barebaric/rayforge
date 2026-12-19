@@ -1,6 +1,8 @@
 """The row for one workpiece, with the features detected in it."""
 
-from .node import NodeRow
+from gettext import gettext as _
+
+from .node import NodeRow, lock_and_pin_menu_items
 
 
 class WorkPieceNode(NodeRow):
@@ -9,6 +11,16 @@ class WorkPieceNode(NodeRow):
     draggable = True
     movable = "part"
     hover_reporting = True
+
+    def menu_items(self):
+        host = self._host
+        item = host.find_item(self.spec.uid)
+        if item is None:
+            return [(_("Rename"), self.start_rename)]
+        return [
+            (_("Rename"), self.start_rename),
+            *lock_and_pin_menu_items(host, item),
+        ]
 
     #: A part holds no rows, so it never takes a drop. Dropping one part
     #: on another is a reorder, which the zone alone expresses.

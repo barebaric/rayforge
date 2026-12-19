@@ -75,6 +75,10 @@ class NodeSpec:
     subtitle: str = ""
     eye: bool = False
     on: bool = True
+    lock: bool = False
+    locked: bool = False
+    pin: bool = False
+    pinned: bool = False
     active: bool = False
     disabled: bool = False
     selectable: bool = True
@@ -219,6 +223,10 @@ def group_spec(group: Group, depth: int, state: TreeState) -> NodeSpec:
         ),
         eye=True,
         on=group.visible,
+        lock=True,
+        locked=group.locked,
+        pin=True,
+        pinned=group.keep_on_top,
         multi_selectable=True,
         selected=state.selected_uid(group.uid),
         has_children=bool(group.children),
@@ -247,6 +255,10 @@ def workpiece_spec(
         detail=_size_detail(workpiece),
         eye=True,
         on=workpiece.visible,
+        lock=True,
+        locked=workpiece.locked,
+        pin=True,
+        pinned=workpiece.keep_on_top,
         multi_selectable=True,
         selected=state.selected_uid(workpiece.uid),
         has_children=_has_features(workpiece),
@@ -448,6 +460,10 @@ def target_spec(
         detail=detail,
         eye=True,
         on=target.visible,
+        lock=True,
+        locked=target.locked,
+        pin=True,
+        pinned=target.keep_on_top,
         multi_selectable=True,
         selected=state.selected_uid(target.uid),
     )

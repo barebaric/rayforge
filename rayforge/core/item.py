@@ -1003,3 +1003,72 @@ class VisibleMixin:
         self.visible = visible
         self.visibility_changed.send(self)
         self.updated.send(self)
+
+
+class LockableMixin:
+    """
+    A mixin for items whose position can be locked against edits.
+
+    Locked items stay selectable in the sidebar but are skipped by canvas
+    transforms. ``set_locked()`` sends ``lock_changed`` followed by
+    ``updated``. Serialization is not touched: classes read and write the
+    ``locked`` key in their own ``to_dict`` / ``from_dict``.
+    """
+
+    updated: Signal
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.locked = False
+        self.lock_changed = Signal()
+
+    def set_locked(self, locked: bool) -> None:
+        if self.locked == locked:
+            return
+        self.locked = locked
+        self.lock_changed.send(self)
+        self.updated.send(self)
+
+
+class KeepOnTopMixin:
+    """
+    A mixin for items that can always be drawn above the other items.
+
+    ``set_keep_on_top()`` sends ``keep_on_top_changed`` followed by
+    ``updated``. Serialization is not touched: classes read and write the
+    ``keep_on_top`` key in their own ``to_dict`` / ``from_dict``.
+    """
+
+    updated: Signal
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.keep_on_top = False
+        self.keep_on_top_changed = Signal()
+
+    def set_keep_on_top(self, keep_on_top: bool) -> None:
+        if self.keep_on_top == keep_on_top:
+            return
+        self.keep_on_top = keep_on_top
+        self.keep_on_top_changed.send(self)
+        self.updated.send(self)
+
+
+def is_item_locked(item: DocItem) -> bool:
+    """Whether *item* or any ancestor is locked."""
+    node: DocItem | None = item
+    while node is not None:
+        if isinstance(node, LockableMixin) and node.locked:
+            return True
+        node = node.parent
+    return False
+
+
+def is_item_keep_on_top(item: DocItem) -> bool:
+    """Whether *item* or any ancestor is kept on top."""
+    node: DocItem | None = item
+    while node is not None:
+        if isinstance(node, KeepOnTopMixin) and node.keep_on_top:
+            return True
+        node = node.parent
+    return False

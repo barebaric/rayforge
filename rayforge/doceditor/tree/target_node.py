@@ -2,7 +2,7 @@
 
 from gettext import gettext as _
 
-from .node import NodeRow
+from .node import NodeRow, lock_and_pin_menu_items
 
 
 class TargetNode(NodeRow):
@@ -21,6 +21,7 @@ class TargetNode(NodeRow):
         remaining = [uid for uid in step.target_uids if uid != target.uid]
         return [
             (_("Rename"), self.start_rename),
+            *lock_and_pin_menu_items(host, target),
             (
                 _("Remove from Step"),
                 lambda: host.step_targets_changed.send(

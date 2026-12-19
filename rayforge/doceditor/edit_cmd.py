@@ -10,7 +10,12 @@ from typing import (
 
 from raygeo.geo import Geometry, Matrix, Move
 
-from ..core.item import DocItem, VisibleMixin
+from ..core.item import (
+    DocItem,
+    KeepOnTopMixin,
+    LockableMixin,
+    VisibleMixin,
+)
 from ..core.undo import (
     ChangePropertyCommand,
     Command,
@@ -421,6 +426,36 @@ class EditCmd:
             new_value=visible,
             setter_method_name="set_visible",
             name=_("Toggle visibility"),
+        )
+        self._editor.history_manager.execute(command)
+
+    def set_item_locked(self, item: DocItem, locked: bool):
+        """Sets an item's lock flag with an undoable command."""
+        if not isinstance(item, LockableMixin):
+            return
+        if item.locked == locked:
+            return
+        command = ChangePropertyCommand(
+            target=item,
+            property_name="locked",
+            new_value=locked,
+            setter_method_name="set_locked",
+            name=_("Lock item") if locked else _("Unlock item"),
+        )
+        self._editor.history_manager.execute(command)
+
+    def set_item_keep_on_top(self, item: DocItem, keep_on_top: bool):
+        """Sets whether an item is always drawn on top, undoably."""
+        if not isinstance(item, KeepOnTopMixin):
+            return
+        if item.keep_on_top == keep_on_top:
+            return
+        command = ChangePropertyCommand(
+            target=item,
+            property_name="keep_on_top",
+            new_value=keep_on_top,
+            setter_method_name="set_keep_on_top",
+            name=_("Keep on Top") if keep_on_top else _("Stop Keeping on Top"),
         )
         self._editor.history_manager.execute(command)
 

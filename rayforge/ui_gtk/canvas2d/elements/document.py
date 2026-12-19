@@ -2,7 +2,12 @@ import logging
 from typing import TYPE_CHECKING, cast
 
 from ....core.group import Group
-from ....core.item import DocItem, VisibleMixin
+from ....core.item import (
+    DocItem,
+    VisibleMixin,
+    is_item_keep_on_top,
+    is_item_locked,
+)
 from ....core.workpiece import WorkPiece
 from ...canvas.element import CanvasElement
 from .group import GroupElement
@@ -76,11 +81,12 @@ class DocumentElement(CanvasElement):
             if isinstance(element, (WorkPieceElement, GroupElement)):
                 return (
                     0,
+                    1 if is_item_keep_on_top(element.data) else 0,
                     model_order.get(id(element.data), len(model_visual_items)),
                 )
             if isinstance(element, StepElement):
-                return (1, 0)
-            return (2, 0)
+                return (1, 0, 0)
+            return (2, 0, 0)
 
         self.children.sort(key=sort_key)
 
@@ -97,10 +103,19 @@ class DocumentElement(CanvasElement):
             workpiece=workpiece,
             view_manager=work_surface.editor.view_manager,
             canvas=self.canvas,
-            selectable=workpiece.visible,
+            selectable=workpiece.visible and not self._is_locked(workpiece),
         )
         new_elem.set_base_image_visible(work_surface.are_workpieces_visible())
         return new_elem
+
+    @staticmethod
+    def _is_locked(item: DocItem) -> bool:
+        """Whether *item* or anything it moves with is locked."""
+        if is_item_locked(item):
+            return True
+        if isinstance(item, Group):
+            return any(is_item_locked(desc) for desc in item.get_descendants())
+        return False
 
     def sync_with_model(
         self,
@@ -121,6 +136,7 @@ class DocumentElement(CanvasElement):
 
         # Keep child visibility and selectability in sync with their
         # own model visibility.
+        selection_cleared = False
         for element in self.get_all_children_recursive():
             if element is self or not isinstance(element.data, VisibleMixin):
                 continue
@@ -134,11 +150,21 @@ class DocumentElement(CanvasElement):
                 # overlay: the workpiece element reads the model flag
                 # when it draws and has to stay visible to keep the
                 # overlay. Hiding a group works the same way through
-                # the ancestor chain of its parts.
-                element.selectable = visible
+                # the ancestor chain of its parts. Locked items stay
+                # visible but are skipped by canvas transforms.
+                locked = self._is_locked(cast(DocItem, element.data))
+                element.selectable = visible and not locked
+                if locked and element.selected:
+                    element.selected = False
+                    selection_cleared = True
                 continue
             element.set_visible(visible)
             element.selectable = visible
+
+        if selection_cleared:
+            finalize = getattr(self.canvas, "_finalize_selection_state", None)
+            if callable(finalize):
+                finalize()
 
         # Reconcile visual elements (workpieces and groups).
         model_items = {
@@ -167,7 +193,8 @@ class DocumentElement(CanvasElement):
                 new_elem = GroupElement(
                     group=item_data,
                     canvas=self.canvas,
-                    selectable=item_data.visible,
+                    selectable=item_data.visible
+                    and not self._is_locked(item_data),
                 )
             if new_elem:
                 self.add(new_elem)

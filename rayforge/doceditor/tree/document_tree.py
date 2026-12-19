@@ -17,7 +17,12 @@ from blinker import Signal
 from gi.repository import Gio, Gtk
 
 from ...core.doc import Doc
-from ...core.item import DocItem, VisibleMixin
+from ...core.item import (
+    DocItem,
+    KeepOnTopMixin,
+    LockableMixin,
+    VisibleMixin,
+)
 from ...core.setup import Setup
 from ...core.step import Step
 from ...core.stock import StockItem
@@ -54,6 +59,8 @@ class DocumentTree(Gtk.Box):
         self.rename_requested = Signal()
         self.visibility_toggled = Signal()
         self.visibility_toggle_requested = Signal()
+        self.locked_toggled = Signal()
+        self.keep_on_top_toggled = Signal()
         self.workflow_requested = Signal()
         self.workflow_enabled_toggled = Signal()
         self.workflow_settings_requested = Signal()
@@ -412,6 +419,18 @@ class DocumentTree(Gtk.Box):
         item = self.find_item(spec.uid)
         if item is not None:
             self.visibility_toggled.send(self, item=item, on=not spec.on)
+
+    def on_lock_toggled(self, spec: NodeSpec):
+        item = self.find_item(spec.uid)
+        if isinstance(item, LockableMixin):
+            self.locked_toggled.send(self, item=item, locked=not item.locked)
+
+    def on_pin_toggled(self, spec: NodeSpec):
+        item = self.find_item(spec.uid)
+        if isinstance(item, KeepOnTopMixin):
+            self.keep_on_top_toggled.send(
+                self, item=item, on=not item.keep_on_top
+            )
 
     # ── Context menus ─────────────────────────────────────────────
 

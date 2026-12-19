@@ -273,6 +273,28 @@ class CheckMenuItem:
     checked: bool
 
 
+def lock_and_pin_menu_items(
+    host: "DocumentTree", item
+) -> list[CheckMenuItem]:
+    """Context-menu entries for an item's lock and keep-on-top state."""
+    return [
+        CheckMenuItem(
+            _("Lock"),
+            lambda: host.locked_toggled.send(
+                host, item=item, locked=not item.locked
+            ),
+            item.locked,
+        ),
+        CheckMenuItem(
+            _("Keep on Top"),
+            lambda: host.keep_on_top_toggled.send(
+                host, item=item, on=not item.keep_on_top
+            ),
+            item.keep_on_top,
+        ),
+    ]
+
+
 def show_row_menu(
     row: Gtk.Widget,
     items: Sequence[tuple[str, Callable[[], object]] | CheckMenuItem],
@@ -367,6 +389,8 @@ class NodeRow(Gtk.ListBoxRow):
         self._subtitle_label: Gtk.Label | None = None
         self._detail_label: Gtk.Label | None = None
         self._eye_button: Gtk.Button | None = None
+        self._lock_button: Gtk.Button | None = None
+        self._pin_button: Gtk.Button | None = None
         self._active_button: Gtk.ToggleButton | None = None
         self._updating_active = False
         self._twisty: Gtk.Button | None = None
@@ -595,6 +619,10 @@ class NodeRow(Gtk.ListBoxRow):
         if self.has_active_toggle:
             self._active_button = self._build_active_toggle()
             box.append(self._active_button)
+        self._pin_button = self._build_pin()
+        box.append(self._pin_button)
+        self._lock_button = self._build_lock()
+        box.append(self._lock_button)
         if self.has_eye:
             self._eye_button = self._build_eye()
             box.append(self._eye_button)
@@ -631,6 +659,8 @@ class NodeRow(Gtk.ListBoxRow):
             self._subtitle_label = None
             self._detail_label = None
             self._eye_button = None
+            self._lock_button = None
+            self._pin_button = None
             self._active_button = None
             self._twisty = None
             self._lead = None
@@ -664,6 +694,8 @@ class NodeRow(Gtk.ListBoxRow):
         self._update_chevron(old, spec)
         self._update_twisty(spec)
         self._update_eye(spec)
+        self._update_lock(spec)
+        self._update_pin(spec)
         self._update_active(spec)
 
     def _needs_rebuild(self, spec: NodeSpec) -> bool:
@@ -779,6 +811,38 @@ class NodeRow(Gtk.ListBoxRow):
             14,
         )
         button.set_tooltip_text(_("Hide") if spec.on else _("Show"))
+
+    def _update_lock(self, spec: NodeSpec) -> None:
+        button = self._lock_button
+        if button is None:
+            return
+        if not spec.lock:
+            button.set_visible(False)
+            button.set_sensitive(False)
+            return
+        button.set_visible(True)
+        button.set_sensitive(True)
+        _replace_icon(
+            button,
+            "lock-symbolic" if spec.locked else "lock-open-symbolic",
+            14,
+        )
+        button.set_tooltip_text(_("Unlock") if spec.locked else _("Lock"))
+
+    def _update_pin(self, spec: NodeSpec) -> None:
+        button = self._pin_button
+        if button is None:
+            return
+        if not spec.pin:
+            button.set_visible(False)
+            button.set_sensitive(False)
+            return
+        button.set_visible(True)
+        button.set_sensitive(True)
+        button.set_opacity(1.0 if spec.pinned else 0.4)
+        button.set_tooltip_text(
+            _("Stop keeping on top") if spec.pinned else _("Keep on top")
+        )
 
     def _update_active(self, spec: NodeSpec) -> None:
         button = self._active_button
@@ -1112,6 +1176,49 @@ class NodeRow(Gtk.ListBoxRow):
             button.set_active(True)
         finally:
             self._updating_active = False
+
+    def _build_lock(self) -> Gtk.Button:
+        button = Gtk.Button()
+        button.add_css_class("flat")
+        button.set_valign(Gtk.Align.CENTER)
+        button.set_size_request(22, 22)
+        if not self.spec.lock:
+            button.set_visible(False)
+            button.set_sensitive(False)
+            return button
+        _replace_icon(
+            button,
+            "lock-symbolic" if self.spec.locked else "lock-open-symbolic",
+            14,
+        )
+        button.set_tooltip_text(
+            _("Unlock") if self.spec.locked else _("Lock")
+        )
+        button.connect(
+            "clicked", lambda b: self._host.on_lock_toggled(self.spec)
+        )
+        return button
+
+    def _build_pin(self) -> Gtk.Button:
+        button = Gtk.Button()
+        button.add_css_class("flat")
+        button.set_valign(Gtk.Align.CENTER)
+        button.set_size_request(22, 22)
+        if not self.spec.pin:
+            button.set_visible(False)
+            button.set_sensitive(False)
+            return button
+        image = get_icon("align-top-symbolic")
+        image.set_pixel_size(14)
+        button.set_child(image)
+        button.set_opacity(1.0 if self.spec.pinned else 0.4)
+        button.set_tooltip_text(
+            _("Stop keeping on top") if self.spec.pinned else _("Keep on top")
+        )
+        button.connect(
+            "clicked", lambda b: self._host.on_pin_toggled(self.spec)
+        )
+        return button
 
     def _build_eye(self) -> Gtk.Button:
         button = Gtk.Button()

@@ -300,6 +300,12 @@ class Sidebar(Gtk.Box):
             for item in items:
                 self.editor.edit.set_item_visibility(item, visible)
 
+    def _on_locked_toggled(self, sender, item, locked: bool):
+        self.editor.edit.set_item_locked(item, locked)
+
+    def _on_keep_on_top_toggled(self, sender, item, on: bool):
+        self.editor.edit.set_item_keep_on_top(item, on)
+
     def _on_workflow_requested(self, sender, color: str):
         if self._doc is None:
             return

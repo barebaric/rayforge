@@ -1,6 +1,8 @@
 """The row for one group of parts."""
 
-from .node import NodeRow
+from gettext import gettext as _
+
+from .node import NodeRow, lock_and_pin_menu_items
 
 
 class GroupNode(NodeRow):
@@ -10,6 +12,16 @@ class GroupNode(NodeRow):
     movable = "group"
     hover_reporting = True
     holds = ("part", "group")
+
+    def menu_items(self):
+        host = self._host
+        item = host.find_item(self.spec.uid)
+        if item is None:
+            return [(_("Rename"), self.start_rename)]
+        return [
+            (_("Rename"), self.start_rename),
+            *lock_and_pin_menu_items(host, item),
+        ]
 
     def can_land(self, zone) -> bool:
         """A group moves within its list, into a group, or onto a step.

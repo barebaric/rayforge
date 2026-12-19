@@ -560,3 +560,31 @@ def test_reorder_content_items_at_the_root_is_undoable(doc_editor):
 
     assert inner.parent is group
     assert doc.content_items == [group]
+
+
+def test_set_item_locked_is_undoable(edit_cmd: EditCmd, doc_editor):
+    part = WorkPiece("Part")
+    doc_editor.doc.add_child(part)
+
+    edit_cmd.set_item_locked(part, True)
+    assert part.locked is True
+
+    doc_editor.doc.history_manager.undo()
+    assert part.locked is False
+
+    doc_editor.doc.history_manager.redo()
+    assert part.locked is True
+
+
+def test_set_item_keep_on_top_is_undoable(edit_cmd: EditCmd, doc_editor):
+    group = Group("Group")
+    doc_editor.doc.add_child(group)
+
+    edit_cmd.set_item_keep_on_top(group, True)
+    assert group.keep_on_top is True
+
+    doc_editor.doc.history_manager.undo()
+    assert group.keep_on_top is False
+
+    doc_editor.doc.history_manager.redo()
+    assert group.keep_on_top is True

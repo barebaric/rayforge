@@ -3,6 +3,7 @@ from raygeo.geo import Matrix
 
 from rayforge.core.doc import Doc
 from rayforge.core.group import Group
+from rayforge.core.item import is_item_keep_on_top, is_item_locked
 from rayforge.core.stock import StockItem
 from rayforge.core.workpiece import WorkPiece
 
@@ -490,3 +491,43 @@ def test_group_backward_compatibility_with_missing_optional_fields():
     # Verify defaults are applied for missing optional fields
     assert group.name == "Group"
     assert group.extra == {}
+
+
+def test_group_lock_and_keep_on_top_round_trip():
+    group = Group("Locked")
+    group.set_locked(True)
+    group.set_keep_on_top(True)
+
+    restored = Group.from_dict(group.to_dict())
+
+    assert restored.locked is True
+    assert restored.keep_on_top is True
+
+
+def test_group_lock_and_keep_on_top_default_false():
+    restored = Group.from_dict(
+        {
+            "uid": "g1",
+            "type": "group",
+            "name": "Group",
+            "matrix": Group("G").matrix.to_list(),
+            "children": [],
+        }
+    )
+
+    assert restored.locked is False
+    assert restored.keep_on_top is False
+
+
+def test_lock_and_keep_on_top_follow_ancestors():
+    group = Group("Group")
+    child = WorkPiece("Child")
+    group.add_child(child)
+
+    assert is_item_locked(child) is False
+    group.set_locked(True)
+    assert is_item_locked(child) is True
+
+    assert is_item_keep_on_top(child) is False
+    group.set_keep_on_top(True)
+    assert is_item_keep_on_top(child) is True
