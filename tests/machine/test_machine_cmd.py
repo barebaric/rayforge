@@ -532,6 +532,14 @@ class TestMachineCmdJobEventHooks:
             # The driver/controller stopped on its own and resolved
             # run() normally; no cancel_job() and no progress callbacks.
             await asyncio.sleep(0)
+            # Simulate an instant early return: no machine time elapses,
+            # so move the start to the return moment and exclude the
+            # wall-clock scheduling latency of the mocked await.
+            early_monitor = machine_cmd._current_monitor
+            if early_monitor is not None:
+                early_monitor.start_time += (
+                    early_monitor.status.elapsed_seconds
+                )
 
         mocker.patch.object(
             machine.driver, "run", side_effect=run_returns_early
