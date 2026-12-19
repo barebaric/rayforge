@@ -207,6 +207,7 @@ class MarkdownParser:
     @staticmethod
     def _details_end(lines: list[str], start: int) -> int | None:
         in_fence = False
+        depth = 1
         for index in range(start, len(lines)):
             line = lines[index]
             if in_fence:
@@ -215,8 +216,12 @@ class MarkdownParser:
                 continue
             if _FENCE.match(line):
                 in_fence = True
+            elif _DETAILS_START.match(line):
+                depth += 1
             elif line == _DETAILS_END:
-                return index
+                depth -= 1
+                if depth == 0:
+                    return index
         return None
 
 

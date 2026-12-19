@@ -144,6 +144,32 @@ def test_details_directive_inside_fence_does_not_close_details():
     )
 
 
+def test_details_section_can_contain_a_nested_details_section():
+    document = parse(
+        ":::details Outer\n"
+        "before\n"
+        ":::details Inner\n"
+        "inner body\n"
+        ":::enddetails\n"
+        "after\n"
+        ":::enddetails"
+    )
+
+    assert document.blocks == (
+        Details(
+            "Outer",
+            (
+                Paragraph((Text("before"),)),
+                Details(
+                    "Inner",
+                    (Paragraph((Text("inner body"),)),),
+                ),
+                Paragraph((Text("after"),)),
+            ),
+        ),
+    )
+
+
 def test_raw_html_and_malformed_details_are_literal():
     document = parse("<b>literal</b>\n\n:::details Missing\ncontent")
 
