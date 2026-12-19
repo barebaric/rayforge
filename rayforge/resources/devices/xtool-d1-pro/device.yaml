@@ -7,6 +7,7 @@ device:
 machine:
   driver: XtoolNetworkDriver
   gcode_precision: 3
+  supports_arcs: false
   axis_extents:
   - 430.0
   - 390.0
