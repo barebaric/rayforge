@@ -11,7 +11,7 @@ machine:
   axis_extents:
   - 430.0
   - 390.0
-  origin: bottom_left
+  origin: top_left
   max_travel_speed: 3000
   max_cut_speed: 1000
   home_on_start: true
