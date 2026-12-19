@@ -469,6 +469,46 @@ class TestDXFImporter:
         ]
         assert drawn_closed == []
 
+    def test_mm_and_inch_gap_join_tolerance_agree(self, tmp_path):
+        """An inch drawing must not bridge a gap that the same physical
+        drawing in millimetres leaves open. The auto-join floor is a
+        physical length, so it scales with the drawing's units: a 0.1 mm
+        mid-gap in a 254 mm / 10 in part stays two contours in both unit
+        systems. See discussion #1004."""
+
+        def count_contours(insunits: int, span: float, gap: float) -> int:
+            mid = span / 2.0
+            half_gap = gap / 2.0
+            dxf = (
+                "  0\nSECTION\n  2\nHEADER\n"
+                f"  9\n$INSUNITS\n 70\n{insunits}\n"
+                "  0\nENDSEC\n"
+                "  0\nSECTION\n  2\nENTITIES\n"
+                "  0\nLINE\n  8\n0\n"
+                " 10\n0.0\n 20\n0.0\n"
+                f" 11\n{mid - half_gap}\n 21\n0.0\n"
+                "  0\nLINE\n  8\n0\n"
+                f" 10\n{mid + half_gap}\n 20\n0.0\n"
+                f" 11\n{span}\n 21\n0.0\n"
+                "  0\nENDSEC\n  0\nEOF\n"
+            )
+            path = tmp_path / f"gap_{insunits}_{span}_{gap}.dxf"
+            path.write_text(dxf)
+
+            importer = DxfImporter(path.read_bytes(), path)
+            parse_result = importer.parse()
+            assert parse_result is not None
+            spec = PassthroughSpec(layer_source=LayerSource.FLAT)
+            vec_result = importer.vectorize(parse_result, spec)
+            geo = vec_result.geometries_by_layer[None]
+            return len(geo.split_drawn_contours())
+
+        mm_contours = count_contours(insunits=4, span=254.0, gap=0.1)
+        inch_contours = count_contours(insunits=1, span=10.0, gap=0.1 / 25.4)
+
+        assert mm_contours == 2
+        assert inch_contours == mm_contours
+
     def test_acdbcircle_dxf_not_linearized(
         self, acdbcircle_dxf_importer_from_file: DxfImporter
     ):

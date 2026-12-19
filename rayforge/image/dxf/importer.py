@@ -321,7 +321,11 @@ class DxfImporter(Importer):
         spec: PassthroughSpec,
     ) -> Geometry | None:
         """Applies the import options to one block or standalone piece."""
-        joined = self._join_geometry(geometry, parse_result.document_bounds)
+        joined = self._join_geometry(
+            geometry,
+            parse_result.document_bounds,
+            parse_result.native_unit_to_mm,
+        )
         if spec.flatten_z:
             joined = self._flatten_z(joined)
         return None if joined.is_empty() else joined
@@ -346,9 +350,9 @@ class DxfImporter(Importer):
         if output.is_empty():
             doc_bounds = (0.0, 0.0, 0.0, 0.0)
 
-        self._close_gaps(geometries_by_layer, doc_bounds)
+        native_unit_to_mm = output.units_to_mm or 1.0
 
-        native_unit_to_mm = output.units_to_mm
+        self._close_gaps(geometries_by_layer, doc_bounds, native_unit_to_mm)
 
         # Create a temporary result to calculate transforms
         temp_result = ParsingResult(
@@ -399,6 +403,7 @@ class DxfImporter(Importer):
     def _close_gaps(
         geometries_by_layer: dict[str | None, Geometry],
         doc_bounds: Rect,
+        native_unit_to_mm: float,
     ) -> None:
         """Chains sub-paths into contours and bridges hairline gaps.
 
@@ -416,16 +421,21 @@ class DxfImporter(Importer):
         for layer_id, geo in geometries_by_layer.items():
             if geo and not geo.is_empty():
                 geometries_by_layer[layer_id] = DxfImporter._join_geometry(
-                    geo, doc_bounds
+                    geo, doc_bounds, native_unit_to_mm
                 )
 
     @staticmethod
-    def _join_geometry(geo: Geometry, doc_bounds: Rect) -> Geometry:
+    def _join_geometry(
+        geo: Geometry,
+        doc_bounds: Rect,
+        native_unit_to_mm: float,
+    ) -> Geometry:
         """Chains and closes one piece's sub-paths, as ``_close_gaps``
         does for a whole layer."""
         w, h = doc_bounds[2], doc_bounds[3]
-        diag = math.hypot(w, h)
-        tolerance = max(0.01, diag / 20000.0)
+        diagonal_mm = math.hypot(w, h) * native_unit_to_mm
+        tolerance_mm = max(0.01, diagonal_mm / 20000.0)
+        tolerance = tolerance_mm / native_unit_to_mm
         joined, _ = geo.join_open_contours(tolerance)
         closed, _ = joined.close_open_contours(tolerance)
         return closed
